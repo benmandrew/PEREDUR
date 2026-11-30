@@ -828,6 +828,28 @@ PROFILES: dict[str, dict] = {
         "results_csv": EXPERIMENTS_DIR / "results-final-engine-seeded-random.csv",
         "default_jobs": 15,
     },
+    # Smoke test of engine/maximal-output (experiments/2026-11-30-maximal-
+    # output-smoke): sweep F's no-gate (the paper's full) at seed 0 on the
+    # sideways seeded corpus, split in two halves by subject name, one per
+    # host, capped at 900 s a run so the pass ends in about 20 minutes.
+    **{f"maximal-output-smoke-{half}": {
+        "schemes": ["nsga2-apportion"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["F"],
+        "levels": {"F": ["no-gate"]},
+        "specs": specs,
+        "seeds": [0],
+        "timeout_caps": {s: 900 for s in specs},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine",
+        "results_dir": EXPERIMENTS_DIR / "results-maximal-output-smoke",
+        "results_csv": EXPERIMENTS_DIR / f"results-maximal-output-smoke-{half}.csv",
+        "default_jobs": 15,
+    } for half, specs in (("a", sorted(SIDEWAYS_SPECS)[:65]),
+                          ("b", sorted(SIDEWAYS_SPECS)[65:]))},
     # Sweep T (experiments/2026-11-24-one-way): the final engine without
     # two-way mutation. Its full is sweep F's no-gate, already run on every
     # subject but lift-plus-cruise-full, so these profiles run only the
