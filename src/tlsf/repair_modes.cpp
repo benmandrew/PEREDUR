@@ -39,7 +39,7 @@ SearchOutput<Specification> run_monolithic(
         run_generations(cfg, score_population(cfg, seed_population, fitness),
                         fitness, filters, random_source, accumulator, budget);
     return finish_search(cfg, std::move(searched), accumulator.specifications(),
-                         fitness, stream);
+                         fitness, stream, make_maximal_screen(original, cfg));
 }
 
 }  // namespace tlsf::internal

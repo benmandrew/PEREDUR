@@ -1,0 +1,28 @@
+name = "2026-11-30-maximal-output-smoke-stream"
+branch = "engine/maximal-output"
+profile = "maximal-output-smoke-stream-a"
+description = "Third smoke test of engine/maximal-output (user, 2026-11-30): as 2026-11-30-maximal-output-smoke-union (output from the maximal members of the final population with the accumulated repairs it lost, climb on those alone), but that maximal set is taken from the in-search stream rather than screened again, which cost the union variant most of its tail. Same runs: no-gate, seed 0, 130 sideways seeded mutants, 900 s cap."
+
+hosts = { av2 = "", av3 = "" }
+
+build = "sh -c 'cmake --build build-release -j 8'"
+
+# The configs are final-engine's; only the binary changes.
+configs = "sh -c 'python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage --sweeps F --schemes nsga2-apportion --parallel 2 --out-dir experiments/configs-final-engine'"
+
+# One half of the subjects per host. Seed 0 of no-gate summed 24,300 s over
+# 130 runs at 8948138, 2 above 900 s: about 13.5 min a host at 15 jobs, then
+# the 900 s tail.
+[[phases]]
+name = "smoke-av3"
+profile = "maximal-output-smoke-stream-a"
+hosts = { av3 = "0" }
+confine = { av3 = { cpus = "0-29", memory_max = "48G" } }
+jobs = 15
+
+[[phases]]
+name = "smoke-av2"
+profile = "maximal-output-smoke-stream-b"
+hosts = { av2 = "0" }
+confine = { av2 = { cpus = "0-29", memory_max = "48G" } }
+jobs = 15

@@ -832,6 +832,33 @@ PROFILES: dict[str, dict] = {
         "results_csv": EXPERIMENTS_DIR / "results-final-engine-seeded.csv",
         "default_jobs": 15,
     },
+    # Smoke test of engine/maximal-output (experiments/2026-11-30-maximal-
+    # output-smoke): sweep F's no-gate (the paper's full) at seed 0 on the
+    # sideways seeded corpus, split in two halves by subject name, one per
+    # host, capped at 900 s a run so the pass ends in about 20 minutes.
+    # The union variant (2026-11-30-maximal-output-smoke-union) screens the
+    # final population with the accumulated repairs it lost; the stream
+    # variant (2026-11-30-maximal-output-smoke-stream) takes that union's
+    # maximal set from the in-search stream instead of screening it again.
+    **{f"maximal-output-smoke-{variant}{half}": {
+        "schemes": ["nsga2-apportion"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["F"],
+        "levels": {"F": ["no-gate"]},
+        "specs": specs,
+        "seeds": [0],
+        "timeout_caps": {s: 900 for s in specs},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine",
+        "results_dir": EXPERIMENTS_DIR / f"results-maximal-output-smoke{variant and '-' + variant[:-1]}",
+        "results_csv": EXPERIMENTS_DIR / f"results-maximal-output-smoke-{variant}{half}.csv",
+        "default_jobs": 15,
+    } for variant in ("", "union-", "stream-")
+      for half, specs in (("a", sorted(SIDEWAYS_SPECS)[:65]),
+                          ("b", sorted(SIDEWAYS_SPECS)[65:]))},
 }
 
 

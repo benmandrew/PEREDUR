@@ -238,7 +238,7 @@ void print_diagnostics_report() {
                   << OrderCrossoverStats::n_realizable[kind];
     }
     std::cout << "\n";
-    std::cout << "\nRepairs contributed by the cross-generation accumulator: "
+    std::cout << "\nAccumulated repairs the final population lost: "
               << AccumulatorStats::n_contributed << "\n";
     std::cout << "Mutations: " << MutationStats::n_mutations << ", "
               << MutationStats::n_slot_draws << " reaching the slot draw, "

@@ -11,11 +11,14 @@
 #include <utility>
 #include <vector>
 
-/// Process-wide record of what the accumulator added to a run's output.
+/// Process-wide record of what the accumulator held beyond the final
+/// population.
 struct AccumulatorStats {
-    /// Specifications the accumulator contributed that the final population's
-    /// own collection did not already hold. Zero when every accumulated repair
-    /// happened to survive into the last generation.
+    /// Distinct accumulated specifications the final population's gated
+    /// collection did not hold. Zero when every accumulated repair happened to
+    /// survive into the last generation. They are candidates for the output,
+    /// which keeps the maximal ones; the count does not say how many were
+    /// kept.
     inline static std::size_t n_contributed{0};
 };
 
@@ -88,11 +91,9 @@ class AccumulatedRepairWriter {
 /// Collects the specifications that passed the output gate in any generation,
 /// deduplicated and uncapped, in the order they were first seen.
 ///
-/// A run reports the maximal antichain of its *final* population, so a
-/// candidate that passed the gate in generation 3 and was not selected into
-/// generation 4 is a repair the search found and then discarded. Repair quality
-/// is judged existentially over the emitted set, so keeping such a candidate
-/// can only add to what the run reports.
+/// The collection is written under `accumulated/`, is the archive the novelty
+/// objective reads, and with the final population's gated members forms the
+/// set whose maximal elements the run outputs.
 ///
 /// It only ever reads, and never draws from the RandomSource, so it leaves the
 /// seed stream as it found it.
@@ -152,24 +153,3 @@ class RepairAccumulator {
     std::unordered_set<Spec> m_seen;
     std::vector<Spec> m_specifications;
 };
-
-/// Appends the accumulated specifications that @p into does not already hold,
-/// returning how many were added.
-///
-/// The accumulated members passed the same gate the collection in @p into
-/// applies, in the generation they were collected in, so they are merged rather
-/// than re-checked.
-template <typename Spec>
-std::size_t merge_accumulated(std::vector<Spec>& into,
-                              const std::vector<Spec>& accumulated) {
-    std::unordered_set<Spec> present(into.begin(), into.end());
-    std::size_t added = 0;
-    for (const Spec& spec : accumulated) {
-        if (!present.insert(spec).second) {
-            continue;
-        }
-        into.push_back(spec);
-        ++added;
-    }
-    return added;
-}
