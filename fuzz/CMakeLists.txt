@@ -38,3 +38,33 @@ add_custom_command(
 # Named apart from the binary: Ninja would otherwise emit a phony
 # fuzz/ltl_equivalence_fuzzer that collides with the output file.
 add_custom_target(fuzz_ltl_equivalence ALL DEPENDS "${PEREDUR_FUZZ_BINARY}")
+
+# The differential fuzzer for the symbolic realizability backend. The game's
+# source is compiled in with coverage, so libFuzzer steers towards its rarer
+# branches; Spot is linked uninstrumented. Needs C++20 for Spot's headers.
+set(PEREDUR_SYMGAME_FUZZ_BINARY "${CMAKE_CURRENT_BINARY_DIR}/symgame_fuzzer")
+set(PEREDUR_SYMGAME_FUZZ_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/symgame_fuzzer.cpp"
+    "${CMAKE_SOURCE_DIR}/tools/symgame/symgame.cpp")
+set(_symgame_fuzz_platform_libs "")
+if(NOT APPLE)
+    set(_symgame_fuzz_platform_libs -latomic)
+endif()
+add_custom_command(
+    OUTPUT "${PEREDUR_SYMGAME_FUZZ_BINARY}"
+    COMMAND "${PEREDUR_FUZZ_CLANGXX}"
+            -std=c++20 -O1 -g -Wall -Wextra -Wpedantic -Werror
+            -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all
+            "-I${CMAKE_SOURCE_DIR}/tools/symgame"
+            -isystem "${SPOT_INSTALL_DIR}/include"
+            ${PEREDUR_SYMGAME_FUZZ_SOURCES}
+            "${SPOT_INSTALL_DIR}/lib/libspot.a"
+            "${SPOT_INSTALL_DIR}/lib/libbddx.a"
+            ${_symgame_fuzz_platform_libs}
+            -o "${PEREDUR_SYMGAME_FUZZ_BINARY}"
+    DEPENDS ${PEREDUR_SYMGAME_FUZZ_SOURCES}
+            "${CMAKE_SOURCE_DIR}/tools/symgame/symgame.hpp"
+    COMMENT "Building symgame_fuzzer with ${PEREDUR_FUZZ_CLANGXX} (libFuzzer)"
+    VERBATIM
+)
+add_custom_target(fuzz_symgame ALL DEPENDS "${PEREDUR_SYMGAME_FUZZ_BINARY}")

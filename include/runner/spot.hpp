@@ -130,6 +130,35 @@ std::string autfilt_path();
 /// whether the server is on.
 bool configure_spot_server(bool enabled);
 
+/// What the symbolic realizability backend (`runtime.realizability_backend`,
+/// tools/symgame) did. Guarded by RealizabilityChecker's lock. See "Symbolic
+/// realizability backend" in docs/dev/performance.md.
+struct SymbolicStats {
+    /// Queries the backend decided. Outside shadow mode no ltlsynt exec, black
+    /// call or stored controller then sees them.
+    inline static std::size_t n_decided = 0;
+    /// Runs in which the tool declined the query, nearly always naming the
+    /// conjunct it cannot take.
+    inline static std::size_t n_declined = 0;
+    /// Queries not sent because the syntax screen proved a conjunct outside
+    /// the fragment its role admits.
+    inline static std::size_t n_screened = 0;
+    /// Queries not sent because one of their conjuncts was declined or
+    /// screened out before.
+    inline static std::size_t n_cached_declines = 0;
+    /// Runs killed at `runtime.symbolic_timeout_ms`.
+    inline static std::size_t n_timeouts = 0;
+    /// Runs that ended in neither a verdict nor a decline: a crash, a BuDDy
+    /// error, output nobody recognises. Each falls back to ltlsynt, except in
+    /// shadow mode, which ends the run.
+    inline static std::size_t n_errors = 0;
+    /// Shadow-mode queries the backend and the rest of the checker both
+    /// decided, all of which agreed: a disagreement ends the run.
+    inline static std::size_t n_shadow_agreements = 0;
+    inline static double total_time_s = 0.0;
+    inline static double total_cpu_s = 0.0;
+};
+
 /// What RealizabilityChecker's controller store did: the queries it answered
 /// realizable without ltlsynt, and the execs that cost. Guarded by the
 /// checker's own lock, as the checker's counters are.
@@ -323,6 +352,14 @@ class RealizabilityChecker {
     /// startup from Config::ltlsynt_decompose_budget.
     static void set_decompose_budget(std::chrono::milliseconds budget);
 
+    /// Which engine decides queries: ltlsynt alone, the symbolic backend first
+    /// with ltlsynt behind it, or both with a disagreement ending the run
+    /// (`runtime.realizability_backend`). Process-global, like the timeouts.
+    static void set_symbolic_backend(bool enabled, bool shadow);
+
+    /// Per-call wall-clock budget for the symbolic backend; zero disables it.
+    static void set_symbolic_timeout(std::chrono::milliseconds timeout);
+
     /// Whether a query with no environment inputs goes to the global
     /// SatisfiabilityChecker before ltlsynt. With no inputs the environment
     /// makes no choice, so `A -> G` is realizable exactly when it is
@@ -362,6 +399,18 @@ class RealizabilityChecker {
         bool m_realizable = false;
     };
 
+    /// The symbolic backend's verdict, or nullopt when it is off, the sides
+    /// have no roles, or the query goes to ltlsynt.
+    std::optional<bool> decide_symbolically(
+        const std::vector<std::string>& inputs,
+        const std::vector<std::string>& outputs,
+        const SpecificationSides& sides);
+    void check_shadow(const std::optional<bool>& symbolic,
+                      const std::optional<bool>& engine,
+                      const std::string& ltl_formula,
+                      const std::vector<std::string>& inputs,
+                      const std::vector<std::string>& outputs,
+                      const SpecificationSides& sides);
     std::optional<bool> decide_realizability_ltl(
         const std::string& ltl_formula, const std::vector<std::string>& inputs,
         const std::vector<std::string>& outputs,
@@ -441,6 +490,12 @@ class RealizabilityChecker {
     /// safe in a way caching a fabricated `false` was not, because nullopt is
     /// not a verdict: each caller still resolves it in its own direction.
     std::unordered_map<std::string, std::optional<bool>> m_cache;
+    /// Conjuncts the symbolic backend declined or the syntax screen ruled
+    /// out, by symbolic::decline_key. A query holding one goes to ltlsynt
+    /// without a run. The decline can depend on the rest of the query, which
+    /// the realizability simplifier reads, so an entry can be stale; a stale
+    /// one costs an ltlsynt call and never a verdict.
+    std::unordered_set<std::string> m_symbolic_declined;
     bool m_route_input_free = true;
 
     /// The canonical formula behind each conjunct id, under m_cache_mutex.

@@ -27,7 +27,7 @@ using ConfigMember =
                  std::chrono::milliseconds Config::*, SelectionScheme Config::*,
                  TerminationMode Config::*, StatusGrading Config::*,
                  MrsAdmissionOrder Config::*, GateRealizable Config::*,
-                 Crowding Config::*>;
+                 Crowding Config::*, RealizabilityBackend Config::*>;
 
 struct ConfigKey {
     const char* section;  // dotted, as in "tlsf.mutation"
@@ -44,7 +44,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 61> k_config_keys{{
+inline constexpr std::array<ConfigKey, 63> k_config_keys{{
     {"genetic", "generations", &Config::generations, KeyCheck::Positive,
      KeyReader::Both, "Number of evolution rounds.", ""},
     {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
@@ -590,6 +590,22 @@ inline constexpr std::array<ConfigKey, 61> k_config_keys{{
      "time out. Ignored with a warning where the build has no server.",
      "Spot tool calls through spot-forkserver instead of an exec each.\n"
      "Same answers, 4-5 ms less start-up a call.\n"},
+    {"runtime", "realizability_backend", &Config::realizability_backend,
+     KeyCheck::None, KeyReader::Both,
+     "Which engine decides realizability queries. 'ltlsynt' (the default) "
+     "sends every query to ltlsynt. 'symbolic' first tries a symbolic safety "
+     "and GR(1) game over BDDs (tools/symgame), which translates each conjunct "
+     "alone, and falls back to ltlsynt on any query it declines, times out on "
+     "or fails. 'shadow' asks both and ends the run on any query they decide "
+     "differently.",
+     "'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it\n"
+     "declines) or 'shadow' (both, ending the run if they disagree).\n"},
+    {"runtime", "symbolic_timeout_ms", &Config::symbolic_timeout,
+     KeyCheck::NonNegative, KeyReader::Both,
+     "Per-call wall-clock budget for the symbolic backend in milliseconds; 0 "
+     "is no timeout. A query that overruns it is asked of ltlsynt with "
+     "ltlsynt's own budget.",
+     ""},
     {"runtime", "max_scoring_failure_rate", &Config::max_scoring_failure_rate,
      KeyCheck::Probability, KeyReader::Both,
      "Fraction of a generation whose fitness scoring, or whose check in any "

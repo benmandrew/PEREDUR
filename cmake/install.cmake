@@ -105,6 +105,11 @@ if(PEREDUR_INSTALL_TOOLS)
             COMPONENT peredur)
     endif()
 
+    # Spot is linked in statically here too.
+    install(PROGRAMS "$<TARGET_FILE:symgame>"
+        DESTINATION "${PEREDUR_TOOL_DIR}/spot"
+        COMPONENT peredur)
+
     # Statically linked, so it needs no wrapper.
     install(PROGRAMS "${GANAK_EXECUTABLE}"
         DESTINATION "${PEREDUR_TOOL_DIR}" RENAME ganak COMPONENT peredur)

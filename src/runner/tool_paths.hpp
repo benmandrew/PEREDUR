@@ -39,6 +39,9 @@ const ToolPath& spot_bin_dir_source();
 const ToolPath& spot_server_path_source();
 const ToolPath& ganak_path_source();
 const ToolPath& black_path_source();
+/// tools/symgame, the symbolic realizability backend: `PEREDUR_SYMGAME_PATH`
+/// when set and non-empty, and otherwise the one this build made.
+const ToolPath& symgame_path_source();
 
 /// What one version probe of a tool found: the version line, or why there is
 /// none.

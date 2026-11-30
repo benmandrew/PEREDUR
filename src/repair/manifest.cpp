@@ -55,7 +55,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 78;
+constexpr int k_schema_version = 79;
 
 // True for a key only the other repair path reads.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -255,6 +255,20 @@ nlohmann::json caches_json() {
               RealizabilityChecker::n_satisfiability_routed},
              // Answered realizable by a controller ltlsynt emitted for
              // another query; disjoint from the counts above.
+             // The symbolic backend (`runtime.realizability_backend`).
+             // Outside shadow mode a decided query reaches none of the counts
+             // above or below; in shadow mode every agreement is also
+             // counted where the rest of the checker decided it.
+             {"symbolic",
+              {{"decided", SymbolicStats::n_decided},
+               {"declined", SymbolicStats::n_declined},
+               {"screened", SymbolicStats::n_screened},
+               {"cached_declines", SymbolicStats::n_cached_declines},
+               {"timed_out", SymbolicStats::n_timeouts},
+               {"errors", SymbolicStats::n_errors},
+               {"shadow_agreements", SymbolicStats::n_shadow_agreements},
+               {"total_s", SymbolicStats::total_time_s},
+               {"total_cpu_s", SymbolicStats::total_cpu_s}}},
              {"controller_reuse",
               {{"attempts", ControllerReuseStats::n_attempts},
                {"hits", ControllerReuseStats::n_hits},
@@ -321,6 +335,11 @@ nlohmann::json external_tools_json() {
                                              : nlohmann::json(server.m_path)},
               {"from_env", server.m_from_env},
               {"active", tool_server_active()}}},
+            // No version probe: symgame is built from this tree against the
+            // Spot the `spot` row names.
+            {"symgame",
+             {{"path", symgame_path_source().m_path},
+              {"from_env", symgame_path_source().m_from_env}}},
             {"ganak", row(ganak_path_source(), ganak_version())},
             {"black", row(black_path_source(), black_version())}};
 }

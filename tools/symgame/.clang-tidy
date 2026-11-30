@@ -1,0 +1,5 @@
+# BuDDy's bdd comparison operators return int, so every `a != bddfalse` in a
+# condition is an int read as bool.
+InheritParentConfig: true
+Checks: >
+  -readability-implicit-bool-conversion

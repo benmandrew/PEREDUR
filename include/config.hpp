@@ -74,6 +74,14 @@ enum class GateRealizable : std::uint8_t { Towards, Free, Exchange };
 /// last front most unlike what is already kept.
 enum class Crowding : std::uint8_t { Objective, Specification };
 
+/// Which engine decides a realizability query (@ref
+/// Config::realizability_backend). Ltlsynt sends every query to ltlsynt.
+/// Symbolic tries the symbolic game first (tools/symgame) and falls back to
+/// ltlsynt on any query it declines, times out on or fails. Shadow asks both
+/// and ends the run on any query they decide differently, so the backend can be
+/// checked against ltlsynt on the queries a real run makes.
+enum class RealizabilityBackend : std::uint8_t { Ltlsynt, Symbolic, Shadow };
+
 struct Config {
     std::size_t generations = 10;
     /// Offspring budget for the whole run under
@@ -393,6 +401,12 @@ struct Config {
     /// subprocesses" in docs/dev/performance.md. Off by default: a faster
     /// call decides some timeout-bounded queries an exec would not.
     bool spot_server = false;
+    /// Which engine decides realizability queries; see RealizabilityBackend
+    /// and "Symbolic realizability backend" in docs/dev/performance.md.
+    RealizabilityBackend realizability_backend = RealizabilityBackend::Ltlsynt;
+    /// Per-call wall-clock budget for the symbolic backend; 0 disables it. A
+    /// query that overruns it goes to ltlsynt with ltlsynt's own budget.
+    std::chrono::milliseconds symbolic_timeout{10'000};
     /// A fitness function that throws (in practice an external tool failing on
     /// one evolved formula) costs that individual rather than the whole run,
     /// and so does a per-generation filter check that throws (see
