@@ -1,0 +1,108 @@
+name = "2026-11-30-maximal-rerun"
+branch = "campaign/maximal-rerun"
+profile = "maximal-rerun"
+description = "Every paper arm rerun on the maximal-output engine (PR #274: the climb acts only on the maximal repairs of the accumulator), at one commit and one host layout: base, random, full, the three no-<f> and the three only-<f> on the small set, rad's cores, rad, lift-plus-cruise-full (full, base, random) and the sideways seeded corpus, with the extra seeds the pooled passes read. Configs are byte-identical to sweeps F and T. PLAN.md."
+
+hosts = { av2 = "", av3 = "" }
+
+build = "sh -c 'cmake --build build-release -j 8'"
+
+# One tree per thread setting: configs-maximal-rerun at 2 threads a run,
+# configs-maximal-rerun-large with no parallel line (threads are CPUs over
+# jobs). Sweep F gives base and the only-<f> arms, sweep T full and the
+# no-<f> arms, and random/ holds sweep F's base (the random arm).
+configs = "sh -c 'for D in \"--parallel 2 --out-dir experiments/configs-maximal-rerun\" \"--out-dir experiments/configs-maximal-rerun-large\"; do G=\"python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage $D\"; $G --sweeps F --schemes nsga2-apportion --levels base,only-climb,only-remove,only-novelty && $G --sweeps F --schemes random --levels base && $G --sweeps T --schemes nsga2-apportion --levels full,no-climb,no-remove,no-novelty || exit 1; done'"
+
+# Every arm of a (subject, seed) runs on one host, in one phase, at one load,
+# so wall times pair within the campaign. CPUs 30-31 stay free for the Ollama
+# server on both hosts. Times below are from sweeps F and T's mean runs,
+# scaled to 15 jobs where those ran at 7 (PLAN.md); about 17 h a host.
+
+# lift-plus-cruise-full first, as the longest phase: full, base and random x 5
+# seeds = 15 runs a host, 3 jobs x 10 threads. About 3-4 h a host.
+[[phases]]
+name = "lpc-av2"
+profile = "maximal-rerun-lpc"
+hosts = { av2 = "0-4" }
+confine = { av2 = { cpus = "0-29", memory_max = "110G" } }
+jobs = 3
+
+[[phases]]
+name = "lpc-av3"
+profile = "maximal-rerun-lpc"
+hosts = { av3 = "15-19" }
+confine = { av3 = { cpus = "0-29", memory_max = "110G" } }
+jobs = 3
+
+# rad: 9 arms x 5 seeds = 45 runs a host, 7 jobs x 4 threads. About 20 min.
+[[phases]]
+name = "rad-av2"
+profile = "maximal-rerun-large"
+hosts = { av2 = "0-4" }
+confine = { av2 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 7
+
+[[phases]]
+name = "rad-av3"
+profile = "maximal-rerun-large"
+hosts = { av3 = "15-19" }
+confine = { av3 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 7
+
+# The small set and rad's cores: 19 subjects x 9 arms x 15 seeds = 2,565 runs
+# a host, 15 jobs x 2 threads. About 75 slot-h, 5 h a host.
+[[phases]]
+name = "small-av2"
+profile = "maximal-rerun"
+hosts = { av2 = "0-14" }
+confine = { av2 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
+
+[[phases]]
+name = "small-av3"
+profile = "maximal-rerun"
+hosts = { av3 = "15-29" }
+confine = { av3 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
+
+# The sideways seeded corpus: 130 subjects x 9 arms, 3 seeds on av2 (3,510
+# runs) and 2 on av3 (2,340), since av3 also runs the seeded extras. About
+# 118 and 78 slot-h, 7.8 h and 5.2 h.
+[[phases]]
+name = "seeded-av2"
+profile = "maximal-rerun-seeded"
+hosts = { av2 = "0-2" }
+confine = { av2 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
+
+[[phases]]
+name = "seeded-av3"
+profile = "maximal-rerun-seeded"
+hosts = { av3 = "3-4" }
+confine = { av3 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
+
+# For the pooled passes only. fsm-lmcps at seeds 30-329: 9 arms x 150 seeds
+# = 1,350 runs a host, about 1.1 h. The seeded fsm-lmcps mutants m01, m02,
+# m06, m07 and m09 at seeds 5-29: 9 arms x 25 seeds x 5 = 1,125 runs on av3,
+# about 1.8 h.
+[[phases]]
+name = "lmcps-av2"
+profile = "maximal-rerun-lmcps"
+hosts = { av2 = "30-179" }
+confine = { av2 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
+
+[[phases]]
+name = "lmcps-av3"
+profile = "maximal-rerun-lmcps"
+hosts = { av3 = "180-329" }
+confine = { av3 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
+
+[[phases]]
+name = "seeded-extra-av3"
+profile = "maximal-rerun-seeded-extra"
+hosts = { av3 = "5-29" }
+confine = { av3 = { cpus = "0-29", memory_max = "96G" } }
+jobs = 15
