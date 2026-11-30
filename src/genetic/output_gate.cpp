@@ -234,12 +234,14 @@ template <typename Spec>
 OutputSelection<Spec> select_output(const std::vector<Spec>& realizable,
                                     const MaximalScreen<Spec>& screen,
                                     const RepairTransform<Spec>& climb,
-                                    std::vector<FilterRunStats>& stats) {
+                                    std::vector<FilterRunStats>& stats,
+                                    bool screened) {
     const auto reduce = [&screen, &stats](const std::vector<Spec>& specs,
-                                          const std::string& prefix) {
+                                          const std::string& prefix,
+                                          bool skip_screen) {
         std::vector<Spec> distinct = distinct_of(specs);
         stats.push_back({prefix + "dedup", specs.size(), distinct.size()});
-        if (!screen) {
+        if (!screen || skip_screen) {
             return distinct;
         }
         std::vector<Spec> maximal = screen(distinct);
@@ -248,7 +250,7 @@ OutputSelection<Spec> select_output(const std::vector<Spec>& realizable,
         return maximal;
     };
     OutputSelection<Spec> selection;
-    std::vector<Spec> maximal = reduce(realizable, "final/");
+    std::vector<Spec> maximal = reduce(realizable, "final/", screened);
     if (!climb) {
         selection.repairs = std::move(maximal);
         return selection;
@@ -259,7 +261,7 @@ OutputSelection<Spec> select_output(const std::vector<Spec>& realizable,
     if (screen) {
         candidates.insert(candidates.end(), maximal.begin(), maximal.end());
     }
-    selection.repairs = reduce(candidates, "final/climb/");
+    selection.repairs = reduce(candidates, "final/climb/", false);
     return selection;
 }
 
@@ -300,7 +302,10 @@ SearchOutput<Spec> finish_gated(
     const auto started = std::chrono::steady_clock::now();
     // The output is screened from the final population's gated members and
     // the accumulated repairs it lost, counted before the climb adds to the
-    // accumulator. Only the maximal members of that union are climbed.
+    // accumulator. Only the maximal members of that union are climbed. Where
+    // the stream runs, it already holds that union's maximal set, since every
+    // accumulated repair and every gated member is pushed to it, so the
+    // union is not screened a second time.
     std::vector<Spec> candidates = realizable;
     {
         const std::unordered_set<Spec> held(realizable.begin(),
@@ -338,10 +343,18 @@ SearchOutput<Spec> finish_gated(
         };
     }
 
+    bool screened = false;
+    if (stream != nullptr && timed_screen) {
+        const auto snapshot_start = std::chrono::steady_clock::now();
+        candidates = stream->snapshot();
+        implication_s += seconds_since(snapshot_start);
+        screened = true;
+    }
+
     SearchOutput<Spec> output;
     output.filter_stats = std::move(filter_stats);
-    OutputSelection<Spec> selection =
-        select_output(candidates, timed_screen, climb, output.filter_stats);
+    OutputSelection<Spec> selection = select_output(
+        candidates, timed_screen, climb, output.filter_stats, screened);
     if (stream != nullptr) {
         // Waits for the last batch, so maximal.tsv lists the whole of what
         // was accumulated, the climb's results included.
@@ -432,11 +445,12 @@ template MaximalScreen<tlsf::Specification> make_maximal_screen(
     const tlsf::Specification&, const Config&);
 template OutputSelection<Specification> select_output(
     const std::vector<Specification>&, const MaximalScreen<Specification>&,
-    const RepairTransform<Specification>&, std::vector<FilterRunStats>&);
+    const RepairTransform<Specification>&, std::vector<FilterRunStats>&, bool);
 template OutputSelection<tlsf::Specification> select_output(
     const std::vector<tlsf::Specification>&,
     const MaximalScreen<tlsf::Specification>&,
-    const RepairTransform<tlsf::Specification>&, std::vector<FilterRunStats>&);
+    const RepairTransform<tlsf::Specification>&, std::vector<FilterRunStats>&,
+    bool);
 template SearchOutput<Specification> finish_search(
     const Config&, SearchResult<Specification>,
     const std::vector<Specification>&,

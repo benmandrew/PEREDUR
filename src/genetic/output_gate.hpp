@@ -141,13 +141,15 @@ struct OutputSelection {
 // result was proved to imply it, which every climbed result does of its own
 // member by rule, so a member outlives its climb only through a timed-out
 // check. Without @p screen the climbed results replace the members, as there
-// is nothing to prove them stronger. Appends a filter-report row per screen
-// to @p stats.
+// is nothing to prove them stronger. With @p screened, @p realizable is
+// already maximal (the stream's set), so the first pass only deduplicates.
+// Appends a filter-report row per screen to @p stats.
 template <typename Spec>
 OutputSelection<Spec> select_output(const std::vector<Spec>& realizable,
                                     const MaximalScreen<Spec>& screen,
                                     const RepairTransform<Spec>& climb,
-                                    std::vector<FilterRunStats>& stats);
+                                    std::vector<FilterRunStats>& stats,
+                                    bool screened = false);
 
 // The post-search tail both front ends run: gates the population @p searched
 // ended on and passes what passes to finish_gated.

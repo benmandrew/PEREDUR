@@ -140,6 +140,24 @@ class StreamingMaximalFilter {
         return maximal;
     }
 
+    // Waits for every batch queued so far to merge and returns a copy of the
+    // maximal set, in push order, leaving the filter open for more pushes.
+    // Rethrows whatever stopped the coordinator, if anything did.
+    std::vector<Spec> snapshot() {
+        assert(!m_finished);
+        std::unique_lock<std::mutex> lock(m_mutex);
+        m_idle.wait(lock, [this] { return m_queue.empty() && !m_busy; });
+        if (m_error) {
+            std::rethrow_exception(m_error);
+        }
+        std::vector<Spec> maximal;
+        maximal.reserve(m_members.size());
+        for (const Member& member : m_members) {
+            maximal.push_back(member.spec);
+        }
+        return maximal;
+    }
+
     // Complete only once finish() has returned.
     [[nodiscard]] const MaximalStreamCounts& counts() const { return m_counts; }
 
@@ -182,22 +200,33 @@ class StreamingMaximalFilter {
                     return;
                 }
                 batch.swap(m_queue);
+                m_busy = true;
             }
             if (m_abandoned.load(std::memory_order_relaxed)) {
+                settle();
                 return;
             }
             // After a failure the rest of the queue is drained unread, since
             // finish() is going to throw rather than return a set.
-            if (m_error) {
-                continue;
+            if (!m_error) {
+                try {
+                    merge(std::move(batch));
+                    write_listing();
+                } catch (...) {
+                    m_error = std::current_exception();
+                }
             }
-            try {
-                merge(std::move(batch));
-                write_listing();
-            } catch (...) {
-                m_error = std::current_exception();
-            }
+            settle();
         }
+    }
+
+    // Marks the coordinator idle once a batch is merged, for snapshot().
+    void settle() {
+        {
+            const std::scoped_lock lock(m_mutex);
+            m_busy = false;
+        }
+        m_idle.notify_all();
     }
 
     bool abandoned() const {
@@ -314,6 +343,9 @@ class StreamingMaximalFilter {
     std::condition_variable m_ready;
     std::vector<Entry> m_queue;
     bool m_closing{false};
+    // Set while the coordinator merges a batch it took off the queue.
+    bool m_busy{false};
+    std::condition_variable m_idle;
     std::atomic<bool> m_abandoned{false};
 
     // The pushing thread's alone.
@@ -321,7 +353,8 @@ class StreamingMaximalFilter {
     std::size_t m_next_sequence{0};
     bool m_finished{false};
 
-    // The coordinator's alone until it is joined.
+    // The coordinator's alone until it is joined, except that snapshot()
+    // reads them under the mutex while the coordinator is idle.
     std::vector<Member> m_members;
     std::exception_ptr m_error;
     bool m_any_named{false};

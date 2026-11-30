@@ -833,7 +833,9 @@ PROFILES: dict[str, dict] = {
     # sideways seeded corpus, split in two halves by subject name, one per
     # host, capped at 900 s a run so the pass ends in about 20 minutes.
     # The union variant (2026-11-30-maximal-output-smoke-union) screens the
-    # final population with the accumulated repairs it lost.
+    # final population with the accumulated repairs it lost; the stream
+    # variant (2026-11-30-maximal-output-smoke-stream) takes that union's
+    # maximal set from the in-search stream instead of screening it again.
     **{f"maximal-output-smoke-{variant}{half}": {
         "schemes": ["nsga2-apportion"],
         "weakenings": ["wkoff"],
@@ -850,7 +852,7 @@ PROFILES: dict[str, dict] = {
         "results_dir": EXPERIMENTS_DIR / f"results-maximal-output-smoke{variant and '-' + variant[:-1]}",
         "results_csv": EXPERIMENTS_DIR / f"results-maximal-output-smoke-{variant}{half}.csv",
         "default_jobs": 15,
-    } for variant in ("", "union-")
+    } for variant in ("", "union-", "stream-")
       for half, specs in (("a", sorted(SIDEWAYS_SPECS)[:65]),
                           ("b", sorted(SIDEWAYS_SPECS)[65:]))},
     # Sweep T (experiments/2026-11-24-one-way): the final engine without
