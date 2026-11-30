@@ -1272,28 +1272,41 @@ TEST_IN("driver_peredur", test_peredur_filters_without_implication) {
     expect_run_manifest(out, input, 4, "peredur/dedup");
 }
 
-// `accumulated/maximal.tsv` names one accumulated file per repair_N.json, each
-// holding that repair's specification. A climbed repair once reached the
-// output without an accumulated file, so the listing silently left it out.
-void expect_listing_matches_repairs(const std::filesystem::path& out) {
+// Every repair_N.json is a gate-passing specification the run accumulated, so
+// `accumulated/index.tsv` names a file holding it; a climbed repair once
+// reached the output without one. `accumulated/maximal.tsv` lists the maximal
+// accumulated files, which need not be the repairs: the output is drawn from
+// the final population alone, and an accumulated repair it lost can subsume
+// one it kept.
+void expect_repairs_accumulated(const std::filesystem::path& out) {
     const std::filesystem::path accumulated = out / "accumulated";
-    std::vector<nlohmann::json> listed;
-    std::istringstream listing(read_text(accumulated / "maximal.tsv"));
-    std::string line;
-    std::getline(listing, line);
-    expect(line == "file", "peredur: maximal.tsv leads with its header");
-    while (std::getline(listing, line)) {
-        listed.push_back(nlohmann::json::parse(read_text(accumulated / line)));
-    }
-    const std::vector<std::filesystem::path> repairs = repair_files(out);
-    expect(listed.size() == repairs.size(),
-           "peredur: maximal.tsv lists " + std::to_string(listed.size()) +
-               " file(s) for " + std::to_string(repairs.size()) + " repair(s)");
-    for (const std::filesystem::path& repair : repairs) {
+    const auto files_named_in = [&accumulated](const std::string& listing_name,
+                                               const std::string& header) {
+        std::vector<nlohmann::json> listed;
+        std::istringstream listing(read_text(accumulated / listing_name));
+        std::string line;
+        std::getline(listing, line);
+        expect(line == header,
+               "peredur: " + listing_name + " leads with its header");
+        while (std::getline(listing, line)) {
+            const std::string file = line.substr(0, line.find('\t'));
+            listed.push_back(
+                nlohmann::json::parse(read_text(accumulated / file)));
+        }
+        return listed;
+    };
+    const std::vector<nlohmann::json> indexed =
+        files_named_in("index.tsv", "file\tgeneration\telapsed_s");
+    const std::vector<nlohmann::json> maximal =
+        files_named_in("maximal.tsv", "file");
+    expect(!maximal.empty() || repair_files(out).empty(),
+           "peredur: maximal.tsv lists a file wherever a repair was written");
+    for (const std::filesystem::path& repair : repair_files(out)) {
         nlohmann::json spec = nlohmann::json::parse(read_text(repair));
         spec.erase("fitness");
-        expect(std::find(listed.begin(), listed.end(), spec) != listed.end(),
-               "peredur: maximal.tsv lists " + repair.filename().string());
+        expect(std::find(indexed.begin(), indexed.end(), spec) != indexed.end(),
+               "peredur: index.tsv names a file holding " +
+                   repair.filename().string());
     }
 }
 
@@ -1337,11 +1350,12 @@ TEST_IN("driver_peredur", test_peredur_climbs_its_output) {
                "peredur: a fixed seed climbs to the same " +
                    repair.filename().string());
     }
-    expect_listing_matches_repairs(dir.path() / "first");
+    expect_repairs_accumulated(dir.path() / "first");
 }
 
-// A climbed repair the search never accumulated is still listed. Before the
-// climb's results were accumulated, this run wrote one repair and listed none.
+// A climbed repair the search never accumulated is still accumulated. Before
+// the climb's results were accumulated, this run wrote one repair and listed
+// none.
 TEST_IN("driver_peredur", test_peredur_lists_climbed_repairs) {
     const TempDir dir("e2e_peredur_climb_listing");
     const std::string input =
@@ -1356,7 +1370,7 @@ TEST_IN("driver_peredur", test_peredur_lists_climbed_repairs) {
     expect(run.m_exit_code == 0, "peredur: a climb run exits zero");
     expect(!repair_files(out).empty(),
            "peredur: the climb run writes a repair to list");
-    expect_listing_matches_repairs(out);
+    expect_repairs_accumulated(out);
 }
 
 // The repairs in @p dir as their specifications alone, without the fitness
@@ -1371,8 +1385,11 @@ std::set<std::string> repair_specifications(const std::filesystem::path& dir) {
     return specs;
 }
 
-// At one order the replay of a run's climb writes the run's own repairs, and
-// at three it climbs at least as often and writes a summary of the work.
+// A replay reads the run's search members and leaves out the climb's, and at
+// three orders it climbs at least as often and writes a summary of the work.
+// It no longer reproduces the run's repairs: the run's output comes from its
+// final population, which it does not record, and the replay climbs from the
+// maximal accumulated repairs instead.
 TEST_IN("driver_climb_replay", test_climb_replay_reproduces_a_run) {
     const TempDir dir("e2e_climb_replay");
     const std::string input =
@@ -1400,9 +1417,8 @@ TEST_IN("driver_climb_replay", test_climb_replay_reproduces_a_run) {
     const nlohmann::json one = replay(1, dir.path() / "one");
     expect(!repair_files(run_dir).empty(),
            "climb-replay: the run writes a repair to replay");
-    expect(repair_specifications(dir.path() / "one") ==
-               repair_specifications(run_dir),
-           "climb-replay: one order writes the run's repairs");
+    expect(!repair_specifications(dir.path() / "one").empty(),
+           "climb-replay: one order writes repairs");
     expect(one.at("members_in").get<std::size_t>() > 0 &&
                one.at("climb_files_skipped").get<std::size_t>() > 0,
            "climb-replay: the search's members are read and the climb's "

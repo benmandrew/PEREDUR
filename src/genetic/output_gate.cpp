@@ -139,12 +139,12 @@ std::size_t accumulate_gate_passing(const std::vector<Scored<Spec>>& population,
     return n_gate_passing;
 }
 
+namespace {
+
+// The rules the stream and the screen share.
 template <typename Spec>
-std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
-    const Spec& original, const Config& cfg, const std::string& output_dir) {
-    if (!implication_streams(cfg)) {
-        return nullptr;
-    }
+MaximalStreamRules<Spec> maximal_rules(const Spec& original,
+                                       const Config& cfg) {
     MaximalStreamRules<Spec> rules;
     rules.implies = [](const Spec& lhs, const Spec& rhs,
                        SatisfiabilityChecker& checker) {
@@ -157,18 +157,50 @@ std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
         return fingerprint::prefilter::fingerprints_of(
             specs, TaskPriority::Background);
     };
+    return rules;
+}
+
+}  // namespace
+
+template <typename Spec>
+std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
+    const Spec& original, const Config& cfg, const std::string& output_dir) {
+    if (!implication_streams(cfg)) {
+        return nullptr;
+    }
     return std::make_unique<StreamingMaximalFilter<Spec>>(
-        cfg, std::move(rules),
+        cfg, maximal_rules(original, cfg),
         (std::filesystem::path(output_dir) /
          AccumulatedRepairWriter::k_subdirectory / "maximal.tsv")
             .string());
 }
 
+// A stream of its own per call, with no listing, so the screen shares the
+// stream's checks, prefilter and equivalence tie-break without reading
+// anything the accumulator pushed.
+template <typename Spec>
+MaximalScreen<Spec> make_maximal_screen(const Spec& original,
+                                        const Config& cfg) {
+    if (!cfg.run_implication_filter) {
+        return {};
+    }
+    return [cfg, rules = maximal_rules(original, cfg)](
+               const std::vector<Spec>& specs) {
+        StreamingMaximalFilter<Spec> filter(cfg, rules, {},
+                                            MaximalStreamStats::Keep);
+        for (const Spec& spec : specs) {
+            filter.push(spec, {});
+        }
+        return filter.finish();
+    };
+}
+
 namespace {
 
 // The committed line of the implication filter. @p elapsed is the time the run
-// waited on the filter, which is the last batch: the earlier ones ran during
-// the search.
+// waited on it after the search: the output screens, and the stream's last
+// batch, its earlier ones having run during the search. The counters cover
+// both the stream and the screens.
 void print_implication_summary(double elapsed) {
     if (stdout_is_tty()) {
         std::cout << "\r\033[K";
@@ -184,55 +216,60 @@ void print_implication_summary(double elapsed) {
               << ImplicationFilterStats::n_model_refuted << " by model)\n";
 }
 
-// The maximal members of @p pushed and @p also, in @p pushed's order and then
-// @p also's, from @p stream, with a filter-report row each for deduplication
-// and implication. Every accumulated specification is already in the stream,
-// and the stream deduplicates, so pushing @p pushed adds only what the final
-// population found that no generation had accumulated. @p also names what is
-// in the stream without being pushed: the gated repairs a climb replaced,
-// which stay maximal only where no climbed repair was proved to imply them.
 template <typename Spec>
-std::vector<Spec> drain_maximal_stream(StreamingMaximalFilter<Spec>& stream,
-                                       const std::vector<Spec>& pushed,
-                                       const std::vector<Spec>& also,
-                                       std::vector<FilterRunStats>& stats) {
-    const auto drain_start = std::chrono::steady_clock::now();
-    for (const Spec& spec : pushed) {
-        stream.push(spec, {});
-    }
-    const std::vector<Spec> streamed = stream.finish();
-    // The stream returns push order, accumulated specifications first.
-    // repair_N is numbered after a stable sort, so the order of fitness ties
-    // is @p pushed's.
-    const std::unordered_set<Spec> kept(streamed.begin(), streamed.end());
-    std::unordered_set<Spec> emitted;
-    std::vector<Spec> maximal;
-    maximal.reserve(streamed.size());
-    for (const std::vector<Spec>* list : {&pushed, &also}) {
-        for (const Spec& spec : *list) {
-            if (kept.count(spec) != 0 && emitted.insert(spec).second) {
-                maximal.push_back(spec);
-            }
+std::vector<Spec> distinct_of(const std::vector<Spec>& specs) {
+    std::unordered_set<Spec> seen;
+    std::vector<Spec> distinct;
+    for (const Spec& spec : specs) {
+        if (seen.insert(spec).second) {
+            distinct.push_back(spec);
         }
     }
-    const MaximalStreamCounts& counts = stream.counts();
-    stats.push_back({"final/dedup", pushed.size(), counts.n_distinct});
-    stats.push_back({"final/implication", counts.n_distinct, maximal.size()});
-    print_implication_summary(
-        std::chrono::duration<double>(std::chrono::steady_clock::now() -
-                                      drain_start)
-            .count());
-    return maximal;
+    return distinct;
 }
 
 }  // namespace
+
+template <typename Spec>
+OutputSelection<Spec> select_output(const std::vector<Spec>& realizable,
+                                    const MaximalScreen<Spec>& screen,
+                                    const RepairTransform<Spec>& climb,
+                                    std::vector<FilterRunStats>& stats) {
+    const auto reduce = [&screen, &stats](const std::vector<Spec>& specs,
+                                          const std::string& prefix) {
+        std::vector<Spec> distinct = distinct_of(specs);
+        stats.push_back({prefix + "dedup", specs.size(), distinct.size()});
+        if (!screen) {
+            return distinct;
+        }
+        std::vector<Spec> maximal = screen(distinct);
+        stats.push_back(
+            {prefix + "implication", distinct.size(), maximal.size()});
+        return maximal;
+    };
+    OutputSelection<Spec> selection;
+    std::vector<Spec> maximal = reduce(realizable, "final/");
+    if (!climb) {
+        selection.repairs = std::move(maximal);
+        return selection;
+    }
+    selection.climbed = climb(maximal);
+    stats.push_back({"final/climb", maximal.size(), selection.climbed.size()});
+    std::vector<Spec> candidates = selection.climbed;
+    if (screen) {
+        candidates.insert(candidates.end(), maximal.begin(), maximal.end());
+    }
+    selection.repairs = reduce(candidates, "final/climb/");
+    return selection;
+}
 
 template <typename Spec>
 SearchOutput<Spec> finish_search(
     const Config& cfg, SearchResult<Spec> searched,
     const std::vector<Spec>& accumulated,
     const AggregateWeightedFitnessFunctionT<Spec>& fitness,
-    StreamingMaximalFilter<Spec>* stream, const RepairTransform<Spec>& climb) {
+    StreamingMaximalFilter<Spec>* stream, const MaximalScreen<Spec>& screen,
+    const RepairTransform<Spec>& climb) {
     const auto started = std::chrono::steady_clock::now();
     // The per-generation filters screen only offspring, and elites bypass
     // them, so the final population is gated here whatever the search did.
@@ -245,41 +282,86 @@ SearchOutput<Spec> finish_search(
             realizable.push_back(population[idx].specification);
         }
     }
-    // The accumulated candidates passed this same gate in the generation they
-    // were collected in, so they are merged rather than re-checked; the final
-    // filters below screen the union as one set.
-    AccumulatorStats::n_contributed +=
-        merge_accumulated(realizable, accumulated);
+    OutputTailStats::wall_s += std::chrono::duration<double>(
+                                   std::chrono::steady_clock::now() - started)
+                                   .count();
+    return finish_gated(cfg, realizable, std::move(searched.filter_stats),
+                        accumulated, fitness, stream, screen, climb);
+}
+
+template <typename Spec>
+SearchOutput<Spec> finish_gated(
+    const Config& cfg, const std::vector<Spec>& realizable,
+    std::vector<FilterRunStats> filter_stats,
+    const std::vector<Spec>& accumulated,
+    const AggregateWeightedFitnessFunctionT<Spec>& fitness,
+    StreamingMaximalFilter<Spec>* stream, const MaximalScreen<Spec>& screen,
+    const RepairTransform<Spec>& climb) {
+    const auto started = std::chrono::steady_clock::now();
+    // The accumulated repairs the final population lost, counted before the
+    // climb adds to the accumulator. They stay out of the output.
+    {
+        const std::unordered_set<Spec> held(realizable.begin(),
+                                            realizable.end());
+        std::unordered_set<Spec> lost;
+        for (const Spec& spec : accumulated) {
+            if (held.count(spec) == 0) {
+                lost.insert(spec);
+            }
+        }
+        AccumulatorStats::n_contributed += lost.size();
+    }
+    // Every generation accumulates its gate-passing members, so this adds to
+    // the stream only where the search ran no generation.
+    if (stream != nullptr) {
+        for (const Spec& spec : realizable) {
+            stream->push(spec, {});
+        }
+    }
+
+    double implication_s = 0.0;
+    const auto seconds_since = [](std::chrono::steady_clock::time_point from) {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                             from)
+            .count();
+    };
+    MaximalScreen<Spec> timed_screen;
+    if (screen) {
+        timed_screen = [&screen, &implication_s,
+                        &seconds_since](const std::vector<Spec>& specs) {
+            const auto screen_start = std::chrono::steady_clock::now();
+            std::vector<Spec> maximal = screen(specs);
+            implication_s += seconds_since(screen_start);
+            return maximal;
+        };
+    }
 
     SearchOutput<Spec> output;
-    output.filter_stats = std::move(searched.filter_stats);
-    std::vector<Spec> climbed;
-    if (climb) {
-        climbed = climb(realizable);
-        output.filter_stats.push_back(
-            {"final/climb", realizable.size(), climbed.size()});
-    }
-    const std::vector<Spec>& screened = climb ? climbed : realizable;
-    const std::vector<Spec> none;
-    std::vector<Spec> repairs;
+    output.filter_stats = std::move(filter_stats);
+    OutputSelection<Spec> selection =
+        select_output(realizable, timed_screen, climb, output.filter_stats);
     if (stream != nullptr) {
-        repairs = drain_maximal_stream(
-            *stream, screened, climb ? realizable : none, output.filter_stats);
-        output.n_realizable = stream->counts().n_distinct;
-    } else {
-        const std::vector<FilterFunctionT<Spec>> filters{
-            make_dedup_filter<Spec>()};
-        repairs = filter_population(screened, filters);
-        output.filter_stats.push_back({"final/" + filters[0].name(),
-                                       filters[0].n_in(), filters[0].n_out()});
-        output.n_realizable = repairs.size();
+        // Waits for the last batch, so maximal.tsv lists the whole of what
+        // was accumulated, the climb's results included.
+        const auto drain_start = std::chrono::steady_clock::now();
+        stream->finish();
+        implication_s += seconds_since(drain_start);
+    }
+    if (stream != nullptr || screen) {
+        print_implication_summary(implication_s);
+    }
+    {
+        std::unordered_set<Spec> found(accumulated.begin(), accumulated.end());
+        found.insert(realizable.begin(), realizable.end());
+        found.insert(selection.climbed.begin(), selection.climbed.end());
+        output.n_realizable = found.size();
     }
 
     // Serial on purpose: every repair was scored during the search, so each
     // rescore is a cache hit, and fanning it out would nest solver dispatch
     // inside solver dispatch for nothing.
-    output.repairs.reserve(repairs.size());
-    for (Spec& spec : repairs) {
+    output.repairs.reserve(selection.repairs.size());
+    for (Spec& spec : selection.repairs) {
         auto [record, scalar] = fitness.record_and_fitness(spec);
         Scored<Spec> scored;
         scored.specification = std::move(spec);
@@ -342,15 +424,40 @@ make_maximal_stream(const Specification&, const Config&, const std::string&);
 template std::unique_ptr<StreamingMaximalFilter<tlsf::Specification>>
 make_maximal_stream(const tlsf::Specification&, const Config&,
                     const std::string&);
+template MaximalScreen<Specification> make_maximal_screen(const Specification&,
+                                                          const Config&);
+template MaximalScreen<tlsf::Specification> make_maximal_screen(
+    const tlsf::Specification&, const Config&);
+template OutputSelection<Specification> select_output(
+    const std::vector<Specification>&, const MaximalScreen<Specification>&,
+    const RepairTransform<Specification>&, std::vector<FilterRunStats>&);
+template OutputSelection<tlsf::Specification> select_output(
+    const std::vector<tlsf::Specification>&,
+    const MaximalScreen<tlsf::Specification>&,
+    const RepairTransform<tlsf::Specification>&, std::vector<FilterRunStats>&);
 template SearchOutput<Specification> finish_search(
     const Config&, SearchResult<Specification>,
     const std::vector<Specification>&,
     const AggregateWeightedFitnessFunctionT<Specification>&,
-    StreamingMaximalFilter<Specification>*,
+    StreamingMaximalFilter<Specification>*, const MaximalScreen<Specification>&,
     const RepairTransform<Specification>&);
 template SearchOutput<tlsf::Specification> finish_search(
     const Config&, SearchResult<tlsf::Specification>,
     const std::vector<tlsf::Specification>&,
     const AggregateWeightedFitnessFunctionT<tlsf::Specification>&,
     StreamingMaximalFilter<tlsf::Specification>*,
+    const MaximalScreen<tlsf::Specification>&,
+    const RepairTransform<tlsf::Specification>&);
+template SearchOutput<Specification> finish_gated(
+    const Config&, const std::vector<Specification>&,
+    std::vector<FilterRunStats>, const std::vector<Specification>&,
+    const AggregateWeightedFitnessFunctionT<Specification>&,
+    StreamingMaximalFilter<Specification>*, const MaximalScreen<Specification>&,
+    const RepairTransform<Specification>&);
+template SearchOutput<tlsf::Specification> finish_gated(
+    const Config&, const std::vector<tlsf::Specification>&,
+    std::vector<FilterRunStats>, const std::vector<tlsf::Specification>&,
+    const AggregateWeightedFitnessFunctionT<tlsf::Specification>&,
+    StreamingMaximalFilter<tlsf::Specification>*,
+    const MaximalScreen<tlsf::Specification>&,
     const RepairTransform<tlsf::Specification>&);

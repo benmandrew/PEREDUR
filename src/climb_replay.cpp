@@ -4,7 +4,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -17,7 +16,6 @@
 #include "config.hpp"
 #include "config_io.hpp"
 #include "driver_support.hpp"
-#include "filter/streaming_maximal.hpp"
 #include "fitness/function.hpp"
 #include "genetic/accumulator.hpp"
 #include "genetic/climb.hpp"
@@ -33,10 +31,14 @@
 // Replays the output climb of a finished FRETISH run under a chosen number of
 // step orders, for the climb-diversity study. It reads the run's config, its
 // original specification and the repairs its search accumulated, leaves out
-// the climb's own accumulated results, and runs the post-search tail the run
-// ran: the climb over every accumulated repair, then the final filters over
-// the accumulated repairs and the climbed ones together. At --orders 1 it
-// should write the run's own repair set.
+// the climb's own accumulated results, and runs the post-search tail over the
+// accumulated repairs as if they were the gated final population: their
+// maximal members, the climb over those, and the final filters again. A run
+// does not record its final population, and since 2026-11-30 its output is
+// drawn from that population alone, so a replay no longer writes the run's
+// own repair set. A run from before then climbed every accumulated repair,
+// where the replay climbs only the maximal ones, so its replay can differ
+// from it too.
 
 namespace {
 
@@ -207,23 +209,15 @@ int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
         members.push_back(std::move(spec));
     }
 
-    fs::create_directories(out / AccumulatedRepairWriter::k_subdirectory);
-    const std::unique_ptr<StreamingMaximalFilter<Specification>> stream =
-        make_maximal_stream(original, cfg, out.string());
-    if (stream != nullptr) {
-        for (const Specification& spec : members) {
-            stream->push(spec, {});
-        }
-    }
     const RepairTransform<Specification> climb =
         [&original, orders,
          accepts = climb_gate(cfg, status_objective_of(fitness))](
             const std::vector<Specification>& repairs) {
             return climb_repairs(repairs, original, accepts, orders);
         };
-    SearchResult<Specification> searched;
-    const SearchOutput<Specification> output = finish_search(
-        cfg, std::move(searched), members, fitness, stream.get(), climb);
+    const SearchOutput<Specification> output =
+        finish_gated<Specification>(cfg, members, {}, members, fitness, nullptr,
+                                    make_maximal_screen(original, cfg), climb);
 
     for (std::size_t i = 0; i < output.repairs.size(); ++i) {
         std::ofstream file = open_repair_file(

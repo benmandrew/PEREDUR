@@ -1,7 +1,10 @@
 #pragma once
 
-// The implication filter run during the search rather than after it. Each
-// accumulated repair is pushed as the accumulator finds it, and a coordinator
+// The implication filter run during the search rather than after it, over the
+// accumulated repairs, for `maximal.tsv`; the run's output is screened by
+// fresh instances over the final population (make_maximal_screen in
+// genetic/output_gate.hpp). Each accumulated repair is pushed as the
+// accumulator finds it, and a coordinator
 // thread merges whatever has queued into the maximal set so far, one
 // `antichain::merge_subsumed` call per batch. Its pool tasks go out on the
 // background queue, so the search's own regions, on the foreground queue, are
@@ -64,14 +67,19 @@ struct MaximalStreamCounts {
     std::size_t n_distinct{0};
 };
 
+// Whether a new filter zeroes ImplicationFilterStats or adds to them.
+enum class MaximalStreamStats : std::uint8_t { Reset, Keep };
+
 template <typename Spec>
 class StreamingMaximalFilter {
    public:
     // @p listing_path is where the names of the maximal members go; empty
-    // writes no listing. Resets ImplicationFilterStats, which from here on
-    // count this filter's sweep alone.
+    // writes no listing. With @p stats at Reset, ImplicationFilterStats from
+    // here on count this filter's sweep alone; at Keep, this sweep adds to
+    // what they already hold.
     StreamingMaximalFilter(const Config& cfg, MaximalStreamRules<Spec> rules,
-                           std::string listing_path)
+                           std::string listing_path,
+                           MaximalStreamStats stats = MaximalStreamStats::Reset)
         : m_rules(std::move(rules)), m_listing_path(std::move(listing_path)) {
         assert(m_rules.implies);
         // The batch filters' settings (src/repair/evolution.cpp explains
@@ -79,7 +87,9 @@ class StreamingMaximalFilter {
         // thread to read the checker.
         m_checker.set_timeout(cfg.black_timeout);
         m_checker.set_spot_budget(cfg.black_timeout);
-        antichain::reset_stats();
+        if (stats == MaximalStreamStats::Reset) {
+            antichain::reset_stats();
+        }
         m_coordinator = std::thread([this] { run(); });
     }
 
