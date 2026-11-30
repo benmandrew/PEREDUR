@@ -1,6 +1,7 @@
-// Tests over the cross-generation repair accumulator: that it is inert with
-// the config key off, that a repair found in an early generation and lost from
-// the final population still reaches the output when the key is on, that
+// Tests over the cross-generation repair accumulator and the output tail
+// beside it: that a repair found in an early generation and lost from the
+// final population is accumulated but stays out of the output, that the climb
+// sees only the maximal gated repairs and its results are filtered again, that
 // duplicates collapse, and that each accumulated specification reaches disk as
 // it is accumulated rather than at the end of the run.
 //
@@ -8,6 +9,7 @@
 // sweep, pinned by the `correctness` suite. What these tests stand in for is
 // the driver's half: the accumulator sees whatever the gate admitted in each
 // generation, and the final collection is the last generation's admissions.
+// The implication screen is a stand-in over a fixed order, so no solver runs.
 
 #include <algorithm>
 #include <cstddef>
@@ -21,9 +23,12 @@
 #include <nlohmann/json.hpp>
 
 #include "config.hpp"
+#include "filter/streaming_maximal.hpp"
 #include "fitness/function.hpp"
 #include "genetic/accumulator.hpp"
+#include "genetic/filter_report.hpp"
 #include "genetic/output_gate.hpp"
+#include "genetic/scored.hpp"
 #include "prop_formula.hpp"
 #include "requirement.hpp"
 #include "serialisation.hpp"
@@ -105,37 +110,262 @@ std::vector<std::string> index_rows(const TempDir& dir) {
     return rows;
 }
 
-// With nothing accumulated the output is what the final population's own
-// collection returned, unchanged and in its own order.
-TEST(test_empty_accumulator_leaves_the_output_alone) {
-    const RepairAccumulator<Specification> accumulator;
-    std::vector<Specification> collected = {make_spec("x"), make_spec("y")};
-    const std::size_t added =
-        merge_accumulated(collected, accumulator.specifications());
-    expect(added == 0, "accumulator: nothing merged from an empty accumulator");
-    expect(collected.size() == 2 && collected[0] == make_spec("x") &&
-               collected[1] == make_spec("y"),
-           "accumulator: the collection is untouched by an empty accumulator");
+AggregateWeightedFitnessFunction constant_fitness() {
+    return AggregateWeightedFitnessFunction(
+        {{[](const Specification&) { return 0.5; }, 1.0, "constant"}});
 }
 
-// The case the accumulator exists for: gate-passing in an early generation,
-// gone by the last one.
-TEST(test_early_repair_survives_its_generation) {
+std::vector<Specification> specifications_of(
+    const std::vector<Scored<Specification>>& scored) {
+    std::vector<Specification> specs;
+    specs.reserve(scored.size());
+    for (const Scored<Specification>& entry : scored) {
+        specs.push_back(entry.specification);
+    }
+    return specs;
+}
+
+// A stand-in for the implication screen over a fixed order: each pair is
+// (stronger, weaker), and a specification is kept unless a stronger one is in
+// the same input. Records every input it is given.
+struct FixedOrderScreen {
+    std::vector<std::pair<Specification, Specification>> stronger_than;
+    std::vector<std::vector<Specification>> calls;
+
+    MaximalScreen<Specification> screen() {
+        return [this](const std::vector<Specification>& specs) {
+            calls.push_back(specs);
+            std::vector<Specification> maximal;
+            for (const Specification& spec : specs) {
+                const bool subsumed = std::any_of(
+                    stronger_than.begin(), stronger_than.end(),
+                    [&spec, &specs](const auto& pair) {
+                        return pair.second == spec && holds(specs, pair.first);
+                    });
+                if (!subsumed) {
+                    maximal.push_back(spec);
+                }
+            }
+            return maximal;
+        };
+    }
+};
+
+// The case the accumulator is merged into the output for: gate-passing in an
+// early generation, gone by the last one. It is screened with the final
+// population's repairs and written when nothing proves it weaker.
+TEST(test_output_keeps_a_repair_the_population_lost) {
     RepairAccumulator<Specification> accumulator;
     const Specification early = make_spec("x");
     const Specification late = make_spec("y");
     accumulator.insert(early, 1);
     accumulator.insert(late, 4);
-    // The final population held only `late`, so `early` reaches the output
-    // through the accumulator or not at all.
-    std::vector<Specification> collected = {late};
-    const std::size_t added =
-        merge_accumulated(collected, accumulator.specifications());
-    expect(added == 1, "accumulator: exactly the lost repair is merged");
-    expect(holds(collected, early),
-           "accumulator: a repair lost from the final population is emitted");
-    expect(collected.size() == 2,
-           "accumulator: a repair already collected is not emitted twice");
+    const std::size_t contributed_before = AccumulatorStats::n_contributed;
+    const SearchOutput<Specification> output = finish_gated<Specification>(
+        Config{}, {late}, {}, accumulator.specifications(), constant_fitness(),
+        nullptr, MaximalScreen<Specification>{});
+    const std::vector<Specification> repairs =
+        specifications_of(output.repairs);
+    expect(repairs.size() == 2 && holds(repairs, late),
+           "accumulator: the final population's repair is emitted");
+    expect(holds(repairs, early),
+           "accumulator: a repair lost from the final population is "
+           "emitted");
+    expect(output.n_realizable == 2,
+           "accumulator: n_realizable still counts every distinct "
+           "gate-passing repair, got " +
+               std::to_string(output.n_realizable));
+    expect(AccumulatorStats::n_contributed - contributed_before == 1,
+           "accumulator: n_contributed counts the one accumulated repair the "
+           "final population lost");
+    expect(accumulator.specifications().size() == 2,
+           "accumulator: the lost repair stays accumulated");
+}
+
+// An empty final population still writes what was accumulated. The gate asks
+// no solver of an empty population.
+TEST(test_empty_population_writes_the_accumulated_repairs) {
+    const std::vector<Specification> accumulated = {make_spec("x"),
+                                                    make_spec("y")};
+    const SearchOutput<Specification> output = finish_search<Specification>(
+        Config{}, SearchResult<Specification>{}, accumulated,
+        constant_fitness(), nullptr, MaximalScreen<Specification>{});
+    expect(output.repairs.size() == 2,
+           "accumulator: an empty final population writes the accumulated "
+           "repairs, got " +
+               std::to_string(output.repairs.size()));
+    expect(output.n_realizable == 2,
+           "accumulator: the accumulated repairs are still counted");
+}
+
+// An accumulated repair the final population proves weaker is screened out
+// before the climb, and a population repair weaker than an accumulated one
+// likewise: the climb sees the maximal members of the union alone.
+TEST(test_union_is_screened_before_the_climb) {
+    const Specification held_strong = make_spec("x");
+    const Specification lost_weak = make_spec("y");
+    const Specification lost_strong = make_spec("z");
+    const Specification held_weak = make_spec("w");
+    FixedOrderScreen order;
+    order.stronger_than = {{held_strong, lost_weak}, {lost_strong, held_weak}};
+    std::vector<std::vector<Specification>> climbed_from;
+    const RepairTransform<Specification> climb =
+        [&climbed_from](const std::vector<Specification>& repairs) {
+            climbed_from.push_back(repairs);
+            return repairs;
+        };
+    const SearchOutput<Specification> output = finish_gated<Specification>(
+        Config{}, {held_strong, held_weak}, {},
+        {lost_weak, held_strong, lost_strong}, constant_fitness(), nullptr,
+        order.screen(), climb);
+    expect(climbed_from.size() == 1 &&
+               climbed_from[0] ==
+                   std::vector<Specification>{held_strong, lost_strong},
+           "accumulator: the climb receives the union's maximal members");
+    const std::vector<Specification> repairs =
+        specifications_of(output.repairs);
+    expect(repairs.size() == 2 && holds(repairs, held_strong) &&
+               holds(repairs, lost_strong),
+           "accumulator: the output is the union's maximal members");
+}
+
+// With the stream, the climb starts from the stream's maximal set of M, and
+// what the stream finishes on, the climbed results merged in, is the output.
+TEST(test_stream_gives_the_climb_and_the_output) {
+    const Specification held_strong = make_spec("x");
+    const Specification held_weak = make_spec("w");
+    const Specification lost_strong = make_spec("z");
+    const Specification lost_weak = make_spec("y");
+    const Specification top = make_spec("t");
+    const std::vector<std::pair<Specification, Specification>> stronger_than = {
+        {held_strong, lost_weak},
+        {lost_strong, held_weak},
+        {top, held_strong},
+        {top, lost_weak}};
+    MaximalStreamRules<Specification> rules;
+    rules.implies = [&stronger_than](const Specification& lhs,
+                                     const Specification& rhs,
+                                     SatisfiabilityChecker&) {
+        return std::find(stronger_than.begin(), stronger_than.end(),
+                         std::make_pair(lhs, rhs)) != stronger_than.end();
+    };
+    const Config cfg;
+    StreamingMaximalFilter<Specification> stream(cfg, std::move(rules), {});
+    const std::vector<Specification> accumulated = {lost_weak, held_strong,
+                                                    lost_strong};
+    for (const Specification& spec : accumulated) {
+        stream.push(spec, {});
+    }
+    std::vector<std::vector<Specification>> climbed_from;
+    const RepairTransform<Specification> climb =
+        [&climbed_from, &held_strong,
+         &top](const std::vector<Specification>& repairs) {
+            climbed_from.push_back(repairs);
+            std::vector<Specification> climbed;
+            climbed.reserve(repairs.size());
+            for (const Specification& spec : repairs) {
+                climbed.push_back(spec == held_strong ? top : spec);
+            }
+            return climbed;
+        };
+    const SearchOutput<Specification> output = finish_gated<Specification>(
+        cfg, {held_strong, held_weak}, {}, accumulated, constant_fitness(),
+        &stream, MaximalScreen<Specification>{}, climb);
+    expect(climbed_from.size() == 1 &&
+               climbed_from[0] ==
+                   std::vector<Specification>{held_strong, lost_strong},
+           "accumulator: the climb starts from the stream's maximal set");
+    const std::vector<Specification> repairs =
+        specifications_of(output.repairs);
+    expect(repairs.size() == 2 && holds(repairs, top) &&
+               holds(repairs, lost_strong),
+           "accumulator: the output is what the stream finishes on");
+    expect(
+        output.n_realizable == 5,
+        "accumulator: n_realizable counts the stream's distinct pushes, got " +
+            std::to_string(output.n_realizable));
+}
+
+// The climb is given the maximal gated repairs alone, deduplicated.
+TEST(test_climb_receives_only_maximal_repairs) {
+    const Specification spec_x = make_spec("x");
+    const Specification spec_y = make_spec("y");
+    const Specification spec_z = make_spec("z");
+    FixedOrderScreen order;
+    order.stronger_than = {{spec_x, spec_y}};
+    std::vector<std::vector<Specification>> climbed_from;
+    const RepairTransform<Specification> climb =
+        [&climbed_from](const std::vector<Specification>& repairs) {
+            climbed_from.push_back(repairs);
+            return repairs;
+        };
+    std::vector<FilterRunStats> stats;
+    const OutputSelection<Specification> selection =
+        select_output<Specification>({spec_y, spec_x, spec_z, spec_x},
+                                     order.screen(), climb, stats);
+    expect(climbed_from.size() == 1, "accumulator: the climb runs once");
+    expect(climbed_from[0] == std::vector<Specification>{spec_x, spec_z},
+           "accumulator: the climb receives the maximal repairs alone, in "
+           "order");
+    expect(!order.calls.empty() &&
+               order.calls[0] ==
+                   std::vector<Specification>{spec_y, spec_x, spec_z},
+           "accumulator: the screen sees the gated repairs deduplicated");
+    expect(selection.repairs == std::vector<Specification>{spec_x, spec_z},
+           "accumulator: a climb that moves nothing leaves the maximal set");
+}
+
+// Two climbs can reach one repair, and one can stop below another: the
+// climbed results are deduplicated and screened again, and a member a climbed
+// result implies drops out.
+TEST(test_climbed_repairs_are_filtered_again) {
+    const Specification spec_x = make_spec("x");
+    const Specification spec_z = make_spec("z");
+    const Specification top = make_spec("t");
+    const Specification below = make_spec("b");
+    FixedOrderScreen order;
+    order.stronger_than = {{top, spec_x}, {top, spec_z}, {top, below}};
+    const RepairTransform<Specification> climb =
+        [&top, &below](const std::vector<Specification>& repairs) {
+            std::vector<Specification> results;
+            results.reserve(2 * repairs.size());
+            for (std::size_t idx = 0; idx < repairs.size(); ++idx) {
+                results.push_back(idx == 0 ? top : below);
+                results.push_back(top);
+            }
+            return results;
+        };
+    std::vector<FilterRunStats> stats;
+    const OutputSelection<Specification> selection =
+        select_output<Specification>({spec_x, spec_z}, order.screen(), climb,
+                                     stats);
+    expect(selection.repairs == std::vector<Specification>{top},
+           "accumulator: the climbed results reduce to their maximal member, "
+           "got " +
+               std::to_string(selection.repairs.size()) + " repair(s)");
+    expect(order.calls.size() == 2 &&
+               order.calls[1] ==
+                   std::vector<Specification>{top, below, spec_x, spec_z},
+           "accumulator: the second screen reads the distinct climbed "
+           "results, then the members they came from");
+    std::vector<std::string> rows;
+    rows.reserve(stats.size());
+    for (const FilterRunStats& row : stats) {
+        rows.push_back(row.name);
+    }
+    expect(rows == std::vector<std::string>{"final/dedup", "final/implication",
+                                            "final/climb", "final/climb/dedup",
+                                            "final/climb/implication"},
+           "accumulator: one filter-report row per final screen");
+
+    // Without the screen there is nothing to prove a member weaker, so the
+    // climbed results replace the members and are deduplicated.
+    std::vector<FilterRunStats> plain_stats;
+    const OutputSelection<Specification> plain = select_output<Specification>(
+        {spec_x, spec_z}, MaximalScreen<Specification>{}, climb, plain_stats);
+    expect(plain.repairs == std::vector<Specification>{top, below},
+           "accumulator: without the screen the climbed results are "
+           "deduplicated alone");
 }
 
 TEST(test_repeated_insertions_collapse) {
@@ -171,16 +401,6 @@ TEST(test_a_removed_guarantee_is_a_distinct_repair) {
     accumulator.insert(removed, 2);
     expect(accumulator.specifications().size() == 2,
            "accumulator: a deleted guarantee makes a distinct specification");
-}
-
-TEST(test_merge_reports_only_what_it_added) {
-    std::vector<Specification> collected = {make_spec("x")};
-    const std::vector<Specification> accumulated = {
-        make_spec("x"), make_spec("y"), make_spec("y")};
-    const std::size_t added = merge_accumulated(collected, accumulated);
-    expect(added == 1,
-           "accumulator: the merge counts distinct additions, not candidates");
-    expect(collected.size() == 2, "accumulator: the union is deduplicated");
 }
 
 // A run that accumulates nothing leaves no directory behind, so a run that

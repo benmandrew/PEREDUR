@@ -55,7 +55,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 77;
+constexpr int k_schema_version = 78;
 
 // True for a key only the other repair path reads.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -459,9 +459,9 @@ void write_run_manifest(const std::string& output_dir,
         // Zero on every count unless genetic.p_order_crossover is above 0;
         // TLSF runs never take the arm.
         {"order_crossover", order_crossover_json()},
-        // Repairs the cross-generation accumulator added that the final
-        // population's own collection did not already hold. Zero when every
-        // accumulated repair happened to survive to the last generation.
+        // Distinct accumulated repairs the final population's gated collection
+        // did not hold. They are candidates for the output, which keeps the
+        // maximal ones.
         {"n_accumulated_repairs", AccumulatorStats::n_contributed},
         // Rewrites whose slot blame_targeted_slots drew from a narrowed list.
         // Zero whenever the key is off.

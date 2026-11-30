@@ -477,6 +477,28 @@ TEST(test_streaming_matches_batch_filter) {
            "streaming_maximal: no temporary listing should be left behind");
 }
 
+// A snapshot waits for every push so far and leaves the filter open: later
+// pushes still merge, and finish() then sees them too.
+TEST(test_streaming_snapshot_keeps_the_filter_open) {
+    const Specification weak = make_spec({g_req("a")});
+    const Specification strong = make_spec({g_req("a"), g_req("b")});
+    const Specification other = make_spec({g_req("c")});
+    const Config cfg;
+    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(), {});
+    stream.push(weak, {});
+    stream.push(other, {});
+    const std::vector<Specification> first = stream.snapshot();
+    expect(sorted(first) == sorted(std::vector<Specification>{weak, other}),
+           "streaming_maximal: the snapshot should hold every push so far");
+    stream.push(strong, {});
+    const std::vector<Specification> second = stream.snapshot();
+    expect(sorted(second) == sorted(std::vector<Specification>{strong, other}),
+           "streaming_maximal: a later snapshot should merge later pushes");
+    const std::vector<Specification> last = stream.finish();
+    expect(sorted(last) == sorted(second),
+           "streaming_maximal: finish() should agree with the last snapshot");
+}
+
 // A failed check must reach the caller rather than leave a smaller set that
 // reads as a result.
 TEST(test_streaming_rethrows_a_failed_check) {

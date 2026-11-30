@@ -1,12 +1,18 @@
 #pragma once
 
-// The implication filter run during the search rather than after it. Each
-// accumulated repair is pushed as the accumulator finds it, and a coordinator
-// thread merges whatever has queued into the maximal set so far, one
-// `antichain::merge_subsumed` call per batch. Its pool tasks go out on the
-// background queue, so the search's own regions, on the foreground queue, are
-// never kept waiting for a queued implication check, only for one a worker
-// already holds. What is left for the end of the run is the last batch.
+// The implication filter run during the search rather than after it, over the
+// accumulated repairs, for `maximal.tsv`. At the end of the run finish_gated
+// (genetic/output_gate.hpp) pushes the final population's gated members and
+// reads the maximal set with snapshot(), which is the maximal set of the
+// accumulator and the final population together and so the set the output
+// is climbed from. The climbed results are pushed after it, and what finish()
+// returns is the output. Each accumulated repair is pushed as the accumulator
+// finds it, and a coordinator thread merges whatever has queued into the
+// maximal set so far, one `antichain::merge_subsumed` call per batch. Its pool
+// tasks go out on the background queue, so the search's own regions, on the
+// foreground queue, are never kept waiting for a queued implication check, only
+// for one a worker already holds. What is left for the end of the run is the
+// last batch.
 //
 // Nothing is deleted. Every accumulated file stays where the accumulator
 // wrote it, and `maximal.tsv` beside them names the ones currently maximal,
@@ -64,14 +70,19 @@ struct MaximalStreamCounts {
     std::size_t n_distinct{0};
 };
 
+// Whether a new filter zeroes ImplicationFilterStats or adds to them.
+enum class MaximalStreamStats : std::uint8_t { Reset, Keep };
+
 template <typename Spec>
 class StreamingMaximalFilter {
    public:
     // @p listing_path is where the names of the maximal members go; empty
-    // writes no listing. Resets ImplicationFilterStats, which from here on
-    // count this filter's sweep alone.
+    // writes no listing. With @p stats at Reset, ImplicationFilterStats from
+    // here on count this filter's sweep alone; at Keep, this sweep adds to
+    // what they already hold.
     StreamingMaximalFilter(const Config& cfg, MaximalStreamRules<Spec> rules,
-                           std::string listing_path)
+                           std::string listing_path,
+                           MaximalStreamStats stats = MaximalStreamStats::Reset)
         : m_rules(std::move(rules)), m_listing_path(std::move(listing_path)) {
         assert(m_rules.implies);
         // The batch filters' settings (src/repair/evolution.cpp explains
@@ -79,7 +90,9 @@ class StreamingMaximalFilter {
         // thread to read the checker.
         m_checker.set_timeout(cfg.black_timeout);
         m_checker.set_spot_budget(cfg.black_timeout);
-        antichain::reset_stats();
+        if (stats == MaximalStreamStats::Reset) {
+            antichain::reset_stats();
+        }
         m_coordinator = std::thread([this] { run(); });
     }
 
@@ -130,6 +143,24 @@ class StreamingMaximalFilter {
         return maximal;
     }
 
+    // Waits for every batch queued so far to merge and returns a copy of the
+    // maximal set, in push order, leaving the filter open for more pushes.
+    // Rethrows whatever stopped the coordinator, if anything did.
+    std::vector<Spec> snapshot() {
+        assert(!m_finished);
+        std::unique_lock<std::mutex> lock(m_mutex);
+        m_idle.wait(lock, [this] { return m_queue.empty() && !m_busy; });
+        if (m_error) {
+            std::rethrow_exception(m_error);
+        }
+        std::vector<Spec> maximal;
+        maximal.reserve(m_members.size());
+        for (const Member& member : m_members) {
+            maximal.push_back(member.spec);
+        }
+        return maximal;
+    }
+
     // Complete only once finish() has returned.
     [[nodiscard]] const MaximalStreamCounts& counts() const { return m_counts; }
 
@@ -172,22 +203,33 @@ class StreamingMaximalFilter {
                     return;
                 }
                 batch.swap(m_queue);
+                m_busy = true;
             }
             if (m_abandoned.load(std::memory_order_relaxed)) {
+                settle();
                 return;
             }
             // After a failure the rest of the queue is drained unread, since
             // finish() is going to throw rather than return a set.
-            if (m_error) {
-                continue;
+            if (!m_error) {
+                try {
+                    merge(std::move(batch));
+                    write_listing();
+                } catch (...) {
+                    m_error = std::current_exception();
+                }
             }
-            try {
-                merge(std::move(batch));
-                write_listing();
-            } catch (...) {
-                m_error = std::current_exception();
-            }
+            settle();
         }
+    }
+
+    // Marks the coordinator idle once a batch is merged, for snapshot().
+    void settle() {
+        {
+            const std::scoped_lock lock(m_mutex);
+            m_busy = false;
+        }
+        m_idle.notify_all();
     }
 
     bool abandoned() const {
@@ -304,6 +346,9 @@ class StreamingMaximalFilter {
     std::condition_variable m_ready;
     std::vector<Entry> m_queue;
     bool m_closing{false};
+    // Set while the coordinator merges a batch it took off the queue.
+    bool m_busy{false};
+    std::condition_variable m_idle;
     std::atomic<bool> m_abandoned{false};
 
     // The pushing thread's alone.
@@ -311,7 +356,8 @@ class StreamingMaximalFilter {
     std::size_t m_next_sequence{0};
     bool m_finished{false};
 
-    // The coordinator's alone until it is joined.
+    // The coordinator's alone until it is joined, except that snapshot()
+    // reads them under the mutex while the coordinator is idle.
     std::vector<Member> m_members;
     std::exception_ptr m_error;
     bool m_any_named{false};

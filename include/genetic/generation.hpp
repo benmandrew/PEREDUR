@@ -578,8 +578,9 @@ std::vector<Spec> filter_population(
 /// Returns the standard set of filter functions used during evolution, in
 /// order: deduplication, a bloat cap and the per-generation rows of the
 /// correctness table. Every one runs on every generation; the implication
-/// screen is not here but streams over the accumulated repairs (see
-/// make_maximal_stream). Instantiated for Specification and
+/// screen is not here but streams over the accumulated repairs and
+/// screens the output at the end (see make_maximal_stream and
+/// make_maximal_screen). Instantiated for Specification and
 /// tlsf::Specification.
 ///
 /// @param original         The reference specification the bloat cap is sized
