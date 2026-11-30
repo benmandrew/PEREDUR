@@ -1,9 +1,12 @@
 #pragma once
 
 // The implication filter run during the search rather than after it, over the
-// accumulated repairs, for `maximal.tsv`; the run's output is screened by
-// fresh instances over the final population (make_maximal_screen in
-// genetic/output_gate.hpp). Each accumulated repair is pushed as the
+// accumulated repairs, for `maximal.tsv`. At the end of the run finish_gated
+// (genetic/output_gate.hpp) pushes the final population's gated members and
+// reads the maximal set with snapshot(), which is the maximal set of the
+// accumulator and the final population together and so the set the output
+// is climbed from. The final filters' later screens use fresh instances
+// (make_maximal_screen). Each accumulated repair is pushed as the
 // accumulator finds it, and a coordinator
 // thread merges whatever has queued into the maximal set so far, one
 // `antichain::merge_subsumed` call per batch. Its pool tasks go out on the

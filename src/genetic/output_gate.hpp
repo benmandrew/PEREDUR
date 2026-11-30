@@ -66,8 +66,10 @@ std::size_t accumulate_gate_passing(
 
 // The implication filter run during the search over everything the
 // accumulator collects, or null where implication_streams(cfg) is false. It
-// keeps `accumulated/maximal.tsv` and nothing else: the run's output is
-// screened by make_maximal_screen over the final population alone.
+// keeps `accumulated/maximal.tsv`, and finish_gated takes the run's maximal
+// set from it with snapshot(), since every gated member is also accumulated
+// and so the stream holds the maximal elements of the accumulator and the
+// final population together.
 template <typename Spec>
 std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
     const Spec& original, const Config& cfg, const std::string& output_dir);
@@ -111,7 +113,7 @@ struct SearchOutput {
     std::vector<Scored<Spec>> repairs;
     // Distinct gate-passing specifications the run found: the accumulated
     // ones, the final population's and the climb's. A statistic only; the
-    // repairs come from the final population.
+    // repairs are the maximal elements of the first two, climbed.
     std::size_t n_realizable = 0;
     // The search's per-generation filter rows, then one per final filter, for
     // the filter report.
@@ -161,12 +163,15 @@ SearchOutput<Spec> finish_search(
     StreamingMaximalFilter<Spec>* stream, const MaximalScreen<Spec>& screen,
     const RepairTransform<Spec>& climb = {});
 
-// The tail after the gate: select_output over @p realizable, then scores and
-// orders the repairs. @p accumulated and @p stream are read for statistics
-// alone and never reach the repairs: @p realizable is pushed into @p stream,
-// where that is non-null, and the stream is drained so that maximal.tsv is
-// complete. @p filter_stats are the search's rows, which the final filters'
-// rows follow.
+// The tail after the gate. The repairs are screened from M, @p realizable
+// together with the @p accumulated repairs it lacks (counted in
+// AccumulatorStats::n_contributed). Where @p stream is non-null, @p realizable
+// is pushed into it and its snapshot() is the maximal set of M, so
+// select_output only deduplicates it; the stream is drained at the end so that
+// maximal.tsv is complete. Without a stream, M is deduplicated and screened by
+// @p screen. select_output then climbs the maximal members, and the tail scores
+// and orders the repairs. @p filter_stats are the search's rows, which the
+// final filters' rows follow.
 template <typename Spec>
 SearchOutput<Spec> finish_gated(
     const Config& cfg, const std::vector<Spec>& realizable,

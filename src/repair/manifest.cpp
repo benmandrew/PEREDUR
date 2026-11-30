@@ -460,8 +460,8 @@ void write_run_manifest(const std::string& output_dir,
         // TLSF runs never take the arm.
         {"order_crossover", order_crossover_json()},
         // Distinct accumulated repairs the final population's gated collection
-        // did not hold. Until schema 78 they were added to the output; now
-        // they are counted and none is written.
+        // did not hold. They are candidates for the output, which keeps the
+        // maximal ones.
         {"n_accumulated_repairs", AccumulatorStats::n_contributed},
         // Rewrites whose slot blame_targeted_slots drew from a narrowed list.
         // Zero whenever the key is off.

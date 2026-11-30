@@ -214,9 +214,9 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
             // Every climb result passed the output gate, so it is accumulated
             // like any other gate-passing candidate: it gets a file, an index
             // row stamped with the time the climb ended, and a name in the
-            // stream, without which maximal.tsv could not list it. Being
-            // accumulated reaches no output: the climb's results go to the
-            // final filters through its return value alone. The
+            // stream, without which maximal.tsv could not list it. The climb's
+            // results reach the final filters through its return value; the
+            // stream's copy only completes maximal.tsv. The
             // generation in its file name is one past the last the search
             // ran. A result the search had already accumulated keeps its
             // first file.

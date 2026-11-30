@@ -11,12 +11,14 @@
 #include <utility>
 #include <vector>
 
-/// Process-wide record of what the accumulator held beyond a run's output.
+/// Process-wide record of what the accumulator held beyond the final
+/// population.
 struct AccumulatorStats {
     /// Distinct accumulated specifications the final population's gated
     /// collection did not hold. Zero when every accumulated repair happened to
-    /// survive into the last generation. Until 2026-11-30 these were merged
-    /// into the output; now they are counted and left out.
+    /// survive into the last generation. They are candidates for the output,
+    /// which keeps the maximal ones; the count does not say how many were
+    /// kept.
     inline static std::size_t n_contributed{0};
 };
 
@@ -89,9 +91,9 @@ class AccumulatedRepairWriter {
 /// Collects the specifications that passed the output gate in any generation,
 /// deduplicated and uncapped, in the order they were first seen.
 ///
-/// The collection is for statistics, written under `accumulated/`, and is the
-/// archive the novelty objective reads. It does not reach the run's output,
-/// which is the maximal gate-passing members of the final population.
+/// The collection is written under `accumulated/`, is the archive the novelty
+/// objective reads, and with the final population's gated members forms the
+/// set whose maximal elements the run outputs.
 ///
 /// It only ever reads, and never draws from the RandomSource, so it leaves the
 /// seed stream as it found it.

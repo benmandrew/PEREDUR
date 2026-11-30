@@ -32,13 +32,12 @@
 // step orders, for the climb-diversity study. It reads the run's config, its
 // original specification and the repairs its search accumulated, leaves out
 // the climb's own accumulated results, and runs the post-search tail over the
-// accumulated repairs as if they were the gated final population: their
-// maximal members, the climb over those, and the final filters again. A run
-// does not record its final population, and since 2026-11-30 its output is
-// drawn from that population alone, so a replay no longer writes the run's
-// own repair set. A run from before then climbed every accumulated repair,
-// where the replay climbs only the maximal ones, so its replay can differ
-// from it too.
+// accumulated repairs as if they were the gated set (finish_gated, with no
+// stream): their maximal members, the climb over those, and the final filters
+// again. Every gated member of a run is accumulated, so the replay's input is
+// the run's M and at --orders 1 it should write the run's own repair set. A
+// run from before 2026-11-30 climbed every accumulated repair, where the
+// replay climbs only the maximal ones, so its replay can differ from it.
 
 namespace {
 
