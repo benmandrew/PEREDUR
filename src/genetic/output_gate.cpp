@@ -298,15 +298,17 @@ SearchOutput<Spec> finish_gated(
     StreamingMaximalFilter<Spec>* stream, const MaximalScreen<Spec>& screen,
     const RepairTransform<Spec>& climb) {
     const auto started = std::chrono::steady_clock::now();
-    // The accumulated repairs the final population lost, counted before the
-    // climb adds to the accumulator. They stay out of the output.
+    // The output is screened from the final population's gated members and
+    // the accumulated repairs it lost, counted before the climb adds to the
+    // accumulator. Only the maximal members of that union are climbed.
+    std::vector<Spec> candidates = realizable;
     {
         const std::unordered_set<Spec> held(realizable.begin(),
                                             realizable.end());
         std::unordered_set<Spec> lost;
         for (const Spec& spec : accumulated) {
-            if (held.count(spec) == 0) {
-                lost.insert(spec);
+            if (held.count(spec) == 0 && lost.insert(spec).second) {
+                candidates.push_back(spec);
             }
         }
         AccumulatorStats::n_contributed += lost.size();
@@ -339,7 +341,7 @@ SearchOutput<Spec> finish_gated(
     SearchOutput<Spec> output;
     output.filter_stats = std::move(filter_stats);
     OutputSelection<Spec> selection =
-        select_output(realizable, timed_screen, climb, output.filter_stats);
+        select_output(candidates, timed_screen, climb, output.filter_stats);
     if (stream != nullptr) {
         // Waits for the last batch, so maximal.tsv lists the whole of what
         // was accumulated, the climb's results included.
