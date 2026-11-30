@@ -289,6 +289,17 @@ commits = ["8948138c"]
 purpose = "The final engine on the 130 sideways seeded mutants: 10 arms (no random) x 5 seeds, 6,500 runs."
 
 [[set]]
+name = "curves-seeded"
+paths = ["curves-seeded", "curves-seeded.csv"]
+paper = "ext"
+status = "cited"
+question = "RQ1, RQ2 recovery against time (fig:recovery)"
+date = "2026-11-30"
+commits = ["73addfb1"]
+purpose = "Every seeded run of sweeps F, T and R scored against its mutant's base by score_curves.py: wall time and the times to a first repair and a first repair implying the base, 9,750 runs."
+note = "Scored on av2 and av3 by the paper's scripts/score_seeded.py, from each host's ~/projects/counter checkout (73addfb1; score_curves.py at 3cad4413), where the run directories are. curves-seeded holds each host's rows; the CSV is their merged copy, which the paper's import_curves.py reads. No comparison failed. Climbed repairs carry the time the climb finished."
+
+[[set]]
 name = "final-engine-pooled"
 paths = ["2026-11-20-final-engine-pooled", "final-engine-pooled-reduced"]
 paper = "ext"
