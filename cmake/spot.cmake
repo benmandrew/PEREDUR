@@ -48,6 +48,15 @@ endif()
 
 peredur_tool_installed(_spot_ok
     DIR "${SPOT_INSTALL_DIR}" STAMP "${_spot_stamp}" CHECK ${_spot_check})
+# tools/symgame links Spot and BuDDy statically, on every platform.
+if(_spot_ok)
+    foreach(_spot_library IN ITEMS libspot.a libbddx.a)
+        if(NOT EXISTS "${SPOT_INSTALL_DIR}/lib/${_spot_library}")
+            message(STATUS "${SPOT_INSTALL_DIR}/lib lacks ${_spot_library}; rebuilding Spot")
+            set(_spot_ok FALSE)
+        endif()
+    endforeach()
+endif()
 if(_spot_ok AND PEREDUR_SPOT_FORKSERVER)
     set(_spot_objects libcommon.a libgnu.a)
     foreach(_spot_object IN LISTS SPOT_FORKSERVER_TOOLS)
