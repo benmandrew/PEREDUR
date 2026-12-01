@@ -148,6 +148,7 @@ target_sources(peredur_fitness PRIVATE
     src/runner/process.cpp
     src/runner/realizability_memo.cpp
     src/runner/spot.cpp
+    src/runner/symbolic.cpp
     src/runner/tool_paths.cpp
     src/runner/tool_server.cpp
     src/thread_pool.cpp
@@ -204,6 +205,12 @@ target_compile_definitions(peredur_fitness PRIVATE
     SPOT_BIN_DIR="${SPOT_BIN_DIR}"
     BLACK_EXECUTABLE_PATH="${BLACK_EXECUTABLE}"
 )
+# The symbolic realizability backend (tools/symgame), built everywhere Spot is.
+add_subdirectory(tools/symgame)
+target_compile_definitions(peredur_fitness PRIVATE
+    SYMGAME_PATH="$<TARGET_FILE:symgame>")
+add_dependencies(peredur_fitness symgame)
+
 # The fork server (tools/spot-forkserver), where it is built. Without the
 # definition, runtime.spot_server reads as unavailable and every Spot query
 # runs as an exec.

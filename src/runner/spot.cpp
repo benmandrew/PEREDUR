@@ -28,6 +28,7 @@
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
 #include "runner/spot_internal.hpp"
+#include "runner/symbolic.hpp"
 #include "runner/tool_stats.hpp"
 #include "tool_paths.hpp"
 
@@ -59,6 +60,12 @@ std::atomic<std::int64_t> g_ltlsynt_decompose_budget_ms{0};
 // deeply nested formulae the search builds, orphaning a multi-GB process when
 // the run is torn down.
 std::atomic<std::int64_t> g_ltl2tgba_timeout_ms{0};
+
+// runtime.realizability_backend and runtime.symbolic_timeout_ms, set once at
+// startup and read by every worker.
+std::atomic<bool> g_symbolic_enabled{false};
+std::atomic<bool> g_symbolic_shadow{false};
+std::atomic<std::int64_t> g_symbolic_timeout_ms{10'000};
 
 }  // namespace
 
@@ -350,6 +357,16 @@ void RealizabilityChecker::set_timeout(std::chrono::milliseconds timeout) {
     g_ltlsynt_timeout_ms.store(timeout.count());
 }
 
+void RealizabilityChecker::set_symbolic_backend(bool enabled, bool shadow) {
+    g_symbolic_enabled.store(enabled || shadow);
+    g_symbolic_shadow.store(shadow);
+}
+
+void RealizabilityChecker::set_symbolic_timeout(
+    std::chrono::milliseconds timeout) {
+    g_symbolic_timeout_ms.store(timeout.count());
+}
+
 void RealizabilityChecker::set_decompose_budget(
     std::chrono::milliseconds budget) {
     g_ltlsynt_decompose_budget_ms.store(budget.count());
@@ -573,9 +590,21 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
             }
         }
     }
+    // The symbolic backend goes first. In shadow mode its verdict is held, and
+    // every answer the rest of this function gives is checked against it.
+    const std::optional<bool> symbolic_verdict =
+        decide_symbolically(inputs, outputs, sides);
+    if (symbolic_verdict.has_value() && !g_symbolic_shadow.load()) {
+        std::scoped_lock lock(m_cache_mutex);
+        remember_verdict(cache_key, scope, have_sides, assumption_ids,
+                         guarantee_ids, symbolic_verdict);
+        return symbolic_verdict;
+    }
     if (m_route_input_free) {
         if (const std::optional<bool> satisfiable =
                 decide_without_environment(conj_ltl, inputs, outputs)) {
+            check_shadow(symbolic_verdict, satisfiable, conj_ltl, inputs,
+                         outputs, sides);
             // Recorded exactly as an ltlsynt verdict is, so the subsumption
             // passes read a routed answer like any other.
             std::scoped_lock lock(m_cache_mutex);
@@ -596,6 +625,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
         }
     }
     if (reuse.has_value() && settled_by_controller(*reuse, cache_key)) {
+        check_shadow(symbolic_verdict, true, conj_ltl, inputs, outputs, sides);
         return true;
     }
     const std::string ltlsynt = ltlsynt_path();
@@ -616,21 +646,26 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     if (reuse.has_value() && !controller.empty()) {
         store_controller(*reuse, controller);
     }
-    std::scoped_lock lock(m_cache_mutex);
-    record_exec<RealizabilityChecker>(result);
-    count_exec_outcome(result, realizable);
-    if (reasked) {
-        n_decompose_reasks++;
-        n_reasks_decided += static_cast<std::size_t>(realizable.has_value());
+    {
+        std::scoped_lock lock(m_cache_mutex);
+        record_exec<RealizabilityChecker>(result);
+        count_exec_outcome(result, realizable);
+        if (reasked) {
+            n_decompose_reasks++;
+            n_reasks_decided +=
+                static_cast<std::size_t>(realizable.has_value());
+        }
+        // Undecided is memoised like any other outcome, for the reason the
+        // ltlfilt cache gives: a formula that blew the budget once will blow it
+        // every time, and re-paying that wait per occurrence is the stall the
+        // timeout exists to avoid. What #74 had to remove was caching a
+        // *verdict* nobody decided; nullopt is not one, so every caller still
+        // picks its own direction on every hit.
+        remember_verdict(cache_key, scope, have_sides, assumption_ids,
+                         guarantee_ids, realizable);
     }
-    // Undecided is memoised like any other outcome, for the reason the ltlfilt
-    // cache gives: a formula that blew the budget once will blow it every
-    // time, and re-paying that wait per occurrence is the stall the timeout
-    // exists to avoid. What #74 had to remove was caching a *verdict* nobody
-    // decided; nullopt is not one, so every caller still picks its own
-    // direction on every hit.
-    remember_verdict(cache_key, scope, have_sides, assumption_ids,
-                     guarantee_ids, realizable);
+    check_shadow(symbolic_verdict, realizable, conj_ltl, inputs, outputs,
+                 sides);
     return realizable;
 }
 
@@ -679,4 +714,114 @@ std::string ltlsynt_budget_screen(
            "candidate, and makes the final gate reject even a correct "
            "repair.\n         Raise runtime.ltlsynt_timeout_ms (0 disables "
            "the budget) if this run is meant to decide realizability.\n";
+}
+
+std::optional<bool> RealizabilityChecker::decide_symbolically(
+    const std::vector<std::string>& inputs,
+    const std::vector<std::string>& outputs, const SpecificationSides& sides) {
+    if (!g_symbolic_enabled.load()) {
+        return std::nullopt;
+    }
+    // Empty sides, as the well-separation queries pass, have no roles.
+    const std::optional<std::vector<symbolic::Conjunct>> roles =
+        symbolic::roles_of(sides);
+    if (!roles.has_value()) {
+        return std::nullopt;
+    }
+    std::vector<std::string> keys;
+    keys.reserve(roles->size());
+    for (const symbolic::Conjunct& conjunct : *roles) {
+        keys.push_back(symbolic::decline_key(conjunct));
+    }
+    {
+        std::scoped_lock lock(m_cache_mutex);
+        for (const std::string& key : keys) {
+            if (m_symbolic_declined.count(key) != 0) {
+                SymbolicStats::n_cached_declines++;
+                return std::nullopt;
+            }
+        }
+    }
+    for (std::size_t idx = 0; idx < roles->size(); ++idx) {
+        if (symbolic::screened_out((*roles)[idx])) {
+            std::scoped_lock lock(m_cache_mutex);
+            SymbolicStats::n_screened++;
+            m_symbolic_declined.insert(keys[idx]);
+            return std::nullopt;
+        }
+    }
+    const std::string query = symbolic::query_text(*roles, inputs, outputs);
+    ProcessResult result;
+    bool raised = false;
+    try {
+        result = execute_and_capture_with_input(
+            {symgame_path_source().m_path}, query,
+            std::chrono::milliseconds(g_symbolic_timeout_ms.load()));
+    } catch (const std::exception& error) {
+        raised = true;
+        result.m_output = error.what();
+    }
+    const symbolic::Outcome outcome =
+        raised ? symbolic::Outcome{std::nullopt, false, std::nullopt, true}
+               : symbolic::read_outcome(result, roles->size());
+    std::scoped_lock lock(m_cache_mutex);
+    record_exec<SymbolicStats>(result);
+    if (outcome.m_verdict.has_value()) {
+        SymbolicStats::n_decided++;
+    }
+    if (outcome.m_declined) {
+        SymbolicStats::n_declined++;
+        if (outcome.m_declined_index.has_value()) {
+            m_symbolic_declined.insert(keys[*outcome.m_declined_index]);
+        }
+    }
+    if (outcome.m_error) {
+        SymbolicStats::n_errors++;
+        const std::string report = "symgame gave no answer (exit " +
+                                   std::to_string(result.m_exit_code) +
+                                   "): " + result.m_output + "\nquery:\n" +
+                                   query;
+        if (g_symbolic_shadow.load()) {
+            std::cerr << "fatal: " << report;
+            std::abort();
+        }
+        // Once per run: the query falls back to ltlsynt, and the counter in
+        // run.json says how often.
+        static std::atomic<bool> warned{false};
+        if (!warned.exchange(true)) {
+            std::cerr << "warning: " << report
+                      << "This and any later such query falls back to "
+                         "ltlsynt.\n";
+        }
+    }
+    return outcome.m_verdict;
+}
+
+void RealizabilityChecker::check_shadow(const std::optional<bool>& symbolic,
+                                        const std::optional<bool>& engine,
+                                        const std::string& ltl_formula,
+                                        const std::vector<std::string>& inputs,
+                                        const std::vector<std::string>& outputs,
+                                        const SpecificationSides& sides) {
+    if (!symbolic.has_value() || !engine.has_value()) {
+        return;
+    }
+    if (*symbolic == *engine) {
+        std::scoped_lock lock(m_cache_mutex);
+        SymbolicStats::n_shadow_agreements++;
+        return;
+    }
+    auto name = [](bool realizable) {
+        return realizable ? "REALIZABLE" : "UNREALIZABLE";
+    };
+    const std::optional<std::vector<symbolic::Conjunct>> roles =
+        symbolic::roles_of(sides);
+    std::cerr << "fatal: the symbolic backend answered " << name(*symbolic)
+              << " and the checker " << name(*engine) << " for\n"
+              << ltl_formula << "\ninputs: " << join_comma(inputs)
+              << "\noutputs: " << join_comma(outputs) << "\nsymgame query:\n"
+              << (roles.has_value()
+                      ? symbolic::query_text(*roles, inputs, outputs)
+                      : std::string("(none)\n"));
+    std::abort();
 }

@@ -7,6 +7,7 @@ add_executable(peredur_tests
     runner/process_tests.cpp
     runner/spot_tests.cpp
     runner/spot_server_tests.cpp
+    runner/symbolic_tests.cpp
     filter/correctness_tests.cpp
     filter/implication_tests.cpp
     filter/vacuity_tests.cpp
@@ -103,7 +104,8 @@ add_dependencies(peredur_tests
 target_compile_definitions(peredur_tests PRIVATE
     PEREDUR_DRIVER_DIR="$<TARGET_FILE_DIR:peredur>"
     PEREDUR_CONTAINED_CHILD_HELPER="$<TARGET_FILE:contained_child_helper>"
-    PEREDUR_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/runner/data")
+    PEREDUR_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/runner/data"
+    PEREDUR_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/examples")
 
 # One entry per suite in the table in main.cpp, which also fixes which tests
 # each runs. The drivers' end-to-end suites are separate entries so a failure
@@ -119,6 +121,7 @@ set(peredur_test_suites
     process_runner
     spot_runner
     spot_server_runner
+    symbolic
     accumulator
     crossover
     generation

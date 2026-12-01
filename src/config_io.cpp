@@ -383,6 +383,10 @@ void apply_tool_timeouts(const Config& cfg) {
         cfg.controller_reuse_min_guarantees);
     global_real_checker().set_controller_reuse_min_screen(
         cfg.controller_reuse_min_screen);
+    RealizabilityChecker::set_symbolic_backend(
+        cfg.realizability_backend == RealizabilityBackend::Symbolic,
+        cfg.realizability_backend == RealizabilityBackend::Shadow);
+    RealizabilityChecker::set_symbolic_timeout(cfg.symbolic_timeout);
     // Here because every driver that reads a config calls this.
     configure_spot_server(cfg.spot_server);
 }

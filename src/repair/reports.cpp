@@ -115,6 +115,18 @@ void print_cache_report() {
                      "satisfiability rather than by ltlsynt: "
                   << RealizabilityChecker::n_satisfiability_routed << "\n";
     }
+    const std::size_t symbolic_runs =
+        SymbolicStats::n_decided + SymbolicStats::n_declined +
+        SymbolicStats::n_errors + SymbolicStats::n_timeouts;
+    if (symbolic_runs > 0 || SymbolicStats::n_screened > 0) {
+        std::cout << "realizability queries decided by the symbolic backend: "
+                  << SymbolicStats::n_decided << " of " << symbolic_runs
+                  << " run (" << SymbolicStats::n_declined << " declined, "
+                  << SymbolicStats::n_screened +
+                         SymbolicStats::n_cached_declines
+                  << " not sent, " << SymbolicStats::n_timeouts
+                  << " timed out, " << SymbolicStats::n_errors << " errors)\n";
+    }
     if (ControllerReuseStats::n_attempts > 0) {
         std::cout << "realizability queries answered by a stored controller: "
                   << ControllerReuseStats::n_hits << " of "

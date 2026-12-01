@@ -59,6 +59,14 @@ struct EnumNames<Crowding> {
          {Crowding::Specification, "specification"}}};
 };
 
+template <>
+struct EnumNames<RealizabilityBackend> {
+    static constexpr std::array<std::pair<RealizabilityBackend, const char*>, 3>
+        k_names{{{RealizabilityBackend::Ltlsynt, "ltlsynt"},
+                 {RealizabilityBackend::Symbolic, "symbolic"},
+                 {RealizabilityBackend::Shadow, "shadow"}}};
+};
+
 template <typename Enum>
 const char* enum_name(Enum value) {
     for (const auto& [candidate, name] : EnumNames<Enum>::k_names) {
