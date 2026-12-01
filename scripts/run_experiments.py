@@ -377,7 +377,19 @@ ARBITER_PROBE_SPECS: list[str] = [
 ]
 
 # Unified lookup for run_one()/--specs; each profile picks its own subset.
-SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **TLSF_SPECS}
+# The SYNTCOMP 2026 (v2) TLSF files tagged UNREALIZABLE, for the rebuttal of
+# the PEREDUR paper: 413 specs, each the `syfco -f basic` lowering of its
+# release file (examples/syntcomp-unreal/.sources maps name to source). They
+# carry no ideals, so compare fails on every run and implies_ideal reads 0;
+# found_repair, n_repairs and wall_time_s are the measures.
+SYNTCOMP_UNREAL_DIR = EXAMPLES_DIR / "syntcomp-unreal"
+SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
+    f"sc-{d.name}": {"input": d / "spec.tlsf", "ideals_dir": d / "fixes"}
+    for d in sorted(SYNTCOMP_UNREAL_DIR.iterdir()) if d.is_dir()
+} if SYNTCOMP_UNREAL_DIR.is_dir() else {}
+
+SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **TLSF_SPECS,
+                                     **SYNTCOMP_UNREAL_SPECS}
 
 N_SEEDS = 30
 
@@ -1840,6 +1852,25 @@ PROFILES: dict[str, dict] = {
         "results_dir": EXPERIMENTS_DIR / "results-tlsf-rerun",
         "results_csv": EXPERIMENTS_DIR / "results-tlsf-rerun.csv",
         "default_jobs": 16,
+    },
+    # The paper's default arm (Pareto selection, MRS grading) on the 413
+    # unrealisable SYNTCOMP specs, 5 seeds, configs from tlsf-rerun's line.
+    "syntcomp-unreal": {
+        "schemes": ["nsga2-apportion"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["G"],
+        "levels": {"G": ["mrs"]},
+        "specs": list(SYNTCOMP_UNREAL_SPECS),
+        "seeds": list(range(5)),
+        "timeout_caps": {s: 7200 for s in SYNTCOMP_UNREAL_SPECS},
+        "compare_timeout": 60,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-tlsf-rerun",
+        "results_dir": EXPERIMENTS_DIR / "results-syntcomp-unreal",
+        "results_csv": EXPERIMENTS_DIR / "results-syntcomp-unreal.csv",
+        "default_jobs": 12,
     },
     "tlsf-rerun-calib": {
         "schemes": ["nsga2-apportion", "weighted"],

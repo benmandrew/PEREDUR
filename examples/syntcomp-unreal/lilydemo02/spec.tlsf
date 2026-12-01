@@ -1,0 +1,22 @@
+INFO {
+  TITLE:       "Lily Demo V2"
+  DESCRIPTION: "One of the Lily demo files"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    go;
+    cancel;
+    req;
+  }
+  OUTPUTS {
+    grant;
+  }
+  ASSERT {
+    ((req) -> (X ((grant) || (X ((grant) || (X (grant)))))));
+    ((grant) -> (X (! (grant))));
+    ((cancel) -> (X ((! (grant)) U (go))));
+  }
+}
