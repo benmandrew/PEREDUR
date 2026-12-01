@@ -10,7 +10,7 @@ The arms with the climb off (`base`, `random`, `no-climb`, `only-remove`, `only-
 
 Main's engine also differs from sweep F's by #271 (a FRET mode formula kept in the scope). It changes only formula-mode scopes, which only `ventilator-controller` has, and that subject is not run.
 
-PR #275 adds `tools/symgame`, a symbolic safety and GR(1) game solver, as a realizability backend. Under `realizability_backend = "symbolic"` a query goes to symgame first and falls back to ltlsynt where symgame declines, times out or fails, so verdicts should not change but every arm's query times can. The user chose it for every subject (2026-11-30). Before the relaunch, `symgame_fuzzer` ran 10 minutes on each host with 32 workers: 693,993 cases against Spot's `ltl_to_game` and `solve_game`, no mismatch, timeout or out-of-memory kill.
+PR #275 adds `tools/symgame`, a symbolic safety and GR(1) game solver, as a realizability backend. Under `realizability_backend = "symbolic"` a query goes to symgame first and falls back to ltlsynt where symgame declines, times out or fails, so verdicts should not change but every arm's query times can. The user chose it for every subject (2026-11-30). The campaign runs on main plus two local commits that main does not have on origin yet: symgame timeouts are remembered, so a query holding every conjunct of a timed-out one skips symgame (42d5febb, run.json schema 80), and a note on why symgame goes before the controller store (6c123bb8). Before the relaunch, `symgame_fuzzer` ran 10 minutes on each host with 32 workers: 693,993 cases against Spot's `ltl_to_game` and `solve_game`, no mismatch, timeout or out-of-memory kill.
 
 ## Design
 
@@ -60,3 +60,4 @@ From sweeps F and T's mean run times per arm, under ltlsynt; the symbolic backen
 ## Log
 - 2026-11-30: enqueued 19:57Z (av2 128, av3 121); started with lift-plus-cruise-full. Cancelled 23:20Z on both hosts at 12 and 11 of 15 lpc runs: #273 (symbolic realisability backend, for every subject) changes every arm, so the campaign restarts on main once it merges (user, 2026-11-30).
 - 2026-12-01: #275 merged (1da1e423). Fuzzed 23:57Z-00:07Z on both hosts (no mismatch). Configs gain the symbolic backend; relaunched on main.
+- 2026-12-01: cancelled again before it started (av2 129, av3 122), for two wall-time issues an independent review found in #275: symgame timeouts were not remembered, and a symgame verdict stores no controller for reuse. The first is fixed (42d5febb). For the second, `full` on lift-plus-cruise-full, seed 0, ran on av2 under both backends side by side: symbolic 1,845 s wall against ltlsynt with the controller store 2,647 s; symgame decided a query in 0.26 s against 0.30 s per reuse attempt, so the order stays (6c123bb8). Rebased onto both and relaunched.
