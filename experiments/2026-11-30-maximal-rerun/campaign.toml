@@ -1,7 +1,7 @@
 name = "2026-11-30-maximal-rerun"
 branch = "campaign/maximal-rerun"
 profile = "maximal-rerun"
-description = "Every paper arm rerun on the maximal-output engine (PR #274: the climb acts only on the maximal repairs of the accumulator), at one commit and one host layout: base, random, full, the three no-<f> and the three only-<f> on the small set, rad's cores, rad, lift-plus-cruise-full (full, base, random) and the sideways seeded corpus, with the extra seeds the pooled passes read. Configs are byte-identical to sweeps F and T. PLAN.md."
+description = "Every paper arm rerun on the maximal-output engine (PR #274: the climb acts only on the maximal repairs of the accumulator) with the symbolic realizability backend (PR #275), at one commit and one host layout: base, random, full, the three no-<f> and the three only-<f> on the small set, rad's cores, rad, lift-plus-cruise-full (full, base, random) and the sideways seeded corpus, with the extra seeds the pooled passes read. Configs are sweeps F and T byte for byte plus realizability_backend = \"symbolic\". PLAN.md."
 
 hosts = { av2 = "", av3 = "" }
 
@@ -10,8 +10,10 @@ build = "sh -c 'cmake --build build-release -j 8'"
 # One tree per thread setting: configs-maximal-rerun at 2 threads a run,
 # configs-maximal-rerun-large with no parallel line (threads are CPUs over
 # jobs). Sweep F gives base and the only-<f> arms, sweep T full and the
-# no-<f> arms, and random/ holds sweep F's base (the random arm).
-configs = "sh -c 'for D in \"--parallel 2 --out-dir experiments/configs-maximal-rerun\" \"--out-dir experiments/configs-maximal-rerun-large\"; do G=\"python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage $D\"; $G --sweeps F --schemes nsga2-apportion --levels base,only-climb,only-remove,only-novelty && $G --sweeps F --schemes random --levels base && $G --sweeps T --schemes nsga2-apportion --levels full,no-climb,no-remove,no-novelty || exit 1; done'"
+# no-<f> arms, and random/ holds sweep F's base (the random arm). Every
+# config adds realizability_backend = "symbolic" (PR #275), which ltlsynt
+# backs for whatever symgame declines.
+configs = "sh -c 'for D in \"--parallel 2 --out-dir experiments/configs-maximal-rerun\" \"--out-dir experiments/configs-maximal-rerun-large\"; do G=\"python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage --realizability-backend symbolic $D\"; $G --sweeps F --schemes nsga2-apportion --levels base,only-climb,only-remove,only-novelty && $G --sweeps F --schemes random --levels base && $G --sweeps T --schemes nsga2-apportion --levels full,no-climb,no-remove,no-novelty || exit 1; done'"
 
 # Every arm of a (subject, seed) runs on one host, in one phase, at one load,
 # so wall times pair within the campaign. CPUs 30-31 stay free for the Ollama

@@ -259,6 +259,10 @@ DEFAULTS: dict = {
     # run_experiments.py's own per-run cap off it -- derive_config there fills in
     # for a config that says nothing and defers to one that does not.
     "parallel": 0,
+    # The realizability backend (runtime.realizability_backend), mirroring
+    # config.hpp. Emitted into [runtime] only when --realizability-backend
+    # moves it off the default, so the standard grids stay byte-identical.
+    "realizability_backend": "ltlsynt",
 }
 
 
@@ -367,6 +371,9 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         f"black_timeout_ms = {d['black_timeout_ms']}",
     ] + ([f"parallel = {d['parallel']}"]
          if d.get("parallel") else []) + (
+        [f"realizability_backend = \"{d['realizability_backend']}\""]
+        if d["realizability_backend"] != DEFAULTS["realizability_backend"]
+        else []) + (
         [f"controller_reuse_min_guarantees = "
          f"{d['controller_reuse_min_guarantees']}"]
         if "controller_reuse_min_guarantees" in overrides else []) + (
@@ -766,6 +773,11 @@ def parse_args() -> argparse.Namespace:
                              "run_experiments.py deriving its own per-run cap "
                              "over it, so pass 1 for a campaign whose runs are "
                              "meant to be single-threaded")
+    parser.add_argument("--realizability-backend",
+                        choices=("ltlsynt", "symbolic", "shadow"), default=None,
+                        help="runtime.realizability_backend. Omitted, or "
+                             "ltlsynt, writes nothing and the binary's "
+                             "default (ltlsynt) applies")
     parser.add_argument("--ltlsynt-timeout", type=int, default=None,
                         metavar="MS",
                         help="Per-call ltlsynt timeout in ms "
@@ -817,6 +829,8 @@ def main() -> None:
     defaults["termination"] = args.termination or "generations"
     defaults["max_individuals"] = args.max_individuals or 0
     defaults["parallel"] = args.parallel or 0
+    defaults["realizability_backend"] = (args.realizability_backend
+                                         or DEFAULTS["realizability_backend"])
     defaults["ltlsynt_timeout_ms"] = args.ltlsynt_timeout or 0
     defaults["ltl2tgba_timeout_ms"] = args.ltl2tgba_timeout or 0
     defaults["max_scoring_failure_rate"] = args.max_scoring_failure_rate or 0.0

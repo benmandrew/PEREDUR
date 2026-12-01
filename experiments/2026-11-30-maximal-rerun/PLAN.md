@@ -1,6 +1,6 @@
 # 2026-11-30-maximal-rerun
 
-Every arm the NFM 2027 paper reports, rerun on the maximal-output engine (PR #274), at one commit off main and one host layout (user, 2026-11-30).
+Every arm the NFM 2027 paper reports, rerun on the maximal-output engine (PR #274) with the symbolic realizability backend (PR #275), at one commit off main and one host layout (user, 2026-11-30 and 2026-12-01).
 
 ## Why
 
@@ -10,9 +10,11 @@ The arms with the climb off (`base`, `random`, `no-climb`, `only-remove`, `only-
 
 Main's engine also differs from sweep F's by #271 (a FRET mode formula kept in the scope). It changes only formula-mode scopes, which only `ventilator-controller` has, and that subject is not run.
 
+PR #275 adds `tools/symgame`, a symbolic safety and GR(1) game solver, as a realizability backend. Under `realizability_backend = "symbolic"` a query goes to symgame first and falls back to ltlsynt where symgame declines, times out or fails, so verdicts should not change but every arm's query times can. The user chose it for every subject (2026-11-30). Before the relaunch, `symgame_fuzzer` ran 10 minutes on each host with 32 workers: 693,993 cases against Spot's `ltl_to_game` and `solve_game`, no mismatch, timeout or out-of-memory kill.
+
 ## Design
 
-The configs are byte-identical to the ones the paper's arms ran: sweep F's `base`, `only-climb`, `only-remove` and `only-novelty`, sweep F's `base` under `random`, and sweep T's `full`, `no-climb`, `no-remove` and `no-novelty` (sweep T's `full` is sweep F's `no-gate`). Sweep T is ported to main's `scripts/gen_configs.py` from `campaign/final-engine` unchanged.
+The configs are the ones the paper's arms ran, byte for byte, plus `realizability_backend = "symbolic"` in `[runtime]` (`gen_configs.py --realizability-backend symbolic`): sweep F's `base`, `only-climb`, `only-remove` and `only-novelty`, sweep F's `base` under `random`, and sweep T's `full`, `no-climb`, `no-remove` and `no-novelty` (sweep T's `full` is sweep F's `no-gate`). Sweep T is ported to main's `scripts/gen_configs.py` from `campaign/final-engine` unchanged.
 
 | Phase | Subjects | Arms | Seeds | Runs |
 |---|---|---|---|---|
@@ -29,7 +31,7 @@ Every phase but lpc and rad runs 15 jobs × 2 threads on CPUs 0-29. lpc runs 3 j
 
 ## Cost
 
-From sweeps F and T's mean run times per arm. Sweep F's small set and cores ran 7 jobs a host, where every tool call took 29-39% less time than at 15 jobs, so its means are scaled by 1.35. The climbing arms should run faster than these figures.
+From sweeps F and T's mean run times per arm, under ltlsynt; the symbolic backend can move them either way. Sweep F's small set and cores ran 7 jobs a host, where every tool call took 29-39% less time than at 15 jobs, so its means are scaled by 1.35. The climbing arms should run faster than these figures.
 
 | Phase | Slot-h (2 threads) | av2 | av3 |
 |---|---|---|---|
@@ -56,3 +58,5 @@ From sweeps F and T's mean run times per arm. Sweep F's small set and cores ran 
 5. Import into the paper (`import_data.py`, `import_curves.py`). Both can then read this campaign in place of sweeps F, T, W, C and R.
 
 ## Log
+- 2026-11-30: enqueued 19:57Z (av2 128, av3 121); started with lift-plus-cruise-full. Cancelled 23:20Z on both hosts at 12 and 11 of 15 lpc runs: #273 (symbolic realisability backend, for every subject) changes every arm, so the campaign restarts on main once it merges (user, 2026-11-30).
+- 2026-12-01: #275 merged (1da1e423). Fuzzed 23:57Z-00:07Z on both hosts (no mismatch). Configs gain the symbolic backend; relaunched on main.
