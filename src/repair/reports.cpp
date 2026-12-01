@@ -123,7 +123,8 @@ void print_cache_report() {
                   << SymbolicStats::n_decided << " of " << symbolic_runs
                   << " run (" << SymbolicStats::n_declined << " declined, "
                   << SymbolicStats::n_screened +
-                         SymbolicStats::n_cached_declines
+                         SymbolicStats::n_cached_declines +
+                         SymbolicStats::n_cached_timeouts
                   << " not sent, " << SymbolicStats::n_timeouts
                   << " timed out, " << SymbolicStats::n_errors << " errors)\n";
     }

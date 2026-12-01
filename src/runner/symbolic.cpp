@@ -1,5 +1,6 @@
 #include "runner/symbolic.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -192,6 +193,27 @@ bool screened_out(const Conjunct& conjunct) {
 std::string decline_key(const Conjunct& conjunct) {
     return std::string(1, conjunct.m_role) +
            formula_key::renamed(conjunct.m_ltl);
+}
+
+std::vector<std::string> timeout_conjuncts(
+    const std::vector<Conjunct>& conjuncts) {
+    std::vector<std::string> sorted;
+    sorted.reserve(conjuncts.size());
+    for (const Conjunct& conjunct : conjuncts) {
+        sorted.push_back(conjunct.m_role + (' ' + conjunct.m_ltl));
+    }
+    std::sort(sorted.begin(), sorted.end());
+    sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+    return sorted;
+}
+
+bool holds_timed_out(const std::vector<std::string>& query,
+                     const std::vector<std::vector<std::string>>& timed_out) {
+    return std::any_of(timed_out.begin(), timed_out.end(),
+                       [&](const std::vector<std::string>& entry) {
+                           return std::includes(query.begin(), query.end(),
+                                                entry.begin(), entry.end());
+                       });
 }
 
 std::string query_text(const std::vector<Conjunct>& conjuncts,

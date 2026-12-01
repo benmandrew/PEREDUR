@@ -55,7 +55,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 79;
+constexpr int k_schema_version = 80;
 
 // True for a key only the other repair path reads.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -265,6 +265,7 @@ nlohmann::json caches_json() {
                {"screened", SymbolicStats::n_screened},
                {"cached_declines", SymbolicStats::n_cached_declines},
                {"timed_out", SymbolicStats::n_timeouts},
+               {"cached_timeouts", SymbolicStats::n_cached_timeouts},
                {"errors", SymbolicStats::n_errors},
                {"shadow_agreements", SymbolicStats::n_shadow_agreements},
                {"total_s", SymbolicStats::total_time_s},

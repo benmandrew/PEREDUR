@@ -392,6 +392,50 @@ TEST(test_backend_decides_and_remembers_declines) {
            "symbolic: the renamed conjunct hit the decline cache");
 }
 
+TEST(test_timeout_conjuncts_sort_and_contain) {
+    const std::vector<std::string> sorted =
+        symbolic::timeout_conjuncts({{'G', "G b"}, {'A', "G a"}, {'G', "G b"}});
+    expect(sorted == std::vector<std::string>{"A G a", "G G b"},
+           "symbolic: timeout conjuncts are sorted without repeats");
+    const std::vector<std::vector<std::string>> timed_out{{"A G a", "G G b"}};
+    expect(symbolic::holds_timed_out({"A G a", "G G b", "G G c"}, timed_out),
+           "symbolic: a superset holds the timed-out query");
+    expect(!symbolic::holds_timed_out({"A G a"}, timed_out),
+           "symbolic: a subset does not");
+    expect(!symbolic::holds_timed_out({"G G a", "G G b"}, timed_out),
+           "symbolic: the role is part of a conjunct");
+}
+
+// A query holding every conjunct of one symgame timed out on goes straight to
+// ltlsynt, and the verdict is ltlsynt's.
+TEST(test_backend_remembers_timeouts) {
+    const BackendOn backend(false);
+    // No symgame run finishes within a millisecond: the process alone takes
+    // longer to start.
+    RealizabilityChecker::set_symbolic_timeout(std::chrono::milliseconds(1));
+    RealizabilityChecker checker;
+    const std::size_t timeouts = SymbolicStats::n_timeouts;
+    const std::size_t cached = SymbolicStats::n_cached_timeouts;
+    const tlsf::Specification first =
+        parse_main("INPUTS { e; } OUTPUTS { v; } GUARANTEE { G (v <-> e); }");
+    expect(checker.check_realizability_ltl(
+               first.to_ltl(), first.m_inputs, first.m_outputs,
+               tlsf::specification_sides(first)) == std::optional<bool>(true),
+           "symbolic: ltlsynt decides a timed-out query");
+    const tlsf::Specification wider = parse_main(
+        "INPUTS { e; } OUTPUTS { v; } GUARANTEE { G (v <-> e); G (e -> v); }");
+    expect(checker.check_realizability_ltl(
+               wider.to_ltl(), wider.m_inputs, wider.m_outputs,
+               tlsf::specification_sides(wider)) == std::optional<bool>(true),
+           "symbolic: ltlsynt decides the wider query");
+    RealizabilityChecker::set_symbolic_timeout(
+        std::chrono::milliseconds(10'000));
+    expect(SymbolicStats::n_timeouts == timeouts + 1,
+           "symbolic: only the first query ran into the timeout");
+    expect(SymbolicStats::n_cached_timeouts == cached + 1,
+           "symbolic: the wider query was not sent");
+}
+
 // Shadow mode over the corpus but ventilator-controller: every query the
 // backend decides is decided again by the rest of the checker, and a
 // disagreement aborts.

@@ -148,6 +148,9 @@ struct SymbolicStats {
     inline static std::size_t n_cached_declines = 0;
     /// Runs killed at `runtime.symbolic_timeout_ms`.
     inline static std::size_t n_timeouts = 0;
+    /// Queries not sent because they hold every conjunct of a query that
+    /// timed out before, over the same inputs and outputs.
+    inline static std::size_t n_cached_timeouts = 0;
     /// Runs that ended in neither a verdict nor a decline: a crash, a BuDDy
     /// error, output nobody recognises. Each falls back to ltlsynt, except in
     /// shadow mode, which ends the run.
@@ -400,11 +403,11 @@ class RealizabilityChecker {
     };
 
     /// The symbolic backend's verdict, or nullopt when it is off, the sides
-    /// have no roles, or the query goes to ltlsynt.
+    /// have no roles, or the query goes to ltlsynt. @p scope is query_scope's.
     std::optional<bool> decide_symbolically(
         const std::vector<std::string>& inputs,
         const std::vector<std::string>& outputs,
-        const SpecificationSides& sides);
+        const SpecificationSides& sides, const std::string& scope);
     void check_shadow(const std::optional<bool>& symbolic,
                       const std::optional<bool>& engine,
                       const std::string& ltl_formula,
@@ -496,6 +499,13 @@ class RealizabilityChecker {
     /// the realizability simplifier reads, so an entry can be stale; a stale
     /// one costs an ltlsynt call and never a verdict.
     std::unordered_set<std::string> m_symbolic_declined;
+    /// The queries the symbolic backend timed out on, each as the sorted
+    /// conjuncts symbolic::timeout_conjuncts gives, by query scope. A query
+    /// holding every conjunct of one goes to ltlsynt without a run: its game is
+    /// at least that product. An identical query never gets here, since m_cache
+    /// answers it.
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>>
+        m_symbolic_timed_out;
     bool m_route_input_free = true;
 
     /// The canonical formula behind each conjunct id, under m_cache_mutex.

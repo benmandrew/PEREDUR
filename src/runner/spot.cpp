@@ -593,7 +593,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     // The symbolic backend goes first. In shadow mode its verdict is held, and
     // every answer the rest of this function gives is checked against it.
     const std::optional<bool> symbolic_verdict =
-        decide_symbolically(inputs, outputs, sides);
+        decide_symbolically(inputs, outputs, sides, scope);
     if (symbolic_verdict.has_value() && !g_symbolic_shadow.load()) {
         std::scoped_lock lock(m_cache_mutex);
         remember_verdict(cache_key, scope, have_sides, assumption_ids,
@@ -718,7 +718,8 @@ std::string ltlsynt_budget_screen(
 
 std::optional<bool> RealizabilityChecker::decide_symbolically(
     const std::vector<std::string>& inputs,
-    const std::vector<std::string>& outputs, const SpecificationSides& sides) {
+    const std::vector<std::string>& outputs, const SpecificationSides& sides,
+    const std::string& scope) {
     if (!g_symbolic_enabled.load()) {
         return std::nullopt;
     }
@@ -733,6 +734,8 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
     for (const symbolic::Conjunct& conjunct : *roles) {
         keys.push_back(symbolic::decline_key(conjunct));
     }
+    const std::vector<std::string> conjuncts =
+        symbolic::timeout_conjuncts(*roles);
     {
         std::scoped_lock lock(m_cache_mutex);
         for (const std::string& key : keys) {
@@ -740,6 +743,12 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
                 SymbolicStats::n_cached_declines++;
                 return std::nullopt;
             }
+        }
+        const auto timed_out = m_symbolic_timed_out.find(scope);
+        if (timed_out != m_symbolic_timed_out.end() &&
+            symbolic::holds_timed_out(conjuncts, timed_out->second)) {
+            SymbolicStats::n_cached_timeouts++;
+            return std::nullopt;
         }
     }
     for (std::size_t idx = 0; idx < roles->size(); ++idx) {
@@ -766,6 +775,9 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
                : symbolic::read_outcome(result, roles->size());
     std::scoped_lock lock(m_cache_mutex);
     record_exec<SymbolicStats>(result);
+    if (result.m_timed_out) {
+        m_symbolic_timed_out[scope].push_back(conjuncts);
+    }
     if (outcome.m_verdict.has_value()) {
         SymbolicStats::n_decided++;
     }

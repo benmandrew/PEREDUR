@@ -39,6 +39,17 @@ bool screened_out(const Conjunct& conjunct);
 /// renamed form, support being invariant under renaming atoms.
 std::string decline_key(const Conjunct& conjunct);
 
+/// @p conjuncts as the symbolic timeout cache holds them: each role and
+/// formula, sorted, without repeats. The atoms keep their names, so entries
+/// compare only within one query scope.
+std::vector<std::string> timeout_conjuncts(
+    const std::vector<Conjunct>& conjuncts);
+
+/// Whether @p query holds every conjunct of one of @p timed_out, each sorted
+/// as timeout_conjuncts gives.
+bool holds_timed_out(const std::vector<std::string>& query,
+                     const std::vector<std::vector<std::string>>& timed_out);
+
 /// The query text tools/symgame reads on stdin.
 std::string query_text(const std::vector<Conjunct>& conjuncts,
                        const std::vector<std::string>& inputs,
