@@ -106,6 +106,7 @@ target_sources(peredur_fitness PRIVATE
     src/filter/implication_check.cpp
     src/filter/vacuity.cpp
     src/filter/well_separation.cpp
+    src/fitness/dnf_count.cpp
     src/fitness/exhaustive_count.cpp
     src/fitness/model_counter.cpp
     src/fitness/semantic_similarity.cpp

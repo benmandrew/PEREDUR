@@ -46,3 +46,8 @@ Count run_ganak_on_dimacs(const std::string& dimacs_path, unsigned seed = 1,
 /// dropped one would undercount the result by that factor. `simplify_ltl` is
 /// such a normalisation and is deliberately not used here.
 Count run_ganak_on_formula(const std::string& formula, unsigned seed = 1);
+
+/// Counts the models of a CNF given as DIMACS text, memoised on the text and
+/// the seed. count_guard_models reaches it for a guard written as a
+/// disjunction of cubes, whose negation is already a CNF.
+Count run_ganak_on_dimacs_text(const std::string& dimacs, unsigned seed = 1);

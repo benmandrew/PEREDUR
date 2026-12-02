@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "dnf_count.hpp"
 #include "exhaustive_count.hpp"
 #include "profile.hpp"
 #include "prop_formula.hpp"
@@ -196,10 +197,11 @@ Count count_guard_models(const std::string& label,
     // answer by orders of magnitude.
     //
     // This multiplication is over the atoms the *label* mentions, so whatever
-    // counts the guard must count over that same set. Both paths do:
+    // counts the guard must count over that same set. Each path does:
     // count_models_exhaustively counts over the atoms it parses out of the
-    // guard, and run_ganak_on_formula hands ganak the canonical form, which
-    // reorders and deduplicates operands without deleting an atom. Putting
+    // guard, count_dnf_label over the AP indices the label names, and
+    // run_ganak_on_formula hands ganak the canonical form, which reorders and
+    // deduplicates operands without deleting an atom. Putting
     // `ltlfilt --simplify` in front of either would break it -- that pass
     // eliminates a variable wherever one term subsumes another -- and the
     // resulting undercount by 2^(dropped) would be silent.
@@ -212,6 +214,15 @@ Count count_guard_models(const std::string& label,
                 count_models_exhaustively(guard)) {
             return mul_pow2(*exact, free_count);
         }
+    }
+    // A wider label written as a disjunction of cubes is counted without a
+    // Tseitin encoding, which for a label listing 10^5 minterms is a CNF of
+    // millions of variables. See count_dnf_label.
+    if (const std::optional<Count> dnf_count =
+            count_dnf_label(label, [](const std::string& dimacs) {
+                return run_ganak_on_dimacs_text(dimacs);
+            })) {
+        return mul_pow2(*dnf_count, free_count);
     }
     const Count count = run_ganak_on_formula(guard);
     return mul_pow2(count, free_count);
