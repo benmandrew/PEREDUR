@@ -12,6 +12,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -136,55 +137,122 @@ std::string negation_dimacs(const std::vector<Cube>& cubes,
     return stream.str();
 }
 
-// Counts the assignments the cubes cover by listing each one as a bit mask
-// over the renumbered APs, or gives no answer when the list would pass
-// @p expansion_limit or the APs do not fit a 64-bit mask. A cube of k
-// literals over n APs covers 2^(n - k) assignments.
-std::optional<std::size_t> count_by_expansion(
-    const std::vector<Cube>& cubes, const std::map<int, int>& renumbered,
-    std::size_t expansion_limit) {
-    const std::size_t n_used = renumbered.size();
-    if (n_used > 63) {
-        return std::nullopt;
+// A cube over the renumbered APs: bit i of m_mask is set when it names AP i,
+// and bit i of m_bits then gives that AP's value.
+struct MaskCube {
+    std::uint64_t m_mask = 0;
+    std::uint64_t m_bits = 0;
+    bool operator<(const MaskCube& other) const {
+        return m_mask != other.m_mask ? m_mask < other.m_mask
+                                      : m_bits < other.m_bits;
     }
-    std::size_t n_covered = 0;
-    for (const Cube& cube : cubes) {
-        const std::size_t width = n_used - cube.size();
-        if (width >= 63 || (std::size_t{1} << width) > expansion_limit ||
-            n_covered + (std::size_t{1} << width) > expansion_limit) {
+    bool operator==(const MaskCube& other) const {
+        return m_mask == other.m_mask && m_bits == other.m_bits;
+    }
+};
+
+// Counts the assignments a set of cubes covers by splitting on one AP at a
+// time, in index order, memoised on the AP and the cubes left. The memo
+// makes this a decision-diagram build: ltl2tgba's wide labels are products
+// of conditions on groups of APs, so few distinct cube sets recur. Measured
+// on two jarvis-gideon labels, 55,296 cubes over 37 APs take 75 splits and
+// 604,800 cubes over 36 APs take 64. The recursion is at most one frame per
+// AP, so 64 deep.
+class SplitCounter {
+   public:
+    SplitCounter(std::size_t n_variables, std::size_t work_limit)
+        : m_n_variables(n_variables), m_work_limit(work_limit) {}
+
+    // Returns no answer once the cubes visited pass the work limit.
+    std::optional<Count> count(std::vector<MaskCube> cubes) {
+        normalise(cubes);
+        return count_from(0, cubes);
+    }
+
+   private:
+    std::size_t m_n_variables;
+    std::size_t m_work_limit;
+    std::size_t m_work = 0;
+    std::map<std::pair<std::size_t, std::vector<MaskCube>>, Count> m_memo;
+
+    static void normalise(std::vector<MaskCube>& cubes) {
+        std::sort(cubes.begin(), cubes.end());
+        cubes.erase(std::unique(cubes.begin(), cubes.end()), cubes.end());
+    }
+
+    // NOLINTNEXTLINE(misc-no-recursion): one frame per AP, at most 64.
+    std::optional<Count> count_from(std::size_t variable,
+                                    const std::vector<MaskCube>& cubes) {
+        if (cubes.empty()) {
+            return Count{0};
+        }
+        const int n_left = static_cast<int>(m_n_variables - variable);
+        if (std::any_of(cubes.begin(), cubes.end(), [](const MaskCube& cube) {
+                return cube.m_mask == 0;
+            })) {
+            return std::ldexp(Count{1}, n_left);
+        }
+        m_work += cubes.size();
+        if (m_work > m_work_limit) {
             return std::nullopt;
         }
-        n_covered += std::size_t{1} << width;
+        auto key = std::make_pair(variable, cubes);
+        const auto found = m_memo.find(key);
+        if (found != m_memo.end()) {
+            return found->second;
+        }
+        const std::uint64_t bit = std::uint64_t{1} << variable;
+        std::vector<MaskCube> high;
+        std::vector<MaskCube> low;
+        for (const MaskCube& cube : cubes) {
+            if ((cube.m_mask & bit) == 0) {
+                high.push_back(cube);
+                low.push_back(cube);
+                continue;
+            }
+            const MaskCube rest{cube.m_mask & ~bit, cube.m_bits & ~bit};
+            ((cube.m_bits & bit) != 0 ? high : low).push_back(rest);
+        }
+        normalise(high);
+        normalise(low);
+        const std::optional<Count> n_high = count_from(variable + 1, high);
+        if (!n_high) {
+            return std::nullopt;
+        }
+        const std::optional<Count> n_low = count_from(variable + 1, low);
+        if (!n_low) {
+            return std::nullopt;
+        }
+        const Count total = *n_high + *n_low;
+        m_memo.emplace(std::move(key), total);
+        return total;
     }
-    std::vector<std::uint64_t> assignments;
-    assignments.reserve(n_covered);
+};
+
+// Counts the assignments the cubes cover with a SplitCounter, or gives no
+// answer when the APs do not fit a 64-bit mask or the count passes
+// @p work_limit.
+std::optional<Count> count_by_splitting(const std::vector<Cube>& cubes,
+                                        const std::map<int, int>& renumbered,
+                                        std::size_t work_limit) {
+    if (renumbered.size() > 64) {
+        return std::nullopt;
+    }
+    std::vector<MaskCube> masks;
+    masks.reserve(cubes.size());
     for (const Cube& cube : cubes) {
-        std::uint64_t fixed_mask = 0;
-        std::uint64_t fixed_bits = 0;
+        MaskCube mask;
         for (const int literal : cube) {
             const std::uint64_t bit = std::uint64_t{1} << static_cast<unsigned>(
                                           renumbered.at(std::abs(literal)) - 1);
-            fixed_mask |= bit;
+            mask.m_mask |= bit;
             if (literal > 0) {
-                fixed_bits |= bit;
+                mask.m_bits |= bit;
             }
         }
-        const std::uint64_t free_mask =
-            ~fixed_mask & ((std::uint64_t{1} << n_used) - 1);
-        // Steps through every subset of free_mask, the empty one last.
-        std::uint64_t subset = free_mask;
-        while (true) {
-            assignments.push_back(fixed_bits | subset);
-            if (subset == 0) {
-                break;
-            }
-            subset = (subset - 1) & free_mask;
-        }
+        masks.push_back(mask);
     }
-    std::sort(assignments.begin(), assignments.end());
-    return static_cast<std::size_t>(
-        std::unique(assignments.begin(), assignments.end()) -
-        assignments.begin());
+    return SplitCounter(renumbered.size(), work_limit).count(std::move(masks));
 }
 
 }  // namespace
@@ -192,7 +260,7 @@ std::optional<std::size_t> count_by_expansion(
 std::optional<Count> count_dnf_label(
     const std::string& label,
     const std::function<Count(const std::string&)>& count_cnf,
-    std::size_t expansion_limit) {
+    std::size_t work_limit) {
     const std::optional<DnfLabel> dnf = parse_dnf_label(label);
     if (!dnf) {
         return std::nullopt;
@@ -214,9 +282,9 @@ std::optional<Count> count_dnf_label(
     // An AP that only a contradictory cube names is free.
     assert(n_used <= dnf->m_n_mentioned);
     const auto n_free = static_cast<int>(dnf->m_n_mentioned - n_used);
-    if (const std::optional<std::size_t> n_covered =
-            count_by_expansion(dnf->m_cubes, renumbered, expansion_limit)) {
-        return std::ldexp(static_cast<Count>(*n_covered), n_free);
+    if (const std::optional<Count> n_covered =
+            count_by_splitting(dnf->m_cubes, renumbered, work_limit)) {
+        return std::ldexp(*n_covered, n_free);
     }
     const Count blocked = count_cnf(negation_dimacs(dnf->m_cubes, renumbered));
     const Count total = std::ldexp(Count{1}, static_cast<int>(n_used));

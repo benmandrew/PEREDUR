@@ -634,10 +634,10 @@ TEST(test_dnf_label_counts_match_enumeration) {
         const std::optional<Count> exhaustive =
             count_models_exhaustively(dnf_label_formula(label));
         expect(exhaustive.has_value(), "enumeration should accept " + label);
-        // A limit of 0 lists nothing, so every label with a satisfiable cube
-        // goes to the CNF counter; the default lists all of these.
+        // A limit of 0 stops the split count at its first split, so the
+        // label goes to the CNF counter; the default splits all of these.
         for (const std::size_t limit :
-             {std::size_t{0}, k_dnf_expansion_limit}) {
+             {std::size_t{0}, k_dnf_split_work_limit}) {
             const std::optional<Count> dnf =
                 count_dnf_label(label, count_cnf, limit);
             expect(dnf.has_value(), "dnf count should accept " + label);
@@ -650,9 +650,9 @@ TEST(test_dnf_label_counts_match_enumeration) {
     expect(n_cnf_calls > 0, "a zero limit should reach the CNF counter");
 }
 
-TEST(test_dnf_label_lists_narrow_cubes_without_the_counter) {
+TEST(test_dnf_label_splits_without_the_counter) {
     const auto no_counter = [](const std::string&) -> Count {
-        fail("a listed label should not reach the CNF counter");
+        fail("a split label should not reach the CNF counter");
         return 0;
     };
     // Every cube names all three APs, so each is one assignment.
@@ -668,9 +668,51 @@ TEST(test_dnf_label_lists_narrow_cubes_without_the_counter) {
            "overlapping cubes should count each assignment once");
 }
 
+TEST(test_dnf_label_counts_a_wide_product_label) {
+    // Six groups of four APs, each group at most one AP true: 5 patterns per
+    // group, so 5^6 = 15,625 minterms over 24 APs, too wide to enumerate.
+    std::string label;
+    std::size_t n_cubes = 0;
+    const auto group_pattern = [](std::size_t group, std::size_t pattern) {
+        std::string cube;
+        for (std::size_t bit = 0; bit < 4; ++bit) {
+            cube += (cube.empty() ? "" : "&");
+            cube += (bit + 1 == pattern ? "" : "!");
+            cube += std::to_string((group * 4) + bit);
+        }
+        return cube;
+    };
+    std::vector<std::size_t> choice(6, 0);
+    while (true) {
+        std::string cube;
+        for (std::size_t group = 0; group < 6; ++group) {
+            cube += (cube.empty() ? "" : "&");
+            cube += group_pattern(group, choice[group]);
+        }
+        label += (label.empty() ? "" : " | ") + cube;
+        ++n_cubes;
+        std::size_t group = 0;
+        while (group < 6 && ++choice[group] == 5) {
+            choice[group] = 0;
+            ++group;
+        }
+        if (group == 6) {
+            break;
+        }
+    }
+    expect(n_cubes == 15625, "the product label should list 5^6 cubes");
+    const std::optional<Count> count =
+        count_dnf_label(label, [](const std::string&) -> Count {
+            fail("a product label should not reach the CNF counter");
+            return 0;
+        });
+    expect(count.has_value() && *count == 15625,
+           "a product of six five-pattern groups should count 15,625");
+}
+
 TEST(test_dnf_label_declines_other_labels) {
     const auto count_cnf = [](const std::string&) -> Count { return 0; };
-    for (const std::string& label :
+    for (const char* label :
          {"(0 | 1) & 2", "t", "f", "0 | t", "0 &", "| 1", "a&1", "!!0"}) {
         expect(!count_dnf_label(label, count_cnf).has_value(),
                std::string("dnf count should decline ") + label);
