@@ -1863,7 +1863,7 @@ PROFILES: dict[str, dict] = {
         "sweeps": ["G"],
         "levels": {"G": ["mrs"]},
         "specs": list(SYNTCOMP_UNREAL_SPECS),
-        "seeds": list(range(5)),
+        "seeds": [0],
         "timeout_caps": {s: 7200 for s in SYNTCOMP_UNREAL_SPECS},
         "compare_timeout": 60,
         "baseline_aliases": {},

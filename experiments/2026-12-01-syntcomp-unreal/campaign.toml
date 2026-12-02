@@ -1,11 +1,11 @@
 name = "2026-12-01-syntcomp-unreal"
 branch = "campaign/syntcomp-unreal"
 profile = "syntcomp-unreal"
-description = "Rebuttal run for the PEREDUR paper: the paper's default arm (nsga2-apportion selection, MRS grading, 1000 individuals, 7200 s cap) at the paper's engine (campaign/tlsf-rerun at 953732b) on the 413 SYNTCOMP 2026 (v2) TLSF files tagged UNREALIZABLE, 5 seeds each. Configs are tlsf-rerun's line byte for byte."
+description = "Rebuttal run for the PEREDUR paper: the paper's default arm (nsga2-apportion selection, MRS grading, 1000 individuals, 7200 s cap) at the paper's engine (campaign/tlsf-rerun at 953732b) on the 413 SYNTCOMP 2026 (v2) TLSF files tagged UNREALIZABLE, one seed (seed 0) each. Configs are tlsf-rerun's line byte for byte."
 
-# Each phase overrides this with seeds 0-4 and one host's half of the specs.
+# Each phase overrides this with seed 0 and one host's half of the specs.
 # The campaign-level ranges are only there because this commit's loader wants
-# a non-empty, disjoint split to narrow; no phase runs seeds 5-9.
+# a non-empty, disjoint split to narrow; no phase runs seeds 1-9.
 hosts = { av2 = "0-4", av3 = "5-9" }
 
 build = "sh -c 'cmake --build build-release'"
@@ -18,7 +18,7 @@ configs = "python3 scripts/gen_configs.py --tlsf --schemes nsga2-apportion weigh
 [[phases]]
 name = "search-av2"
 profile = "syntcomp-unreal"
-hosts = { av2 = "0-4" }
+hosts = { av2 = "0" }
 jobs = 12
 specs = [
     "sc-assumptions-a50cadd7",
@@ -229,7 +229,7 @@ specs = [
 [[phases]]
 name = "search-av3"
 profile = "syntcomp-unreal"
-hosts = { av3 = "0-4" }
+hosts = { av3 = "0" }
 jobs = 12
 specs = [
     "sc-alllights-06e9cad4",
