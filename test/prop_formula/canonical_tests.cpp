@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -227,6 +228,35 @@ TEST(test_realizability_key_counts_unmentioned_signals) {
     expect(narrow != wide,
            "formula-key: an unmentioned input widens the alphabet and must "
            "change the key");
+}
+
+// The renaming runs on the rendering, where an atom named like an operator
+// must still be told from the operator.
+TEST(test_renamed_key_tells_atoms_from_operator_letters) {
+    expect(formula_key::renamed("U & X(W)") == "(fk0) & (X(fk1))",
+           "formula-key: atoms named U and W should be renamed and the X "
+           "operator kept, got " +
+               formula_key::renamed("U & X(W)"));
+}
+
+// A guard label from ltl2tgba once arrived as a flat disjunction 10^5
+// operators long; the recursive walks behind these keys overflowed on it.
+TEST(test_keys_of_a_deep_chain_do_not_recurse) {
+    constexpr std::size_t k_deep = 20000;
+    std::string chain = "a0";
+    for (std::size_t i = 1; i < k_deep; ++i) {
+        chain += " | a" + std::to_string(i);
+    }
+    run_on_small_stack(std::size_t{256} * 1024, [&chain] {
+        const std::string& canonical = formula_key::canonical(chain);
+        const std::string& renamed = formula_key::renamed(chain);
+        expect(canonical.rfind(std::string(k_deep - 1, '(') + "a0)", 0) == 0,
+               "formula-key: a deep chain's canonical key should lean left");
+        expect(renamed.rfind(std::string(k_deep - 1, '(') + "fk0)", 0) == 0,
+               "formula-key: a deep chain's renamed key should lean left");
+        expect(renamed.find('a') == std::string::npos,
+               "formula-key: every atom of a deep chain should be renamed");
+    });
 }
 
 }  // namespace
