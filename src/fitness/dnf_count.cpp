@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <map>
 #include <optional>
@@ -135,11 +136,63 @@ std::string negation_dimacs(const std::vector<Cube>& cubes,
     return stream.str();
 }
 
+// Counts the assignments the cubes cover by listing each one as a bit mask
+// over the renumbered APs, or gives no answer when the list would pass
+// @p expansion_limit or the APs do not fit a 64-bit mask. A cube of k
+// literals over n APs covers 2^(n - k) assignments.
+std::optional<std::size_t> count_by_expansion(
+    const std::vector<Cube>& cubes, const std::map<int, int>& renumbered,
+    std::size_t expansion_limit) {
+    const std::size_t n_used = renumbered.size();
+    if (n_used > 63) {
+        return std::nullopt;
+    }
+    std::size_t n_covered = 0;
+    for (const Cube& cube : cubes) {
+        const std::size_t width = n_used - cube.size();
+        if (width >= 63 || (std::size_t{1} << width) > expansion_limit ||
+            n_covered + (std::size_t{1} << width) > expansion_limit) {
+            return std::nullopt;
+        }
+        n_covered += std::size_t{1} << width;
+    }
+    std::vector<std::uint64_t> assignments;
+    assignments.reserve(n_covered);
+    for (const Cube& cube : cubes) {
+        std::uint64_t fixed_mask = 0;
+        std::uint64_t fixed_bits = 0;
+        for (const int literal : cube) {
+            const std::uint64_t bit = std::uint64_t{1} << static_cast<unsigned>(
+                                          renumbered.at(std::abs(literal)) - 1);
+            fixed_mask |= bit;
+            if (literal > 0) {
+                fixed_bits |= bit;
+            }
+        }
+        const std::uint64_t free_mask =
+            ~fixed_mask & ((std::uint64_t{1} << n_used) - 1);
+        // Steps through every subset of free_mask, the empty one last.
+        std::uint64_t subset = free_mask;
+        while (true) {
+            assignments.push_back(fixed_bits | subset);
+            if (subset == 0) {
+                break;
+            }
+            subset = (subset - 1) & free_mask;
+        }
+    }
+    std::sort(assignments.begin(), assignments.end());
+    return static_cast<std::size_t>(
+        std::unique(assignments.begin(), assignments.end()) -
+        assignments.begin());
+}
+
 }  // namespace
 
 std::optional<Count> count_dnf_label(
     const std::string& label,
-    const std::function<Count(const std::string&)>& count_cnf) {
+    const std::function<Count(const std::string&)>& count_cnf,
+    std::size_t expansion_limit) {
     const std::optional<DnfLabel> dnf = parse_dnf_label(label);
     if (!dnf) {
         return std::nullopt;
@@ -161,11 +214,9 @@ std::optional<Count> count_dnf_label(
     // An AP that only a contradictory cube names is free.
     assert(n_used <= dnf->m_n_mentioned);
     const auto n_free = static_cast<int>(dnf->m_n_mentioned - n_used);
-    const bool all_minterms = std::all_of(
-        dnf->m_cubes.begin(), dnf->m_cubes.end(),
-        [n_used](const Cube& cube) { return cube.size() == n_used; });
-    if (all_minterms) {
-        return std::ldexp(static_cast<Count>(dnf->m_cubes.size()), n_free);
+    if (const std::optional<std::size_t> n_covered =
+            count_by_expansion(dnf->m_cubes, renumbered, expansion_limit)) {
+        return std::ldexp(static_cast<Count>(*n_covered), n_free);
     }
     const Count blocked = count_cnf(negation_dimacs(dnf->m_cubes, renumbered));
     const Count total = std::ldexp(Count{1}, static_cast<int>(n_used));
