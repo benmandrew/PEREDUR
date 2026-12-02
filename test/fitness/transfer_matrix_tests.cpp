@@ -631,28 +631,41 @@ TEST(test_dnf_label_counts_match_enumeration) {
         return count_cnf_by_enumeration(dimacs);
     };
     for (const std::string& label : labels) {
-        const std::optional<Count> dnf = count_dnf_label(label, count_cnf);
         const std::optional<Count> exhaustive =
             count_models_exhaustively(dnf_label_formula(label));
-        expect(dnf.has_value(), "dnf count should accept " + label);
         expect(exhaustive.has_value(), "enumeration should accept " + label);
-        if (dnf && exhaustive) {
-            expect(*dnf == *exhaustive,
-                   "dnf count of " + label + " should match enumeration");
+        // A limit of 0 lists nothing, so every label with a satisfiable cube
+        // goes to the CNF counter; the default lists all of these.
+        for (const std::size_t limit :
+             {std::size_t{0}, k_dnf_expansion_limit}) {
+            const std::optional<Count> dnf =
+                count_dnf_label(label, count_cnf, limit);
+            expect(dnf.has_value(), "dnf count should accept " + label);
+            if (dnf && exhaustive) {
+                expect(*dnf == *exhaustive,
+                       "dnf count of " + label + " should match enumeration");
+            }
         }
     }
-    expect(n_cnf_calls > 0, "mixed-width cubes should reach the CNF counter");
+    expect(n_cnf_calls > 0, "a zero limit should reach the CNF counter");
 }
 
-TEST(test_dnf_label_counts_minterms_without_the_counter) {
+TEST(test_dnf_label_lists_narrow_cubes_without_the_counter) {
+    const auto no_counter = [](const std::string&) -> Count {
+        fail("a listed label should not reach the CNF counter");
+        return 0;
+    };
     // Every cube names all three APs, so each is one assignment.
-    const std::optional<Count> count = count_dnf_label(
-        "0&1&2 | !0&1&2 | 0&!1&!2 | 2&1&0", [](const std::string&) -> Count {
-            fail("minterms should not reach the CNF counter");
-            return 0;
-        });
-    expect(count.has_value() && *count == 3,
+    const std::optional<Count> minterms =
+        count_dnf_label("0&1&2 | !0&1&2 | 0&!1&!2 | 2&1&0", no_counter);
+    expect(minterms.has_value() && *minterms == 3,
            "three distinct minterms should count 3");
+    // 0&1 covers 110 and 111 (APs 2, 1, 0), 1&2 covers 011 and 111, and
+    // !0&!1&!2 covers 000: four distinct assignments.
+    const std::optional<Count> overlapping =
+        count_dnf_label("0&1 | 1&2 | !0&!1&!2", no_counter);
+    expect(overlapping.has_value() && *overlapping == 4,
+           "overlapping cubes should count each assignment once");
 }
 
 TEST(test_dnf_label_declines_other_labels) {
