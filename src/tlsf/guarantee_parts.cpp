@@ -26,34 +26,44 @@ constexpr std::size_t k_guarantee = 5;
 // would drop. The kind tests do make the operands present; what the checks buy
 // is that a violation is a slightly worse partition instead of a dereference
 // of an empty optional.
+//
+// Walked on an explicit stack, left part before right, since a wide
+// conjunction is a chain as deep as it is wide.
 void split_into(const Formula& formula, std::vector<Formula>& out) {
-    if (formula.kind() == Formula::Kind::And) {
-        const auto children = formula.binary_children();
-        if (children) {
-            split_into(children->first, out);
-            split_into(children->second, out);
-            return;
-        }
-    }
-    if (formula.kind() == Formula::Kind::Globally) {
-        const auto child = formula.unary_child();
-        if (child && child->kind() == Formula::Kind::And) {
-            // G distributes over conjunction, so this rewrite preserves the
-            // language. It is the one that matters in practice: a TLSF
-            // GUARANTEE is commonly a single G over a wide conjunction.
-            const auto inner = child->binary_children();
-            if (inner) {
-                split_into(
-                    Formula::make_unary(Formula::Kind::Globally, inner->first),
-                    out);
-                split_into(
-                    Formula::make_unary(Formula::Kind::Globally, inner->second),
-                    out);
-                return;
+    std::vector<Formula> pending{formula};
+    // Pushes the two halves so that the left one comes off first.
+    const auto push_halves = [&pending](Formula left, Formula right) {
+        pending.push_back(std::move(right));
+        pending.push_back(std::move(left));
+    };
+    while (!pending.empty()) {
+        const Formula current = std::move(pending.back());
+        pending.pop_back();
+        if (current.kind() == Formula::Kind::And) {
+            if (auto children = current.binary_children()) {
+                push_halves(std::move(children->first),
+                            std::move(children->second));
+                continue;
             }
         }
+        if (current.kind() == Formula::Kind::Globally) {
+            const auto child = current.unary_child();
+            if (child && child->kind() == Formula::Kind::And) {
+                // G distributes over conjunction, so this rewrite preserves
+                // the language. It is the one that matters in practice: a TLSF
+                // GUARANTEE is commonly a single G over a wide conjunction.
+                if (const auto inner = child->binary_children()) {
+                    Formula left = Formula::make_unary(Formula::Kind::Globally,
+                                                       inner->first);
+                    Formula right = Formula::make_unary(Formula::Kind::Globally,
+                                                        inner->second);
+                    push_halves(std::move(left), std::move(right));
+                    continue;
+                }
+            }
+        }
+        out.push_back(current);
     }
-    out.push_back(formula);
 }
 
 // Deleted conjuncts contribute no parts: the MRS walk grades what the

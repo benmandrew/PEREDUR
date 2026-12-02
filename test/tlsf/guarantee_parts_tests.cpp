@@ -14,6 +14,8 @@ namespace {
 
 constexpr std::string_view k_test_suite = "tlsf_guarantee_parts";
 
+constexpr std::size_t k_small_stack = std::size_t{256} * 1024;
+
 std::vector<std::string> part_strings(
     const std::vector<tlsf::CoreFormula>& parts) {
     std::vector<std::string> out;
@@ -144,6 +146,29 @@ TEST(test_full_subset_reproduces_the_specification) {
     }
     expect(tlsf::build_part_subset(spec, parts, all).to_ltl() == spec.to_ltl(),
            "guarantee parts: the full subset should lower to the original LTL");
+}
+
+// A guarantee is commonly one G over a wide conjunction, and that conjunction
+// is a chain as deep as it is wide, which the recursive split overflowed.
+TEST(test_splits_a_wide_conjunction_without_recursing) {
+    constexpr std::size_t k_width = 3000;
+    std::string conjunction = "a0";
+    for (std::size_t i = 1; i < k_width; ++i) {
+        conjunction += " & a" + std::to_string(i);
+    }
+    tlsf::Specification spec;
+    spec.m_guarantee.emplace_back(
+        Formula::make_unary(Formula::Kind::Globally, Formula(conjunction)));
+    run_on_small_stack(k_small_stack, [&spec] {
+        const std::vector<std::string> parts =
+            part_strings(tlsf::split_guarantee_parts(spec));
+        expect(parts.size() == k_width,
+               "guarantee parts: a wide conjunction should split into one "
+               "part per conjunct");
+        expect(parts.front() == "G(a0)" &&
+                   parts.back() == "G(a" + std::to_string(k_width - 1) + ")",
+               "guarantee parts: the parts should come out left to right");
+    });
 }
 
 }  // namespace
