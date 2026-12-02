@@ -85,6 +85,35 @@ Scan scan_formula(const Formula& formula) {
     return scan;
 }
 
+// Folds a binary operator's right operand column into its left one.
+void fold_binary(Formula::Kind kind, std::vector<Word>& left,
+                 const std::vector<Word>& right) {
+    const std::size_t n_words = left.size();
+    switch (kind) {
+        case Formula::Kind::And:
+            for (std::size_t i = 0; i < n_words; ++i) {
+                left[i] &= right[i];
+            }
+            break;
+        case Formula::Kind::Or:
+            for (std::size_t i = 0; i < n_words; ++i) {
+                left[i] |= right[i];
+            }
+            break;
+        case Formula::Kind::Implies:
+            for (std::size_t i = 0; i < n_words; ++i) {
+                left[i] = ~left[i] | right[i];
+            }
+            break;
+        default:
+            assert(kind == Formula::Kind::Iff);
+            for (std::size_t i = 0; i < n_words; ++i) {
+                left[i] = ~(left[i] ^ right[i]);
+            }
+            break;
+    }
+}
+
 // Evaluates the formula's truth table on a stack of columns: an atom pushes
 // its column, Not negates the top one, and a binary operator folds the top two
 // into one. Every kind this is reached with is one of the six scan_formula
@@ -110,30 +139,7 @@ std::vector<Word> evaluate(const Formula& formula,
             assert(columns.size() >= 2);
             const std::vector<Word> right = std::move(columns.back());
             columns.pop_back();
-            std::vector<Word>& left = columns.back();
-            switch (kind) {
-                case Formula::Kind::And:
-                    for (std::size_t i = 0; i < n_words; ++i) {
-                        left[i] &= right[i];
-                    }
-                    break;
-                case Formula::Kind::Or:
-                    for (std::size_t i = 0; i < n_words; ++i) {
-                        left[i] |= right[i];
-                    }
-                    break;
-                case Formula::Kind::Implies:
-                    for (std::size_t i = 0; i < n_words; ++i) {
-                        left[i] = ~left[i] | right[i];
-                    }
-                    break;
-                default:
-                    assert(kind == Formula::Kind::Iff);
-                    for (std::size_t i = 0; i < n_words; ++i) {
-                        left[i] = ~(left[i] ^ right[i]);
-                    }
-                    break;
-            }
+            fold_binary(kind, columns.back(), right);
         });
     assert(columns.size() == 1);
     return std::move(columns.back());

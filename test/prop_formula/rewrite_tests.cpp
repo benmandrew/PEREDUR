@@ -51,9 +51,7 @@ Formula deep_disjunction(std::size_t depth, std::size_t n_atoms) {
     for (std::size_t index = 1; index <= depth; ++index) {
         text += " | a" + std::to_string(index % n_atoms);
     }
-    const std::optional<Formula> parsed = Formula::try_parse(text);
-    expect(parsed.has_value(), "deep disjunction should parse");
-    return *parsed;
+    return Formula(text);
 }
 
 constexpr std::size_t k_small_stack = std::size_t{256} * 1024;
@@ -99,11 +97,9 @@ TEST(test_visit_post_order_survives_deep_formula) {
 // The visitor promises rewrite_post_order's order, which the RandomSource
 // draws of a mutation callback depend on.
 TEST(test_visit_post_order_matches_rewrite_order) {
-    const std::optional<Formula> formula =
-        Formula::try_parse("((a) & (!(b))) | ((c) -> (X(d)))");
-    expect(formula.has_value(), "prop-formula-visit: test formula parses");
+    const Formula formula("((a) & (!(b))) | ((c) -> (X(d)))");
     std::vector<std::string> rewrite_order;
-    (void)formula->rewrite_post_order(
+    (void)formula.rewrite_post_order(
         [&rewrite_order](const Formula& sub) -> std::optional<Formula> {
             rewrite_order.push_back(
                 std::to_string(static_cast<int>(sub.kind())) + ":" +
@@ -111,7 +107,7 @@ TEST(test_visit_post_order_matches_rewrite_order) {
             return std::nullopt;
         });
     std::vector<std::string> visit_order;
-    formula->visit_post_order(
+    formula.visit_post_order(
         [&visit_order](Formula::Kind kind, const std::string* atom_name) {
             visit_order.push_back(std::to_string(static_cast<int>(kind)) + ":" +
                                   (atom_name ? *atom_name : ""));
