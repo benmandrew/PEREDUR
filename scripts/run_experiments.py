@@ -405,7 +405,8 @@ CSV_FIELDS = [
     "sweep", "level_name", "level_value", "selection", "weakening", "metric",
     "repair_mode", "spec", "seed", "found_repair", "n_repairs", "best_fitness",
     "best_relation", "implies_ideal", "n_implies", "wall_time_s",
-    "timed_out", "n_dropped", "compare_timed_out", "commit", "dirty",
+    "timed_out", "n_dropped", "compare_timed_out", "tooling_error", "commit",
+    "dirty",
 ]
 
 # Rows written before `selection` existed are all NSGA-II: every config in use
@@ -507,6 +508,17 @@ PER_REPAIR_RE = re.compile(
 # that dropped individuals evolved a thinner population than it asked for, and
 # without this column that is indistinguishable from a clean run.
 DROPPED_RE = re.compile(r"^(\d+) individual\(s\) dropped", re.MULTILINE)
+
+# A generation whose dropped share exceeds Config::max_scoring_failure_rate
+# aborts the run with this line and exit status 1 (include/genetic/generation.hpp).
+# The usual cause is an external tool (ltl2tgba, ltlsynt) timing out on large
+# formulae, so the run says nothing about the search. It is recorded as a row
+# with tooling_error = 1 and best_relation "tooling-error" rather than left
+# unrecorded: an unrecorded run is re-run on every resume, fails the same way,
+# and keeps the campaign's row count short of its plan forever.
+TOOLING_ERROR_RE = re.compile(
+    r"^fatal: scoring failed for \d+ of \d+ individuals", re.MULTILINE)
+TOOLING_ERROR_RELATION = "tooling-error"
 
 
 # ── Baseline aliasing ────────────────────────────────────────────────────────
@@ -2034,6 +2046,27 @@ def parse_dropped(log_path: Path) -> int:
     return int(m.group(1)) if m else 0
 
 
+def is_tooling_error(log_path: Path) -> bool:
+    """Whether a failed run aborted because its scoring tooling broke."""
+    try:
+        text = log_path.read_text(errors="replace")
+    except OSError:
+        return False
+    return TOOLING_ERROR_RE.search(text) is not None
+
+
+def tooling_error_row(spec_name: str, seed: int, wall: float,
+                      log_path: Path) -> dict:
+    """The metric columns of a run that aborted on a scoring-tooling failure."""
+    return {
+        "spec": spec_name, "seed": seed, "found_repair": 0, "n_repairs": 0,
+        "best_fitness": "", "wall_time_s": wall, "timed_out": 0,
+        "compare_timed_out": 0, "n_dropped": parse_dropped(log_path),
+        "tooling_error": 1, "best_relation": TOOLING_ERROR_RELATION,
+        "implies_ideal": 0, "n_implies": 0,
+    }
+
+
 def tail_line(log_path: Path) -> str:
     """Return the last non-blank line of a log, for console error context.
 
@@ -2374,6 +2407,11 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
             print(f"    [{run_id}] TIMEOUT after {timeout}s  (see {log_path})")
         except subprocess.CalledProcessError as e:
             log_file.flush()
+            wall = round(time.monotonic() - t_start, 2)
+            if e.returncode == 1 and is_tooling_error(log_path):
+                print(f"    [{run_id}] TOOLING ERROR: scoring tooling failed"
+                      f" — recorded, not scored  (see {log_path})")
+                return tooling_error_row(spec_name, seed, wall, log_path)
             ctx = tail_line(log_path)
             print(f"    [{run_id}] ERROR: PEREDUR exited {e.returncode}"
                   f"  (see {log_path})" + (f"\n           {ctx}" if ctx else ""))
@@ -2392,6 +2430,7 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
         "timed_out": int(timed_out),
         "compare_timed_out": 0,
         "n_dropped": parse_dropped(log_path),
+        "tooling_error": 0,
     }
 
     if n_repairs == 0 or timed_out:
@@ -2673,7 +2712,7 @@ def main() -> None:
 
     fieldnames = existing_fieldnames(results_csv) or CSV_FIELDS
     for column in ["timed_out", "compare_timed_out", "weakening", "metric",
-                   "repair_mode", "commit", "dirty"]:
+                   "repair_mode", "tooling_error", "commit", "dirty"]:
         if column not in fieldnames:
             print(f"Note: {results_csv.name} predates the {column} column; "
                   f"appending without it")
@@ -2735,7 +2774,9 @@ def main() -> None:
                 append_row(results_csv, row, fieldnames)
                 done.add(row_key(key, sweep, level_name))
                 state["rows_written"] += 1
-            print(f"[{n}/{n_exec}]  {run_id}  done in {result['wall_time_s']}s"
+            what = ("tooling error" if result.get("tooling_error")
+                    else "done")
+            print(f"[{n}/{n_exec}]  {run_id}  {what} in {result['wall_time_s']}s"
                   f"  ETA {eta/60:.1f}min", flush=True)
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:

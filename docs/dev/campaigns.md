@@ -98,6 +98,8 @@ STATE is one of four:
 - `stuck` — the runner is there but the log is older. Three hours is the harness's bound on one run's silence (3600s `peredur` plus 1800s `compare`, doubled for `--jobs 1`), so investigate rather than wait.
 - `stalled` — no runner names this profile; a finished-but-incomplete campaign and a rebooted host look the same, so the row keeps its counts.
 
+A run that aborts with `fatal: scoring failed for N of M individuals` still writes a row, with `tooling_error = 1` and `best_relation = tooling-error`. That abort means an external tool such as `ltl2tgba` timed out on most of a generation, which says nothing about the search. Without a row, every resume would run it again and the campaign could never reach `done`. Analyses exclude these rows. Any other non-zero exit, a crash included, writes no row, so the next resume retries it. A CSV whose header has no `tooling_error` column keeps only the `best_relation` marker.
+
 Tables are coloured only on a terminal, since `tick` logs to `$HOME/.peredur-queue.log` and `status` is often piped. `NO_COLOR` and `--no-color` disable colour, `CLICOLOR_FORCE=1` forces it for `less -R`, and `--json` is never coloured.
 
 A `~` before ROWS means the whole CSV was counted because the runner returned no plan, which overstates progress. A `!` after BRANCH means the checkout has left the manifest's branch, so a resume would produce rows from other code. A `*` after BINARY means the launch used `--allow-stale-binary`, so its rows name a commit they did not come from.
