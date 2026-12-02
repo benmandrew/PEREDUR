@@ -87,6 +87,10 @@ std::string node_to_string(const std::vector<Node>& nodes, std::size_t index);
 /// Builds a new arena wrapping @p child under a unary node of @p type.
 std::vector<Node> build_unary_arena(NodeType type,
                                     const std::vector<Node>& child);
+/// Appends @p right to @p nodes (the left operand, root last) and joins the two
+/// under a binary @p type node: build_binary_arena in place.
+void append_binary_arena(std::vector<Node>& nodes, NodeType type,
+                         const std::vector<Node>& right);
 /// Builds a new arena joining @p left and @p right under a binary @p type node.
 std::vector<Node> build_binary_arena(NodeType type,
                                      const std::vector<Node>& left,

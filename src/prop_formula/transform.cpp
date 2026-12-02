@@ -1,6 +1,5 @@
 #include <cassert>
 #include <cstddef>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -95,14 +94,13 @@ std::vector<Node> build_unary_arena(NodeType type,
     return nodes;
 }
 
-// Concatenates @p left and @p right arenas and appends a binary node of
-// @p type. The right arena's internal child indices are shifted by the left
-// arena's size; leaf (Variable) indices stay 0.
-std::vector<Node> build_binary_arena(NodeType type,
-                                     const std::vector<Node>& left,
-                                     const std::vector<Node>& right) {
-    assert(!left.empty() && !right.empty());
-    std::vector<Node> nodes = left;
+// Appends @p right's arena to @p nodes, whose last node is the left operand,
+// then a binary node of @p type over the two roots. The right arena's internal
+// child indices are shifted by the left arena's size; leaf (Variable) indices
+// stay 0.
+void append_binary_arena(std::vector<Node>& nodes, NodeType type,
+                         const std::vector<Node>& right) {
+    assert(!nodes.empty() && !right.empty());
     const std::size_t offset = nodes.size();
     const std::size_t left_root = offset - 1;
     for (Node node : right) {
@@ -116,32 +114,62 @@ std::vector<Node> build_binary_arena(NodeType type,
     }
     const std::size_t right_root = nodes.size() - 1;
     nodes.push_back(Node{type, "", left_root, right_root});
+}
+
+// Concatenates @p left and @p right arenas and appends a binary node of
+// @p type.
+std::vector<Node> build_binary_arena(NodeType type,
+                                     const std::vector<Node>& left,
+                                     const std::vector<Node>& right) {
+    assert(!left.empty() && !right.empty());
+    std::vector<Node> nodes = left;
+    append_binary_arena(nodes, type, right);
     return nodes;
 }
 
 // Extracts the subtree rooted at @p root_index from @p nodes into a standalone
-// arena (root last, post-order), remapping child indices.
+// arena (root last, post-order), remapping child indices. Walked on an explicit
+// stack, since the subtree can be as deep as the formula is long.
 std::vector<Node> extract_subtree(const std::vector<Node>& nodes,
                                   std::size_t root_index) {
+    struct Frame {
+        std::size_t m_index;
+        bool m_children_done;
+    };
     std::vector<Node> result;
-    std::function<std::size_t(std::size_t)> visit =
-        [&](std::size_t old_index) -> std::size_t {
-        Node copy = nodes[old_index];
+    std::vector<Frame> stack{Frame{root_index, false}};
+    // New indices of finished subtrees, a right child above its left sibling.
+    std::vector<std::size_t> done;
+    while (!stack.empty()) {
+        const Frame frame = stack.back();
+        stack.pop_back();
+        const Node& node = nodes[frame.m_index];
+        const bool has_children =
+            is_unary_node(node.m_type) || is_binary_node(node.m_type);
+        if (has_children && !frame.m_children_done) {
+            stack.push_back(Frame{frame.m_index, true});
+            if (is_binary_node(node.m_type)) {
+                stack.push_back(Frame{node.m_right, false});
+            }
+            stack.push_back(Frame{node.m_left, false});
+            continue;
+        }
+        Node copy = node;
         if (is_unary_node(copy.m_type)) {
-            copy.m_left = visit(nodes[old_index].m_left);
+            copy.m_left = done.back();
+            done.pop_back();
         } else if (is_binary_node(copy.m_type)) {
-            const std::size_t new_left = visit(nodes[old_index].m_left);
-            const std::size_t new_right = visit(nodes[old_index].m_right);
-            copy.m_left = new_left;
-            copy.m_right = new_right;
+            copy.m_right = done.back();
+            done.pop_back();
+            copy.m_left = done.back();
+            done.pop_back();
         } else {
             copy.m_left = 0;
             copy.m_right = 0;
         }
-        result.push_back(copy);
-        return result.size() - 1;
-    };
-    visit(root_index);
+        result.push_back(std::move(copy));
+        done.push_back(result.size() - 1);
+    }
     return result;
 }
 

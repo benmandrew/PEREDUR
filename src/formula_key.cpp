@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "prop_formula.hpp"
+#include "prop_formula/identifier.hpp"
 
 namespace {
 
@@ -20,39 +21,52 @@ bool is_constant_atom(const std::string& name) {
 }
 
 // Atoms in the order Formula::to_string renders them, first occurrence only,
-// so that two formulae equal up to renaming produce the same sequence.
+// so that two formulae equal up to renaming produce the same sequence. A
+// post-order visit meets the atoms, which are the leaves, in rendering order.
 void collect_atoms(const Formula& formula, std::vector<std::string>& order,
                    std::unordered_set<std::string>& seen) {
-    if (const auto name = formula.atom_name()) {
-        if (!is_constant_atom(*name) && seen.insert(*name).second) {
-            order.push_back(*name);
-        }
-        return;
-    }
-    if (const auto child = formula.unary_child()) {
-        collect_atoms(*child, order, seen);
-        return;
-    }
-    if (const auto children = formula.binary_children()) {
-        collect_atoms(children->first, order, seen);
-        collect_atoms(children->second, order, seen);
-    }
+    formula.visit_post_order(
+        [&order, &seen](Formula::Kind /*kind*/, const std::string* name) {
+            if (name != nullptr && !is_constant_atom(*name) &&
+                seen.insert(*name).second) {
+                order.push_back(*name);
+            }
+        });
 }
 
-Formula rename_atoms(const Formula& formula,
-                     const std::unordered_map<std::string, std::string>& map) {
-    return formula.rewrite_post_order(
-        [&map](const Formula& node) -> std::optional<Formula> {
-            const auto name = node.atom_name();
-            if (!name) {
-                return std::nullopt;
-            }
-            const auto found = map.find(*name);
-            if (found == map.end()) {
-                return std::nullopt;
-            }
-            return Formula::make_atom(found->second);
-        });
+// Formula::to_string of @p formula with every atom in @p map renamed. Done on
+// the rendering, in time linear in its length, because rebuilding the formula
+// through rewrite_post_order copies a subtree per node, quadratic on the guard
+// labels 10^5 operators deep that reach this as cache keys. The rendering
+// parenthesises every operand, so an atom is exactly an identifier that opens
+// the text or follows a `(` and is not itself followed by one: the operators
+// spelled as letters render as `X(`, `F(` and `G(`, or between spaces as
+// `) U (`.
+std::string rename_atoms(
+    const Formula& formula,
+    const std::unordered_map<std::string, std::string>& map) {
+    const std::string text = formula.to_string();
+    std::string out;
+    out.reserve(text.size());
+    std::size_t position = 0;
+    while (position < text.size()) {
+        const bool atom_may_start = position == 0 || text[position - 1] == '(';
+        if (!atom_may_start || !is_identifier_start(text[position])) {
+            out += text[position];
+            ++position;
+            continue;
+        }
+        std::size_t end = position;
+        while (end < text.size() && is_identifier_char(text[end])) {
+            ++end;
+        }
+        const std::string name = text.substr(position, end - position);
+        const auto found = map.find(name);
+        const bool is_atom = end == text.size() || text[end] != '(';
+        out += is_atom && found != map.end() ? found->second : name;
+        position = end;
+    }
+    return out;
 }
 
 // Parsing asserts on a malformed formula rather than reporting one, and these
@@ -116,8 +130,7 @@ const std::string& renamed(const std::string& ltl) {
     for (std::size_t i = 0; i < order.size(); ++i) {
         forward.emplace(order[i], "fk" + std::to_string(i));
     }
-    return remember(g_renamed, ltl,
-                    rename_atoms(canonical_form, forward).to_string());
+    return remember(g_renamed, ltl, rename_atoms(canonical_form, forward));
 }
 
 const std::string& realizability(const std::string& ltl,
@@ -164,7 +177,7 @@ const std::string& realizability(const std::string& ltl,
     // does need it, since they are part of the alphabet ltlsynt plays over and
     // two formulae over different alphabets can differ in realizability.
     return remember(g_realizability, memo_key,
-                    rename_atoms(canonical_form, forward).to_string() + "|" +
+                    rename_atoms(canonical_form, forward) + "|" +
                         std::to_string(inputs.size() - n_inputs) + "|" +
                         std::to_string(outputs.size() - n_outputs));
 }
