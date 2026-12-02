@@ -426,4 +426,45 @@ assert mp.name.startswith("results-ablate-tlsf-manifest-"), mp
 assert mp.suffix == ".json", mp
 check(mp.parent, Path("experiments"), "manifest sits beside its CSV")
 
+# ── Tooling errors ───────────────────────────────────────────────────────────
+
+# A run that aborts on a scoring-tooling failure gets a row, so a resume does
+# not re-run it; any other non-zero exit stays unrecorded, so a resume retries
+# it. A stub stands in for the binary.
+_STUBS = {
+    "tooling": "echo 'fatal: scoring failed for 9 of 50 individuals "
+               "(tolerating 7); the fitness tooling is broken' >&2; exit 1",
+    "other": "echo 'fatal: cannot open input' >&2; exit 1",
+    "segv": "kill -SEGV $$",
+}
+_spec_name = next(iter(R.SPECS))
+_results = {}
+with tempfile.TemporaryDirectory() as _tmp:
+    _tmp = Path(_tmp)
+    _cfg = _tmp / "c.toml"
+    _cfg.write_text("")
+    _bin = R.PEREDUR_BIN
+    try:
+        for _name, _body in _STUBS.items():
+            _stub = _tmp / f"peredur-{_name}"
+            _stub.write_text(f"#!/bin/sh\n{_body}\n")
+            _stub.chmod(0o755)
+            R.PEREDUR_BIN = _stub
+            _results[_name] = R.run_one(_cfg, "G", "mrs", _spec_name, 0, 60,
+                                        _tmp, run_id=f"run-{_name}")
+    finally:
+        R.PEREDUR_BIN = _bin
+_row = _results["tooling"] or {}
+check(_row.get("tooling_error"), 1,
+      "a scoring-tooling abort is recorded with tooling_error = 1")
+check(_row.get("best_relation"), R.TOOLING_ERROR_RELATION,
+      "a scoring-tooling abort names itself in best_relation")
+check((_row.get("found_repair"), _row.get("n_repairs")), (0, 0),
+      "a scoring-tooling abort reports no repair")
+check(set(_row) | {"sweep", "level_name", "level_value", "selection",
+                   "weakening", "metric", "repair_mode", "commit", "dirty"},
+      set(R.CSV_FIELDS), "a tooling-error row fills every CSV column")
+check(_results["other"], None, "any other exit 1 stays unrecorded")
+check(_results["segv"], None, "a crash stays unrecorded")
+
 print("ok: all factor-path round-trips pass")
