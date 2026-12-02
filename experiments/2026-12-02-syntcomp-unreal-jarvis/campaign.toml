@@ -1,0 +1,17 @@
+name = "2026-12-02-syntcomp-unreal-jarvis"
+branch = "campaign/syntcomp-unreal-jarvis"
+profile = "syntcomp-unreal"
+description = "Reruns sc-jarvis-gideon-a02758ea alone on av2 at seed 0, after it segfaulted in 2026-12-01-syntcomp-unreal. The engine is that campaign's (campaign/syntcomp-unreal at 1beee5f7) with the stack-overflow and wide-guard fixes from fix/iterative-recursion backported, and the runner's tooling_error column. Configs are 2026-12-01-syntcomp-unreal's line byte for byte."
+
+hosts = { av2 = "0" }
+
+build = "sh -c 'cmake --build build-release'"
+
+configs = "python3 scripts/gen_configs.py --tlsf --schemes nsga2-apportion weighted --sweeps G --levels mrs,aurus --metric log --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --parallel 1 --out-dir experiments/configs-tlsf-rerun --pin-vintage"
+
+[[phases]]
+name = "search-jarvis"
+profile = "syntcomp-unreal"
+hosts = { av2 = "0" }
+jobs = 1
+specs = ["sc-jarvis-gideon-a02758ea"]
