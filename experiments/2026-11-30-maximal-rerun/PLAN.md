@@ -68,3 +68,4 @@ From sweeps F and T's mean run times per arm, under ltlsynt; the symbolic backen
 - 2026-12-01: av2 word copy for maximal-pooled-random done after 131 passed its fingerprint phase.
 - 2026-12-01 22:00Z: score_seeded finished on both hosts (av3 20:29Z, av2 20:40Z) and was collected to experiments/curves-maximal-rerun-seeded/ (ignored): 3,510 runs from av2 and 2,340 from av3, 5,850 in all.
 - 2026-12-01 23:09Z: av3 word copy for maximal-seeded-pooled-random done after 125 passed its fingerprint phase (63 of 63 subjects, words identical).
+- 2026-12-02 02:09Z: av2 word copy for maximal-seeded-pooled-random done after 132 passed its fingerprint phase (65 of 65 subjects, words identical).
