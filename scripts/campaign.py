@@ -346,7 +346,11 @@ def run_shell(host: str, script: str, timeout: int = SSH_TIMEOUT_S):
     if host == LOCAL:
         cmd = ["sh", "-c", script]
     else:
-        cmd = ["ssh", *SSH_OPTS, host, script]
+        # ssh hands the script to the login shell, which is fish on av2 and
+        # zsh on av3, and fish cannot parse POSIX `if ...; then ...; fi`.
+        # `sh -c` runs it the same way on every host; the single quotes of
+        # shlex.quote mean the same in fish, zsh and sh.
+        cmd = ["ssh", *SSH_OPTS, host, "sh -c " + shlex.quote(script)]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True,
                               timeout=timeout)
