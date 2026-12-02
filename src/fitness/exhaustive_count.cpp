@@ -50,19 +50,22 @@ struct Scan {
     bool m_temporal = false;
 };
 
+// Both passes below go through visit_post_order, which keeps its own stack and
+// builds no subformula. A guard label from ltl2tgba can be a flat disjunction
+// over 100,000 nodes deep (SYNTCOMP's jarvis-gideon), and a recursive walk
+// over it overflowed a 16 MiB worker stack.
 Scan scan_formula(const Formula& formula) {
     Scan scan;
-    (void)formula.rewrite_post_order(
-        [&scan](const Formula& sub) -> std::optional<Formula> {
-            switch (sub.kind()) {
+    formula.visit_post_order(
+        [&scan](Formula::Kind kind, const std::string* atom_name) {
+            switch (kind) {
                 case Formula::Kind::Atom: {
                     // The constants parse as ordinary atoms and the model
                     // counter this stands in for treats them as ordinary
                     // variables, so they are counted over here as well.
-                    const std::optional<std::string> name = sub.atom_name();
-                    assert(name.has_value());
+                    assert(atom_name != nullptr);
                     const std::size_t next = scan.m_indices.size();
-                    scan.m_indices.emplace(*name, next);
+                    scan.m_indices.emplace(*atom_name, next);
                     break;
                 }
                 case Formula::Kind::Not:
@@ -75,62 +78,62 @@ Scan scan_formula(const Formula& formula) {
                     scan.m_temporal = true;
                     break;
             }
-            return std::nullopt;
         });
     return scan;
 }
 
+// Evaluates the formula's truth table on a stack of columns: an atom pushes
+// its column, Not negates the top one, and a binary operator folds the top two
+// into one. Every kind this is reached with is one of the six scan_formula
+// accepts.
 std::vector<Word> evaluate(const Formula& formula,
                            const std::map<std::string, std::size_t>& indices,
                            std::size_t n_words) {
-    if (const std::optional<std::string> atom = formula.atom_name()) {
-        const auto found = indices.find(*atom);
-        assert(found != indices.end());
-        return atom_column(found->second, n_words);
-    }
-    if (const std::optional<Formula> child = formula.unary_child()) {
-        assert(formula.kind() == Formula::Kind::Not);
-        std::vector<Word> column = evaluate(*child, indices, n_words);
-        for (Word& word : column) {
-            word = ~word;
-        }
-        return column;
-    }
-    const std::optional<std::pair<Formula, Formula>> operands =
-        formula.binary_children();
-    // Every kind this is reached with is one of the six scan_formula accepts,
-    // so a formula that is neither an atom nor unary is binary.
-    if (!operands) {
-        assert(false);
-        return std::vector<Word>(n_words, 0);
-    }
-    std::vector<Word> left = evaluate(operands->first, indices, n_words);
-    const std::vector<Word> right =
-        evaluate(operands->second, indices, n_words);
-    switch (formula.kind()) {
-        case Formula::Kind::And:
-            for (std::size_t i = 0; i < n_words; ++i) {
-                left[i] &= right[i];
+    std::vector<std::vector<Word>> columns;
+    formula.visit_post_order(
+        [&](Formula::Kind kind, const std::string* atom_name) {
+            if (kind == Formula::Kind::Atom) {
+                const auto found = indices.find(*atom_name);
+                assert(found != indices.end());
+                columns.push_back(atom_column(found->second, n_words));
+                return;
             }
-            break;
-        case Formula::Kind::Or:
-            for (std::size_t i = 0; i < n_words; ++i) {
-                left[i] |= right[i];
+            if (kind == Formula::Kind::Not) {
+                for (Word& word : columns.back()) {
+                    word = ~word;
+                }
+                return;
             }
-            break;
-        case Formula::Kind::Implies:
-            for (std::size_t i = 0; i < n_words; ++i) {
-                left[i] = ~left[i] | right[i];
+            assert(columns.size() >= 2);
+            const std::vector<Word> right = std::move(columns.back());
+            columns.pop_back();
+            std::vector<Word>& left = columns.back();
+            switch (kind) {
+                case Formula::Kind::And:
+                    for (std::size_t i = 0; i < n_words; ++i) {
+                        left[i] &= right[i];
+                    }
+                    break;
+                case Formula::Kind::Or:
+                    for (std::size_t i = 0; i < n_words; ++i) {
+                        left[i] |= right[i];
+                    }
+                    break;
+                case Formula::Kind::Implies:
+                    for (std::size_t i = 0; i < n_words; ++i) {
+                        left[i] = ~left[i] | right[i];
+                    }
+                    break;
+                default:
+                    assert(kind == Formula::Kind::Iff);
+                    for (std::size_t i = 0; i < n_words; ++i) {
+                        left[i] = ~(left[i] ^ right[i]);
+                    }
+                    break;
             }
-            break;
-        default:
-            assert(formula.kind() == Formula::Kind::Iff);
-            for (std::size_t i = 0; i < n_words; ++i) {
-                left[i] = ~(left[i] ^ right[i]);
-            }
-            break;
-    }
-    return left;
+        });
+    assert(columns.size() == 1);
+    return std::move(columns.back());
 }
 
 }  // namespace

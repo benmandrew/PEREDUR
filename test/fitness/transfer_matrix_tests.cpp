@@ -509,6 +509,23 @@ TEST(test_exhaustive_count_small_cases) {
     }
 }
 
+// A guard label from ltl2tgba can be a flat disjunction over 100,000 nodes
+// deep. Counting one over few atoms must neither overflow the stack nor build
+// a subformula per node; on a 256 KiB stack the old recursive walk failed at a
+// small fraction of this depth.
+TEST(test_exhaustive_count_survives_deep_guard) {
+    std::string deep = "(a0)";
+    for (std::size_t index = 1; index <= 200000; ++index) {
+        deep += " | (a" + std::to_string(index % 12) + ")";
+    }
+    run_on_small_stack(std::size_t{256} * 1024, [&deep] {
+        const std::optional<Count> models = count_models_exhaustively(deep);
+        expect(models.has_value(), "exhaustive-count: declined a deep guard");
+        expect(models.value_or(-1) == 4095,  // 2^12 - 1
+               "exhaustive-count: wrong model count for a deep guard");
+    });
+}
+
 // The three shapes it must hand back to the model counter rather than answer
 // itself. A wrong answer here is silent, the caller having no way to tell a
 // declined count from a refused one.

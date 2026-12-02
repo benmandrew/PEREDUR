@@ -24,14 +24,12 @@ namespace {
 // Collects all atom names from a propositional formula tree.
 std::set<std::string> collect_formula_atoms(const Formula& formula) {
     std::set<std::string> atoms;
-    (void)formula.rewrite_post_order(
-        [&](const Formula& sub) -> std::optional<Formula> {
-            if (const auto name = sub.atom_name()) {
-                if (*name != "true" && *name != "false") {
-                    atoms.insert(*name);
-                }
+    formula.visit_post_order(
+        [&atoms](Formula::Kind, const std::string* atom_name) {
+            if (atom_name != nullptr && *atom_name != "true" &&
+                *atom_name != "false") {
+                atoms.insert(*atom_name);
             }
-            return std::nullopt;
         });
     return atoms;
 }
@@ -205,8 +203,15 @@ Count count_guard_models(const std::string& label,
     // `ltlfilt --simplify` in front of either would break it -- that pass
     // eliminates a variable wherever one term subsumes another -- and the
     // resulting undercount by 2^(dropped) would be silent.
-    if (const std::optional<Count> exact = count_models_exhaustively(guard)) {
-        return mul_pow2(*exact, free_count);
+    //
+    // A label wider than the enumeration accepts skips it without parsing:
+    // count_models_exhaustively would decline it only after walking the whole
+    // formula, and such a guard can be very large.
+    if (n_mentioned <= k_exhaustive_count_max_atoms) {
+        if (const std::optional<Count> exact =
+                count_models_exhaustively(guard)) {
+            return mul_pow2(*exact, free_count);
+        }
     }
     const Count count = run_ganak_on_formula(guard);
     return mul_pow2(count, free_count);
