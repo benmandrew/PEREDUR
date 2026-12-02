@@ -51,6 +51,8 @@ class Formula {
 
     using RewriteCallback =
         std::function<std::optional<Formula>(const Formula&)>;
+    using VisitCallback =
+        std::function<void(Kind kind, const std::string* atom_name)>;
 
     /// Default constructor creates a formula representing the logical constant
     /// "true" (implemented as a single atom named "true"). The parser gives
@@ -138,6 +140,15 @@ class Formula {
     /// @return                 The rewritten formula
     [[nodiscard]] Formula rewrite_post_order(
         const RewriteCallback& rewrite_callback) const;
+
+    /// Visits every node in the order rewrite_post_order calls its callback
+    /// (children before their parent, left before right) without building a
+    /// subformula, so it costs time linear in the size of the formula where
+    /// rewrite_post_order's per-subtree copies cost quadratic time on a deep
+    /// one. Use it for any walk that only reads.
+    /// @param visit Called with each node's kind and, for an atom, its name
+    ///              (null for any other kind)
+    void visit_post_order(const VisitCallback& visit) const;
 
     /// Converts the formula to DIMACS CNF format for use with SAT/model
     /// counters. Uses Tseitin encoding to transform the formula into CNF.

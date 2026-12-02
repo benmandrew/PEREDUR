@@ -1,7 +1,10 @@
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -12,6 +15,7 @@
 #include <variant>
 #include <vector>
 
+#include "fitness/dnf_count.hpp"
 #include "fitness/exhaustive_count.hpp"
 #include "fitness/model_counter.hpp"
 #include "fitness/transfer_matrix.hpp"
@@ -448,6 +452,23 @@ TEST(test_exhaustive_count_small_cases) {
     }
 }
 
+// A guard label from ltl2tgba can be a flat disjunction over 100,000 nodes
+// deep. Counting one over few atoms must neither overflow the stack nor build
+// a subformula per node; on a 256 KiB stack the old recursive walk failed at a
+// small fraction of this depth.
+TEST(test_exhaustive_count_survives_deep_guard) {
+    std::string deep = "(a0)";
+    for (std::size_t index = 1; index <= 200000; ++index) {
+        deep += " | (a" + std::to_string(index % 12) + ")";
+    }
+    run_on_small_stack(std::size_t{256} * 1024, [&deep] {
+        const std::optional<Count> models = count_models_exhaustively(deep);
+        expect(models.has_value(), "exhaustive-count: declined a deep guard");
+        expect(models.value_or(-1) == 4095,  // 2^12 - 1
+               "exhaustive-count: wrong model count for a deep guard");
+    });
+}
+
 // The three shapes it must hand back to the model counter rather than answer
 // itself. A wrong answer here is silent, the caller having no way to tell a
 // declined count from a refused one.
@@ -476,6 +497,167 @@ TEST(test_exhaustive_count_declines_what_it_cannot_answer) {
 // held in unsigned __int128, the very width the count no longer uses; the test
 // compiles out where that width is unavailable, since the exactness bound is
 // x86-specific anyway.
+// Counts a DIMACS CNF's models by enumeration, standing in for ganak.
+Count count_cnf_by_enumeration(const std::string& dimacs) {
+    std::istringstream stream(dimacs);
+    std::string word;
+    std::size_t n_variables = 0;
+    std::size_t n_clauses = 0;
+    stream >> word >> word >> n_variables >> n_clauses;
+    std::vector<std::vector<int>> clauses(n_clauses);
+    for (std::vector<int>& clause : clauses) {
+        int literal = 0;
+        while (stream >> literal && literal != 0) {
+            clause.push_back(literal);
+        }
+    }
+    Count models = 0;
+    for (std::uint64_t bits = 0; bits < (std::uint64_t{1} << n_variables);
+         ++bits) {
+        const auto holds = [bits](int literal) {
+            const bool value =
+                ((bits >> static_cast<unsigned>(std::abs(literal) - 1)) & 1U) !=
+                0;
+            return literal > 0 ? value : !value;
+        };
+        models += std::all_of(clauses.begin(), clauses.end(),
+                              [&holds](const std::vector<int>& clause) {
+                                  return std::any_of(clause.begin(),
+                                                     clause.end(), holds);
+                              })
+                      ? 1
+                      : 0;
+    }
+    return models;
+}
+
+// Renders a HOA label over AP indices as the formula count_guard_models
+// would build from it, naming AP i `a<i>`.
+std::string dnf_label_formula(const std::string& label) {
+    std::string formula;
+    for (std::size_t pos = 0; pos < label.size(); ++pos) {
+        if (std::isdigit(static_cast<unsigned char>(label[pos])) == 0) {
+            formula += label[pos];
+            continue;
+        }
+        std::size_t end = pos;
+        while (end < label.size() &&
+               std::isdigit(static_cast<unsigned char>(label[end])) != 0) {
+            ++end;
+        }
+        formula += "(a" + label.substr(pos, end - pos) + ")";
+        pos = end - 1;
+    }
+    return formula;
+}
+
+TEST(test_dnf_label_counts_match_enumeration) {
+    const std::vector<std::string> labels = {
+        "0",
+        "!0",
+        "0&!1 | !0&1",
+        "0&1&2 | 0&1&!2 | !0&!1&2",
+        "0 | 1&2 | !0&!2",
+        "0&!0 | 1",
+        "0&!0",
+        "0&0&1 | 1&0",
+        "3&!1 | !3&2 | 1&2&3",
+        " !0 & 1 | 2 ",
+    };
+    std::size_t n_cnf_calls = 0;
+    const auto count_cnf = [&n_cnf_calls](const std::string& dimacs) {
+        ++n_cnf_calls;
+        return count_cnf_by_enumeration(dimacs);
+    };
+    for (const std::string& label : labels) {
+        const std::optional<Count> exhaustive =
+            count_models_exhaustively(dnf_label_formula(label));
+        expect(exhaustive.has_value(), "enumeration should accept " + label);
+        // A limit of 0 stops the split count at its first split, so the
+        // label goes to the CNF counter; the default splits all of these.
+        for (const std::size_t limit :
+             {std::size_t{0}, k_dnf_split_work_limit}) {
+            const std::optional<Count> dnf =
+                count_dnf_label(label, count_cnf, limit);
+            expect(dnf.has_value(), "dnf count should accept " + label);
+            if (dnf && exhaustive) {
+                expect(*dnf == *exhaustive,
+                       "dnf count of " + label + " should match enumeration");
+            }
+        }
+    }
+    expect(n_cnf_calls > 0, "a zero limit should reach the CNF counter");
+}
+
+TEST(test_dnf_label_splits_without_the_counter) {
+    const auto no_counter = [](const std::string&) -> Count {
+        fail("a split label should not reach the CNF counter");
+        return 0;
+    };
+    // Every cube names all three APs, so each is one assignment.
+    const std::optional<Count> minterms =
+        count_dnf_label("0&1&2 | !0&1&2 | 0&!1&!2 | 2&1&0", no_counter);
+    expect(minterms.has_value() && *minterms == 3,
+           "three distinct minterms should count 3");
+    // 0&1 covers 110 and 111 (APs 2, 1, 0), 1&2 covers 011 and 111, and
+    // !0&!1&!2 covers 000: four distinct assignments.
+    const std::optional<Count> overlapping =
+        count_dnf_label("0&1 | 1&2 | !0&!1&!2", no_counter);
+    expect(overlapping.has_value() && *overlapping == 4,
+           "overlapping cubes should count each assignment once");
+}
+
+TEST(test_dnf_label_counts_a_wide_product_label) {
+    // Six groups of four APs, each group at most one AP true: 5 patterns per
+    // group, so 5^6 = 15,625 minterms over 24 APs, too wide to enumerate.
+    std::string label;
+    std::size_t n_cubes = 0;
+    const auto group_pattern = [](std::size_t group, std::size_t pattern) {
+        std::string cube;
+        for (std::size_t bit = 0; bit < 4; ++bit) {
+            cube += (cube.empty() ? "" : "&");
+            cube += (bit + 1 == pattern ? "" : "!");
+            cube += std::to_string((group * 4) + bit);
+        }
+        return cube;
+    };
+    std::vector<std::size_t> choice(6, 0);
+    while (true) {
+        std::string cube;
+        for (std::size_t group = 0; group < 6; ++group) {
+            cube += (cube.empty() ? "" : "&");
+            cube += group_pattern(group, choice[group]);
+        }
+        label += (label.empty() ? "" : " | ") + cube;
+        ++n_cubes;
+        std::size_t group = 0;
+        while (group < 6 && ++choice[group] == 5) {
+            choice[group] = 0;
+            ++group;
+        }
+        if (group == 6) {
+            break;
+        }
+    }
+    expect(n_cubes == 15625, "the product label should list 5^6 cubes");
+    const std::optional<Count> count =
+        count_dnf_label(label, [](const std::string&) -> Count {
+            fail("a product label should not reach the CNF counter");
+            return 0;
+        });
+    expect(count.has_value() && *count == 15625,
+           "a product of six five-pattern groups should count 15,625");
+}
+
+TEST(test_dnf_label_declines_other_labels) {
+    const auto count_cnf = [](const std::string&) -> Count { return 0; };
+    for (const char* label :
+         {"(0 | 1) & 2", "t", "f", "0 | t", "0 &", "| 1", "a&1", "!!0"}) {
+        expect(!count_dnf_label(label, count_cnf).has_value(),
+               std::string("dnf count should decline ") + label);
+    }
+}
+
 TEST(test_count_traces_rounds_faithfully_above_64_bits) {
     const std::size_t step_count = 70;  // 6^70 = 3^70 * 2^70; 3^70 ~ 2^111
     const std::size_t n_atoms = 3;      // G(a|b): self-loop weight 3 * 2^(3-2)

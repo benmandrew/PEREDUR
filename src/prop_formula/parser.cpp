@@ -1,5 +1,7 @@
 #include <cassert>
 #include <cctype>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -49,57 +51,159 @@ class Parser {
     }
 
    private:
+    // The grammar, loosest to tightest:
+    //
+    //   iff      := implies ("<->" implies)*
+    //   implies  := or ("->" implies)?            right-associative
+    //   or       := and ("|" and)*
+    //   and      := temporal ("&" temporal)*
+    //   temporal := unary (("U" | "R" | "W") unary)*
+    //   unary    := ("!" | "~" | "X" | "F" | "G") unary | "(" iff ")" | name
+    //
+    // Run on an explicit stack of frames rather than as one function per rule
+    // calling the next. Nesting depth is set by the text, and the text is
+    // often a tool's output or this file's own rendering, which parenthesises
+    // every operand: a guard label 10^5 operators long nests 10^5 deep, which
+    // overflowed a worker thread's stack as recursion. Each frame is one rule
+    // invocation, stepped exactly as the recursive version ran it, so nodes
+    // are pushed in the same order and the arena is the same.
+    enum class Rule : std::uint8_t { Iff, Implies, Or, And, Temporal, Unary };
+
+    struct Frame {
+        Rule m_rule = Rule::Iff;
+        std::uint8_t m_stage = 0;
+        prop_formula_internal::NodeType m_operator =
+            prop_formula_internal::NodeType::Atom;
+        std::size_t m_lhs = 0;
+    };
+
     std::size_t parse_iff() {
-        std::size_t lhs = parse_implies();
-        while (try_consume("<->")) {
-            const std::size_t rhs = parse_implies();
-            lhs = push_binary(prop_formula_internal::NodeType::Iff, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    std::size_t parse_implies() {
-        std::size_t lhs = parse_or();
-        if (try_consume("->")) {
-            const std::size_t rhs = parse_implies();
-            lhs =
-                push_binary(prop_formula_internal::NodeType::Implies, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    std::size_t parse_or() {
-        std::size_t lhs = parse_and();
-        while (try_consume("|")) {
-            const std::size_t rhs = parse_and();
-            lhs = push_binary(prop_formula_internal::NodeType::Or, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    std::size_t parse_and() {
-        std::size_t lhs = parse_temporal_binary();
-        while (try_consume("&")) {
-            const std::size_t rhs = parse_temporal_binary();
-            lhs = push_binary(prop_formula_internal::NodeType::And, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    // U, R and W. Left-associative like the propositional connectives, which
-    // costs nothing here: node_to_string parenthesises every operand, so the
-    // only strings this has to agree with carry their own association.
-    std::size_t parse_temporal_binary() {
-        std::size_t lhs = parse_unary();
-        while (true) {
-            const std::optional<prop_formula_internal::NodeType> type =
-                try_consume_temporal_binary();
-            if (!type) {
-                return lhs;
+        std::vector<Frame> stack{Frame{Rule::Iff}};
+        // The value the frame just popped returned, which its caller reads
+        // when it resumes.
+        std::size_t value = 0;
+        while (!stack.empty()) {
+            const std::optional<Rule> callee = step(stack.back(), value);
+            if (callee) {
+                stack.push_back(Frame{*callee});
+            } else {
+                stack.pop_back();
             }
-            const std::size_t rhs = parse_unary();
-            lhs = push_binary(*type, lhs, rhs);
         }
+        return value;
+    }
+
+    // Advances @p frame until it calls a rule or returns. Returns the rule to
+    // call, having recorded in the frame where to resume; or std::nullopt
+    // with the frame's result in @p value. On resumption @p value holds what
+    // the callee returned.
+    std::optional<Rule> step(Frame& frame, std::size_t& value) {
+        using prop_formula_internal::NodeType;
+        switch (frame.m_rule) {
+            case Rule::Iff:
+                return step_left_chain(frame, value, "<->", NodeType::Iff,
+                                       Rule::Implies);
+            case Rule::Implies:
+                if (frame.m_stage == 0) {
+                    frame.m_stage = 1;
+                    return Rule::Or;
+                }
+                if (frame.m_stage == 1) {
+                    frame.m_lhs = value;
+                    if (try_consume("->")) {
+                        frame.m_stage = 2;
+                        return Rule::Implies;
+                    }
+                    return std::nullopt;
+                }
+                value = push_binary(NodeType::Implies, frame.m_lhs, value);
+                return std::nullopt;
+            case Rule::Or:
+                return step_left_chain(frame, value, "|", NodeType::Or,
+                                       Rule::And);
+            case Rule::And:
+                return step_left_chain(frame, value, "&", NodeType::And,
+                                       Rule::Temporal);
+            case Rule::Temporal:
+                if (frame.m_stage == 0) {
+                    frame.m_stage = 1;
+                    return Rule::Unary;
+                }
+                if (frame.m_stage == 1) {
+                    frame.m_lhs = value;
+                } else {
+                    frame.m_lhs =
+                        push_binary(frame.m_operator, frame.m_lhs, value);
+                }
+                if (const std::optional<NodeType> type =
+                        try_consume_temporal_binary()) {
+                    frame.m_operator = *type;
+                    frame.m_stage = 2;
+                    return Rule::Unary;
+                }
+                value = frame.m_lhs;
+                return std::nullopt;
+            case Rule::Unary:
+                return step_unary(frame, value);
+        }
+        __builtin_unreachable();
+    }
+
+    // A left-associative chain: operand (token operand)*.
+    std::optional<Rule> step_left_chain(Frame& frame, std::size_t& value,
+                                        const std::string& token,
+                                        prop_formula_internal::NodeType type,
+                                        Rule operand) {
+        if (frame.m_stage == 0) {
+            frame.m_stage = 1;
+            return operand;
+        }
+        if (frame.m_stage == 1) {
+            frame.m_lhs = value;
+        } else {
+            frame.m_lhs = push_binary(type, frame.m_lhs, value);
+        }
+        if (try_consume(token)) {
+            frame.m_stage = 2;
+            return operand;
+        }
+        value = frame.m_lhs;
+        return std::nullopt;
+    }
+
+    std::optional<Rule> step_unary(Frame& frame, std::size_t& value) {
+        using prop_formula_internal::NodeType;
+        if (frame.m_stage == 1) {
+            value = push_unary(frame.m_operator, value);
+            return std::nullopt;
+        }
+        if (frame.m_stage == 2) {
+            if (!try_consume(")")) {
+                m_failed = true;
+            }
+            return std::nullopt;
+        }
+        std::optional<NodeType> type;
+        if (try_consume("!") || try_consume("~")) {
+            type = NodeType::Not;
+        } else if (try_consume_keyword("X")) {
+            type = NodeType::Next;
+        } else if (try_consume_keyword("F")) {
+            type = NodeType::Eventually;
+        } else if (try_consume_keyword("G")) {
+            type = NodeType::Globally;
+        }
+        if (type) {
+            frame.m_operator = *type;
+            frame.m_stage = 1;
+            return Rule::Unary;
+        }
+        if (try_consume("(")) {
+            frame.m_stage = 2;
+            return Rule::Iff;
+        }
+        value = parse_variable();
+        return std::nullopt;
     }
 
     std::optional<prop_formula_internal::NodeType>
@@ -114,33 +218,6 @@ class Parser {
             return prop_formula_internal::NodeType::WeakUntil;
         }
         return std::nullopt;
-    }
-
-    std::size_t parse_unary() {
-        if (try_consume("!") || try_consume("~")) {
-            const std::size_t child = parse_unary();
-            return push_unary(prop_formula_internal::NodeType::Not, child);
-        }
-        if (try_consume_keyword("X")) {
-            return push_unary(prop_formula_internal::NodeType::Next,
-                              parse_unary());
-        }
-        if (try_consume_keyword("F")) {
-            return push_unary(prop_formula_internal::NodeType::Eventually,
-                              parse_unary());
-        }
-        if (try_consume_keyword("G")) {
-            return push_unary(prop_formula_internal::NodeType::Globally,
-                              parse_unary());
-        }
-        if (try_consume("(")) {
-            const std::size_t expression = parse_iff();
-            if (!try_consume(")")) {
-                m_failed = true;
-            }
-            return expression;
-        }
-        return parse_variable();
     }
 
     std::size_t parse_variable() {

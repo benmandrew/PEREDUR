@@ -195,3 +195,31 @@ Count run_ganak_on_formula(const std::string& formula, unsigned seed) {
     cache.emplace(key, count);
     return count;
 }
+
+Count run_ganak_on_dimacs_text(const std::string& dimacs, unsigned seed) {
+    static std::unordered_map<std::string, Count> cache;
+    static std::mutex cache_mutex;
+    const std::string key = dimacs + "|" + std::to_string(seed);
+    {
+        std::scoped_lock lock(cache_mutex);
+        const auto found = cache.find(key);
+        if (found != cache.end()) {
+            GanakStats::n_cache_hits++;
+            return found->second;
+        }
+        GanakStats::n_cache_misses++;
+    }
+    const std::string dimacs_path = write_temporary_dimacs(dimacs);
+    const TempFileGuard dimacs_guard(dimacs_path);
+    const auto start = std::chrono::steady_clock::now();
+    double cpu_s = 0.0;
+    const Count count = run_ganak_on_dimacs(dimacs_path, seed, &cpu_s);
+    const double elapsed =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+            .count();
+    std::scoped_lock lock(cache_mutex);
+    GanakStats::total_time_s += elapsed;
+    GanakStats::total_cpu_s += cpu_s;
+    cache.emplace(key, count);
+    return count;
+}

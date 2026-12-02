@@ -1,6 +1,8 @@
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "prop_formula.hpp"
 #include "test_registry.hpp"
@@ -40,6 +42,78 @@ TEST(test_rewrite_post_order_rewrites_children_before_parent) {
     expect(
         rewritten.to_string() == "T",
         "prop-formula-rewrite: parent callback should see rewritten children");
+}
+
+// A flat disjunction parses into a left-deep chain without recursion, so a
+// deep formula costs linear time to build.
+Formula deep_disjunction(std::size_t depth, std::size_t n_atoms) {
+    std::string text = "a0";
+    for (std::size_t index = 1; index <= depth; ++index) {
+        text += " | a" + std::to_string(index % n_atoms);
+    }
+    return Formula(text);
+}
+
+constexpr std::size_t k_small_stack = std::size_t{256} * 1024;
+
+// The recursive walk overflowed a 16 MiB worker stack on a 105,000-deep guard
+// label from ltl2tgba. A 256 KiB stack makes a few thousand levels enough to
+// catch a return to recursion; the identity rewrite's per-subtree copies are
+// quadratic, which is what keeps the depth this low.
+TEST(test_rewrite_post_order_survives_deep_formula) {
+    const Formula deep = deep_disjunction(5000, 7);
+    run_on_small_stack(k_small_stack, [&deep] {
+        std::size_t calls = 0;
+        const Formula rewritten = deep.rewrite_post_order(
+            [&calls](const Formula&) -> std::optional<Formula> {
+                ++calls;
+                return std::nullopt;
+            });
+        expect(rewritten == deep,
+               "prop-formula-rewrite: identity rewrite of a deep formula "
+               "should preserve it");
+        expect(calls == deep.n_subformulae(),
+               "prop-formula-rewrite: callback should run once per node");
+    });
+}
+
+TEST(test_visit_post_order_survives_deep_formula) {
+    const Formula deep = deep_disjunction(200000, 7);
+    run_on_small_stack(k_small_stack, [&deep] {
+        std::size_t atoms = 0;
+        std::size_t ors = 0;
+        deep.visit_post_order(
+            [&](Formula::Kind kind, const std::string* atom_name) {
+                expect((kind == Formula::Kind::Atom) == (atom_name != nullptr),
+                       "prop-formula-visit: atom name iff atom");
+                atoms += kind == Formula::Kind::Atom ? 1 : 0;
+                ors += kind == Formula::Kind::Or ? 1 : 0;
+            });
+        expect(atoms == 200001 && ors == 200000,
+               "prop-formula-visit: every node of a deep formula visited");
+    });
+}
+
+// The visitor promises rewrite_post_order's order, which the RandomSource
+// draws of a mutation callback depend on.
+TEST(test_visit_post_order_matches_rewrite_order) {
+    const Formula formula("((a) & (!(b))) | ((c) -> (X(d)))");
+    std::vector<std::string> rewrite_order;
+    (void)formula.rewrite_post_order(
+        [&rewrite_order](const Formula& sub) -> std::optional<Formula> {
+            rewrite_order.push_back(
+                std::to_string(static_cast<int>(sub.kind())) + ":" +
+                sub.atom_name().value_or(""));
+            return std::nullopt;
+        });
+    std::vector<std::string> visit_order;
+    formula.visit_post_order(
+        [&visit_order](Formula::Kind kind, const std::string* atom_name) {
+            visit_order.push_back(std::to_string(static_cast<int>(kind)) + ":" +
+                                  (atom_name ? *atom_name : ""));
+        });
+    expect(visit_order == rewrite_order,
+           "prop-formula-visit: order should match rewrite_post_order");
 }
 
 TEST(test_simplify_idempotence) {

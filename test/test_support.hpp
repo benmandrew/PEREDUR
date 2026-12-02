@@ -1,5 +1,6 @@
 #pragma once
 
+#include <pthread.h>
 #include <unistd.h>
 
 #include <chrono>
@@ -40,6 +41,41 @@ std::string expect_throws(Action&& action, const std::string& message,
         return what;
     }
     fail(message);
+}
+
+/// Runs `body` on a thread whose stack is `stack_bytes`, and rethrows on the
+/// caller anything it throws. Recursion whose depth follows the input
+/// overflows a small stack at a modest depth, so a regression test for it can
+/// stay small and fast; a crash still fails the test binary.
+template <typename Body>
+void run_on_small_stack(std::size_t stack_bytes, Body&& body) {
+    struct Task {
+        Body* m_body = nullptr;
+        std::exception_ptr m_error = nullptr;
+    } task{&body, nullptr};
+    pthread_attr_t attr;
+    expect(pthread_attr_init(&attr) == 0, "small stack: pthread_attr_init");
+    expect(pthread_attr_setstacksize(&attr, stack_bytes) == 0,
+           "small stack: pthread_attr_setstacksize");
+    pthread_t thread;
+    const int started = pthread_create(
+        &thread, &attr,
+        [](void* arg) -> void* {
+            Task& running = *static_cast<Task*>(arg);
+            try {
+                (*running.m_body)();
+            } catch (...) {
+                running.m_error = std::current_exception();
+            }
+            return nullptr;
+        },
+        &task);
+    pthread_attr_destroy(&attr);
+    expect(started == 0, "small stack: pthread_create");
+    pthread_join(thread, nullptr);
+    if (task.m_error) {
+        std::rethrow_exception(task.m_error);
+    }
 }
 
 /// The first seed below `n_seeds` for which `attempt(seed)` returns true, for
