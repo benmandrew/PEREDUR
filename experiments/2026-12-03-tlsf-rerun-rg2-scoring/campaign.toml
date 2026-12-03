@@ -1,0 +1,46 @@
+name = "2026-12-03-tlsf-rerun-rg2-scoring"
+branch = "campaign/tlsf-rerun-rg2-scoring"
+description = "Maximality curves and the separation recount over 2026-12-03-tlsf-rerun-rg2's search output, at 2026-10-07-tlsf-rerun-scoring's settings and the scorer of 2026-10-09-tlsf-rerun-rescore. The scorer runs no realisability query, so the Moore fix is not needed here."
+
+# Must equal 2026-12-03-tlsf-rerun-rg2's split: a score phase reads only the
+# runs its own host wrote.
+hosts = { av2 = "0-29" }
+
+build = "sh -c 'cmake --build build-release'"
+
+# 2026-10-07-tlsf-rerun-scoring's maximality phase, unchanged but for the
+# directories.
+[[phases]]
+name = "maximality"
+kind = "score"
+results = "experiments/results-tlsf-rerun-rg2"
+out = "experiments/curves-tlsf-rerun-rg2"
+workers = 8
+cores = 4
+cuts = 20
+maximal_timeout = 900
+compare_timeout = 3000
+deadline_s = 7500
+prefilter_words = 4096
+
+# 2026-10-07-tlsf-rerun-scoring's recount phase, reading membership from the
+# maximality phase above.
+[[phases]]
+name = "recount"
+kind = "score"
+results = "experiments/results-tlsf-rerun-rg2"
+out = "experiments/separation-recount-tlsf-rerun-rg2-s0"
+members_from = "experiments/curves-tlsf-rerun-rg2"
+workers = 16
+cores = 1
+maximality = "off"
+ideals = "off"
+epsilon = "0.05,0.2,0.5"
+fingerprint_words = 65536
+fingerprint_seed = 0
+fingerprint_max_prefix = 8
+fingerprint_max_cycle = 8
+fingerprint_distance = "union"
+cuts = 20
+deadline_s = 900
+wall_cap_s = 1200
