@@ -5,6 +5,7 @@ Checks: >
   modernize-*,
   readability-*,
   google-*,
+  portability-restrict-system-includes,
   -modernize-use-trailing-return-type,
   -readability-magic-numbers,
   -bugprone-easily-swappable-parameters
@@ -12,3 +13,8 @@ Checks: >
 WarningsAsErrors: "*"
 
 HeaderFilterRegex: ".*"
+
+CheckOptions:
+  # std::regex compiles and matches far slower than hand-written scans, and
+  # trips gcc 15's -Wmaybe-uninitialized under the sanitizers.
+  portability-restrict-system-includes.Includes: "*,-regex"

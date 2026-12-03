@@ -11,7 +11,6 @@
 #include <fstream>
 #include <functional>
 #include <optional>
-#include <regex>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -204,9 +203,8 @@ TEST(test_psp_lowering_parenthesises_compound_fields) {
             std::string expected =
                 lowering.at(node_name(pattern, scope)).get<std::string>();
             for (const auto& [atom, formula] : substitutions) {
-                expected = std::regex_replace(
-                    expected, std::regex(std::string("\\b") + atom + "\\b"),
-                    std::string("(") + formula + ")");
+                expected = replace_word(expected, atom,
+                                        std::string("(") + formula + ")");
             }
             pairs.emplace_back(
                 over(pattern, scope, "a | b", "c & !d", "e -> f", "!(g <-> h)")
@@ -231,8 +229,11 @@ TEST(test_psp_lowering_expands_bounded_operators) {
             expect(ltl.find('[') == std::string::npos,
                    "psp: " + node_name(pattern, scope) +
                        " carries no bounded operator: " + ltl);
-            expect(!std::regex_search(ltl, std::regex("X[^(]")),
-                   "psp: every X operand is parenthesised in " + ltl);
+            bool bare_x = false;
+            for (std::size_t pos = 0; pos + 1 < ltl.size(); ++pos) {
+                bare_x = bare_x || (ltl[pos] == 'X' && ltl[pos + 1] != '(');
+            }
+            expect(!bare_x, "psp: every X operand is parenthesised in " + ltl);
             expect(Formula::try_parse(ltl).has_value(),
                    "psp: the lowering of " + node_name(pattern, scope) +
                        " reads back through Formula");
