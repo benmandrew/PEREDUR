@@ -152,6 +152,7 @@ class TlsfSpec:
     inputs: list[str]
     outputs: list[str]
     sections: dict[str, list[str]]
+    moore: bool = False
 
     def assumption_ltl(self) -> str:
         """Mirrors tlsf::Specification::assumption_ltl(): collect_side over
@@ -170,7 +171,18 @@ class TlsfSpec:
             terms.append(conj(self.sections["assume"]))
         if not terms:
             return "true"
-        return " & ".join(f"({t})" for t in terms)
+        return self.delay_inputs(" & ".join(f"({t})" for t in terms))
+
+    def delay_inputs(self, formula: str) -> str:
+        """Mirrors tlsf::Specification::assumption_game_ltl(): under Moore
+        semantics the system moves first, which ltlsynt's Mealy game reads
+        once every input atom is wrapped in X. Mealy text is unchanged."""
+        if not self.moore or not self.inputs:
+            return formula
+        names = "|".join(re.escape(i) for i in sorted(self.inputs, key=len,
+                                                      reverse=True))
+        return re.sub(rf"(?<![A-Za-z0-9_])({names})(?![A-Za-z0-9_])",
+                      r"X(\1)", formula)
 
     def assumptions_reference_output(self) -> bool:
         """Mirrors assumptions_reference_output (src/tlsf/filter.cpp:62-82).
@@ -199,10 +211,14 @@ def parse_tlsf(path: Path) -> TlsfSpec:
         body = find_block(main, keyword)
         if body is not None:
             sections.setdefault(canonical, []).extend(split_statements(body))
+    info = find_block(text, "INFO") or ""
+    semantics = re.search(r"\bSEMANTICS\s*:\s*([A-Za-z,\s]+?)\s*$", info,
+                          re.MULTILINE)
     return TlsfSpec(
         inputs=split_statements(inputs_body) if inputs_body else [],
         outputs=split_statements(outputs_body) if outputs_body else [],
         sections=sections,
+        moore=bool(semantics) and "moore" in semantics.group(1).lower(),
     )
 
 

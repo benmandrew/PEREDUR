@@ -1,0 +1,30 @@
+# 2026-09-23-aurus-rerun-anytime's well-separation screen, again, with
+# check_well_separated.py reading the TLSF SEMANTICS line. That screen asked
+# ltlsynt every query as Mealy, but rg2 declares Moore, and AuRUS itself checks
+# it as Moore (Owl wraps the inputs in X). The script now does the same, as the
+# engine does since fix/tlsf-moore.
+#
+# The driver has no spec filter, so the screen runs over every family into a
+# fresh directory. Only rg2's verdicts may move: every other family is Mealy and
+# its query text is unchanged, which the comparison against
+# wellsep-aurus-uncensored checks. The 2026-08-17 screen spent 1.99 core-hours
+# over 287,006 candidates.
+name = "2026-12-03-aurus-rg2-wellsep"
+branch = "campaign/aurus-rg2-wellsep"
+
+# The search campaign's split, which is also the split its adapter wrote: each
+# host screens only the repeats it ran.
+hosts = { av2 = "0-14", av3 = "15-29" }
+
+# 2026-09-23-aurus-rerun-anytime's wellsep-aurus phase, unchanged but for the
+# output directory.
+[[phases]]
+name = "wellsep-aurus"
+kind = "aurus-score"
+pass = "wellsep"
+results = "experiments/results-aurus-rerun"
+out = "experiments/wellsep-aurus-moore"
+jobs = 8
+ltlsynt_timeout = 60
+pattern = "*.tlsf"
+fast_path = "off"
