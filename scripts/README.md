@@ -41,6 +41,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `prune_third_party.sh` | Deletes what nothing reads from an installed third-party tree, before CI caches it. |
 | `import_fret.py` | Converts FRET project exports into a FRETISH `spec.json` for `examples/`. Its docstring lists every conversion rule, and its stderr summary names each requirement a lossy rule touched. Comparisons over several variables or arithmetic need z3's Python bindings, which `nix develop` provides. |
 | `import_spectra.py` | Converts Spectra specifications from a checkout of SpectraSynthesizer/spectra-specs (SYNTECH17) into PSP `.psp` files for `examples/psp-syntech/`, with a manifest of each import's verdict and the reason any was excluded. Its docstring lists the Spectra subset it reads and how each construct maps to PSP. `--check` asks ltlsynt for each import's verdict. |
+| `seed_psp.py` | Writes the PSP seeded corpus in `examples/psp-seeded/`: runs `sample-mutants --psp-seeded` on each base in `bases.tsv` and keeps the candidates that pass the filters in its docstring. Every filter runs `realize` or `compare`, so run it on a host built for solving. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
 | `test_score_campaign.py` | Covers `score_campaign.py` against a fake results tree and stub binaries. |

@@ -239,14 +239,14 @@ H2H_TLSF_READY: list[str] = [
 SEEDED_DIR = EXPERIMENTS_DIR / "2026-11-13-seeded-corpus"
 
 
-def _seeded_specs(root: Path = SEEDED_DIR,
-                  prefix: str = "") -> dict[str, dict[str, Path]]:
+def _seeded_specs(root: Path = SEEDED_DIR, prefix: str = "",
+                  ext: str = "json") -> dict[str, dict[str, Path]]:
     listing = root / "selected.txt"
     if not listing.is_file():
         return {}
     names = [ln.strip() for ln in listing.read_text().splitlines()
              if ln.strip() and not ln.startswith("#")]
-    return {prefix + n: {"input": root / "subjects" / n / "spec.json",
+    return {prefix + n: {"input": root / "subjects" / n / f"spec.{ext}",
                          "ideals_dir": root / "subjects" / n / "fixes"}
             for n in names}
 
@@ -320,10 +320,19 @@ with (SYNTECH_DIR / "manifest.csv").open(newline="") as _f:
         if r["eval_candidate"] == "True"
         and "syntech-" + r["spec"] in PSP_SYNTECH_SPECS)
 
+# The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_psp.py):
+# each subject is a realisable base with one guarantee strengthened or moved
+# sideways (sample-mutants --psp-seeded), with the base as its one ideal.
+# Unlike the FRETISH corpora it is tracked; selected.txt names the subjects
+# to run, at most 8 per hand-written base and 4 per SYNTECH17 base.
+PSP_SEEDED_DIR = EXAMPLES_DIR / "psp-seeded"
+PSP_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
+    PSP_SEEDED_DIR, ext="psp")
+
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS, **PSP_SPECS,
-                                     **PSP_SYNTECH_SPECS}
+                                     **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
