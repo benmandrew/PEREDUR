@@ -271,9 +271,28 @@ SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
     for d in sorted(SYNTCOMP_UNREAL_DIR.iterdir()) if d.is_dir()
 } if SYNTCOMP_UNREAL_DIR.is_dir() else {}
 
+# PSP specifications (.psp). The hand-written subjects come from the PSP
+# case-study literature and use the event-delimited scopes on purpose; each is
+# unrealisable with a known repair under fixes/. The count is of guarantee
+# slots under before, after, between or after-until:
+#   psp-arbiter   two bounded responses that conflict      2 of 2
+#   psp-cruise    cruise control (Konrad and Cheng)        3 of 4
+#   psp-crossing  railway level crossing                   3 of 4
+#   psp-patrol    robot mission (Menghi et al.)            2 of 4
+#   psp-minepump  mine pump                                2 of 3
+# psp-arbiter's and psp-minepump's fixes are incomparable with the
+# specification rather than weaker, so lint-ideals fails their weakening
+# column by design.
+PSP_SPECS: dict[str, dict[str, Path]] = {
+    name: _spec(name, "psp") for name in (
+        "psp-arbiter", "psp-cruise", "psp-crossing", "psp-patrol",
+        "psp-minepump",
+    )
+}
+
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
-                                     **SYNTCOMP_UNREAL_SPECS}
+                                     **SYNTCOMP_UNREAL_SPECS, **PSP_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
@@ -974,12 +993,14 @@ def parse_repair_files(output_dir: Path) -> tuple[int, float]:
     """Return (n_repairs, best_fitness) from a run's repair files.
 
     FRETISH runs write repair_N.json with the weighted total nested under a
-    "fitness" object. TLSF runs write repair_N.tlsf beside a repair_N.fitness.json
-    sidecar carrying the total at top level. The sidecar also matches
-    repair_*.json, so TLSF is detected first (by its .tlsf files) to avoid
-    counting sidecars as repairs and reading a missing nested "fitness".
+    "fitness" object. TLSF and PSP runs write repair_N.tlsf or repair_N.psp
+    beside a repair_N.fitness.json sidecar carrying the total at top level.
+    The sidecar also matches repair_*.json, so TLSF and PSP are detected first
+    (by their .tlsf or .psp files) to avoid counting sidecars as repairs and
+    reading a missing nested "fitness".
     """
-    tlsf_files = list(output_dir.glob("repair_*.tlsf"))
+    tlsf_files = (list(output_dir.glob("repair_*.tlsf"))
+                  or list(output_dir.glob("repair_*.psp")))
     if tlsf_files:
         best = float("-inf")
         for f in tlsf_files:
