@@ -104,32 +104,36 @@ double tlsf_syntactic_similarity(const tlsf::Specification& spec,
 
 namespace {
 
-std::vector<std::function<double()>> tlsf_semantic_similarity_terms(
+SemanticTerms tlsf_semantic_similarity_terms(
     const tlsf::Specification& spec, const tlsf::Specification& original,
     const Config& cfg) {
     const std::size_t bound = cfg.default_model_counting_bound;
-    std::vector<std::function<double()>> terms;
+    SemanticTerms terms;
     const auto spec_sections = tlsf::sections_of(spec);
     const auto original_sections = tlsf::sections_of(original);
     for (std::size_t section = 0; section < k_n_sections; ++section) {
         const Section& lhs = *spec_sections[section];
         const Section& rhs = *original_sections[section];
+        // Eq. 8 of the paper: every slot of either side counts once, and a
+        // conjunct present on one side only scores 0.
+        terms.m_n_slots += std::max(lhs.size(), rhs.size());
         const std::size_t paired = std::min(lhs.size(), rhs.size());
         for (std::size_t i = 0; i < paired; ++i) {
-            if (lhs[i] == rhs[i]) {
+            // Deleted on both sides, the slot matches, as it does for the
+            // syntactic score.
+            if (lhs[i] == rhs[i] || (lhs[i].m_removed && rhs[i].m_removed)) {
+                terms.m_fixed_sum += 1.0;
                 continue;
             }
             // Deleted on one side only: a real change, and the largest the slot
-            // admits, so it scores zero. There is no formula left to count, and
+            // admits, so it scores 0. There is no formula left to count, and
             // counting the survivor against nothing would spend a model count
-            // on an answer already known. It is still a term rather than a
-            // skipped pair, because it counts toward the mean.
+            // on an answer already known.
             if (lhs[i].m_removed || rhs[i].m_removed) {
-                terms.emplace_back([] { return 0.0; });
                 continue;
             }
-            terms.emplace_back([&first = lhs[i].m_formula,
-                                &second = rhs[i].m_formula, bound] {
+            terms.m_counted.emplace_back([&first = lhs[i].m_formula,
+                                          &second = rhs[i].m_formula, bound] {
                 return formula_pair_semantic_similarity(first, second, bound);
             });
         }
@@ -215,9 +219,9 @@ struct TlsfScorers {
         return tlsf_syntactic_similarity(spec, original, cfg);
     }
 
-    static std::vector<std::function<double()>> semantic_terms(
-        const tlsf::Specification& spec, const tlsf::Specification& original,
-        const Config& cfg) {
+    static SemanticTerms semantic_terms(const tlsf::Specification& spec,
+                                        const tlsf::Specification& original,
+                                        const Config& cfg) {
         return tlsf_semantic_similarity_terms(spec, original, cfg);
     }
 

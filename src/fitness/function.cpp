@@ -23,9 +23,9 @@ struct FretishScorers {
         return syntactic_similarity(spec, original);
     }
 
-    static std::vector<std::function<double()>> semantic_terms(
-        const Specification& spec, const Specification& original,
-        const Config& cfg) {
+    static SemanticTerms semantic_terms(const Specification& spec,
+                                        const Specification& original,
+                                        const Config& cfg) {
         return semantic_similarity_terms(spec, original,
                                          cfg.default_model_counting_bound);
     }

@@ -13,8 +13,8 @@
 #include <variant>
 #include <vector>
 
-#include "fitness/mean_or_perfect.hpp"
 #include "fitness/model_counter.hpp"
+#include "fitness/slot_mean.hpp"
 #include "fitness/syntactic_similarity.hpp"
 #include "fitness/transfer_matrix.hpp"
 #include "formula_key.hpp"
@@ -215,25 +215,19 @@ std::vector<ChangedRequirementPair> changed_requirement_pairs(
     assert(!other_specification.m_assumptions.empty() ||
            !other_specification.m_guarantees.empty());
     std::vector<ChangedRequirementPair> pairs;
-    // Requirement pairs that are identical contribute a trivial 1.0 and
-    // dilute the average toward 1 as the specification grows, drowning out
-    // the pairs that actually differ. Excluding them keeps the score
-    // sensitive to the requirements a mutation actually touched.
-    //
-    // The two specifications need not have the same number of requirements: the
-    // p_add_assumption mutation grows a candidate's assumption list relative to
-    // the original it is scored against. Pair requirements by index over the
-    // count they share; surplus requirements on either side have no counterpart
-    // to compare against and are skipped. Advancing a second iterator in
-    // lockstep to reqs1.end() (as before) would run it past reqs2.end()
-    // whenever reqs1 is longer, which is undefined behaviour once NDEBUG
-    // disables the asserts that used to guard it.
+    // The two specifications need not have the same number of requirements:
+    // the p_add_assumption mutation grows a candidate's assumption list
+    // relative to the original it is scored against. Only the slots both sides
+    // hold can pair; semantic_similarity_terms scores the surplus.
     const auto collect = [&pairs](bool is_guarantee,
                                   const std::vector<Requirement>& reqs1,
                                   const std::vector<Requirement>& reqs2) {
         const std::size_t common = std::min(reqs1.size(), reqs2.size());
         for (std::size_t i = 0; i < common; ++i) {
-            if (reqs1[i] == reqs2[i]) {
+            // Tombstoned on both sides, the slot matches whatever formula
+            // each tombstone still carries.
+            if (reqs1[i] == reqs2[i] ||
+                (reqs1[i].m_removed && reqs2[i].m_removed)) {
                 continue;
             }
             pairs.push_back({is_guarantee, i, &reqs1[i], &reqs2[i],
@@ -246,23 +240,38 @@ std::vector<ChangedRequirementPair> changed_requirement_pairs(
     return pairs;
 }
 
-std::vector<std::function<double()>> semantic_similarity_terms(
+SemanticTerms semantic_similarity_terms(
     const Specification& specification,
     const Specification& other_specification, std::size_t step_count) {
-    std::vector<std::function<double()>> terms;
-    for (const ChangedRequirementPair& pair :
-         changed_requirement_pairs(specification, other_specification)) {
-        // Removed on one side only: a real change, and the largest one the
-        // slot admits, so it scores zero. There is no formula left to count,
-        // and counting the survivor against nothing would charge a model count
-        // for an answer already known. It is still a term rather than a
-        // skipped pair, because it counts toward the mean.
+    const std::vector<ChangedRequirementPair> changed =
+        changed_requirement_pairs(specification, other_specification);
+    // Eq. 8 of the paper: every slot of either side counts once. A slot the
+    // changed pairs do not name is either unchanged, scoring 1, or a surplus
+    // requirement on one side, scoring 0.
+    const std::size_t n_slots =
+        std::max(specification.m_assumptions.size(),
+                 other_specification.m_assumptions.size()) +
+        std::max(specification.m_guarantees.size(),
+                 other_specification.m_guarantees.size());
+    const std::size_t n_common =
+        std::min(specification.m_assumptions.size(),
+                 other_specification.m_assumptions.size()) +
+        std::min(specification.m_guarantees.size(),
+                 other_specification.m_guarantees.size());
+    SemanticTerms terms;
+    terms.m_n_slots = n_slots;
+    terms.m_fixed_sum = static_cast<double>(n_common - changed.size());
+    for (const ChangedRequirementPair& pair : changed) {
+        // Removed on one side only: the largest change the slot admits, so it
+        // scores 0. There is no formula left to count, and counting the
+        // survivor against nothing would charge a model count for an answer
+        // already known.
         if (pair.m_removed) {
-            terms.emplace_back([] { return 0.0; });
             continue;
         }
-        terms.emplace_back([&first = *pair.m_requirement,
-                            &second = *pair.m_other_requirement, step_count] {
+        terms.m_counted.emplace_back([&first = *pair.m_requirement,
+                                      &second = *pair.m_other_requirement,
+                                      step_count] {
             return semantic_pair_similarity(first, second, step_count);
         });
     }
@@ -272,15 +281,14 @@ std::vector<std::function<double()>> semantic_similarity_terms(
 double semantic_similarity(const Specification& specification,
                            const Specification& other_specification,
                            std::size_t step_count) {
-    const std::vector<std::function<double()>> terms =
-        semantic_similarity_terms(specification, other_specification,
-                                  step_count);
+    const SemanticTerms terms = semantic_similarity_terms(
+        specification, other_specification, step_count);
     std::vector<double> values;
-    values.reserve(terms.size());
-    for (const std::function<double()>& term : terms) {
+    values.reserve(terms.m_counted.size());
+    for (const std::function<double()>& term : terms.m_counted) {
         values.push_back(term());
     }
-    return mean_or_perfect(values);
+    return slot_mean(terms.m_fixed_sum, terms.m_n_slots, values);
 }
 
 double semantic_similarity(const Specification& specification,

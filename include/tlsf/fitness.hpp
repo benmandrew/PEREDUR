@@ -67,11 +67,11 @@ std::vector<std::string> tlsf_status_components(
 /// with a non-positive weight are omitted.
 ///
 /// The semantic component is positional per section, like
-/// @ref tlsf_syntactic_similarity. Identical formula pairs are excluded; each
-/// differing pair contributes the harmonic mean of its two
-/// bounded-model-counting containment ratios at bound
-/// `cfg.default_model_counting_bound`. The score averages over the differing
-/// pairs, in [0, 1]. When no pair differs the score is 1.0.
+/// @ref tlsf_syntactic_similarity, and takes the mean over every slot of
+/// either side (Eq. 8 of the paper). An identical pair scores 1, and a conjunct
+/// present or deleted on one side only scores 0. Each other pair contributes
+/// the harmonic mean of its two bounded-model-counting containment ratios at
+/// bound `cfg.default_model_counting_bound`. The score is in [0, 1].
 AggregateWeightedFitnessFunctionT<tlsf::Specification>
 tlsf_get_fitness_function(const tlsf::Specification& original,
                           const Config& cfg);

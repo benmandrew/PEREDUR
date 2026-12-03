@@ -9,7 +9,8 @@
 
 #include "config.hpp"
 #include "fitness/function.hpp"
-#include "fitness/mean_or_perfect.hpp"
+#include "fitness/semantic_similarity.hpp"
+#include "fitness/slot_mean.hpp"
 #include "fitness/status.hpp"
 #include "runner/black.hpp"
 
@@ -108,7 +109,8 @@ WeightedFitnessFunctionT<Spec> status_objective(const Spec& original,
 // how a specification is scored, which @p Scorers supplies as static members:
 //
 //   syntactic(spec, original, cfg)
-//   semantic_terms(spec, original, cfg)  one term per changed slot
+//   semantic_terms(spec, original, cfg)  SemanticTerms: one counted term per
+//                                        changed slot, the rest folded in
 //   status(spec, cfg, order, ComponentCheck, refused)
 //                                        refused may be null, and a front end
 //                                        whose parts name no slot leaves it
@@ -156,15 +158,21 @@ AggregateWeightedFitnessFunctionT<Spec> make_fitness_function(
     }
     if (cfg.fitness_weight_semantic > 0.0) {
         // One part per changed slot, each three bounded model counts over a
-        // formula pair independent of every other slot's.
+        // formula pair independent of every other slot's. The slots that need
+        // no count reach the fold as a fixed sum.
         auto split = [ctx](const Spec& spec) {
             ObjectiveWork work;
-            for (std::function<double()>& term :
-                 Scorers::semantic_terms(spec, ctx->original, ctx->cfg)) {
+            SemanticTerms terms =
+                Scorers::semantic_terms(spec, ctx->original, ctx->cfg);
+            for (std::function<double()>& term : terms.m_counted) {
                 work.parts.push_back(
                     {std::move(term), k_part_cost_model_count});
             }
-            work.combine = mean_or_perfect;
+            work.combine =
+                [fixed_sum = terms.m_fixed_sum,
+                 n_slots = terms.m_n_slots](const std::vector<double>& values) {
+                    return slot_mean(fixed_sum, n_slots, values);
+                };
             return work;
         };
         functions.push_back(

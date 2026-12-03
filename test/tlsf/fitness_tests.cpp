@@ -42,6 +42,38 @@ TEST(test_semantic_self_similarity_is_one) {
     expect(found, "semantic: default weights include the semantic objective");
 }
 
+// Repair S_c of the paper's running example keeps all three guarantees and
+// adds one assumption. Under Eq. 8 the added assumption is a slot scoring 0
+// beside three unchanged slots scoring 1, so both similarities give 3/4.
+TEST(test_similarity_counts_an_added_assumption_as_a_slot) {
+    Config cfg;
+    cfg.default_model_counting_bound = 4;
+    const std::string guarantees =
+        "GUARANTEE { G !(g1 && g2); G (r1 -> g1); G (r2 -> g2); }";
+    const tlsf::Specification original =
+        parse_main("INPUTS { r1; r2; } OUTPUTS { g1; g2; } " + guarantees);
+    const tlsf::Specification repair = parse_main(
+        "INPUTS { r1; r2; } OUTPUTS { g1; g2; } "
+        "ASSUME { G !(r1 && r2); } " +
+        guarantees);
+    expect(std::fabs(tlsf_syntactic_similarity(repair, original, cfg) - 0.75) <
+               1e-12,
+           "syntactic: an added assumption scores 0 beside three unchanged "
+           "guarantees");
+    bool found = false;
+    for (const WeightedFitnessFunctionT<tlsf::Specification>& objective :
+         tlsf_get_fitness_function(original, cfg)) {
+        if (objective.name != "semantic") {
+            continue;
+        }
+        found = true;
+        expect(std::fabs(objective(repair) - 0.75) < 1e-12,
+               "semantic: an added assumption scores 0 beside three unchanged "
+               "guarantees, which score 1");
+    }
+    expect(found, "semantic: default weights include the semantic objective");
+}
+
 TEST(test_status_realizable_is_one) {
     const Config cfg;
     const tlsf::Specification spec =

@@ -112,19 +112,20 @@ TEST(test_semantic_similarity_specification_averages_requirements) {
     const Requirement req_for{Formula("P"), Formula("Q"), timing::for_ticks(2)};
     const Requirement req_after{Formula("P"), Formula("Q"),
                                 timing::after_ticks(2)};
-    // req_within is identical in both specs and should be excluded from the
-    // average; req_imm/req_next and req_for/req_after differ and should be
-    // averaged together.
+    // Eq. 8 of the paper: req_within is identical in both specs and scores 1;
+    // req_imm/req_next and req_for/req_after differ and score their pair
+    // similarity. The score is the mean over all three slots.
     const Specification spec1({}, {req_imm, req_within, req_for}, {"P"}, {"Q"});
     const Specification spec2({}, {req_next, req_within, req_after}, {"P"},
                               {"Q"});
     const double score = semantic_similarity(spec1, spec2, 1);
-    const double expected = (semantic_pair_similarity(req_imm, req_next, 1) +
-                             semantic_pair_similarity(req_for, req_after, 1)) /
-                            2.0;
+    const double expected =
+        (1.0 + semantic_pair_similarity(req_imm, req_next, 1) +
+         semantic_pair_similarity(req_for, req_after, 1)) /
+        3.0;
     expect(std::fabs(score - expected) < 1e-12,
-           "semantic-similarity: specification score should average only the "
-           "requirement pairs that differ, excluding unchanged pairs");
+           "semantic-similarity: specification score should average over "
+           "every slot, an unchanged pair scoring 1");
 }
 
 // Two distinct eventually-timing requirements. Their conjunction produces a
@@ -314,8 +315,9 @@ TEST(test_semantic_similarity_compares_growth_rates) {
            "counts exactly 1");
 }
 
-// The split scoring path dispatches one term per changed slot and takes their
-// mean, so the two have to agree by construction rather than by inspection.
+// The split scoring path dispatches one term per changed slot and folds them
+// with the fixed sum of the other slots, so the two have to agree by
+// construction rather than by inspection.
 TEST(test_semantic_similarity_terms_mean_matches_the_score) {
     const Requirement req_imm{Formula("P"), Formula("Q"),
                               timing::immediately()};
@@ -329,28 +331,48 @@ TEST(test_semantic_similarity_terms_mean_matches_the_score) {
     const Specification spec1({}, {req_imm, req_within, req_for}, {"P"}, {"Q"});
     const Specification spec2({}, {req_next, req_within, req_after}, {"P"},
                               {"Q"});
-    const std::vector<std::function<double()>> terms =
-        semantic_similarity_terms(spec1, spec2, 1);
-    expect(terms.size() == 2,
-           "semantic-similarity: one term per changed slot, and the unchanged "
-           "slot should contribute none");
-    double total = 0.0;
-    for (const std::function<double()>& term : terms) {
+    const SemanticTerms terms = semantic_similarity_terms(spec1, spec2, 1);
+    expect(terms.m_counted.size() == 2 && terms.m_fixed_sum == 1.0 &&
+               terms.m_n_slots == 3,
+           "semantic-similarity: one counted term per changed slot, and the "
+           "unchanged slot should add 1 to the fixed sum");
+    double total = terms.m_fixed_sum;
+    for (const std::function<double()>& term : terms.m_counted) {
         total += term();
     }
-    const double mean = total / static_cast<double>(terms.size());
+    const double mean = total / static_cast<double>(terms.m_n_slots);
     expect(std::fabs(mean - semantic_similarity(spec1, spec2, 1)) < 1e-12,
            "semantic-similarity: the mean of the terms must equal the score "
            "the same arguments return, or the split scoring path grades "
            "differently from the serial one");
 }
 
-TEST(test_semantic_similarity_terms_are_empty_when_nothing_differs) {
+TEST(test_semantic_similarity_terms_are_fixed_when_nothing_differs) {
     const Requirement req{Formula("P"), Formula("Q"), timing::immediately()};
     const Specification spec({}, {req}, {"P"}, {"Q"});
-    expect(semantic_similarity_terms(spec, spec, 1).empty(),
-           "semantic-similarity: identical specifications should yield no "
-           "terms, which the fold reads as a perfect match");
+    const SemanticTerms terms = semantic_similarity_terms(spec, spec, 1);
+    expect(terms.m_counted.empty() && terms.m_fixed_sum == 1.0 &&
+               terms.m_n_slots == 1,
+           "semantic-similarity: identical specifications should need no "
+           "model count, each slot scoring 1 in the fixed sum");
+}
+
+// Eq. 8 of the paper: an added requirement is a slot of its own scoring 0, and
+// an unchanged slot scores 1, so a candidate that only gains an assumption
+// scores below 1.
+TEST(test_semantic_similarity_counts_added_and_unchanged_slots) {
+    const Requirement guarantee{Formula("P"), Formula("Q"),
+                                timing::immediately()};
+    const Requirement assumption{Formula("P"), Formula("P"), timing::always()};
+    const Specification original({}, {guarantee}, {"P"}, {"Q"});
+    const Specification grown({assumption}, {guarantee}, {"P"}, {"Q"});
+    const SemanticTerms terms = semantic_similarity_terms(grown, original, 1);
+    expect(terms.m_counted.empty() && terms.m_fixed_sum == 1.0 &&
+               terms.m_n_slots == 2,
+           "semantic-similarity: the added assumption is a slot with no "
+           "counterpart, and the guarantee is unchanged");
+    expect(std::fabs(semantic_similarity(grown, original, 1) - 0.5) < 1e-12,
+           "semantic-similarity: one unchanged slot of two scores 1/2");
 }
 
 // --- keyword orders ---
@@ -358,7 +380,8 @@ TEST(test_semantic_similarity_terms_are_empty_when_nothing_differs) {
 constexpr std::size_t k_keyword_bound = 5;
 
 // Slot 0 unchanged, slot 1 differs in timing and condition type, slot 2 in its
-// response alone, so the score averages two changed pairs. Every slot within a
+// response alone, so the score averages the unchanged slot's 1 with two changed
+// pairs. Every slot within a
 // side is distinct, because the constructor drops a repeated requirement.
 struct KeywordFixture {
     Specification m_original;
@@ -395,24 +418,26 @@ TEST(test_semantic_score_averages_trace_and_keyword_orders) {
     const KeywordFixture fixture = keyword_fixture();
     const double mixed = semantic_similarity(fixture.m_original,
                                              fixture.m_moved, k_keyword_bound);
-    expect(std::fabs(mixed - ((fixture.m_trace_mean + fixture.m_keyword_mean) /
-                              2.0)) < 1e-12,
+    const double changed_pair =
+        (fixture.m_trace_mean + fixture.m_keyword_mean) / 2.0;
+    expect(std::fabs(mixed - ((1.0 + (2.0 * changed_pair)) / 3.0)) < 1e-12,
            "keyword-similarity: the score averages the trace count and the "
-           "keyword orders over the changed pairs");
-    const std::vector<std::function<double()>> terms =
-        semantic_similarity_terms(fixture.m_original, fixture.m_moved,
-                                  k_keyword_bound);
-    double total = 0.0;
-    for (const std::function<double()>& term : terms) {
+           "keyword orders over the changed pairs, beside the unchanged slot");
+    const SemanticTerms terms = semantic_similarity_terms(
+        fixture.m_original, fixture.m_moved, k_keyword_bound);
+    double total = terms.m_fixed_sum;
+    for (const std::function<double()>& term : terms.m_counted) {
         total += term();
     }
-    expect(terms.size() == 2 && std::fabs((total / 2.0) - mixed) < 1e-12,
+    expect(terms.m_counted.size() == 2 && terms.m_n_slots == 3 &&
+               std::fabs((total / 3.0) - mixed) < 1e-12,
            "keyword-similarity: the split scoring path must mix the same way");
 }
 
-// The semantic objective scores changed_requirement_pairs' rows, so the mean of
-// (trace + keyword) / 2 over them, a removed slot scoring 0 and no rows scoring
-// 1, has to be the semantic score a run computes.
+// The semantic objective model-counts changed_requirement_pairs' live rows, so
+// the mean over all four slots, (trace + keyword) / 2 for those rows, 0 for the
+// removed slot and 1 for the unchanged one, has to be the semantic score a run
+// computes.
 TEST(test_changed_requirement_pairs_rebuild_the_score) {
     const Scope in_mode{ScopeKind::In, "m"};
     const Requirement same{Formula("P"), Formula("Q"), timing::immediately()};
@@ -436,7 +461,7 @@ TEST(test_changed_requirement_pairs_rebuild_the_score) {
                pairs[2].m_removed && pairs[2].m_is_guarantee,
            "changed-pairs: the unchanged slot is skipped and the tombstoned "
            "one is marked removed");
-    double total = 0.0;
+    double total = 1.0;
     for (const ChangedRequirementPair& pair : pairs) {
         if (pair.m_removed) {
             continue;
@@ -447,10 +472,10 @@ TEST(test_changed_requirement_pairs_rebuild_the_score) {
             *pair.m_requirement, *pair.m_other_requirement);
         total += (trace + keyword) / 2.0;
     }
-    const double rebuilt = total / static_cast<double>(pairs.size());
+    const double rebuilt = total / 4.0;
     const double scored = semantic_similarity(moved, original, k_keyword_bound);
     expect(std::fabs(rebuilt - scored) < 1e-12,
-           "changed-pairs: the mean over the pairs is the semantic score");
+           "changed-pairs: the mean over the slots is the semantic score");
     expect(changed_requirement_pairs(original, original).empty() &&
                semantic_similarity(original, original, k_keyword_bound) == 1.0,
            "changed-pairs: no pair differs, and the score is 1");
