@@ -41,3 +41,33 @@ The last three need `cmake --build build --target ltl timing_order_table scope_o
 - `reach_sound` assumes `formula_implies` answers correctly.
 - The chain search is incomplete: an implication needing a field to pass through a third value reads as incomparable.
 - `lowerSyn` matches the C++ by the differential check up to tick count 3, and above that by reading.
+
+# MRS status score proofs
+
+The library `Repair` proves the properties of the *maximal realisable subset* (MRS) status score, `f_rws`, that the paper states for it. The model follows `status_score_mrs` (`src/fitness/status.cpp`). `lake build` builds both libraries.
+
+## Results
+
+| Theorem | File | Claim |
+|---|---|---|
+| `Realisable.mono` | `Repair/Semantics.lean` | Realisability is closed under weakening. |
+| `WellSeparated.mono` | `Repair/Semantics.lean` | Well-separation survives weaker assumptions. |
+| `WsReal.satisfiable` | `Repair/Semantics.lean` | A well-separated realisable specification has a trace satisfying the assumptions and the specification. |
+| `eq1_anti`, `Tlsf.standard_anti`, `Tlsf.strict_anti` | `Repair/Lowering.lean` | Removing guarantees weakens a specification, under Eq. (1) and both TLSF lowerings. |
+| `Family.mono` | `Repair/Mrs.lean` | The sets of parts the walk accepts are closed downwards. |
+| `walk_maximal` | `Repair/Mrs.lean` | If the specification with no parts is well-separated and realisable, the walk's kept set is accepted and adding any part it rejected is not. |
+| `score_one_iff` | `Repair/Mrs.lean` | With one part or more, the score is 1 exactly when the specification is well-separated and realisable. |
+| `score_zero_of_not_ws` | `Repair/Mrs.lean` | With one part or more, a specification that is not well-separated scores 0. |
+| `score_nil` | `Repair/Mrs.lean` | With no parts, the score is 1 whatever the assumptions. |
+
+The first three need no determinacy, and `WsReal.satisfiable` and the lowering theorems use no axioms. The walk theorems use classical choice to decide the oracle.
+
+## What is trusted
+
+The game model in `Repair/Semantics.lean`: Mealy system strategies, environment strategies, `play`, `Realisable` and `WellSeparated`. A formula is modelled by its meaning, a predicate on a trace and a position, so the results hold for every LTL formula and need no LTL syntax. The lowerings `Tlsf.standard` and `Tlsf.strict` transcribe Eqs. (tlsf-standard) and (tlsf-strict), and `score` transcribes the engine's four cases. These are tied to the C++ by reading.
+
+## What is not proved
+
+- The model reads every query as decided. The engine reads an undecided component query as unsatisfiable and an undecided realisability query as unrealisable, so under a timeout it can score below what the theorems give.
+- The two satisfiability screens enter as hypotheses (`Sound`): each fails only when the assumptions and the whole specification have no trace in common. The component screen meets this when each component is a conjunct of one of the two.
+- The engine keeps the accepted parts sorted and the model keeps them in admission order. Under `Mono` the oracle reads membership only (`Mono.congr`), so the two walks accept the same parts.
