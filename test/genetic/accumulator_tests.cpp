@@ -550,6 +550,92 @@ TEST(test_the_tlsf_serialiser_round_trips) {
            "accumulator: a TLSF file parses back to the specification written");
 }
 
+// The TLSF path's accumulator, as repair_modes builds it with its slot
+// sidecar when @p with_slots is set.
+RepairAccumulator<tlsf::Specification> tlsf_accumulator(const TempDir& dir,
+                                                        bool with_slots) {
+    RepairAccumulator<tlsf::Specification> accumulator(
+        AccumulatedRepairWriter(dir.string(), ".tlsf"),
+        [](const tlsf::Specification& spec) { return tlsf::write(spec); });
+    if (with_slots) {
+        accumulator.with_sidecar(".slots.tsv",
+                                 [](const tlsf::Specification& spec) {
+                                     return tlsf::write_slots(spec);
+                                 });
+    }
+    return accumulator;
+}
+
+std::vector<std::string> file_names(const TempDir& dir) {
+    std::vector<std::string> names;
+    for (const std::filesystem::path& path : written_files(dir)) {
+        names.push_back(path.filename().string());
+    }
+    return names;
+}
+
+// Each accumulated file gets its sidecar under the same stem, holding what the
+// sidecar renderer makes of that file's specification, tombstones included.
+// The index still lists only the specification files.
+TEST(test_a_sidecar_is_written_beside_each_file) {
+    const TempDir dir("accumulator_tests");
+    RepairAccumulator<tlsf::Specification> accumulator =
+        tlsf_accumulator(dir, true);
+    const tlsf::Specification spec = tlsf::parse(k_tlsf_spec);
+    tlsf::Specification removed = spec;
+    removed.m_guarantee[0].m_removed = true;
+    accumulator.insert(spec, 1);
+    accumulator.insert(removed, 2);
+
+    expect(
+        file_names(dir) ==
+            std::vector<std::string>{"gen01_0000.slots.tsv", "gen01_0000.tlsf",
+                                     "gen02_0001.slots.tsv", "gen02_0001.tlsf"},
+        "accumulator: a sidecar sits beside each file, named by its stem");
+    expect(read_text(accumulated_dir(dir) / "gen01_0000.slots.tsv") ==
+                   tlsf::write_slots(spec) &&
+               read_text(accumulated_dir(dir) / "gen02_0001.slots.tsv") ==
+                   tlsf::write_slots(removed),
+           "accumulator: each sidecar renders its own file's specification");
+    expect(index_rows(dir).size() == 3,
+           "accumulator: sidecars add no rows to the index");
+}
+
+TEST(test_no_sidecar_is_written_unless_one_is_set) {
+    const TempDir dir("accumulator_tests");
+    RepairAccumulator<tlsf::Specification> accumulator =
+        tlsf_accumulator(dir, false);
+    accumulator.insert(tlsf::parse(k_tlsf_spec), 1);
+    expect(file_names(dir) == std::vector<std::string>{"gen01_0000.tlsf"},
+           "accumulator: without a sidecar only the specification is written");
+}
+
+// A sidecar that cannot be written costs the sidecars and nothing else: the
+// specification files and the index carry on.
+TEST(test_a_failed_sidecar_leaves_the_files_written) {
+    const TempDir dir("accumulator_tests");
+    // A directory where the first sidecar would go makes it unwritable.
+    std::filesystem::create_directories(accumulated_dir(dir) /
+                                        "gen01_0000.slots.tsv");
+    RepairAccumulator<tlsf::Specification> accumulator =
+        tlsf_accumulator(dir, true);
+    const tlsf::Specification spec = tlsf::parse(k_tlsf_spec);
+    tlsf::Specification removed = spec;
+    removed.m_guarantee[0].m_removed = true;
+    accumulator.insert(spec, 1);
+    accumulator.insert(removed, 2);
+
+    const std::filesystem::path dir_path = accumulated_dir(dir);
+    expect(std::filesystem::exists(dir_path / "gen01_0000.tlsf") &&
+               std::filesystem::exists(dir_path / "gen02_0001.tlsf"),
+           "accumulator: a failed sidecar does not stop the specification "
+           "files");
+    expect(!std::filesystem::exists(dir_path / "gen02_0001.slots.tsv"),
+           "accumulator: after one failure no further sidecar is tried");
+    expect(index_rows(dir).size() == 3,
+           "accumulator: a failed sidecar does not stop the index");
+}
+
 // The gate is handed the run's status objective so that, under MRS grading,
 // it replays the walk scoring already memoised. Whatever that objective says
 // is what the gate reads.

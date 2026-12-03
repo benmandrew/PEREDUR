@@ -1,5 +1,6 @@
 #include "tlsf/pipeline.hpp"
 
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -16,6 +17,7 @@
 #include "genetic/generation_loop.hpp"
 #include "genetic/output_gate.hpp"
 #include "genetic/random_source.hpp"
+#include "repair_file.hpp"
 #include "repair_modes.hpp"
 #include "repair_output.hpp"
 #include "repair_steps.hpp"
@@ -25,6 +27,7 @@
 #include "tlsf/fitness.hpp"
 #include "tlsf/parser.hpp"
 #include "tlsf/specification.hpp"
+#include "tlsf/writer.hpp"
 
 namespace tlsf {
 
@@ -58,6 +61,11 @@ std::optional<std::vector<FilterRunStats>> run_repair(
     const AggregateWeightedFitnessFunctionT<Specification> fitness =
         tlsf_get_fitness_function(original, cfg);
     announce_seed(random_source.seed());
+
+    // The slots each accumulated repair's .slots.tsv is read against: its
+    // conjuncts descend from these indices.
+    open_repair_file(output_dir + "/original.slots.tsv")
+        << write_slots(original);
 
     // Null unless the implication filter is on, and then the final screens
     // run while the search does; destroyed unfinished if anything below

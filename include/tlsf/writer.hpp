@@ -26,4 +26,14 @@ std::string write(const Specification& specification);
 std::string write_changes(const Specification& original,
                           const Specification& repair);
 
+/// Every conjunct of @p specification by slot, deleted ones included, as TSV
+/// with the header `section\tindex\tremoved\tformula`. A slot is a section and
+/// an index into it: operators rewrite a conjunct in place, deletion leaves a
+/// tombstone at its index, and an added assumption is appended, so a conjunct
+/// at index i descends from index i of the original when the original has an
+/// index i, and is new otherwise. The formula is printed as write() prints it.
+/// Written beside each accumulated repair for offline similarity scoring;
+/// nothing in the search reads it.
+std::string write_slots(const Specification& specification);
+
 }  // namespace tlsf

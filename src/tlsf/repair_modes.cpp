@@ -30,6 +30,10 @@ SearchOutput<Specification> run_monolithic(
             output_dir, ".tlsf",
             [](const Specification& spec) { return write(spec); }, budget,
             stream);
+    // Each repair's slots, read against original.slots.tsv offline.
+    accumulator.with_sidecar(".slots.tsv", [](const Specification& spec) {
+        return write_slots(spec);
+    });
     const std::vector<FilterFunctionT<Specification>> filters =
         get_filter_functions(original, global_sat_checker(),
                              cfg.max_scoring_failure_rate);

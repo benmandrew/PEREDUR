@@ -12,6 +12,9 @@ namespace tlsf {
 
 namespace {
 
+const std::array<const char*, 6> k_section_names = {
+    "INITIALLY", "PRESET", "REQUIRE", "ASSUME", "ASSERT", "GUARANTEE"};
+
 std::string escape_string(const std::string& value) {
     std::string result;
     for (const char character : value) {
@@ -145,17 +148,29 @@ std::string write(const Specification& specification) {
 
 std::string write_changes(const Specification& original,
                           const Specification& repair) {
-    static const std::array<const char*, 6> k_names = {
-        "INITIALLY", "PRESET", "REQUIRE", "ASSUME", "ASSERT", "GUARANTEE"};
     const std::array<const Section*, 6> before = sections_of(original);
     const std::array<const Section*, 6> after = sections_of(repair);
     std::string out;
     for (std::size_t i = 0; i < before.size(); ++i) {
         const std::vector<Formula> old_formulae = live_formulae(*before[i]);
         const std::vector<Formula> new_formulae = live_formulae(*after[i]);
-        const std::string name = std::string("  ") + k_names[i];
+        const std::string name = std::string("  ") + k_section_names[i];
         write_unmatched(out, name + " - ", old_formulae, new_formulae);
         write_unmatched(out, name + " + ", new_formulae, old_formulae);
+    }
+    return out;
+}
+
+std::string write_slots(const Specification& specification) {
+    const std::array<const Section*, 6> sections = sections_of(specification);
+    std::string out = "section\tindex\tremoved\tformula\n";
+    for (std::size_t s = 0; s < sections.size(); ++s) {
+        const Section& section = *sections[s];
+        for (std::size_t i = 0; i < section.size(); ++i) {
+            out += std::string(k_section_names[s]) + "\t" + std::to_string(i) +
+                   "\t" + (section[i].m_removed ? "1" : "0") + "\t" +
+                   to_tlsf_expr(section[i].m_formula) + "\n";
+        }
     }
     return out;
 }
