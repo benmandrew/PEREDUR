@@ -1,0 +1,30 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(control_turn_on | control_turn_off | control_keep) & !(control_turn_on & control_turn_off) & !(control_turn_on & control_keep) & !(control_turn_off & control_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "warnlight_on <-> !warnlight_off"
+    },
+    {
+      "pattern": "universality",
+      "s": "warnlight_on"
+    },
+    {
+      "pattern": "universality",
+      "s": "warnlight_off"
+    }
+  ],
+  "in_atoms": [
+    "warnlight_on",
+    "warnlight_off"
+  ],
+  "out_atoms": [
+    "control_turn_on",
+    "control_turn_off",
+    "control_keep"
+  ]
+}

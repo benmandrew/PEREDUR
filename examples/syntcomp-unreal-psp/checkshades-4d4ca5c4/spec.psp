@@ -1,0 +1,26 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(move_close | move_open | ctrl_keep) & !(move_close & move_open) & !(move_close & ctrl_keep) & !(move_open & ctrl_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(shades_open & shades_closed)"
+    },
+    {
+      "pattern": "universality",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "shades_open",
+    "shades_closed"
+  ],
+  "out_atoms": [
+    "move_close",
+    "move_open",
+    "ctrl_keep"
+  ]
+}

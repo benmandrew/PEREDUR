@@ -1,0 +1,60 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "(empty) -> (!switch_toggled)"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "somebody_enters",
+      "r": "sombebody_leaves & empty",
+      "s": "!empty"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "somebody_leaves & empty",
+      "r": "sombebody_enters",
+      "s": "empty"
+    },
+    {
+      "pattern": "universality",
+      "s": "(bed_occupied) -> (!empty)"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "true"
+    },
+    {
+      "pattern": "precedence",
+      "p": "sombebody_leaves & empty",
+      "s": "empty & !sombebody_leaves"
+    },
+    {
+      "pattern": "existence",
+      "s": "empty & !sombebody_leaves"
+    },
+    {
+      "pattern": "precedence",
+      "p": "sombebody_enters",
+      "s": "!empty & !sombebody_enters"
+    },
+    {
+      "pattern": "existence",
+      "s": "!empty & !sombebody_enters"
+    }
+  ],
+  "in_atoms": [
+    "bed_occupied",
+    "empty",
+    "sombebody_enters",
+    "sombebody_leaves",
+    "somebody_enters",
+    "somebody_leaves",
+    "switch_toggled"
+  ],
+  "out_atoms": []
+}

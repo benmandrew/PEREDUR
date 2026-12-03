@@ -1,0 +1,57 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(b_fun_a | b_keep) & !(b_fun_a & b_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(c_c25 | c_c3 | c_keep) & !(c_c25 & c_c3) & !(c_c25 & c_keep) & !(c_c3 & c_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(a_c4 | a_c24 | a_keep) & !(a_c4 & a_c24) & !(a_c4 & a_keep) & !(a_c24 & a_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in24 -> a_c24) | in3"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "in3"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "a_c4"
+    },
+    {
+      "pattern": "universality",
+      "s": "in24 <-> c_c3"
+    },
+    {
+      "pattern": "universality",
+      "s": "c_c3 | c_c25"
+    },
+    {
+      "pattern": "universality",
+      "s": "in3 <-> b_fun_a"
+    }
+  ],
+  "in_atoms": [
+    "in3",
+    "in24"
+  ],
+  "out_atoms": [
+    "b_fun_a",
+    "b_keep",
+    "c_c25",
+    "c_c3",
+    "c_keep",
+    "a_c4",
+    "a_c24",
+    "a_keep"
+  ]
+}

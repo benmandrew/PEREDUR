@@ -1,0 +1,45 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "(empty) -> (!switch_toggled)"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "somebody_enters",
+      "r": "somebody_leaves",
+      "s": "!empty"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "somebody_leaves & empty",
+      "r": "somebody_enters",
+      "s": "empty"
+    },
+    {
+      "pattern": "universality",
+      "s": "(bed_occupied) -> (!room_empty)"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "true"
+    },
+    {
+      "pattern": "universality",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "bed_occupied",
+    "empty",
+    "room_empty",
+    "somebody_enters",
+    "somebody_leaves",
+    "switch_toggled"
+  ],
+  "out_atoms": []
+}

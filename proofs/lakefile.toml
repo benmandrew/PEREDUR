@@ -1,8 +1,11 @@
 name = "fretish"
-defaultTargets = ["Fretish", "Repair"]
+defaultTargets = ["Fretish", "Repair", "Psp"]
 
 [[lean_lib]]
 name = "Fretish"
 
 [[lean_lib]]
 name = "Repair"
+
+[[lean_lib]]
+name = "Psp"

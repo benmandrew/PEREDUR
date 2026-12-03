@@ -1,0 +1,7 @@
+{
+  "shades_open": "p0b0room29shades29open",
+  "shades_closed": "p0b0room29shades29closed",
+  "move_close": "u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b",
+  "move_open": "u0room29shades29ctrl0f1dmove2to0f1dpercent2423231b1b",
+  "ctrl_keep": "u0room29shades29ctrl0room29shades29ctrl"
+}

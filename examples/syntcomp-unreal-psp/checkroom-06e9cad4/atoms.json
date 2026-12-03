@@ -1,0 +1,8 @@
+{
+  "empty": "p0b02device29empty",
+  "switch_toggled": "p0b02device29switch29toggled",
+  "somebody_enters": "p0b02device29somebody2enters",
+  "somebody_leaves": "p0b02device29somebody2leaves",
+  "bed_occupied": "p0b02device29bed29occupied",
+  "room_empty": "p0b02device292room29empty"
+}

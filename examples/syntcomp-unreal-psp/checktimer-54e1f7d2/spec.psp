@@ -1,0 +1,38 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "timer_min_53",
+      "s": "timeout"
+    },
+    {
+      "pattern": "response",
+      "p": "timer_hour_4",
+      "s": "timeout"
+    },
+    {
+      "pattern": "response",
+      "p": "timer_hour_5",
+      "s": "timeout"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(timer_hour_5 | timer_hour_4 | timer_min_53 | timer_keep) & !(timer_hour_5 & timer_hour_4) & !(timer_hour_5 & timer_min_53) & !(timer_hour_5 & timer_keep) & !(timer_hour_4 & timer_min_53) & !(timer_hour_4 & timer_keep) & !(timer_min_53 & timer_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "timeout"
+  ],
+  "out_atoms": [
+    "timer_hour_5",
+    "timer_hour_4",
+    "timer_min_53",
+    "timer_keep"
+  ]
+}

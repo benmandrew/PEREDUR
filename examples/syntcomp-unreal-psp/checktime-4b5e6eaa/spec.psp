@@ -1,0 +1,63 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "between_am5_am10"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!between_am5_am10"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "saturday"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!saturday"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "sunday"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!sunday"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "between_pm7_pm8"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!between_pm7_pm8"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "am7"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "between_pm7_pm8",
+    "between_am5_am10",
+    "am7",
+    "sunday",
+    "saturday"
+  ],
+  "out_atoms": []
+}

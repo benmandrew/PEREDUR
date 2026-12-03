@@ -1,0 +1,30 @@
+{
+  "assumptions": [
+    {
+      "pattern": "existence",
+      "s": "p_x"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(y_keep | y_from_x) & !(y_keep & y_from_x)"
+    },
+    {
+      "pattern": "universality",
+      "s": "y_keep | y_from_x"
+    },
+    {
+      "pattern": "existence",
+      "s": "p_y"
+    }
+  ],
+  "in_atoms": [
+    "p_y",
+    "p_x"
+  ],
+  "out_atoms": [
+    "y_keep",
+    "y_from_x"
+  ]
+}

@@ -73,6 +73,8 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    api/genetic/nsga2
    api/genetic/order_crossover
    api/genetic/order_moves
+   api/genetic/order_step
+   api/genetic/ordered_language
    api/genetic/pipeline
    api/genetic/random_source
    api/genetic/scored
@@ -102,3 +104,18 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    api/tlsf/crossover
    api/tlsf/filter
    api/tlsf/pipeline
+
+.. toctree::
+   :maxdepth: 1
+   :caption: PSP
+
+   api/psp/requirement
+   api/psp/specification
+   api/psp/filter
+   api/psp/implication
+   api/psp/order_moves
+   api/psp/ordered_language
+   api/psp/mutation
+   api/psp/fitness
+   api/psp/pipeline
+   api/psp/seeding

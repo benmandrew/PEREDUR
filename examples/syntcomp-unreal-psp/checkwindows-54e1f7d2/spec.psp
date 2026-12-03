@@ -1,0 +1,23 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "room_window_opened",
+      "r": "room_window_closed",
+      "s": "!all_windows_closed_room"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "all_windows_closed_room",
+    "room_window_closed",
+    "room_window_opened"
+  ],
+  "out_atoms": []
+}

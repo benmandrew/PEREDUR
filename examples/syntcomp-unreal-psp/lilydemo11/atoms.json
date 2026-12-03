@@ -1,0 +1,6 @@
+{
+  "go": "go",
+  "req": "req",
+  "ack": "ack",
+  "grant": "grant"
+}

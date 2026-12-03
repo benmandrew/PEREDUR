@@ -397,6 +397,18 @@ check(("controller_reuse_min_guarantees = 10" in _toml,
 check("controller_reuse" in G.make_toml({}), False,
       "a config not overriding the store keys leaves them out")
 
+# A PSP run writes repair_N.psp beside a repair_N.fitness.json sidecar; the
+# sidecars are not repairs, and the best total is read from them.
+with tempfile.TemporaryDirectory() as tmp:
+    _out = Path(tmp)
+    for _k, _total in ((1, 0.5), (2, 0.75)):
+        (_out / f"repair_{_k}.psp").write_text("{}\n")
+        (_out / f"repair_{_k}.fitness.json").write_text(
+            f'{{"total": {_total}}}\n')
+    (_out / "run.json").write_text("{}\n")
+    check(R.parse_repair_files(_out), (2, 0.75),
+          "PSP repairs are counted by .psp file, best total from the sidecar")
+
 # ── Staleness check ──────────────────────────────────────────────────────────
 
 HEAD = "c38f582109c1c3ea7fa9b935a9a37f40f0fbba99"

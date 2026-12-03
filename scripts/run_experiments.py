@@ -271,9 +271,59 @@ SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
     for d in sorted(SYNTCOMP_UNREAL_DIR.iterdir()) if d.is_dir()
 } if SYNTCOMP_UNREAL_DIR.is_dir() else {}
 
+# PSP specifications (.psp). The hand-written subjects come from the PSP
+# case-study literature and use the event-delimited scopes on purpose; each is
+# unrealisable with a known repair under fixes/. The count is of guarantee
+# slots under before, after, between or after-until:
+#   psp-arbiter   two bounded responses that conflict      2 of 2
+#   psp-cruise    cruise control (Konrad and Cheng)        3 of 4
+#   psp-crossing  railway level crossing                   3 of 4
+#   psp-patrol    robot mission (Menghi et al.)            2 of 4
+#   psp-minepump  mine pump                                2 of 3
+# psp-arbiter's and psp-minepump's fixes are incomparable with the
+# specification rather than weaker, so lint-ideals fails their weakening
+# column by design.
+PSP_SPECS: dict[str, dict[str, Path]] = {
+    name: _spec(name, "psp") for name in (
+        "psp-arbiter", "psp-cruise", "psp-crossing", "psp-patrol",
+        "psp-minepump",
+    )
+}
+
+# The unrealisable SYNTECH17 imports (examples/psp-syntech, written by
+# scripts/import_spectra.py; manifest.csv). None has an ideal, and none uses
+# an event-delimited scope.
+SYNTECH_DIR = EXAMPLES_DIR / "psp-syntech"
+PSP_SYNTECH_UNREALISABLE: tuple[str, ...] = (
+    "SimpleVehicle_VehicleSpec_79",
+    "AirportShuttleProject_AirportShuttle1_AirportShuttle_177",
+    "SimpleVehicle_VehicleSpec_31",
+    "SimpleVehicle_VehicleSpec_78",
+    "AirportShuttleProject_AirportShuttle1_AirportShuttle_182",
+    "Elevator_cmp_Elevator_88",
+    "SimpleVehicle_VehicleSpec_134",
+    "AirportShuttleProject_AirportShuttle1_AirportShuttle_183",
+    "AirportShuttleProject_AirportShuttle1_AirportShuttle_176",
+)
+PSP_SYNTECH_SPECS: dict[str, dict[str, Path]] = {
+    "syntech-" + name: {"input": SYNTECH_DIR / "specs" / f"{name}.psp",
+                        "ideals_dir": SYNTECH_DIR / "fixes" / name}
+    for name in PSP_SYNTECH_UNREALISABLE
+}
+# An import with fewer than two weakenable guarantee slots gives repair too
+# little to choose between, so import_spectra.py marks only the rest
+# eval_candidate. Since the importer lifts state constraints to patterns, all
+# 9 unrealisable imports qualify.
+with (SYNTECH_DIR / "manifest.csv").open(newline="") as _f:
+    PSP_SYNTECH_EVAL: tuple[str, ...] = tuple(
+        "syntech-" + r["spec"] for r in csv.DictReader(_f)
+        if r["eval_candidate"] == "True"
+        and "syntech-" + r["spec"] in PSP_SYNTECH_SPECS)
+
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
-                                     **SYNTCOMP_UNREAL_SPECS}
+                                     **SYNTCOMP_UNREAL_SPECS, **PSP_SPECS,
+                                     **PSP_SYNTECH_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
@@ -974,12 +1024,14 @@ def parse_repair_files(output_dir: Path) -> tuple[int, float]:
     """Return (n_repairs, best_fitness) from a run's repair files.
 
     FRETISH runs write repair_N.json with the weighted total nested under a
-    "fitness" object. TLSF runs write repair_N.tlsf beside a repair_N.fitness.json
-    sidecar carrying the total at top level. The sidecar also matches
-    repair_*.json, so TLSF is detected first (by its .tlsf files) to avoid
-    counting sidecars as repairs and reading a missing nested "fitness".
+    "fitness" object. TLSF and PSP runs write repair_N.tlsf or repair_N.psp
+    beside a repair_N.fitness.json sidecar carrying the total at top level.
+    The sidecar also matches repair_*.json, so TLSF and PSP are detected first
+    (by their .tlsf or .psp files) to avoid counting sidecars as repairs and
+    reading a missing nested "fitness".
     """
-    tlsf_files = list(output_dir.glob("repair_*.tlsf"))
+    tlsf_files = (list(output_dir.glob("repair_*.tlsf"))
+                  or list(output_dir.glob("repair_*.psp")))
     if tlsf_files:
         best = float("-inf")
         for f in tlsf_files:

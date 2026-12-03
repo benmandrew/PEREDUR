@@ -1,0 +1,28 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "req",
+      "s": "ack"
+    },
+    {
+      "pattern": "response",
+      "p": "go",
+      "s": "grant"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "go",
+    "req"
+  ],
+  "out_atoms": [
+    "ack",
+    "grant"
+  ]
+}
