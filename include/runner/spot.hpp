@@ -107,6 +107,11 @@ struct Ltl2tgbaStats {
 /// replaced requirements can be answered when `requirement_implies` orders the
 /// replacements. The pointers need only outlive the call. TLSF passes none.
 struct SpecificationSides {
+    /// The scope the PSP front end passes. A PSP specification lowers as a
+    /// FRETISH one does, `(&A) -> (&G)` over its live requirements, so the
+    /// symbolic backend reads its sides as FRETISH's.
+    static constexpr const char* k_psp_scope = "psp";
+
     std::vector<std::string> m_assumptions;
     std::vector<std::string> m_guarantees;
     std::string m_scope;

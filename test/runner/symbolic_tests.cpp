@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "psp/ordered_language.hpp"
+#include "psp/specification.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
@@ -252,6 +254,20 @@ TEST(test_roles_of_refuses_unknown_shapes) {
            "symbolic: a section index past 2 has no roles");
 }
 
+TEST(test_psp_sides_take_the_fretish_roles) {
+    SpecificationSides sides;
+    sides.m_assumptions = {"G(a)"};
+    sides.m_guarantees = {"G(b)", "F(c)"};
+    sides.m_scope = SpecificationSides::k_psp_scope;
+    const std::optional<std::vector<Conjunct>> roles =
+        symbolic::roles_of(sides);
+    expect(roles.has_value() && roles->size() == 3,
+           "symbolic: PSP sides have roles");
+    expect(roles.has_value() && (*roles)[0].m_role == 'A' &&
+               (*roles)[1].m_role == 'G' && (*roles)[2].m_role == 'G',
+           "symbolic: PSP sides are assumptions then guarantees");
+}
+
 TEST(test_tlsf_sections_take_their_roles) {
     const std::string body =
         "INPUTS { e; } OUTPUTS { v; }\n"
@@ -412,6 +428,13 @@ TEST(test_shadow_agrees_over_the_corpus) {
         }
         RealizabilityChecker checker;
         (void)checker.check_realizability(load_specification(path.string()));
+    }
+    for (const std::filesystem::path& path : corpus("spec.psp")) {
+        RealizabilityChecker checker;
+        const psp::Specification spec = psp::load_specification(path.string());
+        (void)checker.check_realizability_ltl(spec.to_ltl(), spec.m_in_atoms,
+                                              spec.m_out_atoms,
+                                              psp::specification_sides(spec));
     }
     expect(SymbolicStats::n_shadow_agreements > agreements,
            "symbolic: shadow mode compared verdicts");

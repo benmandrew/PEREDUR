@@ -508,7 +508,7 @@ SpecificationSides specification_sides(const Specification& spec) {
             sides.m_guarantees.push_back(req.m_ltl);
         }
     }
-    sides.m_scope = "psp";
+    sides.m_scope = SpecificationSides::k_psp_scope;
     return sides;
 }
 

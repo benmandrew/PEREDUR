@@ -146,7 +146,8 @@ std::optional<std::vector<Conjunct>> roles_of(const SpecificationSides& sides) {
     if (sides.m_assumptions.empty() && sides.m_guarantees.empty()) {
         return std::nullopt;
     }
-    if (sides.m_scope.empty()) {
+    if (sides.m_scope.empty() ||
+        sides.m_scope == SpecificationSides::k_psp_scope) {
         return fretish_roles(sides);
     }
     for (const tlsf::Semantics semantics :
