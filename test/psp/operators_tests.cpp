@@ -1,9 +1,10 @@
 // The PSP operators: the order moves (steps_towards, the count chain,
-// with_slot_count), the per-slot mutator, crossover, the gutting check, and
-// the determinism of a short run of the breeding operators.
+// with_slot_count), the per-slot mutator, crossover, the gutting flag on the
+// output, and the determinism of a short run of the breeding operators.
 
 #include <algorithm>
 #include <cstddef>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -12,14 +13,21 @@
 #include <variant>
 #include <vector>
 
+#include <nlohmann/json.hpp>
+
 #include "config.hpp"
+#include "fitness/function.hpp"
+#include "fitness/semantic_similarity.hpp"
 #include "genetic/order_step.hpp"
 #include "genetic/random_source.hpp"
+#include "genetic/scored.hpp"
 #include "prop_formula.hpp"
+#include "psp/fitness.hpp"
 #include "psp/implication.hpp"
 #include "psp/mutation.hpp"
 #include "psp/order_moves.hpp"
 #include "psp/ordered_language.hpp"
+#include "psp/pipeline.hpp"
 #include "psp/requirement.hpp"
 #include "psp/specification.hpp"
 #include "test_registry.hpp"
@@ -148,6 +156,42 @@ TEST(psp_steps_towards_restore_and_drop) {
                                   step.m_result == original;
                        }),
            "steps_towards: an appended assumption is dropped");
+}
+
+// Eq. 8 of the paper, as on FRETISH and TLSF: the semantic score is a mean over
+// every slot of either side. An unchanged slot scores 1 with no model count,
+// and an added assumption or a guarantee removed on one side alone scores 0.
+TEST(psp_semantic_terms_count_every_slot) {
+    const Specification original = arbiter();
+    const SemanticTerms same =
+        psp::semantic_similarity_terms(original, original, 4);
+    expect(same.m_n_slots == 3 && same.m_fixed_sum == 3.0 &&
+               same.m_counted.empty(),
+           "semantic terms: an unchanged specification scores 1 per slot");
+
+    Specification added = original;
+    added.m_assumptions.emplace_back(psp::pattern::Universality{},
+                                     PspScopeKind::Globally, std::nullopt,
+                                     Formula("!req"));
+    const SemanticTerms gained =
+        psp::semantic_similarity_terms(added, original, 4);
+    expect(gained.m_n_slots == 4 && gained.m_fixed_sum == 3.0 &&
+               gained.m_counted.empty(),
+           "semantic terms: an added assumption is a slot scoring 0");
+
+    Specification removed = original;
+    removed.m_guarantees[1].m_removed = true;
+    const SemanticTerms lost =
+        psp::semantic_similarity_terms(removed, original, 4);
+    expect(lost.m_n_slots == 3 && lost.m_fixed_sum == 2.0 &&
+               lost.m_counted.empty(),
+           "semantic terms: a guarantee removed on one side scores 0");
+
+    const SemanticTerms changed = psp::semantic_similarity_terms(
+        with_guarantee(original, 0, bounded_response(2, "grant")), original, 4);
+    expect(changed.m_n_slots == 3 && changed.m_fixed_sum == 2.0 &&
+               changed.m_counted.size() == 1,
+           "semantic terms: a changed live pair is one counted term");
 }
 
 TEST(psp_mutator_draws_nothing_with_every_arm_off) {
@@ -285,7 +329,8 @@ TEST(psp_empty_scope_is_detected) {
            "empties_scope: the arbiter's scope opens");
 }
 
-TEST(psp_gutted_guarantees_names_the_emptied_slot) {
+TEST(psp_gutted_repair_is_flagged_not_refused) {
+    const TempDir dir("psp_gutting");
     const Specification original = arbiter();
     const Specification gutted = with_guarantee(
         original, 1, bounded_response(1, "!grant", "start & stop", "stop"));
@@ -294,6 +339,20 @@ TEST(psp_gutted_guarantees_names_the_emptied_slot) {
         "gutted_guarantees: names the slot whose scope was emptied");
     expect(psp::gutted_guarantees(original, original).empty(),
            "gutted_guarantees: the original guts nothing");
+
+    Scored<Specification> scored;
+    scored.specification = gutted;
+    const AggregateWeightedFitnessFunctionT<Specification> no_objectives(
+        std::vector<WeightedFitnessFunctionT<Specification>>{});
+    const std::size_t n_gutted = psp::write_repairs(
+        {scored}, original, no_objectives, dir.path().string());
+    expect(n_gutted == 1, "write_repairs: counts the gutted repair");
+    expect(std::filesystem::exists(dir.path() / "repair_0.psp"),
+           "write_repairs: a gutted repair is still written");
+    const nlohmann::json fitness =
+        nlohmann::json::parse(read_text(dir.path() / "repair_0.fitness.json"));
+    expect(fitness.at("gutted") == nlohmann::json::array({1}),
+           "write_repairs: the fitness record flags the gutted slot");
 }
 
 // The breeding operators over a few generations, twice from one seed: the
