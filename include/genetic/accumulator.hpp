@@ -70,6 +70,14 @@ class AccumulatedRepairWriter {
     /// written.
     std::string write(std::size_t generation, const std::string& document);
 
+    /// Writes @p document beside the specification file @p file_name, which
+    /// write() returned, under that name with its extension replaced by
+    /// @p suffix. A sidecar is a record for offline analysis that the search
+    /// never reads, so a failure is warned about once, stops further sidecars
+    /// and leaves the specification files and the index as they were.
+    void write_sidecar(const std::string& file_name, const std::string& suffix,
+                       const std::string& document);
+
     /// The directory under `<output-dir>` the files go into.
     static constexpr const char* k_subdirectory = "accumulated";
 
@@ -86,6 +94,7 @@ class AccumulatedRepairWriter {
     std::size_t m_sequence{0};
     bool m_created{false};
     bool m_failed{false};
+    bool m_sidecar_failed{false};
 };
 
 /// Collects the specifications that passed the output gate in any generation,
@@ -119,6 +128,15 @@ class RepairAccumulator {
           m_render(std::move(render)),
           m_sink(std::move(sink)) {}
 
+    /// Also writes, beside each accumulated file, the document @p render makes
+    /// of the same specification, named as the file is but with @p suffix in
+    /// place of its extension.
+    RepairAccumulator& with_sidecar(std::string suffix, Render render) {
+        m_sidecar_suffix = std::move(suffix);
+        m_sidecar_render = std::move(render);
+        return *this;
+    }
+
     /// @p generation is 1-indexed, and reaches the writer as part of the file
     /// name.
     ///
@@ -135,6 +153,10 @@ class RepairAccumulator {
             m_render && m_writer.active()
                 ? m_writer.write(generation, m_render(spec))
                 : std::string();
+        if (m_sidecar_render && !name.empty()) {
+            m_writer.write_sidecar(name, m_sidecar_suffix,
+                                   m_sidecar_render(spec));
+        }
         if (m_sink) {
             m_sink(spec, name);
         }
@@ -149,6 +171,8 @@ class RepairAccumulator {
    private:
     AccumulatedRepairWriter m_writer;
     Render m_render;
+    Render m_sidecar_render;
+    std::string m_sidecar_suffix;
     Sink m_sink;
     std::unordered_set<Spec> m_seen;
     std::vector<Spec> m_specifications;

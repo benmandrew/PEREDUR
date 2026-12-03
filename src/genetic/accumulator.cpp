@@ -55,6 +55,24 @@ std::string AccumulatedRepairWriter::write(std::size_t generation,
     return name.str();
 }
 
+void AccumulatedRepairWriter::write_sidecar(const std::string& file_name,
+                                            const std::string& suffix,
+                                            const std::string& document) {
+    if (m_sidecar_failed) {
+        return;
+    }
+    std::filesystem::path path = std::filesystem::path(m_directory) / file_name;
+    path.replace_extension(suffix);
+    std::ofstream file(path, std::ios::out | std::ios::trunc);
+    file << document;
+    file.close();
+    if (!file) {
+        m_sidecar_failed = true;
+        std::cerr << "warning: could not write " << path.string()
+                  << "; the run continues without " << suffix << " files\n";
+    }
+}
+
 // One flushed row per accumulated candidate: which file, which generation, and
 // how many seconds into the search it passed the gate.
 //

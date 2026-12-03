@@ -136,4 +136,32 @@ TEST(test_write_conformance) {
     expect(tlsf::parse(out) == spec, "write: conformant output round-trips");
 }
 
+// One row per slot: sections in declaration order, indices in order within
+// each, a deleted conjunct kept at its index and flagged, and the formula
+// printed as write() prints it.
+TEST(test_write_slots) {
+    tlsf::Specification spec = tlsf::parse(
+        "INFO { SEMANTICS: Mealy; }\n"
+        "MAIN { INPUTS { a; b; } OUTPUTS { c; d; }\n"
+        "       INITIALLY { !a; }\n"
+        "       ASSUME { a; }\n"
+        "       GUARANTEE { c; c & d; d; } }");
+    spec.m_guarantee[1].m_removed = true;
+    expect(tlsf::write_slots(spec) ==
+               "section\tindex\tremoved\tformula\n"
+               "INITIALLY\t0\t0\t!(a)\n"
+               "ASSUME\t0\t0\ta\n"
+               "GUARANTEE\t0\t0\tc\n"
+               "GUARANTEE\t1\t1\t(c) && (d)\n"
+               "GUARANTEE\t2\t0\td\n",
+           "slots: every conjunct by section and index, tombstones included, "
+           "got:\n" +
+               tlsf::write_slots(spec));
+
+    expect(tlsf::write_slots(tlsf::parse("INFO { SEMANTICS: Mealy; }\n"
+                                         "MAIN { OUTPUTS { c; } }")) ==
+               "section\tindex\tremoved\tformula\n",
+           "slots: a specification with no conjuncts is the header alone");
+}
+
 }  // namespace
