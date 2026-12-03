@@ -4,7 +4,7 @@
 # Each tool is installed at configure time, under a lock, into a directory of
 # its own, and the install finishes by writing a marker naming what was built.
 # Configure trusts an installed tool only when the marker matches and the
-# binary runs. Anything else is deleted and redone: an interrupted build, a
+# binary runs, and, for a tool that names one, when it reports its version. Anything else is deleted and redone: an interrupted build, a
 # version bump, or a library the binary links (Homebrew's z3, a /nix/store
 # path) upgraded or garbage-collected underneath it. ExternalProject's done
 # stamps could say none of this, and a stamp outlived every one of those
@@ -105,12 +105,36 @@ function(peredur_tool_runs out)
     endif()
 endfunction()
 
-# peredur_tool_installed(<out-var> DIR <dir> STAMP <text> CHECK <command>...)
+# peredur_tool_reports(<out-var> <text> <command>...)
+#
+# TRUE when <command> exits 0 within the timeout and its standard output
+# contains <text>.
+function(peredur_tool_reports out text)
+    execute_process(
+        COMMAND ${ARGN}
+        RESULT_VARIABLE rc
+        OUTPUT_VARIABLE stdout
+        ERROR_QUIET
+        TIMEOUT 60
+    )
+    string(FIND "${stdout}" "${text}" at)
+    if(rc STREQUAL "0" AND NOT at EQUAL -1)
+        set(${out} TRUE PARENT_SCOPE)
+    else()
+        set(${out} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
+# peredur_tool_installed(<out-var> DIR <dir> STAMP <text> CHECK <command>...
+#                        [REPORTS <text>])
 #
 # TRUE when <dir>/.peredur-installed holds exactly <text> and <command> exits 0
-# within the timeout.
+# within the timeout. With REPORTS, <command>'s standard output must also
+# contain that text. The marker alone cannot vouch for the files beside it:
+# a build that writes the same prefix without rewriting the marker leaves a
+# marker that matches over binaries that do not.
 function(peredur_tool_installed out)
-    cmake_parse_arguments(ARG "" "DIR;STAMP" "CHECK" ${ARGN})
+    cmake_parse_arguments(ARG "" "DIR;STAMP;REPORTS" "CHECK" ${ARGN})
     set(${out} FALSE PARENT_SCOPE)
     set(marker "${ARG_DIR}/.peredur-installed")
     if(NOT EXISTS "${marker}")
@@ -128,18 +152,37 @@ function(peredur_tool_installed out)
             "it links was upgraded or garbage-collected; rebuilding")
         return()
     endif()
+    if(DEFINED ARG_REPORTS)
+        peredur_tool_reports(reports "${ARG_REPORTS}" ${ARG_CHECK})
+        if(NOT reports)
+            string(STRIP "${ARG_REPORTS}" want)
+            message(STATUS
+                "${ARG_DIR} runs but does not report '${want}', so another "
+                "build has written over it; rebuilding")
+            return()
+        endif()
+    endif()
     set(${out} TRUE PARENT_SCOPE)
 endfunction()
 
-# peredur_mark_installed(<dir> <stamp> CHECK <command>...)
+# peredur_mark_installed(<dir> <stamp> CHECK <command>... [REPORTS <text>])
 #
 # Runs the check once more and only then writes the marker, so a build that
-# produced a binary which cannot run is reported here rather than accepted.
+# produced a binary which cannot run, or which reports another version, is
+# reported here rather than accepted.
 function(peredur_mark_installed dir stamp)
-    cmake_parse_arguments(ARG "" "" "CHECK" ${ARGN})
+    cmake_parse_arguments(ARG "" "REPORTS" "CHECK" ${ARGN})
     peredur_tool_runs(runs ${ARG_CHECK})
     if(NOT runs)
         message(FATAL_ERROR "The freshly installed tool in ${dir} fails to run: ${ARG_CHECK}")
+    endif()
+    if(DEFINED ARG_REPORTS)
+        peredur_tool_reports(reports "${ARG_REPORTS}" ${ARG_CHECK})
+        if(NOT reports)
+            string(STRIP "${ARG_REPORTS}" want)
+            message(FATAL_ERROR
+                "The freshly installed tool in ${dir} does not report '${want}': ${ARG_CHECK}")
+        endif()
     endif()
     file(WRITE "${dir}/.peredur-installed" "${stamp}")
 endfunction()

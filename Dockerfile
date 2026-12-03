@@ -110,7 +110,9 @@ ARG BUILD_DIR
 # The install trees only. Each carries the marker (cmake/third_party.cmake)
 # that the real configure reads before running the tool, and Spot's build tree
 # is deleted once it installs.
-COPY --from=spot ${BUILD_DIR}/third_party/spot ${BUILD_DIR}/third_party/spot
+# Spot's install directory is named for its version (spot-<version>), which
+# only cmake/spot.cmake knows, so its stage's whole tree is copied.
+COPY --from=spot ${BUILD_DIR}/third_party ${BUILD_DIR}/third_party
 COPY --from=black ${BUILD_DIR}/third_party/black ${BUILD_DIR}/third_party/black
 COPY --from=ganak ${BUILD_DIR}/third_party/ganak ${BUILD_DIR}/third_party/ganak
 COPY --from=deps ${BUILD_DIR}/_deps ${BUILD_DIR}/_deps

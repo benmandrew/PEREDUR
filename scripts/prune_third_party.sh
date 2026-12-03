@@ -22,17 +22,17 @@ fi
 
 before=$(du -sk "$dir" | cut -f1)
 # A rebuild fetches its archive again, and a cache hit never reads one.
-rm -rf "$dir/downloads" "$dir/spot_src"
+rm -rf "$dir/downloads" "$dir"/spot_src*
 find "$dir" -mindepth 2 -maxdepth 3 -type d -name work -prune -exec rm -rf {} +
 # Nothing links against the tools but two of PEREDUR's own: tools/symgame links
 # Spot's and BuDDy's static libraries, and tools/spot-forkserver the archives
-# under spot/forkserver. cmake/spot.cmake rebuilds Spot when any of those is
+# under spot-<version>/forkserver. cmake/spot.cmake rebuilds Spot when any of those is
 # missing, so they stay. cmake/install.cmake keeps the archives out of the
 # installed tree.
 find "$dir" -type f \( -name '*.a' -o -name '*.la' \) \
-    ! -path "$dir/spot/lib/libspot.a" \
-    ! -path "$dir/spot/lib/libbddx.a" \
-    ! -path "$dir/spot/forkserver/*" \
+    ! -path "$dir/spot-*/lib/libspot.a" \
+    ! -path "$dir/spot-*/lib/libbddx.a" \
+    ! -path "$dir/spot-*/forkserver/*" \
     -delete
 after=$(du -sk "$dir" | cut -f1)
 echo "Pruned $dir from $((before / 1024)) MiB to $((after / 1024)) MiB."

@@ -48,6 +48,8 @@ from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
+from common import cmake_cache_entry
+
 REPO = Path(__file__).resolve().parent.parent
 
 SCOPES = (
@@ -418,14 +420,14 @@ def covers(elements: Sequence, order: set[tuple]) -> list[tuple]:
 
 
 def default_spot_bin_dir() -> Path:
-    """$PEREDUR_SPOT_BIN_DIR, else the Spot the debug build installed."""
+    """$PEREDUR_SPOT_BIN_DIR, else the Spot the debug build compiles in."""
     if "PEREDUR_SPOT_BIN_DIR" in os.environ:
         return Path(os.environ["PEREDUR_SPOT_BIN_DIR"])
-    cache = REPO / "build" / "CMakeCache.txt"
-    for line in cache.read_text().splitlines() if cache.exists() else []:
-        if line.startswith("PEREDUR_THIRD_PARTY_DIR:PATH="):
-            return Path(line.split("=", 1)[1]) / "spot" / "bin"
-    return REPO / "build" / "third_party" / "spot" / "bin"
+    found = cmake_cache_entry(REPO / "build", "SPOT_BIN_DIR")
+    if found is None:
+        sys.exit("No Spot: set PEREDUR_SPOT_BIN_DIR, or configure build/ "
+                 "(cmake --preset debug).")
+    return Path(found)
 
 
 def default_black() -> Path:

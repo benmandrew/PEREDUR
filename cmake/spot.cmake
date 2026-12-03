@@ -1,5 +1,6 @@
 # Spot, built from source at configure time. See cmake/third_party.cmake for
-# the install protocol: a lock, a marker, and a run check of ltlsynt.
+# the install protocol: a lock, a marker, and a check that ltlsynt runs and
+# reports this version.
 
 include("${CMAKE_CURRENT_LIST_DIR}/third_party.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/spot_forkserver_objects.cmake")
@@ -8,9 +9,15 @@ set(SPOT_VERSION "2.16.1")
 set(SPOT_SHA256 "182f4180da851588886a2e5f1540c3e2bb5cfddd228fd20689fa7ce498f57733")
 set(SPOT_DOWNLOAD_URL
     "https://www.lre.epita.fr/dload/spot/spot-${SPOT_VERSION}.tar.gz")
-set(SPOT_INSTALL_DIR "${PEREDUR_THIRD_PARTY_DIR}/spot")
+# One directory per version, as for Ganak, so build trees on different commits
+# can share PEREDUR_THIRD_PARTY_DIR without installing over each other. The
+# directory is a sibling of the unversioned spot/ that commits before
+# 2026-12-03 install into, not a child of it: a rebuild there deletes spot/
+# whole, and would take a child with it. The build tree is per version too,
+# since the lock below is.
+set(SPOT_INSTALL_DIR "${PEREDUR_THIRD_PARTY_DIR}/spot-${SPOT_VERSION}")
 set(SPOT_BIN_DIR "${SPOT_INSTALL_DIR}/bin")
-set(_spot_work_dir "${PEREDUR_THIRD_PARTY_DIR}/spot_src")
+set(_spot_work_dir "${PEREDUR_THIRD_PARTY_DIR}/spot_src-${SPOT_VERSION}")
 set(_spot_stamp "spot ${SPOT_VERSION}")
 # The fork server (tools/spot-forkserver) links tool objects from Spot's build
 # tree, which is deleted once Spot is installed, so they are kept in the
@@ -24,6 +31,9 @@ else()
     set(PEREDUR_SPOT_FORKSERVER OFF)
 endif()
 set(_spot_check "${SPOT_BIN_DIR}/ltlsynt" --version)
+# ltlsynt prints `ltlsynt (spot) <version>`. The newline stops 2.16.1 from
+# matching 2.16.10.
+set(_spot_reports "(spot) ${SPOT_VERSION}\n")
 
 # Before 2026-11-05 this cache entry held the make program, found by name
 # order and so Homebrew's gmake ahead of the dev shell's make.
@@ -31,23 +41,9 @@ unset(SPOT_MAKE_PROGRAM CACHE)
 
 peredur_lock_tool("${SPOT_INSTALL_DIR}")
 
-# Adopts an install made by the ExternalProject this module used before
-# 2026-11-05, so the move to the marker costs no rebuild: it wrote
-# .spot-<version> after `make install`, beside ExternalProject's done stamp.
-# Never under the fork server, since that install has no server objects.
-if(NOT PEREDUR_SPOT_FORKSERVER
-   AND NOT EXISTS "${SPOT_INSTALL_DIR}/.peredur-installed"
-   AND EXISTS "${SPOT_INSTALL_DIR}/.spot-${SPOT_VERSION}"
-   AND EXISTS "${_spot_work_dir}/src/spot_project-stamp/spot_project-done")
-    peredur_tool_runs(_spot_legacy_runs ${_spot_check})
-    if(_spot_legacy_runs)
-        file(WRITE "${SPOT_INSTALL_DIR}/.peredur-installed" "${_spot_stamp}")
-        message(STATUS "Adopted the Spot ${SPOT_VERSION} install at ${SPOT_INSTALL_DIR}")
-    endif()
-endif()
-
 peredur_tool_installed(_spot_ok
-    DIR "${SPOT_INSTALL_DIR}" STAMP "${_spot_stamp}" CHECK ${_spot_check})
+    DIR "${SPOT_INSTALL_DIR}" STAMP "${_spot_stamp}" CHECK ${_spot_check}
+    REPORTS "${_spot_reports}")
 # tools/symgame links Spot and BuDDy statically, on every platform.
 if(_spot_ok)
     foreach(_spot_library IN ITEMS libspot.a libbddx.a)
@@ -128,7 +124,8 @@ else()
     # the fork server's objects having been copied out above. Removed before
     # the check, so the check sees what later runs will.
     file(REMOVE_RECURSE "${_spot_work_dir}")
-    peredur_mark_installed("${SPOT_INSTALL_DIR}" "${_spot_stamp}" CHECK ${_spot_check})
+    peredur_mark_installed("${SPOT_INSTALL_DIR}" "${_spot_stamp}"
+        CHECK ${_spot_check} REPORTS "${_spot_reports}")
     message(STATUS "Spot ${SPOT_VERSION} installed at ${SPOT_INSTALL_DIR}")
 endif()
 

@@ -30,6 +30,21 @@ def write_manifest(path: str | Path, manifest: dict, *,
     os.replace(tmp, path)
 
 
+def cmake_cache_entry(build: Path, name: str) -> str | None:
+    """The value of `name` in `build`/CMakeCache.txt, or None when the build or
+    the entry is absent. Tool paths are read this way rather than rebuilt from
+    PEREDUR_THIRD_PARTY_DIR, since cmake/spot.cmake names its directory for
+    the version it builds."""
+    cache = Path(build) / "CMakeCache.txt"
+    if not cache.exists():
+        return None
+    prefix = name + ":"
+    for line in cache.read_text().splitlines():
+        if line.startswith(prefix) and "=" in line:
+            return line.split("=", 1)[1]
+    return None
+
+
 def git_field(*argv: str) -> str:
     """One line of git output about this checkout, or "?" when git fails."""
     try:
