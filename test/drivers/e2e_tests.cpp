@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
-#include <regex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -1938,11 +1937,9 @@ TEST_IN("driver_ltl", test_ltl_lowers_a_psp_specification) {
     expect(contains(run.m_output, "LTL: G(req -> F(grant))"),
            "ltl: each PSP requirement carries its lowering, unprefixed");
 
-    const std::string upper =
-        write_text(dir.path() / "upper.psp",
-                   std::regex_replace(std::string(k_psp_weak),
-                                      std::regex("\\breq\\b"), "Req"))
-            .string();
+    const std::string upper = write_text(dir.path() / "upper.psp",
+                                         replace_word(k_psp_weak, "req", "Req"))
+                                  .string();
     const DriverRun refused = run_driver("ltl", {upper});
     expect(refused.m_exit_code == 1 && contains(refused.m_output, "uppercase"),
            "ltl: a PSP input with an uppercase input name is refused");

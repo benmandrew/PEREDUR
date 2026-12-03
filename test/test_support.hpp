@@ -43,6 +43,34 @@ std::string expect_throws(Action&& action, const std::string& message,
     fail(message);
 }
 
+/// Replaces every whole-word occurrence of `word` in `text` with
+/// `replacement`, where a word character is `[A-Za-z0-9_]`, as regex `\b`
+/// reads it. Tests use this instead of `std::regex`, which trips gcc 15's
+/// -Wmaybe-uninitialized inside `std::function` under the sanitizers.
+inline std::string replace_word(std::string_view text, std::string_view word,
+                                std::string_view replacement) {
+    const auto is_word = [](char chr) {
+        return (chr >= 'a' && chr <= 'z') || (chr >= 'A' && chr <= 'Z') ||
+               (chr >= '0' && chr <= '9') || chr == '_';
+    };
+    std::string out;
+    std::size_t pos = 0;
+    while (pos < text.size()) {
+        const bool starts = text.compare(pos, word.size(), word) == 0 &&
+                            (pos == 0 || !is_word(text[pos - 1])) &&
+                            (pos + word.size() == text.size() ||
+                             !is_word(text[pos + word.size()]));
+        if (!word.empty() && starts) {
+            out += replacement;
+            pos += word.size();
+        } else {
+            out += text[pos];
+            ++pos;
+        }
+    }
+    return out;
+}
+
 /// Runs `body` on a thread whose stack is `stack_bytes`, and rethrows on the
 /// caller anything it throws. Recursion whose depth follows the input
 /// overflows a small stack at a modest depth, so a regression test for it can
