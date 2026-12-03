@@ -1,0 +1,10 @@
+{
+  "between_pm7_pm8": "p0p02device29between0p1db02device29pm71b02device29pm8",
+  "between_am0_am10": "p0p02device29between0p1db02device29am231b02device29am2423",
+  "between_am5_am10": "p0p02device29between0p1db02device29am51b02device29am2423",
+  "am7": "p0b02device29am7",
+  "sunday": "p0b02device29sunday",
+  "saturday": "p0b02device29saturday",
+  "am0": "p0b02device29am23",
+  "am5": "p0b02device29am5"
+}

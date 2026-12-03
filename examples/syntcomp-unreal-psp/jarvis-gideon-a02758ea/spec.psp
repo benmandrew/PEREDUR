@@ -1,0 +1,231 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(light_on & !light_keep & !light_green & !light_off) | (light_keep & !light_on & !light_green & !light_off) | (light_green & !light_on & !light_keep & !light_off) | (light_off & !light_on & !light_keep & !light_green)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(coffeemachine_turn_off & !coffeemachine_set_off & !coffeemachine_on & !coffeemachine_keep) | (coffeemachine_set_off & !coffeemachine_turn_off & !coffeemachine_on & !coffeemachine_keep) | (coffeemachine_on & !coffeemachine_turn_off & !coffeemachine_set_off & !coffeemachine_keep) | (coffeemachine_keep & !coffeemachine_turn_off & !coffeemachine_set_off & !coffeemachine_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(count_keep | count_up_count) & !(count_keep & count_up_count)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(sit_zero & !sit_up_sit & !sit_keep) | (sit_up_sit & !sit_zero & !sit_keep) | (sit_keep & !sit_zero & !sit_up_sit)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(screen_keep | screen_off) & !(screen_keep & screen_off)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(wallserver_keep | wallserver_commit) & !(wallserver_keep & wallserver_commit)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(window_open & !window_close & !window_keep) | (window_close & !window_open & !window_keep) | (window_keep & !window_open & !window_close)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(heater_keep | heater_on) & !(heater_keep & heater_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(dish_washer_keep | dish_washer_start) & !(dish_washer_keep & dish_washer_start)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(blinds_open & !blinds_close & !blinds_keep) | (blinds_close & !blinds_open & !blinds_keep) | (blinds_keep & !blinds_open & !blinds_close)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(timer_keep | timer_start) & !(timer_keep & timer_start)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(door_lock & !door_unlock & !door_keep) | (door_unlock & !door_lock & !door_keep) | (door_keep & !door_lock & !door_unlock)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(email_keep | email_facility_management) & !(email_keep & email_facility_management)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(roomba_keep | roomba_on) & !(roomba_keep & roomba_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "light_off | light_on"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!has_person_printer_room_ms) -> (light_off)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(has_person_printer_room_ms) -> (light_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(work_time_time) -> (light_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!work_time_time) -> (person_in_office <-> light_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(work_time_time & person_in_office) -> (coffeemachine_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "person_in_front_of_screen <-> count_up_count"
+    },
+    {
+      "pattern": "universality",
+      "s": "work_done_count <-> light_green"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!person_in_front_of_screen) -> (sit_zero)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(person_in_front_of_screen) -> (sit_up_sit)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(toolong_sit) -> (screen_off)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(gt_change_percentage) -> (wallserver_commit)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(gt_co2_level_val) -> (window_open)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(fire) -> (window_close)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(rain) -> (window_close)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(heater_on & window_open)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(work_time_time & person_in_office) -> (heater_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(isfull_dish_washer & !work_time_time) -> (dish_washer_start)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(is_clean_and_loaded_dish_washer) -> (coffeemachine_turn_off)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(blinding_brightness) -> (blinds_close)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(enough_light_brightness) -> (blinds_open & light_off)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!person_in_office) -> (timer_start)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(five_min_over_timer) -> (door_lock)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(key_door) -> (door_unlock)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(coffeemachine_set_off & person_in_office)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(rushhour_time) -> (window_close)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(full_trashcan) -> (email_facility_management)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((person_in_office | work_time_time) & roomba_on)"
+    }
+  ],
+  "in_atoms": [
+    "gt_co2_level_val",
+    "gt_change_percentage",
+    "full_trashcan",
+    "rushhour_time",
+    "key_door",
+    "five_min_over_timer",
+    "enough_light_brightness",
+    "blinding_brightness",
+    "is_clean_and_loaded_dish_washer",
+    "isfull_dish_washer",
+    "toolong_sit",
+    "work_done_count",
+    "work_time_time",
+    "has_person_printer_room_ms",
+    "rain",
+    "fire",
+    "person_in_front_of_screen",
+    "person_in_office"
+  ],
+  "out_atoms": [
+    "roomba_on",
+    "roomba_keep",
+    "email_facility_management",
+    "email_keep",
+    "door_unlock",
+    "door_lock",
+    "door_keep",
+    "timer_start",
+    "timer_keep",
+    "blinds_close",
+    "blinds_open",
+    "blinds_keep",
+    "dish_washer_start",
+    "dish_washer_keep",
+    "heater_on",
+    "heater_keep",
+    "window_close",
+    "window_open",
+    "window_keep",
+    "wallserver_commit",
+    "wallserver_keep",
+    "screen_off",
+    "screen_keep",
+    "sit_up_sit",
+    "sit_zero",
+    "sit_keep",
+    "count_up_count",
+    "count_keep",
+    "coffeemachine_on",
+    "coffeemachine_turn_off",
+    "coffeemachine_keep",
+    "coffeemachine_set_off",
+    "light_green",
+    "light_on",
+    "light_off",
+    "light_keep"
+  ]
+}

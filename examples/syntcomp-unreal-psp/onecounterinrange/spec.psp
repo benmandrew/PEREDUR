@@ -1,0 +1,43 @@
+{
+  "assumptions": [
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "in_range_counter"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(button_pressed_up & button_pressed_down)"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(counter_inc | counter_dec | counter_keep) & !(counter_inc & counter_dec) & !(counter_inc & counter_keep) & !(counter_dec & counter_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(button_pressed_up & in_range_inc_counter) <-> counter_inc"
+    },
+    {
+      "pattern": "universality",
+      "s": "(button_pressed_down & in_range_dec_counter) <-> counter_dec"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_counter"
+    }
+  ],
+  "in_atoms": [
+    "in_range_inc_counter",
+    "in_range_dec_counter",
+    "in_range_counter",
+    "button_pressed_up",
+    "button_pressed_down"
+  ],
+  "out_atoms": [
+    "counter_inc",
+    "counter_dec",
+    "counter_keep"
+  ]
+}

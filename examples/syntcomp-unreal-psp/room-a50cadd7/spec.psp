@@ -1,0 +1,34 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "true"
+    },
+    {
+      "pattern": "universality",
+      "s": "(room_empty) -> (!switch_toggled)"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "room_somebody_enters",
+      "r": "room_somebody_leaves",
+      "s": "!room_empty"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "room_somebody_leaves & room_empty",
+      "r": "room_somebody_enters",
+      "s": "room_empty"
+    }
+  ],
+  "in_atoms": [
+    "room_somebody_leaves",
+    "room_somebody_enters",
+    "switch_toggled",
+    "room_empty"
+  ],
+  "out_atoms": []
+}

@@ -1,0 +1,52 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "plug_intent_on",
+      "s": "plug_on"
+    },
+    {
+      "pattern": "response",
+      "p": "lamp_intent_on",
+      "s": "lamp_on"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(lamp_intent_off | lamp_intent_on | lamp_intent_keep) & !(lamp_intent_off & lamp_intent_on) & !(lamp_intent_off & lamp_intent_keep) & !(lamp_intent_on & lamp_intent_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(plug_intent_on | plug_intent_keep) & !(plug_intent_on & plug_intent_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(cond) -> (lamp_intent_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!cond) -> (lamp_intent_off)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(lamp_on) -> (plug_on)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(lamp_intent_on) -> (plug_intent_on)"
+    }
+  ],
+  "in_atoms": [
+    "cond",
+    "lamp_on",
+    "plug_on"
+  ],
+  "out_atoms": [
+    "lamp_intent_off",
+    "lamp_intent_on",
+    "lamp_intent_keep",
+    "plug_intent_on",
+    "plug_intent_keep"
+  ]
+}
