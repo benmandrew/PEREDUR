@@ -46,7 +46,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from common import git_field, write_manifest
+from common import cmake_cache_entry, git_field, write_manifest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUILD = REPO_ROOT / "build-release"
@@ -194,9 +194,9 @@ def main(argv=None) -> int:
     black = THIRD_PARTY / "black" / "black"
     if black.exists():
         env.setdefault("PEREDUR_BLACK_PATH", str(black))
-    spot = THIRD_PARTY / "spot" / "bin"
-    if spot.exists():
-        env.setdefault("PEREDUR_SPOT_BIN_DIR", str(spot))
+    spot = cmake_cache_entry(BUILD, "SPOT_BIN_DIR")
+    if spot is not None and Path(spot).exists():
+        env.setdefault("PEREDUR_SPOT_BIN_DIR", spot)
     if not black_runs(env.get("PEREDUR_BLACK_PATH")):
         print(f"black at {env['PEREDUR_BLACK_PATH']} does not run "
               "(`--version` failed); refusing to start", file=sys.stderr,
