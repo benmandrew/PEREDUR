@@ -164,11 +164,12 @@ std::string write_changes(const Specification& original,
 std::string write_slots(const Specification& specification) {
     const std::array<const Section*, 6> sections = sections_of(specification);
     std::string out = "section\tindex\tremoved\tformula\n";
-    for (std::size_t s = 0; s < sections.size(); ++s) {
-        const Section& section = *sections[s];
+    for (std::size_t sec = 0; sec < sections.size(); ++sec) {
+        const Section& section = *sections[sec];
         for (std::size_t i = 0; i < section.size(); ++i) {
-            out += std::string(k_section_names[s]) + "\t" + std::to_string(i) +
-                   "\t" + (section[i].m_removed ? "1" : "0") + "\t" +
+            out += std::string(k_section_names[sec]) + "\t" +
+                   std::to_string(i) + "\t" +
+                   (section[i].m_removed ? "1" : "0") + "\t" +
                    to_tlsf_expr(section[i].m_formula) + "\n";
         }
     }
