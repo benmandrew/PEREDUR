@@ -1,0 +1,19 @@
+# PSP seeded corpus
+
+Each subject is an unrealisable PSP specification made from a realisable base by editing one guarantee, so the base is a known repair of it. `scripts/seed_psp.py` writes the corpus, and its docstring gives the filters. `sample-mutants --psp-seeded` lists each base's candidate edits (`psp::seeded_edits`): a step up the pattern, scope or count order, a narrowed formula field, or a sideways move.
+
+`bases.tsv` names the 31 bases: the fixes of the 5 hand-written subjects, and 26 realisable SYNTECH17 imports from `examples/psp-syntech/`. On a SYNTECH17 base, 40 candidates are drawn and the rest are not checked.
+
+A candidate is kept when compare finds it strictly stronger than its base or incomparable with it, it is unrealisable, each of its live guarantees is realisable alone, and its requirements are satisfiable together. `mutants.csv` records each candidate and the stage that dropped it.
+
+| | Candidates | Kept | In `selected.txt` |
+|---|---|---|---|
+| Hand-written bases | 332 | 121 | 39 |
+| SYNTECH17 bases | 1040 | 199 | 55 |
+| All | 1372 | 320 | 94 |
+
+Of the 320 kept, compare finds 117 strictly stronger than their base and 203 incomparable with it. The kept subjects come from 20 of the 31 bases.
+
+Each kept subject has a directory under `subjects/` with `spec.psp`, `fixes/base.psp` and `seed.json`, which records the edit. `selected.txt` names at most 8 kept subjects for each hand-written base and at most 4 for each SYNTECH17 base, drawn with a fixed seed, and `scripts/run_experiments.py` registers those as `PSP_SEEDED_SPECS`.
+
+The corpus comes from two runs of `scripts/seed_psp.py`, merged: one over the hand-written bases with `--cap 8`, and one over the SYNTECH17 bases with `--cap 4`. A single run over every base gives the same candidates but draws a different selection. The SYNTECH17 requirements are long, so `mutants.csv` leaves the `before` and `after` columns empty on the `syntech-lift-` rows. Each kept subject's `seed.json` holds them.

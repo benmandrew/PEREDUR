@@ -183,7 +183,7 @@ These runs predate the maximal-output screen (#274), which changes which repairs
 
 ## Corpus
 
-The PSP subjects come from two sources, and `scripts/run_experiments.py` registers each in its own table: `PSP_SPECS` (hand-written) and `PSP_SYNTECH_SPECS` (SYNTECH17). Both join `SPECS`. The 5 hand-written and 9 SYNTECH17 subjects make 14 unrealisable subjects. `PSP_SYNTECH_EVAL` holds the SYNTECH17 imports with 2 or more weakenable guarantee slots (the `eval_candidate` column of `manifest.csv`), all 9 since the import lifts state constraints. An *event-delimited* slot below is one under before, after, between or after-until, the scopes FRETISH lacks.
+The PSP subjects come from three sources, and `scripts/run_experiments.py` registers each in its own table: `PSP_SPECS` (hand-written), `PSP_SYNTECH_SPECS` (SYNTECH17) and `PSP_SEEDED_SPECS` (seeded). All three join `SPECS`. The 5 hand-written, 9 SYNTECH17 and 94 seeded subjects make 108 unrealisable subjects. `PSP_SYNTECH_EVAL` holds the SYNTECH17 imports with 2 or more weakenable guarantee slots (the `eval_candidate` column of `manifest.csv`), all 9 since the import lifts state constraints. An *event-delimited* slot below is one under before, after, between or after-until, the scopes FRETISH lacks.
 
 ### Hand-written subjects
 
@@ -224,11 +224,15 @@ Lifting makes 531 of the 1,460 slots of the 60 imports weakenable (36%), and 100
 
 The validity screen drops guarantees from 6 imports (`eyesOnTheRoad` and `useYourRearviewMirror` from SimpleVehicle 22, 24 and 31, and a monitor constraint of `stopAtNearestStation` from AirportShuttle 144, 145 and 153) and assumptions from 6 (three unnamed ones from each of ConvoyCar 86 and 121, V2 296 and v1 294, and `returnToOBringsUsToFloor0` from Elevator 88). The excluded files hold more, listed in the manifest. Lifting and dropping keep each specification equivalent, so the verdicts were reused (`--reuse-verdicts`), and `realize` confirmed all 60 on 22 Nov.
 
-### Seeded faults
+### Seeded corpus
 
 `psp::seeded_edits` (`src/psp/seeding.cpp`) lists the single-slot faults of a realisable specification, and `sample-mutants --psp-seeded` writes them. A fault is a step up the pattern, scope or count order, a literal added to a formula field against its polarity, or a sideways move: an incomparable pattern or scope, swapped delimiters, a flipped literal or a swapped signal. Edits that make a requirement vacuous are left out: an emptied scope, a donated delimiter that shares an atom with P or S, and a literal over a delimiter's atom. With these exclusions, SPOT finds 2 of the 116 faults on the cruise fix equivalent to their slot or weaker. Without them it found 34 of 176.
 
-`sample-mutants` also draws mutation chains from a `.psp` input, which a trivial-reversion probe over a seeded corpus would need.
+`scripts/seed_psp.py` filters the faults as the FRETISH sideways corpus does and writes `examples/psp-seeded/`, which is tracked because `experiments/` keeps no data. A mutant is kept when `compare` finds it strictly stronger than its base or incomparable with it, it is unrealisable, each of its live guarantees is realisable alone, and the conjunction of its requirements is satisfiable. The base is then a known repair. The bases are the five hand-written fixes and the 26 lifted realisable SYNTECH17 imports that `realize` decides in at most 1 s and that have a weakenable guarantee (`examples/psp-seeded/bases.tsv`, ids `syntech-lift-<import>`), with at most 40 candidates drawn from each SYNTECH17 base.
+
+`mutants.csv` gives the stage at which each of 1,372 candidates stopped. On the SYNTECH17 rows its `before` and `after` columns are empty, to keep the file under the blob limit; `seed.json` holds them for each kept subject. 320 are kept (121 from the hand-written bases, 199 from SYNTECH17), and `selected.txt` holds 94: 39 from the hand-written bases (at most 8 a base) and 55 from SYNTECH17 (at most 4 a base, from 15 bases). The hand-written and SYNTECH17 bases were seeded in two runs whose outputs were merged (`examples/psp-seeded/README.md`). `examples/psp-seeded/subjects/` holds every kept mutant, each with its base under `fixes/` and the edit in `seed.json`.
+
+Each subject differs from its base in one edit, so one mutation can revert it. The FRETISH corpus measures that with a trivial-reversion probe. This corpus has no such probe yet; `sample-mutants` draws the chains it would need from a `.psp` input.
 
 ## Lean proofs
 
