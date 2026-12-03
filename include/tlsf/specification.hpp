@@ -81,6 +81,11 @@ struct Specification {
     std::string m_title;
     std::string m_description;
     Semantics m_semantics = Semantics::MealyStandard;
+    /// The INFO block's TARGET, verbatim (e.g. "Mealy"), or empty when absent.
+    /// It names the machine wanted and does not change the game, so nothing
+    /// but the writer reads it; it is kept so a written repair declares what
+    /// its source did.
+    std::string m_target;
     std::vector<std::string> m_inputs;
     std::vector<std::string> m_outputs;
     /// INITIALLY — environment initial state.
@@ -119,6 +124,17 @@ struct Specification {
     /// hand it to an external tool as text, so they need not parse back a
     /// string this codebase has just printed.
     [[nodiscard]] Formula to_ltl_formula() const;
+
+    /// The formula to hand a Mealy realizability checker (ltlsynt): to_ltl()
+    /// under Mealy semantics, and under Moore semantics to_ltl() with every
+    /// input atom delayed one step (x becomes X x), the usual encoding of a
+    /// Moore game as a Mealy one, as Owl's MooreToMealyConverter applies it.
+    /// The specification itself is never rewritten, so a repair is written in
+    /// its source's vocabulary and semantics.
+    [[nodiscard]] std::string to_game_ltl() const;
+
+    /// assumption_ltl() with the same delay, for the well-separation query.
+    [[nodiscard]] std::string assumption_game_ltl() const;
 
     /// Lowers only the assumption side (INITIALLY, G(REQUIRE), ASSUME) to an
     /// LTL string in SPOT syntax, using the same collection order as to_ltl().

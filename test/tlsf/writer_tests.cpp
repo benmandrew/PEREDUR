@@ -73,6 +73,18 @@ TEST(test_semantics_written) {
            "write: semantics survives round-trip");
 }
 
+// A Moore specification targeting a Mealy machine keeps that TARGET: Owl, for
+// one, converts the game only when SEMANTICS and TARGET differ.
+TEST(test_target_written) {
+    const tlsf::Specification spec = tlsf::parse(
+        "INFO { SEMANTICS: Moore; TARGET: Mealy; }\nMAIN { GUARANTEE { g; } }");
+    const std::string out = tlsf::write(spec);
+    expect(out.find("TARGET:      Mealy") != std::string::npos,
+           "write: source TARGET kept");
+    expect(tlsf::parse(out).m_target == "Mealy",
+           "write: TARGET survives round-trip");
+}
+
 // Written output must follow the TLSF grammar: INFO entries carry no `;`
 // terminator, and boolean connectives use the doubled `&&`/`||`.
 TEST(test_write_conformance) {
