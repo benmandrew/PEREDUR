@@ -42,6 +42,7 @@ inline bool is_realizable(const tlsf::Specification& spec) {
     // No timeout is set in the tests, so every query is decided; value_or's
     // argument is unreachable rather than a policy choice.
     return global_real_checker()
-        .check_realizability_ltl(spec.to_ltl(), spec.m_inputs, spec.m_outputs)
+        .check_realizability_ltl(spec.to_game_ltl(), spec.m_inputs,
+                                 spec.m_outputs)
         .value_or(false);
 }

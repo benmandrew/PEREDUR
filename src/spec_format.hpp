@@ -123,7 +123,7 @@ struct SpecFormat<tlsf::Specification> {
 
     static std::optional<bool> realisable(const tlsf::Specification& spec,
                                           RealizabilityChecker& real) {
-        return real.check_realizability_ltl(spec.to_ltl(), spec.m_inputs,
+        return real.check_realizability_ltl(spec.to_game_ltl(), spec.m_inputs,
                                             spec.m_outputs,
                                             tlsf::specification_sides(spec));
     }

@@ -129,8 +129,13 @@ std::string write(const Specification& specification) {
            "\"\n";
     out += std::string("  SEMANTICS:   ") +
            semantics_name(specification.m_semantics) + "\n";
+    // The source's TARGET when it had one: a Moore specification may target a
+    // Mealy machine, and a reader such as Owl converts only when they differ.
     out += std::string("  TARGET:      ") +
-           machine_name(specification.m_semantics) + "\n";
+           (specification.m_target.empty()
+                ? std::string(machine_name(specification.m_semantics))
+                : specification.m_target) +
+           "\n";
     out += "}\n\n";
 
     out += "MAIN {\n";
