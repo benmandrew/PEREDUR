@@ -1,0 +1,18 @@
+name = "2026-12-03-tlsf-rerun-rg2"
+branch = "campaign/tlsf-rerun-rg2"
+profile = "tlsf-rerun-rg2"
+description = "2026-10-07-tlsf-rerun's search on rg2 alone, at 953732b plus the fix that checks Moore specifications under Moore semantics. rg2 is the one subject that declares Moore; the original rows checked it as Mealy. Search only: the scoring passes are declared on campaign/tlsf-rerun-rg2-scoring."
+
+# One host for every seed, so all four arms of a seed share it as before.
+hosts = { av2 = "0-29" }
+
+build = "sh -c 'cmake --build build-release'"
+
+# 2026-10-07-tlsf-rerun's config line, unchanged.
+configs = "python3 scripts/gen_configs.py --tlsf --schemes nsga2-apportion weighted --sweeps G --levels mrs,aurus --metric log --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --parallel 1 --out-dir experiments/configs-tlsf-rerun --pin-vintage"
+
+# 120 runs at about 30-40 s each.
+[[phases]]
+name = "search"
+profile = "tlsf-rerun-rg2"
+jobs = 8

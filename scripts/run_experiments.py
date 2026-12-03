@@ -1841,6 +1841,26 @@ PROFILES: dict[str, dict] = {
         "results_csv": EXPERIMENTS_DIR / "results-tlsf-rerun.csv",
         "default_jobs": 16,
     },
+    # 2026-12-03-tlsf-rerun-rg2: tlsf-rerun on rg2 alone, after the fix that
+    # checks Moore specifications under Moore semantics. Its own results
+    # directory, so the resume does not read tlsf-rerun's Mealy rows as done.
+    "tlsf-rerun-rg2": {
+        "schemes": ["nsga2-apportion", "weighted"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["G"],
+        "levels": {"G": ["mrs", "aurus"]},
+        "specs": ["rg2"],
+        "seeds": list(range(30)),
+        "timeout_caps": {"rg2": 7200},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-tlsf-rerun",
+        "results_dir": EXPERIMENTS_DIR / "results-tlsf-rerun-rg2",
+        "results_csv": EXPERIMENTS_DIR / "results-tlsf-rerun-rg2.csv",
+        "default_jobs": 8,
+    },
     "tlsf-rerun-calib": {
         "schemes": ["nsga2-apportion", "weighted"],
         "weakenings": ["wkoff"],
