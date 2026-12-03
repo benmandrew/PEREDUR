@@ -1,0 +1,24 @@
+INFO {
+  TITLE:       "LTL -> DBA  -  Formula Theta From LtlNfBa Paper"
+  DESCRIPTION: "Conversion of LTL to Deterministic Buchi Automaton"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    r;
+    q;
+    p_0;
+    p_1;
+    p_2;
+    p_3;
+    p_4;
+  }
+  OUTPUTS {
+    acc;
+  }
+  GUARANTEE {
+    ((! ((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F (p_3)))) && (G (F (p_4)))) -> (G ((q) -> (F (r)))))) <-> (G (F (acc))));
+  }
+}
