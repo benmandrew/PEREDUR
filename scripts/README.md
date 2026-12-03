@@ -28,6 +28,8 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `coverage_badge.py` | Measures coverage and writes `docs/coverage.svg`. `--check` fails on drift; CI rewrites and commits the badge when it does. |
 | `check_blob_size.sh` | Rejects a blob over 500 KiB, on staged files from the pre-commit hook and over a pull request's range in CI. |
 | `check_lean_lowering.py` | Checks that the Lean model of the lowering in `proofs/` agrees with the C++ `ltl` driver, formula by formula, through SPOT. |
+| `check_lean_psp_lowering.py` | Checks that the Lean model of the PSP lowering in `proofs/Psp/` agrees with the C++ `ltl` driver on `.psp` files, through SPOT. |
+| `check_lean_psp_orders.py` | Checks the Lean PSP pattern order, scope order and polarities against the C++ tables and the SPOT measurements in `docs/dev/psp-orders.json`. |
 | `check_lean_scope_order.py` | Checks the Lean `scopeImplies` table against the C++ `scope_implies`, cell by cell. |
 | `check_lean_timing_order.py` | Checks the Lean `timingImplies` table against the C++ `timing_implies`, cell by cell. |
 | `lean_rule_diagrams.py` | Checks that each Lean timing table in `proofs/Fretish/Rules.lean` is a preorder on a grid of tick counts 0 to 4, and prints its covering pairs, the edges the paper's timing figure draws. |

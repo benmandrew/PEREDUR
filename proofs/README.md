@@ -1,8 +1,8 @@
-# FRETish order proofs
+# Order proofs
 
-PEREDUR decides implication between FRETISH requirements by one rule per field. Each rule is a table over every pair of the field's values, and these proofs show that each table holds exactly when one requirement's LTL lowering implies the other's, at every tick count. Core Lean 4, no Mathlib.
+PEREDUR decides implication between requirements by one rule per field, for FRETISH (`Fretish/`) and for PSP (`Psp/`). Each rule is a table over every pair of the field's values, and these proofs show that each table holds exactly when one requirement's LTL lowering implies the other's, at every tick count. Core Lean 4, no Mathlib.
 
-## Results
+## FRETISH results
 
 In `Fretish/Rules.lean`. "Exact" means for a condition other than the literal `true`; at `true` the `_sound` theorems give soundness only.
 
@@ -41,6 +41,33 @@ The last three need `cmake --build build --target ltl timing_order_table scope_o
 - `reach_sound` assumes `formula_implies` answers correctly.
 - The chain search is incomplete: an implication needing a field to pass through a third value reads as incomparable.
 - `lowerSyn` matches the C++ by the differential check up to tick count 3, and above that by reading.
+
+## PSP results
+
+The PSP rule (`psp::requirement_implies`, described in `docs/dev/psp.md`) has three tables: `pattern_implies`, `scope_implies` and `field_polarity`. The model lowers a requirement as a body per pattern over an optional boundary, inside a wrapper per scope (`Psp/Bodies.lean`, `Psp/Scopes.lean`). P, S, Q and R are arbitrary predicates on positions, and counts are natural numbers.
+
+| Theorem | Table |
+|---|---|
+| `pattern_sound` (`Psp/PatternOrder.lean`), `pattern_exact` (`Psp/Exact.lean`) | The pattern order of each scope class: globally and after; between and after-until; before |
+| `scope_sound` (`Psp/ScopeOrder.lean`), `scope_exact` (`Psp/ScopeExact.lean`) | The scope order of each pattern cell |
+| `pattern_implies_exact`, `scope_implies_exact` (`Psp/Cpp.lean`) | The transcribed C++ `pattern_implies` and `scope_implies` equal the exact orders, at every count the C++ accepts |
+| `polarity_sound` (`Psp/Polarity.lean`) | `field_polarity`, sound only |
+
+Further: `reach_sound` (`Psp/Chain.lean`) proves the six-field chain search sound, and `eval_lowerSyn` (`Psp/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says. Exactness needs counts of at least 1, since at count 0 distinct patterns coincide; the C++ loader rejects count 0. Because the exactness theorems hold at every count, the rule's extension from the measured counts 1 to 4 to every count is proved.
+
+| Script | Checks |
+|---|---|
+| `scripts/check_lean_psp_lowering.py` | `lowerSyn` against the C++ `ltl` driver on `.psp` files, through SPOT, for 21 patterns (the bounded ones at counts 1 to 4) under 5 scopes. |
+| `scripts/check_lean_psp_orders.py` | The transcriptions `patternImplies`, `scopeImplies` and `fieldPolarity` against `psp_pattern_order_table`, `psp_scope_order_table` and the SPOT measurements in `docs/dev/psp-orders.json`. |
+
+Both need `cmake --build build --target ltl psp_pattern_order_table psp_scope_order_table`.
+
+What is not proved for PSP:
+
+- No joint step. The search moves one field at a time because SPOT found that each of the 534 implications that change both pattern and scope, at counts 1 to 4, passes through one of its two middle requirements (`joint_steps` in `docs/dev/psp-orders.json`). A joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
+- `field_polarity` is sound, not exact: where it answers that a field has no polarity, the proofs do not show it.
+- `Search.reach` is tied to `RuleSearch` by reading only, and `reach_sound` assumes `formula_implies` answers correctly.
+- `lowerSyn` matches the C++ by the differential check at counts 1 to 4, and above that by reading.
 
 # MRS status score proofs
 
