@@ -261,8 +261,19 @@ SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs()
 SIDEWAYS_DIR = EXPERIMENTS_DIR / "2026-11-18-seeded-corpus-sideways"
 SIDEWAYS_SPECS: dict[str, dict[str, Path]] = _seeded_specs(SIDEWAYS_DIR, "sw-")
 
+# The SYNTCOMP 2026 (v2) TLSF files tagged UNREALIZABLE: 413 specs, each the
+# `syfco -f basic` lowering of its release file (examples/syntcomp-unreal/
+# .sources maps name to source). They carry no ideals, so compare fails on
+# every run and implies_ideal reads 0. campaign/syntcomp-unreal runs them.
+SYNTCOMP_UNREAL_DIR = EXAMPLES_DIR / "syntcomp-unreal"
+SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
+    f"sc-{d.name}": {"input": d / "spec.tlsf", "ideals_dir": d / "fixes"}
+    for d in sorted(SYNTCOMP_UNREAL_DIR.iterdir()) if d.is_dir()
+} if SYNTCOMP_UNREAL_DIR.is_dir() else {}
+
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
-                                     **SIDEWAYS_SPECS, **TLSF_SPECS}
+                                     **SIDEWAYS_SPECS, **TLSF_SPECS,
+                                     **SYNTCOMP_UNREAL_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
