@@ -241,6 +241,49 @@ std::string Specification::to_ltl() const {
     return to_ltl_formula().to_string();
 }
 
+namespace {
+
+bool is_moore(Semantics semantics) {
+    return semantics == Semantics::MooreStandard ||
+           semantics == Semantics::MooreStrict;
+}
+
+/// Moore to Mealy: each input atom x becomes X x, so the system's choice at a
+/// step is answered by the input of the next one.
+Formula delay_inputs(const Formula& formula,
+                     const std::vector<std::string>& inputs) {
+    return formula.rewrite_post_order(
+        [&inputs](const Formula& node) -> std::optional<Formula> {
+            const std::optional<std::string> atom = node.atom_name();
+            if (!atom.has_value() || std::find(inputs.begin(), inputs.end(),
+                                               *atom) == inputs.end()) {
+                return std::nullopt;
+            }
+            return Formula::make_unary(Formula::Kind::Next, node);
+        });
+}
+
+}  // namespace
+
+std::string Specification::to_game_ltl() const {
+    if (!is_moore(m_semantics)) {
+        return to_ltl();
+    }
+    return delay_inputs(to_ltl_formula(), m_inputs).to_string();
+}
+
+std::string Specification::assumption_game_ltl() const {
+    if (!is_moore(m_semantics)) {
+        return assumption_ltl();
+    }
+    bool any_term = false;
+    return delay_inputs(collect_side(live_formulae(m_initially),
+                                     live_formulae(m_require),
+                                     live_formulae(m_assume), any_term),
+                        m_inputs)
+        .to_string();
+}
+
 std::string Specification::assumption_ltl() const {
     bool any_term = false;
     return collect_side(live_formulae(m_initially), live_formulae(m_require),

@@ -60,7 +60,7 @@ std::string assumption_conjunction(const Specification& spec) {
 }
 
 std::string assumption_conjunction(const tlsf::Specification& spec) {
-    return spec.assumption_ltl();
+    return spec.assumption_game_ltl();
 }
 
 std::vector<std::string> input_signals(const Specification& spec) {

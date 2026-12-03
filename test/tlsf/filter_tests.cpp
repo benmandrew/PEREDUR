@@ -23,6 +23,32 @@ namespace {
 
 constexpr std::string_view k_test_suite = "tlsf_filter";
 
+// Under Moore semantics the system moves before it sees the step's inputs, so
+// it can neither copy an input nor force it to differ from an output.
+TEST(test_moore_game) {
+    const std::string copy =
+        "INPUTS { r; } OUTPUTS { g; } GUARANTEE { G (g <-> r); }";
+    expect(is_realizable(parse_main(copy, "Mealy")),
+           "moore: copying an input is realizable under Mealy");
+    expect(!is_realizable(parse_main(copy, "Moore")),
+           "moore: copying an input is unrealizable under Moore");
+
+    const std::string match =
+        "INPUTS { r; } OUTPUTS { g; } ASSUME { G (r <-> g); }";
+    expect(specification_is_not_well_separated(parse_main(match, "Mealy"),
+                                               global_real_checker()),
+           "moore: under Mealy the system forces r != g");
+    expect(!specification_is_not_well_separated(parse_main(match, "Moore"),
+                                                global_real_checker()),
+           "moore: under Moore the environment matches g");
+
+    const tlsf::Specification moore = parse_main(copy, "Moore");
+    expect(moore.to_ltl() == parse_main(copy, "Mealy").to_ltl(),
+           "moore: to_ltl is the declared formula, undelayed");
+    expect(moore.to_game_ltl() != moore.to_ltl(),
+           "moore: the game formula delays the inputs");
+}
+
 // A base guarantee-only spec and a strictly weaker variant that adds a fairness
 // assumption. Adding an assumption is a logical weakening: base => weaker but
 // not conversely.
