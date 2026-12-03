@@ -24,23 +24,15 @@
 double syntactic_similarity(const Requirement& requirement,
                             const Requirement& other_requirement);
 
-/// Computes syntactic similarity between two specifications from five
-/// components: the formula-level similarity of the two trigger conjunctions,
-/// that of the two response conjunctions, and the per-index averages of the
-/// requirements' timing, scope and condition-type similarities. Each
-/// specification's triggers are conjoined into one formula and its responses
-/// into another. The five components are combined as an equally-weighted mean.
-///
-/// The last three components pair requirements by index rather than conjoining
-/// them, because slot i of a candidate descends from slot i of the original and
-/// that is the only pairing which compares a requirement against what it came
-/// from. Each divides by the larger of the two requirement counts, so a
+/// Computes syntactic similarity between two specifications as the slot-wise
+/// mean of Eq. 8 of the paper. Assumptions pair with assumptions and guarantees
+/// with guarantees, by index, because slot i of a candidate descends from slot
+/// i of the original; each slot of either side counts once. A paired slot
+/// scores the requirement-level @ref syntactic_similarity. A requirement
+/// present on one side only, or tombstoned on one side only, scores 0, so a
 /// candidate that gained an assumption or tombstoned a guarantee scores below 1
-/// on all three even where every matched pair agrees. Adding the scope and
-/// condition-type components therefore weighted that size-mismatch signal more
-/// heavily, and it moved FRETISH search results: 12 of 15 seeded runs over the
-/// three FRETISH examples returned different repairs, two of them one repair
-/// more.
+/// even where every paired requirement agrees. A slot tombstoned on both sides
+/// scores 1.
 ///
 /// Both specifications must have at least one requirement; this is asserted,
 /// so it goes unchecked under NDEBUG.

@@ -97,14 +97,13 @@ double semantic_pair_similarity(const Requirement& requirement,
                                 const Requirement& other_requirement,
                                 std::size_t step_count);
 
-/// Computes semantic similarity between two specifications by pairing
-/// assumptions with assumptions and guarantees with guarantees, by index. The
-/// two sides need not be the same length; surplus requirements on either side
-/// have no counterpart and are skipped. Pairs whose two requirements compare
-/// equal are also skipped, and the score is the mean over the remaining
-/// (changed) pairs alone -- identical pairs would otherwise drag the mean
-/// toward 1 as the specification grows and hide the requirements a mutation
-/// actually touched. Returns 1.0 when no pair differs.
+/// Computes semantic similarity between two specifications as the slot-wise
+/// mean of Eq. 8 of the paper. Assumptions pair with assumptions and guarantees
+/// with guarantees, by index, and each slot of either side counts once. A slot
+/// whose two requirements compare equal scores 1. A slot present on one side
+/// only (a surplus requirement) or tombstoned on one side only scores 0. Every
+/// other slot scores @ref semantic_pair_similarity. Returns 1.0 when neither
+/// side has a slot.
 ///
 /// @param specification       The first specification to compare (non-empty)
 /// @param other_specification The second specification to compare (non-empty)
@@ -124,7 +123,7 @@ double semantic_similarity(const Specification& specification,
                            const Specification& other_specification,
                            const Config& cfg);
 
-/// One requirement pair the specification-level score averages over: slot
+/// One requirement pair that differs between two specifications: slot
 /// @c m_slot of the assumptions (@c m_is_guarantee false) or the guarantees.
 /// The pointers refer into the two specifications passed to
 /// @ref changed_requirement_pairs, which must outlive the pair.
@@ -133,14 +132,14 @@ struct ChangedRequirementPair {
     std::size_t m_slot;
     const Requirement* m_requirement;
     const Requirement* m_other_requirement;
-    /// Tombstoned on exactly one side. Such a pair scores 0 without being
-    /// counted, as the largest change a slot admits.
+    /// Tombstoned on exactly one side. Such a pair scores 0 without a model
+    /// count, as the largest change a slot admits.
     bool m_removed;
 };
 
-/// The pairs @ref semantic_similarity_terms scores, in the same order:
-/// assumptions by index, then guarantees, over the count the two sides share.
-/// Identical pairs and surplus slots on either side are left out.
+/// The slots both sides hold whose requirements differ, in the order
+/// @ref semantic_similarity_terms counts them: assumptions by index, then
+/// guarantees. Identical pairs and surplus slots on either side are left out.
 ///
 /// @param specification       The first specification to compare (non-empty)
 /// @param other_specification The second specification to compare (non-empty)
@@ -149,24 +148,35 @@ std::vector<ChangedRequirementPair> changed_requirement_pairs(
     const Specification& specification,
     const Specification& other_specification);
 
-/// The changed requirement pairs of the specification-level score, one callable
-/// per pair, in the order the score sums them: assumptions by index, then
-/// guarantees.
+/// The specification-level semantic score split for dispatch. @c m_counted
+/// holds one callable per slot that needs a model count. @c m_fixed_sum is the
+/// summed score of every other slot: 1 for each unchanged slot and 0 for each
+/// surplus or one-sided tombstone. @c m_n_slots counts all slots, the
+/// denominator of the mean.
+struct SemanticTerms {
+    std::vector<std::function<double()>> m_counted;
+    double m_fixed_sum = 0.0;
+    std::size_t m_n_slots = 0;
+};
+
+/// The specification-level score in parts: the changed, live pairs of
+/// @ref changed_requirement_pairs as callables, in the order the score sums
+/// them, and every other slot folded into the fixed sum.
 ///
-/// Each term is three bounded model counts -- a formula, its counterpart, and
-/// their conjunction -- and the pairs are independent of one another, so this
-/// is the level a scoring pool should dispatch at rather than the whole
-/// specification. Run the terms in any order on any thread; the mean of their
-/// values is exactly what @ref semantic_similarity returns for the same
-/// arguments, and an empty result means no pair differs, which scores 1.0.
+/// Each callable is three bounded model counts (a formula, its counterpart, and
+/// their conjunction), and the pairs are independent of one another, so this is
+/// the level a scoring pool should dispatch at rather than the whole
+/// specification. Run the callables in any order on any thread; `slot_mean`
+/// over their values in term order is exactly what @ref semantic_similarity
+/// returns for the same arguments.
 ///
-/// The terms hold both specifications by reference, so neither may be destroyed
-/// before the last of them has run.
+/// The callables hold both specifications by reference, so neither may be
+/// destroyed before the last of them has run.
 ///
 /// @param specification       The first specification to compare (non-empty)
 /// @param other_specification The second specification to compare (non-empty)
 /// @param step_count          The bound k on trace length for model counting
-/// @return                    One term per changed pair, each scoring in [0, 1]
-std::vector<std::function<double()>> semantic_similarity_terms(
+/// @return                    The counted terms, fixed sum and slot count
+SemanticTerms semantic_similarity_terms(
     const Specification& specification,
     const Specification& other_specification, std::size_t step_count);

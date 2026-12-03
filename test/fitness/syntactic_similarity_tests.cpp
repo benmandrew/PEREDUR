@@ -108,22 +108,16 @@ TEST(test_spec_similarity_identical_multi_req) {
 }
 
 TEST(test_spec_similarity_partial_match_multi_req) {
-    // Spec A = {req(p,q), req(r,s)} — triggers conjoin to (p & r), responses
-    // to (q & s).
-    // Spec B = {req(p,q), req(t,u)} — triggers conjoin to (p & t), responses
-    // to (q & u).
-    // (p & r) vs (p & t): 3 nodes each, 1 shared (atom p) → 0.5*(1/3+1/3) =
-    // 1/3.
-    // (q & s) vs (q & u): same shape → 1/3.
-    // Both specs are unscoped and share a condition type, so those two terms
-    // read 1 alongside timing = 1, giving (1/3 + 1/3 + 1 + 1 + 1) / 5 =
-    // (11/3) / 5 = 11/15.
+    // Eq. 8 of the paper: the mean over slots of the requirement-level score.
+    // Slot 0 is req(p,q) on both sides and scores 1. Slot 1 pairs req(r,s)
+    // with req(t,u): condition 0 and response 0, while timing, scope and
+    // condition type agree, giving 3/5. The mean is (1 + 3/5) / 2 = 4/5.
     const Specification spec_a = make_spec({{"p", "q"}, {"r", "s"}});
     const Specification spec_b = make_spec({{"p", "q"}, {"t", "u"}});
     const double result = syntactic_similarity(spec_a, spec_b);
-    expect(std::fabs(result - (11.0 / 15.0)) < 1e-12,
+    expect(std::fabs(result - 0.8) < 1e-12,
            "spec-similarity: specs sharing one of two requirements should "
-           "score 11/15");
+           "score 4/5");
 }
 
 // Regression: the p_add_assumption mutation grows a candidate's assumption
@@ -157,9 +151,8 @@ TEST(test_spec_similarity_differing_assumption_counts) {
 // candidate guarantee 1 with original guarantee 2, and so on down the list, so
 // two untouched requirements would read as changed.
 TEST(test_spec_similarity_stays_aligned_across_a_deleted_guarantee) {
-    // The timings differ per requirement, which is what makes the pairing
-    // observable at all: the trigger and response terms fold each side into one
-    // conjunction, so they cannot tell an aligned pairing from a shifted one.
+    // Every field differs per requirement, so a shifted pairing compares
+    // unrelated requirements in every component.
     const std::vector<Requirement> reqs = {
         Requirement{Formula("p"), Formula("q"), timing::always()},
         Requirement{Formula("r"), Formula("s"), timing::immediately()},

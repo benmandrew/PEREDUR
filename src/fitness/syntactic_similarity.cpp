@@ -434,86 +434,6 @@ double keyword_term(const Requirement& lhs, const Requirement& rhs,
     __builtin_unreachable();
 }
 
-Formula conjoin_field(const Specification& spec, Formula Requirement::* field) {
-    std::optional<Formula> conj;
-    auto accumulate = [&](const std::vector<Requirement>& reqs) {
-        for (const Requirement& req : reqs) {
-            if (req.m_removed) {
-                continue;
-            }
-            if (!conj) {
-                conj = req.*field;
-            } else {
-                conj =
-                    Formula::make_binary(Formula::Kind::And, *conj, req.*field);
-            }
-        }
-    };
-    accumulate(spec.m_assumptions);
-    accumulate(spec.m_guarantees);
-    // Every requirement removed leaves nothing to fold. That is reachable only
-    // through the removal operator, and the unit of conjunction is the honest
-    // answer for it; a specification with content always folds to something.
-    if (!conj.has_value()) {
-        return Formula("true");
-    }
-    return *conj;
-}
-
-Formula conjoin_triggers(const Specification& spec) {
-    return conjoin_field(spec, &Requirement::m_condition);
-}
-
-Formula conjoin_responses(const Specification& spec) {
-    return conjoin_field(spec, &Requirement::m_response);
-}
-
-// The per-index average of one keyword term over two specifications. The two
-// need not have the same number of assumptions or guarantees: the
-// p_add_assumption mutation grows a candidate's assumption list relative to the
-// original it is scored against. Pair requirements by index over the counts
-// they share, treat each unmatched surplus requirement as contributing zero
-// similarity, and normalise by the larger structure so a size difference lowers
-// the score. This reduces to the exact per-index average when the counts match.
-// Indexing by spec1's counts (as before) would read past the end of spec2
-// whenever spec1 has more requirements, which is undefined behaviour once
-// NDEBUG disables the asserts that used to guard it.
-//
-// Pairing by index is the only pairing that compares a requirement with what it
-// came from, slot i of a candidate descending from slot i of the original.
-double average_keyword_similarity(const Specification& spec1,
-                                  const Specification& spec2,
-                                  KeywordField field) {
-    const std::size_t common_assumptions =
-        std::min(spec1.m_assumptions.size(), spec2.m_assumptions.size());
-    const std::size_t common_guarantees =
-        std::min(spec1.m_guarantees.size(), spec2.m_guarantees.size());
-    const std::size_t total =
-        std::max(spec1.m_assumptions.size(), spec2.m_assumptions.size()) +
-        std::max(spec1.m_guarantees.size(), spec2.m_guarantees.size());
-    if (total == 0) {
-        return 0.0;
-    }
-    // A slot removed on one side alone has no keyword to compare against, and
-    // removal is the largest change that slot can undergo, so it scores zero.
-    // Removed on both sides, the slot matches.
-    const auto pair_similarity = [field](const Requirement& lhs,
-                                         const Requirement& rhs) {
-        if (lhs.m_removed || rhs.m_removed) {
-            return lhs.m_removed && rhs.m_removed ? 1.0 : 0.0;
-        }
-        return keyword_term(lhs, rhs, field);
-    };
-    double sum = 0.0;
-    for (std::size_t i = 0; i < common_assumptions; ++i) {
-        sum += pair_similarity(spec1.m_assumptions[i], spec2.m_assumptions[i]);
-    }
-    for (std::size_t i = 0; i < common_guarantees; ++i) {
-        sum += pair_similarity(spec1.m_guarantees[i], spec2.m_guarantees[i]);
-    }
-    return sum / static_cast<double>(total);
-}
-
 }  // namespace
 
 double syntactic_similarity(const Requirement& requirement,
@@ -540,19 +460,33 @@ double syntactic_similarity(const Specification& specification,
             !specification.m_guarantees.empty()) &&
            (!other_specification.m_assumptions.empty() ||
             !other_specification.m_guarantees.empty()));
-    const double trigger_similarity =
-        conjoin_triggers(specification)
-            .syntactic_similarity(conjoin_triggers(other_specification));
-    const double response_similarity =
-        conjoin_responses(specification)
-            .syntactic_similarity(conjoin_responses(other_specification));
-    double timing_similarity = average_keyword_similarity(
-        specification, other_specification, KeywordField::Timing);
-    double scope_similarity = average_keyword_similarity(
-        specification, other_specification, KeywordField::Scope);
-    double condition_type_similarity = average_keyword_similarity(
-        specification, other_specification, KeywordField::ConditionType);
-    return (trigger_similarity + response_similarity + timing_similarity +
-            scope_similarity + condition_type_similarity) /
-           5.0;
+    // Eq. 8 of the paper: the mean of the requirement-level score over every
+    // slot of either side, pairing by index, which compares a requirement with
+    // what it came from. A surplus requirement on one side (p_add_assumption
+    // grows a candidate's assumptions) and a slot tombstoned on one side only
+    // score 0, as the largest change a slot admits. Tombstoned on both, the
+    // slot matches.
+    double sum = 0.0;
+    std::size_t n_slots = 0;
+    const auto accumulate = [&sum, &n_slots](
+                                const std::vector<Requirement>& reqs1,
+                                const std::vector<Requirement>& reqs2) {
+        n_slots += std::max(reqs1.size(), reqs2.size());
+        const std::size_t common = std::min(reqs1.size(), reqs2.size());
+        for (std::size_t i = 0; i < common; ++i) {
+            const Requirement& lhs = reqs1[i];
+            const Requirement& rhs = reqs2[i];
+            if (lhs.m_removed || rhs.m_removed) {
+                sum += lhs.m_removed && rhs.m_removed ? 1.0 : 0.0;
+                continue;
+            }
+            sum += syntactic_similarity(lhs, rhs);
+        }
+    };
+    accumulate(specification.m_assumptions, other_specification.m_assumptions);
+    accumulate(specification.m_guarantees, other_specification.m_guarantees);
+    if (n_slots == 0) {
+        return 1.0;
+    }
+    return sum / static_cast<double>(n_slots);
 }
