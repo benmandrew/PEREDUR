@@ -40,6 +40,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `build_vm_image.sh` | Builds a VirtualBox appliance (`.ova`) from a PEREDUR Docker image. |
 | `prune_third_party.sh` | Deletes what nothing reads from an installed third-party tree, before CI caches it. |
 | `import_fret.py` | Converts FRET project exports into a FRETISH `spec.json` for `examples/`. Its docstring lists every conversion rule, and its stderr summary names each requirement a lossy rule touched. Comparisons over several variables or arithmetic need z3's Python bindings, which `nix develop` provides. |
+| `import_spectra.py` | Converts Spectra specifications from a checkout of SpectraSynthesizer/spectra-specs (SYNTECH17) into PSP `.psp` files for `examples/psp-syntech/`, with a manifest of each import's verdict and the reason any was excluded. Its docstring lists the Spectra subset it reads and how each construct maps to PSP. `--check` asks ltlsynt for each import's verdict. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
 | `test_score_campaign.py` | Covers `score_campaign.py` against a fake results tree and stub binaries. |
@@ -48,6 +49,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `test_experiment_paths.py` | Covers the factor-path parsers and the resume-key invariants in `run_experiments.py` and `gen_configs.py`. |
 | `make_core_specs.py` | Writes each unrealisable core of the large FRETISH examples as its own example. `--check` exits 1 if one is stale. |
 | `test_import_fret.py` | Covers `import_fret.py` over a synthetic export, including property tests of its domain constraints. No pytest; run it directly inside `nix develop`, which provides z3's Python bindings. |
+| `test_import_spectra.py` | Covers `import_spectra.py` over small inline Spectra snippets. No pytest; run it directly. Its one Spot check is skipped when `ltlfilt` is not on the path. |
 
 A campaign's own `experiments/<campaign>/scripts/` holds verbatim copies of the scripts that ran it, so the archive reproduces without the git history. Those copies are frozen at the commit named in the campaign's `PROVENANCE.json`; the versions here are the maintained ones, and the two are expected to diverge.
 
