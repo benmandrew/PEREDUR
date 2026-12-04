@@ -952,6 +952,54 @@ TEST(test_formula_mode_lowering_substitutes_the_formula) {
     }
 }
 
+// FRET's grammar takes only a name after `in`, and spells the scope over a
+// condition with `while`. A formula mode therefore prints with `while` under
+// In, NotIn and OnlyIn, and the formaliser must read every sentence and agree
+// with the lowering, as test_scope_agrees_with_formaliser checks bare modes.
+TEST(test_formula_mode_agrees_with_formaliser) {
+    const std::string formula = canonical_mode("p | (q & !r)");
+    const Requirement in_scope(Formula("c"), Formula("x"), timing::always(),
+                               ConditionType::Continual, /*weakenable=*/true,
+                               /*removed=*/false,
+                               Scope{ScopeKind::In, formula});
+    expect(in_scope.to_string().rfind("while ((p) | ", 0) == 0,
+           "scope: a formula mode under In must print with `while`, got " +
+               in_scope.to_string());
+    RequirementFormaliser formaliser(formaliser_command());
+    std::vector<Implication> implications;
+    std::vector<std::string> messages;
+    for (const ScopeCase& scope_case : scope_cases()) {
+        if (scope_case.m_kind == ScopeKind::Global) {
+            continue;
+        }
+        for (const ConditionType ctype :
+             {ConditionType::Trigger, ConditionType::Continual}) {
+            for (const Timing& tim : timing_cases()) {
+                const Requirement req =
+                    scoped(Scope{scope_case.m_kind, formula}, tim, ctype);
+                const std::string fretish = req.to_string();
+                const std::string cli = formaliser.formalise(fretish);
+                if (cli.empty()) {
+                    fail("scope: formaliser CLI rejected \"" + fretish + "\"");
+                }
+                implications.push_back({req.m_ltl, cli});
+                implications.push_back({cli, req.m_ltl});
+                std::string message =
+                    "scope: a formula-mode lowering disagrees with the FRET "
+                    "formaliser";
+                message += "\n  FRETish: " + fretish;
+                message += "\n  ours:    " + req.m_ltl;
+                message += "\n  CLI:     " + cli;
+                messages.push_back(message);
+            }
+        }
+    }
+    const std::vector<bool> holds = ltl_implications(implications);
+    for (std::size_t idx = 0; idx < messages.size(); ++idx) {
+        expect(holds[2 * idx] && holds[(2 * idx) + 1], messages[idx]);
+    }
+}
+
 TEST(test_atom_prefix_reaches_formula_mode_atoms) {
     const Requirement req(Formula("c"), Formula("x"), timing::always(),
                           ConditionType::Continual, /*weakenable=*/true,
