@@ -8,6 +8,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -152,7 +153,131 @@ std::vector<std::uint64_t> evaluate_arena(const std::vector<Node>& nodes,
     return value;
 }
 
+/// One flag per position of a lasso of any length, for holds_on_lasso.
+using Flags = std::vector<char>;
+
+/// The fixed point of `v = now | (keep & X v)` over a lasso, from @p seed at
+/// the position after the last: `seed` false is the least (U, F), true the
+/// greatest (W, G). One backward pass from the last position gets the loop's
+/// first position right, since from there the loop is walked whole without
+/// wrapping; a second pass over the loop then settles the rest of it, and
+/// one over the prefix the remainder.
+Flags lasso_fixed_point(const Flags& now, const Flags& keep,
+                        std::size_t loop_start, bool seed) {
+    const std::size_t n_positions = now.size();
+    Flags value(n_positions, 0);
+    char after = static_cast<char>(seed);
+    for (int pass = 0; pass < 2; ++pass) {
+        for (std::size_t i = n_positions; i-- > loop_start;) {
+            value[i] =
+                static_cast<char>(now[i] != 0 || (keep[i] != 0 && after != 0));
+            after = value[i];
+        }
+        after = value[loop_start];
+    }
+    for (std::size_t i = loop_start; i-- > 0;) {
+        value[i] = static_cast<char>(now[i] != 0 ||
+                                     (keep[i] != 0 && value[i + 1] != 0));
+    }
+    return value;
+}
+
 }  // namespace
+
+std::optional<bool> holds_on_lasso(
+    const std::string& ltl,
+    const std::vector<std::unordered_set<std::string>>& letters,
+    std::size_t loop_start) {
+    const std::size_t n_positions = letters.size();
+    if (n_positions == 0 || loop_start >= n_positions) {
+        return std::nullopt;
+    }
+    const std::optional<std::vector<Node>> nodes =
+        prop_formula_internal::try_parse_formula(ltl);
+    if (!nodes.has_value() || nodes->empty()) {
+        return std::nullopt;
+    }
+    const auto successor = [&](const Flags& flags) {
+        Flags out(n_positions);
+        for (std::size_t i = 0; i < n_positions; ++i) {
+            out[i] = flags[i + 1 < n_positions ? i + 1 : loop_start];
+        }
+        return out;
+    };
+    const auto pointwise = [&](const Flags& lhs, const Flags& rhs,
+                               auto combine) {
+        Flags out(n_positions);
+        for (std::size_t i = 0; i < n_positions; ++i) {
+            out[i] = static_cast<char>(combine(lhs[i] != 0, rhs[i] != 0));
+        }
+        return out;
+    };
+    const auto both = [](bool lhs, bool rhs) { return lhs && rhs; };
+    const Flags none(n_positions, 0);
+    const Flags all(n_positions, 1);
+    std::vector<Flags> value(nodes->size());
+    for (std::size_t idx = 0; idx < nodes->size(); ++idx) {
+        const Node& node = (*nodes)[idx];
+        const Flags& left =
+            node.m_type == NodeType::Atom ? none : value[node.m_left];
+        const Flags& right = prop_formula_internal::is_binary_node(node.m_type)
+                                 ? value[node.m_right]
+                                 : none;
+        switch (node.m_type) {
+            case NodeType::Atom: {
+                Flags flags(n_positions, 0);
+                for (std::size_t i = 0; i < n_positions; ++i) {
+                    flags[i] = static_cast<char>(
+                        node.m_variable == "true" ||
+                        letters[i].count(node.m_variable) > 0);
+                }
+                value[idx] = std::move(flags);
+                break;
+            }
+            case NodeType::Not:
+                value[idx] = pointwise(
+                    left, all, [](bool lhs, bool /*unused*/) { return !lhs; });
+                break;
+            case NodeType::And:
+                value[idx] = pointwise(left, right, both);
+                break;
+            case NodeType::Or:
+                value[idx] = pointwise(
+                    left, right, [](bool lhs, bool rhs) { return lhs || rhs; });
+                break;
+            case NodeType::Implies:
+                value[idx] = pointwise(left, right, [](bool lhs, bool rhs) {
+                    return !lhs || rhs;
+                });
+                break;
+            case NodeType::Iff:
+                value[idx] = pointwise(
+                    left, right, [](bool lhs, bool rhs) { return lhs == rhs; });
+                break;
+            case NodeType::Next:
+                value[idx] = successor(left);
+                break;
+            case NodeType::Eventually:
+                value[idx] = lasso_fixed_point(left, all, loop_start, false);
+                break;
+            case NodeType::Globally:
+                value[idx] = lasso_fixed_point(none, left, loop_start, true);
+                break;
+            case NodeType::Until:
+                value[idx] = lasso_fixed_point(right, left, loop_start, false);
+                break;
+            case NodeType::WeakUntil:
+                value[idx] = lasso_fixed_point(right, left, loop_start, true);
+                break;
+            // a R b = (a & b) | (b & X(a R b)), the greatest fixed point.
+            case NodeType::Release:
+                value[idx] = lasso_fixed_point(pointwise(left, right, both),
+                                               right, loop_start, true);
+                break;
+        }
+    }
+    return value.back()[0] != 0;
+}
 
 std::vector<LassoWord> sample_words(const std::vector<std::string>& signals,
                                     std::size_t n_words, std::uint64_t seed,

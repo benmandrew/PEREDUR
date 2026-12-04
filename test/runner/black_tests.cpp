@@ -349,6 +349,45 @@ TEST(test_spot_sat_is_taken_only_with_a_model) {
            "spot SAT: an unsatisfiable formula should read UNSAT");
 }
 
+// The accepting run SPOT's check stops at is a model, once evaluated; where
+// the check is wrong, as on the formula above, the run fails the evaluation
+// and no answer comes back.
+TEST(test_spot_witness_is_believed_only_once_evaluated) {
+    const auto budget = std::chrono::milliseconds(5000);
+    constexpr std::array<std::string_view, 5> k_satisfiable{
+        "F p",
+        "G(a -> X(b)) & F(a) & G(!c)",
+        "G(F(a)) & G(F(!a)) & G(a -> X(!a)) & F(G(c))",
+        "(a U b) & (c W d) & G(d -> X(!d)) & G(F(c)) & (e R f)",
+        // The realizability simplifier fixes q and r, which the run then
+        // leaves out; the witness must put them back.
+        "G(p -> X(!p)) & G(F(p)) & G(q) & F(!r)",
+    };
+    for (const std::string_view formula : k_satisfiable) {
+        expect(spot_satisfiable_by_witness(std::string(formula), budget) ==
+                   std::optional<bool>(true),
+               "witness: " + std::string(formula) + " has a checked model");
+    }
+    expect(!spot_satisfiable_by_witness("G(b -> X(X(d))) & G(b) & F(G(!d))",
+                                        budget)
+                .has_value(),
+           "witness: the run SPOT 2.16.1 wrongly accepts is no model");
+    expect(!spot_satisfiable_by_witness("(G !p) & (F p)", budget).has_value(),
+           "witness: an unsatisfiable formula has no witness");
+    expect(!spot_satisfiable_by_witness("a &&& b", budget).has_value(),
+           "witness: an unparsable formula has no witness");
+
+    const std::size_t witnessed_before =
+        SatisfiabilityChecker::n_spot_sat_witnessed;
+    SatisfiabilityChecker checker;
+    checker.set_timeout(k_test_black_timeout);
+    expect(checker.check_satisfiability("G(a -> X(b)) & F(a) & G(!c)") ==
+               std::optional<bool>(true),
+           "witness: the route reads a witnessed SAT as SAT");
+    expect(SatisfiabilityChecker::n_spot_sat_witnessed == witnessed_before + 1,
+           "witness: the confirmation is counted");
+}
+
 // black groups `->` differently from SPOT, for which every formula here is
 // written: it reads `a -> b & c` as `(a -> b) & c`, and a chain `a -> b -> c`
 // with its first arrow binding. Each case is satisfiable under SPOT's grouping

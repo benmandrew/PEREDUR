@@ -353,6 +353,14 @@ std::optional<bool> SatisfiabilityChecker::implication_answer(
 
 std::optional<bool> SatisfiabilityChecker::confirm_spot_sat(
     const std::string& ltl_formula, std::chrono::milliseconds spot_budget) {
+    // The run SPOT's own check accepted, read back and evaluated against the
+    // formula, is a model whenever SPOT was right, and costs one more pass of
+    // the exploration that just answered.
+    if (spot_satisfiable_by_witness(ltl_formula, spot_budget) ==
+        std::optional<bool>{true}) {
+        n_spot_sat_witnessed++;
+        return count_spot_sat_check(true);
+    }
     std::optional<bool> answer = black_answer(ltl_formula, m_timeout);
     // black cannot prove a valid implication in time, which is exactly the
     // case where SPOT's SAT is wrong, so emptiness gets the last word.
