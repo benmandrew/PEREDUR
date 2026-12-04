@@ -161,7 +161,7 @@ bool formula_implies_syntactically(const Formula& stronger,
         is_atom_named(stronger, "false")) {
         return true;
     }
-    const std::string& key = formula_key::renamed(
+    const std::string key = formula_key::renamed(
         Formula::make_binary(Formula::Kind::Implies, stronger, weaker)
             .to_string());
     SyntacticMemo& memo = syntactic_memo();
