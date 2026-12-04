@@ -1,0 +1,66 @@
+{
+ "parts": [
+  {
+   "tlsf": "ASSUME 0",
+   "fret": [
+    "assumptions 0"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 0",
+   "fret": [
+    "guarantees 0"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 1",
+   "fret": [
+    "guarantees 1"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 2",
+   "fret": [
+    "guarantees 2"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 0",
+   "fret": [
+    "guarantees 4"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 1",
+   "fret": [
+    "guarantees 5"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 3",
+   "fret": [
+    "guarantees 3"
+   ],
+   "context": [
+    "ASSERT 0"
+   ]
+  },
+  {
+   "tlsf": "GUARANTEE 2",
+   "fret": [
+    "guarantees 6",
+    "guarantees 7",
+    "guarantees 8"
+   ],
+   "context": [
+    "ASSUME 0"
+   ]
+  }
+ ]
+}

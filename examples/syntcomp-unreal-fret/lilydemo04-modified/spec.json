@@ -1,0 +1,53 @@
+{
+  "assumptions": [
+    {
+      "condition": "cancel",
+      "condition-type": "continual",
+      "response": "go",
+      "timing": {"type": "WithinTicks", "ticks": 2}
+    },
+    {
+      "condition": "!(cancel & go)",
+      "condition-type": "trigger",
+      "response": "go",
+      "timing": {"type": "WithinTicks", "ticks": 1},
+      "scope": {"type": "After", "mode": "cancel & go"}
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "req",
+      "condition-type": "continual",
+      "response": "grant",
+      "timing": {"type": "WithinTicks", "ticks": 3}
+    },
+    {
+      "condition": "!(req & grant)",
+      "condition-type": "trigger",
+      "response": "grant",
+      "timing": {"type": "WithinTicks", "ticks": 2},
+      "scope": {"type": "After", "mode": "req & grant"}
+    },
+    {
+      "condition": "grant",
+      "condition-type": "continual",
+      "response": "!grant",
+      "timing": {"type": "NextTimepoint"}
+    },
+    {
+      "condition": "cancel",
+      "condition-type": "continual",
+      "response": "!grant",
+      "timing": {"type": "Until", "stop": "go"}
+    },
+    {
+      "condition": "cancel",
+      "condition-type": "continual",
+      "response": "go",
+      "timing": {"type": "Eventually"}
+    }
+  ],
+  "in_atoms": ["go", "cancel", "req"],
+  "out_atoms": ["grant"],
+  "modes": []
+}

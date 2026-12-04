@@ -1,0 +1,90 @@
+{
+  "assumptions": [
+    {
+      "condition": "empty",
+      "condition-type": "continual",
+      "response": "!switch_toggled",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "somebody_enters",
+      "condition-type": "continual",
+      "response": "!empty",
+      "timing": {
+        "type": "Until",
+        "stop": "somebody_leaves & empty"
+      }
+    },
+    {
+      "condition": "somebody_leaves & empty",
+      "condition-type": "continual",
+      "response": "empty",
+      "timing": {
+        "type": "Until",
+        "stop": "somebody_enters"
+      }
+    },
+    {
+      "condition": "bed_occupied",
+      "condition-type": "continual",
+      "response": "!empty",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "true",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(somebody_leaves & empty)",
+      "timing": {
+        "type": "Until",
+        "stop": "empty & !somebody_leaves"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "empty & !somebody_leaves",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!somebody_enters",
+      "timing": {
+        "type": "Until",
+        "stop": "!empty & !somebody_enters"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!empty & !somebody_enters",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "in_atoms": [
+    "bed_occupied",
+    "empty",
+    "somebody_enters",
+    "somebody_leaves",
+    "switch_toggled"
+  ],
+  "out_atoms": []
+}

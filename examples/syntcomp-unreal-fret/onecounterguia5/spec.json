@@ -1,0 +1,210 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "! (pressed_up)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "! (pressed_down)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "! ((pressed_up) & (pressed_down))",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "up_disable",
+      "condition-type": "continual",
+      "response": "up_disable -> !pressed_up",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!up_disable",
+      "condition-type": "trigger",
+      "response": "up_enable",
+      "timing": {
+        "type": "Before",
+        "stop": "pressed_up"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "up_disable"
+      }
+    },
+    {
+      "condition": "down_disable",
+      "condition-type": "continual",
+      "response": "down_disable -> !pressed_down",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!down_disable",
+      "condition-type": "trigger",
+      "response": "down_enable",
+      "timing": {
+        "type": "Before",
+        "stop": "pressed_down"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "down_disable"
+      }
+    },
+    {
+      "condition": "(in_range_counter) & (counter_keep)",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(in_range_inc_counter) & (counter_keep)",
+      "condition-type": "continual",
+      "response": "in_range_inc_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(in_range_dec_counter) & (counter_keep)",
+      "condition-type": "continual",
+      "response": "in_range_dec_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(in_range_inc_counter) & (counter_inc)",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(in_range_dec_counter) & (counter_dec)",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(counter_inc | counter_dec | counter_keep) & !(counter_inc & counter_dec) & !(counter_inc & counter_keep) & !(counter_dec & counter_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(up_enable | up_disable | up_keep) & !(up_enable & up_disable) & !(up_enable & up_keep) & !(up_disable & up_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(down_enable | down_disable | down_keep) & !(down_enable & down_disable) & !(down_enable & down_keep) & !(down_disable & down_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(((in_range_inc_inc_counter) & (in_range_dec_inc_counter)) & (in_range_inc_counter)) -> (up_enable)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(((in_range_inc_dec_counter) & (in_range_dec_dec_counter)) & (in_range_dec_counter)) -> (down_enable)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(pressed_up) <-> (counter_inc)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(pressed_down) <-> (counter_dec)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "Always"
+      }
+    }
+  ],
+  "in_atoms": [
+    "in_range_inc_inc_counter",
+    "in_range_inc_dec_counter",
+    "in_range_inc_counter",
+    "in_range_dec_inc_counter",
+    "in_range_dec_dec_counter",
+    "in_range_dec_counter",
+    "in_range_counter",
+    "pressed_up",
+    "pressed_down"
+  ],
+  "out_atoms": [
+    "counter_inc",
+    "counter_dec",
+    "counter_keep",
+    "up_enable",
+    "up_disable",
+    "up_keep",
+    "down_enable",
+    "down_disable",
+    "down_keep"
+  ],
+  "modes": [
+    "up_disable",
+    "down_disable"
+  ]
+}

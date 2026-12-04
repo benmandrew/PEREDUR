@@ -1,0 +1,20 @@
+{
+  "in_range_inc_inc_counter": "p0p0in2range0f1dinc0f1dinc0counter1b1b",
+  "in_range_inc_dec_counter": "p0p0in2range0f1dinc0f1ddec0counter1b1b",
+  "in_range_inc_counter": "p0p0in2range0f1dinc0counter1b",
+  "in_range_dec_inc_counter": "p0p0in2range0f1ddec0f1dinc0counter1b1b",
+  "in_range_dec_dec_counter": "p0p0in2range0f1ddec0f1ddec0counter1b1b",
+  "in_range_dec_counter": "p0p0in2range0f1ddec0counter1b",
+  "in_range_counter": "p0p0in2range0counter",
+  "pressed_up": "p0p0button2pressed0up",
+  "pressed_down": "p0p0button2pressed0down",
+  "counter_inc": "u0counter0f1dinc0counter1b",
+  "counter_dec": "u0counter0f1ddec0counter1b",
+  "counter_keep": "u0counter0counter",
+  "up_enable": "u0button2up0f1denable1b",
+  "up_disable": "u0button2up0f1ddisable1b",
+  "up_keep": "u0button2up0button2up",
+  "down_enable": "u0button2down0f1denable1b",
+  "down_disable": "u0button2down0f1ddisable1b",
+  "down_keep": "u0button2down0button2down"
+}

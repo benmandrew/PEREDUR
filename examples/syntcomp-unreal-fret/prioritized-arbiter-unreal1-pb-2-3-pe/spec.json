@@ -1,0 +1,108 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!request_m",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_0 & grant_1)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_0)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_1)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_1",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "grant_0",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "grant_1",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_m",
+      "condition-type": "continual",
+      "response": "request_m -> ((!grant_0 & !grant_1) | grant_m)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!request_m",
+      "condition-type": "trigger",
+      "response": "!grant_0 & !grant_1",
+      "timing": {
+        "type": "Until",
+        "stop": "grant_m"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "request_m"
+      }
+    },
+    {
+      "condition": "!request_m",
+      "condition-type": "trigger",
+      "response": "grant_m",
+      "timing": {
+        "type": "Eventually"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "request_m"
+      }
+    }
+  ],
+  "modes": [
+    "request_m"
+  ],
+  "in_atoms": [
+    "request_m",
+    "request_0",
+    "request_1"
+  ],
+  "out_atoms": [
+    "grant_m",
+    "grant_0",
+    "grant_1"
+  ]
+}

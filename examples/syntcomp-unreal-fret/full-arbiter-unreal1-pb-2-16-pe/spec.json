@@ -1,0 +1,97 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "grant_0",
+      "condition-type": "continual",
+      "response": "request_0 | !grant_0",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "!grant_0",
+      "condition-type": "trigger",
+      "response": "request_0",
+      "timing": {
+        "type": "Before",
+        "stop": "grant_0"
+      }
+    },
+    {
+      "condition": "grant_1",
+      "condition-type": "continual",
+      "response": "request_1 | !grant_1",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "!grant_1",
+      "condition-type": "trigger",
+      "response": "request_1",
+      "timing": {
+        "type": "Before",
+        "stop": "grant_1"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_0 & grant_1)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_1",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "request_0",
+      "timing": {
+        "type": "Before",
+        "stop": "grant_0"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "grant_0",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "request_1",
+      "timing": {
+        "type": "Before",
+        "stop": "grant_1"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "grant_1",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "in_atoms": [
+    "request_0",
+    "request_1"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1"
+  ]
+}

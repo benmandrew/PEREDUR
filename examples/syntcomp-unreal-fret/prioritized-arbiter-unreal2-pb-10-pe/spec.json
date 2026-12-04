@@ -1,0 +1,604 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!request_m",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_0 & grant_1) & !(grant_0 & grant_2) & !(grant_0 & grant_3) & !(grant_0 & grant_4) & !(grant_0 & grant_5) & !(grant_0 & grant_6) & !(grant_0 & grant_7) & !(grant_0 & grant_8) & !(grant_0 & grant_9) & !(grant_1 & grant_2) & !(grant_1 & grant_3) & !(grant_1 & grant_4) & !(grant_1 & grant_5) & !(grant_1 & grant_6) & !(grant_1 & grant_7) & !(grant_1 & grant_8) & !(grant_1 & grant_9) & !(grant_2 & grant_3) & !(grant_2 & grant_4) & !(grant_2 & grant_5) & !(grant_2 & grant_6) & !(grant_2 & grant_7) & !(grant_2 & grant_8) & !(grant_2 & grant_9) & !(grant_3 & grant_4) & !(grant_3 & grant_5) & !(grant_3 & grant_6) & !(grant_3 & grant_7) & !(grant_3 & grant_8) & !(grant_3 & grant_9) & !(grant_4 & grant_5) & !(grant_4 & grant_6) & !(grant_4 & grant_7) & !(grant_4 & grant_8) & !(grant_4 & grant_9) & !(grant_5 & grant_6) & !(grant_5 & grant_7) & !(grant_5 & grant_8) & !(grant_5 & grant_9) & !(grant_6 & grant_7) & !(grant_6 & grant_8) & !(grant_6 & grant_9) & !(grant_7 & grant_8) & !(grant_7 & grant_9) & !(grant_8 & grant_9)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_0)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_1)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_2)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_3)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_4)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_5)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_6)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_7)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_8)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(grant_m & grant_9)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_1",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_2",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_3",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_4",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_5",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_6",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_2",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_3",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_4",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_5",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_6",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_3",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_4",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_5",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_6",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "!request_4",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "!request_5",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "!request_6",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_4",
+      "condition-type": "continual",
+      "response": "!request_5",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_4",
+      "condition-type": "continual",
+      "response": "!request_6",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_4",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_4",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_4",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_5",
+      "condition-type": "continual",
+      "response": "!request_6",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_5",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_5",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_5",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_6",
+      "condition-type": "continual",
+      "response": "!request_7",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_6",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_6",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_7",
+      "condition-type": "continual",
+      "response": "!request_8",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_7",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_8",
+      "condition-type": "continual",
+      "response": "!request_9",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "grant_0",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_1",
+      "condition-type": "continual",
+      "response": "grant_1",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_2",
+      "condition-type": "continual",
+      "response": "grant_2",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_3",
+      "condition-type": "continual",
+      "response": "grant_3",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_4",
+      "condition-type": "continual",
+      "response": "grant_4",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_5",
+      "condition-type": "continual",
+      "response": "grant_5",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_6",
+      "condition-type": "continual",
+      "response": "grant_6",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_7",
+      "condition-type": "continual",
+      "response": "grant_7",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_8",
+      "condition-type": "continual",
+      "response": "grant_8",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_9",
+      "condition-type": "continual",
+      "response": "grant_9",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "request_m",
+      "condition-type": "continual",
+      "response": "request_m -> ((!grant_0 & !grant_1 & !grant_2 & !grant_3 & !grant_4 & !grant_5 & !grant_6 & !grant_7 & !grant_8 & !grant_9) | grant_m)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!request_m",
+      "condition-type": "trigger",
+      "response": "!grant_0 & !grant_1 & !grant_2 & !grant_3 & !grant_4 & !grant_5 & !grant_6 & !grant_7 & !grant_8 & !grant_9",
+      "timing": {
+        "type": "Until",
+        "stop": "grant_m"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "request_m"
+      }
+    },
+    {
+      "condition": "!request_m",
+      "condition-type": "trigger",
+      "response": "grant_m",
+      "timing": {
+        "type": "Eventually"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "request_m"
+      }
+    }
+  ],
+  "modes": [
+    "request_m"
+  ],
+  "in_atoms": [
+    "request_m",
+    "request_0",
+    "request_1",
+    "request_2",
+    "request_3",
+    "request_4",
+    "request_5",
+    "request_6",
+    "request_7",
+    "request_8",
+    "request_9"
+  ],
+  "out_atoms": [
+    "grant_m",
+    "grant_0",
+    "grant_1",
+    "grant_2",
+    "grant_3",
+    "grant_4",
+    "grant_5",
+    "grant_6",
+    "grant_7",
+    "grant_8",
+    "grant_9"
+  ]
+}

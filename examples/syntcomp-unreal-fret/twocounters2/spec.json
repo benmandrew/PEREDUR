@@ -1,0 +1,167 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_first & in_range_second",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_selected & second_selected)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(button_up & button_down)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "first_selected & selected_keep",
+      "condition-type": "continual",
+      "response": "first_selected",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!(first_selected & selected_keep)",
+      "condition-type": "continual",
+      "response": "!first_selected",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "second_selected & selected_keep",
+      "condition-type": "continual",
+      "response": "second_selected",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!(second_selected & selected_keep)",
+      "condition-type": "continual",
+      "response": "!second_selected",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(first_inc | first_dec | first_keep) & !(first_inc & first_dec) & !(first_inc & first_keep) & !(first_dec & first_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(second_inc | second_dec | second_keep) & !(second_inc & second_dec) & !(second_inc & second_keep) & !(second_dec & second_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(selected_toggle | selected_keep) & !(selected_toggle & selected_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "first_selected",
+      "condition-type": "continual",
+      "response": "((button_up & in_range_inc_first) <-> first_inc) & ((button_down & in_range_dec_first) <-> first_dec)",
+      "timing": {
+        "type": "Until",
+        "stop": "button_switch"
+      }
+    },
+    {
+      "condition": "second_selected",
+      "condition-type": "continual",
+      "response": "((button_up & in_range_inc_second) <-> second_inc) & ((button_down & in_range_dec_second) <-> second_dec)",
+      "timing": {
+        "type": "Until",
+        "stop": "button_switch"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "button_switch <-> selected_toggle",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_first",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_second",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_inc & second_inc)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_dec & second_dec)",
+      "timing": {
+        "type": "Always"
+      }
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "in_range_inc_second",
+    "in_range_inc_first",
+    "in_range_dec_second",
+    "in_range_dec_first",
+    "in_range_second",
+    "in_range_first",
+    "first_selected",
+    "button_up",
+    "button_switch",
+    "button_down"
+  ],
+  "out_atoms": [
+    "selected_toggle",
+    "selected_keep",
+    "second_inc",
+    "second_dec",
+    "second_keep",
+    "first_inc",
+    "first_dec",
+    "first_keep"
+  ]
+}

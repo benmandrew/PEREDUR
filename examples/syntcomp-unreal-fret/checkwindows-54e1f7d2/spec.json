@@ -1,0 +1,29 @@
+{
+ "assumptions": [
+  {
+   "condition": "room_window_opened",
+   "condition-type": "continual",
+   "response": "!all_windows_closed_room",
+   "timing": {
+    "type": "Until",
+    "stop": "room_window_closed"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "false",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "all_windows_closed_room",
+  "room_window_closed",
+  "room_window_opened"
+ ],
+ "out_atoms": []
+}

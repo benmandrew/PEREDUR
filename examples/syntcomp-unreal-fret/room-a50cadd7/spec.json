@@ -1,0 +1,46 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "true",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "room_empty",
+      "condition-type": "continual",
+      "response": "!switch_toggled",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "room_somebody_enters",
+      "condition-type": "continual",
+      "response": "!room_empty",
+      "timing": {
+        "type": "Until",
+        "stop": "room_somebody_leaves"
+      }
+    },
+    {
+      "condition": "room_somebody_leaves & room_empty",
+      "condition-type": "continual",
+      "response": "room_empty",
+      "timing": {
+        "type": "Until",
+        "stop": "room_somebody_enters"
+      }
+    }
+  ],
+  "in_atoms": [
+    "room_somebody_leaves",
+    "room_somebody_enters",
+    "switch_toggled",
+    "room_empty"
+  ],
+  "out_atoms": []
+}

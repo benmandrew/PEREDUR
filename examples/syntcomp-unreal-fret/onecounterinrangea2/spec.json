@@ -1,0 +1,82 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(button_pressed_up & button_pressed_down)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "in_range_counter & counter_keep",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "in_range_inc_counter & counter_inc",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(counter_dec & !counter_inc & !counter_keep) | (counter_inc & !counter_dec & !counter_keep) | (counter_keep & !counter_dec & !counter_inc)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(button_pressed_up & in_range_inc_counter) <-> counter_inc",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(button_pressed_down & in_range_dec_counter) <-> counter_dec",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "in_range_inc_counter",
+    "in_range_dec_counter",
+    "in_range_counter",
+    "button_pressed_up",
+    "button_pressed_down"
+  ],
+  "out_atoms": [
+    "counter_inc",
+    "counter_dec",
+    "counter_keep"
+  ]
+}

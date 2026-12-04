@@ -1,0 +1,22 @@
+{
+ "combos": [
+  {
+   "section": "assumptions",
+   "indices": [
+    8,
+    9
+   ],
+   "source": "(G ((u0button2up0f1ddisable1b) -> (X ((u0button2up0f1denable1b) R (! (p0p0button2pressed0up))))))",
+   "justification": "G(c -> X(e R p)), c = button_up_disable. Inside a run of c, the obligation of each c tick follows from the next c tick's obligation plus p at that next tick, which assumptions[8] gives (continual c, next (c -> p)). At the tick after a run's last c, c falls, and assumptions[9] (after c, trigger !c, e before !p) imposes e R p there. The After scope opens at the first falling edge of c, so its tick-0 clause lands on a falling edge and never imposes e R p before a c. A run of c that never ends needs only p at every later tick, which assumptions[8] gives."
+  },
+  {
+   "section": "assumptions",
+   "indices": [
+    10,
+    11
+   ],
+   "source": "(G ((u0button2down0f1ddisable1b) -> (X ((u0button2down0f1denable1b) R (! (p0p0button2pressed0down))))))",
+   "justification": "G(c -> X(e R p)), c = button_down_disable. Inside a run of c, the obligation of each c tick follows from the next c tick's obligation plus p at that next tick, which assumptions[10] gives (continual c, next (c -> p)). At the tick after a run's last c, c falls, and assumptions[11] (after c, trigger !c, e before !p) imposes e R p there. The After scope opens at the first falling edge of c, so its tick-0 clause lands on a falling edge and never imposes e R p before a c. A run of c that never ends needs only p at every later tick, which assumptions[10] gives."
+  }
+ ]
+}

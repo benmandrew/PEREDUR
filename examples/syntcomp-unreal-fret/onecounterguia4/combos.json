@@ -1,0 +1,22 @@
+{
+ "combos": [
+  {
+   "section": "assumptions",
+   "indices": [
+    4,
+    5
+   ],
+   "source": "G ((u0button2up0f1ddisable1b) -> (X ((u0button2up0f1denable1b) R (! (p0p0button2pressed0up)))))",
+   "justification": "G(d -> X(e R !p)). Inside a run of d, the obligation from each d is implied by the next d's obligation plus !p at the next tick, which requirement 4 gives (continual d, next (d -> !p)). At the tick after a run's last d, d falls, and requirement 5 (after d, trigger !d, e before p) imposes e R !p there. The After scope opens at the first falling edge of d, so its tick-0 clause lands on a falling edge and never imposes e R !p before any d has occurred."
+  },
+  {
+   "section": "assumptions",
+   "indices": [
+    6,
+    7
+   ],
+   "source": "G ((u0button2down0f1ddisable1b) -> (X ((u0button2down0f1denable1b) R (! (p0p0button2pressed0down)))))",
+   "justification": "G(d -> X(e R !p)). Inside a run of d, the obligation from each d is implied by the next d's obligation plus !p at the next tick, which requirement 6 gives (continual d, next (d -> !p)). At the tick after a run's last d, d falls, and requirement 7 (after d, trigger !d, e before p) imposes e R !p there. The After scope opens at the first falling edge of d, so its tick-0 clause lands on a falling edge and never imposes e R !p before any d has occurred."
+  }
+ ]
+}

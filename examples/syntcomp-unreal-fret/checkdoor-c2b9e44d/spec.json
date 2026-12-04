@@ -1,0 +1,85 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "door_locked <-> !door_unlocked",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "lock",
+      "condition-type": "continual",
+      "response": "lock -> (door_locked | unlock)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!lock",
+      "condition-type": "trigger",
+      "response": "door_locked",
+      "timing": {
+        "type": "Until",
+        "stop": "unlock"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "lock"
+      }
+    },
+    {
+      "condition": "unlock",
+      "condition-type": "continual",
+      "response": "unlock -> (door_unlocked | lock)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!unlock",
+      "condition-type": "trigger",
+      "response": "door_unlocked",
+      "timing": {
+        "type": "Until",
+        "stop": "lock"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "unlock"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(lock | unlock | door_keep) & !(lock & unlock) & !(lock & door_keep) & !(unlock & door_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "false",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "door_unlocked",
+    "door_locked"
+  ],
+  "out_atoms": [
+    "unlock",
+    "lock",
+    "door_keep"
+  ],
+  "modes": [
+    "lock",
+    "unlock"
+  ]
+}

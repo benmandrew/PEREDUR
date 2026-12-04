@@ -1,0 +1,5 @@
+{
+ "assume": "((G ((u02plug29intent0f1don1b) -> (F (p0b02plug29on)))) && (G ((u02lamp29intent0f1don1b) -> (F (p0b02lamp29on)))))",
+ "g0": "(G ((! (((u02plug29intent02plug29intent) && (! (u02plug29intent0f1don1b))) <-> ((u02plug29intent0f1don1b) && (! (u02plug29intent02plug29intent))))) && (! (((u02lamp29intent0f1don1b) && (! ((u02lamp29intent0f1doff1b) || (u02lamp29intent02lamp29intent)))) <-> ((! (((u02lamp29intent0f1doff1b) && (! (u02lamp29intent02lamp29intent))) <-> ((u02lamp29intent02lamp29intent) && (! (u02lamp29intent0f1doff1b))))) && (! (u02lamp29intent0f1don1b)))))))",
+ "g1": "((((G ((p0b0cond) -> (u02lamp29intent0f1don1b))) && (G ((! (p0b0cond)) -> (u02lamp29intent0f1doff1b)))) && (G ((p0b02lamp29on) -> (p0b02plug29on)))) && (G ((u02lamp29intent0f1don1b) -> (u02plug29intent0f1don1b))))"
+}

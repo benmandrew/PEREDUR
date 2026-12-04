@@ -1,0 +1,399 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(light_on & !light_keep & !light_green & !light_off) | (light_keep & !light_on & !light_green & !light_off) | (light_green & !light_on & !light_keep & !light_off) | (light_off & !light_on & !light_keep & !light_green)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(coffeemachine_turn_off & !coffeemachine_set_off & !coffeemachine_on & !coffeemachine_keep) | (coffeemachine_set_off & !coffeemachine_turn_off & !coffeemachine_on & !coffeemachine_keep) | (coffeemachine_on & !coffeemachine_turn_off & !coffeemachine_set_off & !coffeemachine_keep) | (coffeemachine_keep & !coffeemachine_turn_off & !coffeemachine_set_off & !coffeemachine_on)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(count_keep | count_up_count) & !(count_keep & count_up_count)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(sit_zero & !sit_up_sit & !sit_keep) | (sit_up_sit & !sit_zero & !sit_keep) | (sit_keep & !sit_zero & !sit_up_sit)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(screen_keep | screen_off) & !(screen_keep & screen_off)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(wallserver_keep | wallserver_commit) & !(wallserver_keep & wallserver_commit)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(window_open & !window_close & !window_keep) | (window_close & !window_open & !window_keep) | (window_keep & !window_open & !window_close)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(heater_keep | heater_on) & !(heater_keep & heater_on)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(dish_washer_keep | dish_washer_start) & !(dish_washer_keep & dish_washer_start)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(blinds_open & !blinds_close & !blinds_keep) | (blinds_close & !blinds_open & !blinds_keep) | (blinds_keep & !blinds_open & !blinds_close)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(timer_keep | timer_start) & !(timer_keep & timer_start)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(door_lock & !door_unlock & !door_keep) | (door_unlock & !door_lock & !door_keep) | (door_keep & !door_lock & !door_unlock)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(email_keep | email_facility_management) & !(email_keep & email_facility_management)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(roomba_keep | roomba_on) & !(roomba_keep & roomba_on)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "light_off | light_on",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!has_person_printer_room_ms",
+      "condition-type": "continual",
+      "response": "light_off",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "has_person_printer_room_ms",
+      "condition-type": "continual",
+      "response": "light_on",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "work_time_time",
+      "condition-type": "continual",
+      "response": "light_on",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!work_time_time",
+      "condition-type": "continual",
+      "response": "person_in_office <-> light_on",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "work_time_time & person_in_office",
+      "condition-type": "continual",
+      "response": "coffeemachine_on",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "person_in_front_of_screen <-> count_up_count",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "work_done_count <-> light_green",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!person_in_front_of_screen",
+      "condition-type": "continual",
+      "response": "sit_zero",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "person_in_front_of_screen",
+      "condition-type": "continual",
+      "response": "sit_up_sit",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "toolong_sit",
+      "condition-type": "continual",
+      "response": "screen_off",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "gt_change_percentage",
+      "condition-type": "continual",
+      "response": "wallserver_commit",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "gt_co2_level_val",
+      "condition-type": "continual",
+      "response": "window_open",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "fire",
+      "condition-type": "continual",
+      "response": "window_close",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "rain",
+      "condition-type": "continual",
+      "response": "window_close",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(heater_on & window_open)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "work_time_time & person_in_office",
+      "condition-type": "continual",
+      "response": "heater_on",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "isfull_dish_washer & !work_time_time",
+      "condition-type": "continual",
+      "response": "dish_washer_start",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "is_clean_and_loaded_dish_washer",
+      "condition-type": "continual",
+      "response": "coffeemachine_turn_off",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "blinding_brightness",
+      "condition-type": "continual",
+      "response": "blinds_close",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "enough_light_brightness",
+      "condition-type": "continual",
+      "response": "blinds_open & light_off",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!person_in_office",
+      "condition-type": "continual",
+      "response": "timer_start",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "five_min_over_timer",
+      "condition-type": "continual",
+      "response": "door_lock",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "key_door",
+      "condition-type": "continual",
+      "response": "door_unlock",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(coffeemachine_set_off & person_in_office)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "rushhour_time",
+      "condition-type": "continual",
+      "response": "window_close",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "full_trashcan",
+      "condition-type": "continual",
+      "response": "email_facility_management",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((person_in_office | work_time_time) & roomba_on)",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "gt_co2_level_val",
+    "gt_change_percentage",
+    "full_trashcan",
+    "rushhour_time",
+    "key_door",
+    "five_min_over_timer",
+    "enough_light_brightness",
+    "blinding_brightness",
+    "is_clean_and_loaded_dish_washer",
+    "isfull_dish_washer",
+    "toolong_sit",
+    "work_done_count",
+    "work_time_time",
+    "has_person_printer_room_ms",
+    "rain",
+    "fire",
+    "person_in_front_of_screen",
+    "person_in_office"
+  ],
+  "out_atoms": [
+    "roomba_on",
+    "roomba_keep",
+    "email_facility_management",
+    "email_keep",
+    "door_unlock",
+    "door_lock",
+    "door_keep",
+    "timer_start",
+    "timer_keep",
+    "blinds_close",
+    "blinds_open",
+    "blinds_keep",
+    "dish_washer_start",
+    "dish_washer_keep",
+    "heater_on",
+    "heater_keep",
+    "window_close",
+    "window_open",
+    "window_keep",
+    "wallserver_commit",
+    "wallserver_keep",
+    "screen_off",
+    "screen_keep",
+    "sit_up_sit",
+    "sit_zero",
+    "sit_keep",
+    "count_up_count",
+    "count_keep",
+    "coffeemachine_on",
+    "coffeemachine_turn_off",
+    "coffeemachine_keep",
+    "coffeemachine_set_off",
+    "light_green",
+    "light_on",
+    "light_off",
+    "light_keep"
+  ]
+}

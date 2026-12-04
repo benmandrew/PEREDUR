@@ -1,0 +1,7 @@
+{
+  "door_unlocked": "p0b02device29unlocked",
+  "door_locked": "p0b02device29locked",
+  "unlock": "u02device29door0f1d2device29unlock1b",
+  "lock": "u02device29door0f1d2device29lock1b",
+  "door_keep": "u02device29door02device29door"
+}

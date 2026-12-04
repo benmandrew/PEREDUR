@@ -1,0 +1,15 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "source": "ASSERT ((cancel) -> (X ((! (grant)) U (go))))",
+   "justification": "G(c -> X(r U s)), c = cancel, is G(c -> X(r W s)) & G(c -> X F s). Weak part: inside a run of c, guarantees[2] (continual c, next (c -> r | s)) gives the one-step part, and at the tick after a run's last c, guarantees[3] (after c, trigger !c, r until s) gives r W s; the After scope's tick-0 clause lands on the first falling edge of c, never before a c. Eventuality: within a run of c, X F s at one tick follows from X F s at the next; after a run's last c, guarantees[4] (after c, trigger !c, eventually s) gives F s; a run of c that never ends needs s infinitely often, which guarantees[5] (continual true, eventually (!c | s)) gives."
+  }
+ ]
+}

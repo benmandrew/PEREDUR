@@ -1,0 +1,15 @@
+{
+  "bright_outside_brightness": "p0p0bright0outside29brightness",
+  "room_somebody_leaves": "p0b02room29somebody2leaves",
+  "time_sunday": "p0b02time29sunday",
+  "time_saturday": "p0b02time29saturday",
+  "time_am6323": "p0b02time29am6323",
+  "room_screen_lowered": "p0b0room29screen29lowered",
+  "room_empty": "p0b02room29empty",
+  "bed_occupied": "p0b0bed29occupied",
+  "roomlight_intend_off": "u02roomlight29intend0f1doff1b",
+  "roomlight_intend_keep": "u02roomlight29intend02roomlight29intend",
+  "shades_intend_open": "u02shades29intend0f1dopen1b",
+  "shades_intend_closed": "u02shades29intend0f1dclosed1b",
+  "shades_intend_keep": "u02shades29intend02shades29intend"
+}

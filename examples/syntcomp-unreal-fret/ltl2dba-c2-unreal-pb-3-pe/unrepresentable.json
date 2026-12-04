@@ -1,0 +1,4 @@
+{
+ "conjunct": "GUARANTEE ((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) <-> (G (F (g))));",
+ "reason": "phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas."
+}

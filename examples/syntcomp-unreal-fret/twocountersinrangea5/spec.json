@@ -1,0 +1,157 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_first_counter & in_range_second_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(first_selected & second_selected)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(button_pressed_up & button_pressed_down)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "in_range_first_counter & first_counter_keep",
+      "condition-type": "continual",
+      "response": "in_range_first_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "in_range_second_counter & second_counter_keep",
+      "condition-type": "continual",
+      "response": "in_range_second_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "in_range_increment_first_counter & first_counter_increment",
+      "condition-type": "continual",
+      "response": "in_range_first_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "in_range_decrement_first_counter & first_counter_decrement",
+      "condition-type": "continual",
+      "response": "in_range_first_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "in_range_increment_second_counter & second_counter_increment",
+      "condition-type": "continual",
+      "response": "in_range_second_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(first_counter_decrement & !first_counter_increment & !first_counter_keep) | (first_counter_increment & !first_counter_decrement & !first_counter_keep) | (first_counter_keep & !first_counter_decrement & !first_counter_increment)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(second_counter_decrement & !second_counter_increment & !second_counter_keep) | (second_counter_increment & !second_counter_decrement & !second_counter_keep) | (second_counter_keep & !second_counter_decrement & !second_counter_increment)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(selected_keep | selected_toggle) & !(selected_keep & selected_toggle)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "first_selected",
+      "condition-type": "continual",
+      "response": "((button_pressed_up & in_range_increment_first_counter) <-> first_counter_increment) & ((button_pressed_down & in_range_decrement_first_counter) <-> first_counter_decrement)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "second_selected",
+      "condition-type": "continual",
+      "response": "((button_pressed_up & in_range_increment_second_counter) <-> second_counter_increment) & ((button_pressed_down & in_range_decrement_second_counter) <-> second_counter_decrement)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "button_pressed_switch <-> selected_toggle",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "in_range_first_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "in_range_second_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "in_range_increment_second_counter",
+    "in_range_increment_first_counter",
+    "in_range_decrement_second_counter",
+    "in_range_decrement_first_counter",
+    "in_range_second_counter",
+    "in_range_first_counter",
+    "first_selected",
+    "button_pressed_up",
+    "button_pressed_switch",
+    "button_pressed_down"
+  ],
+  "out_atoms": [
+    "selected_toggle",
+    "selected_keep",
+    "second_counter_increment",
+    "second_counter_decrement",
+    "second_counter_keep",
+    "first_counter_increment",
+    "first_counter_decrement",
+    "first_counter_keep"
+  ]
+}

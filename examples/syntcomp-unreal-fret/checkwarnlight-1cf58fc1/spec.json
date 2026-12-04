@@ -1,0 +1,56 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "device_on <-> !device_off",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "control_turn_on & !control_turn_off",
+   "condition-type": "continual",
+   "response": "device_on",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "control_turn_off & !control_turn_on",
+   "condition-type": "continual",
+   "response": "device_of",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "(control_turn_off | control_turn_on | control_keep) & !(control_turn_off & control_turn_on) & !(control_turn_off & control_keep) & !(control_turn_on & control_keep)",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "false",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "device_on",
+  "device_off",
+  "device_of"
+ ],
+ "out_atoms": [
+  "control_turn_off",
+  "control_turn_on",
+  "control_keep"
+ ]
+}

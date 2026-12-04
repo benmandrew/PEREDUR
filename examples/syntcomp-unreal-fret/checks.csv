@@ -1,0 +1,489 @@
+spec,class,strict,lift,g0_output_only,combos,detail
+alllights-06e9cad4,unrepresentable,,,,,"Guarantee G(c -> F(phi W s)) with phi = ((X on) <-> !bright) is part of g1 after the lift. F(phi W s) == F s | F G phi, and the left side of W contains X, so the obligation is FG(X on <-> !bright) | G(c -> F s): a disjunction between temporal formulas that includes an F G of a two-tick formula. Ever"
+alllights-2c5b09da,unrepresentable,,,,,"Guarantee G(c -> F(phi W s)) with phi = ((X on) <-> !bright) is part of g1 after the lift. F(phi W s) == F s | F G phi, and the left side of W contains X, so the obligation is FG(X on <-> !bright) | G(c -> F s): a disjunction between temporal formulas that includes an F G of a two-tick formula. Ever"
+alllights-63831f8c,unrepresentable,,,,,"Guarantee G(c -> F(phi W s)) with phi = ((X on) <-> !bright) is part of g1 after the lift. F(phi W s) == F s | F G phi, and the left side of W contains X, so the obligation is FG(X on <-> !bright) | G(c -> F s): a disjunction between temporal formulas that includes an F G of a two-tick formula. Ever"
+alllights-aeb1d897,unrepresentable,,,,,"Guarantee G(c -> F(phi W s)) with phi = ((X on) <-> !bright) is part of g1 after the lift. F(phi W s) == F s | F G phi, and the left side of W contains X, so the obligation is FG(X on <-> !bright) | G(c -> F s): a disjunction between temporal formulas that includes an F G of a two-tick formula. Ever"
+alllights-b209ff21,unrepresentable,,,,,"Guarantee G(c -> F(phi W s)) with phi = ((X on) <-> !bright) is part of g1 after the lift. F(phi W s) == F s | F G phi, and the left side of W contains X, so the obligation is FG(X on <-> !bright) | G(c -> F s): a disjunction between temporal formulas that includes an F G of a two-tick formula. Ever"
+allshades-66f450a4,unrepresentable,,,,,"Lift class; g1 must be written as FRETISH guarantees. This conjunct nests G -> F -> W -> (G -> F G). With F(phi W chi) == F G phi | F chi and F G(G b -> F G o) == G F !b | F G o, it requires (G F !bright | F G open) & (G F bright | F G closed) or, after each trigger, eventually leaves & empty: disju"
+assumptions-a50cadd7,unrepresentable,,,,,"G(a U b) == G(a | b) & G F b. Here b = finished & ((make_coffee | turn_off) R ready). The safety part reduces to G((make_coffee & ready & !finished) -> X busy), but the liveness part G F (finished & (x R ready)) needs infinitely many points where finished holds and ready then holds up to and includi"
+checkalarm-6bea956e,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checkcoffemachine-3461125b,unrepresentable,,,,,"This conjunct sits in A of `g0 & (A -> false)`, so a lift needs A exactly as FRETISH assumptions. Its obligation, X(busy U ((makeCoffee | turnOff) R ready)), nests a release inside a strong until inside a next. Using the exclusivity of ready/standby/busy, it is: busy for a while, then ready held unt"
+checkcoffemachine-f3987563,unrepresentable,,,,,"This conjunct sits in A of `g0 & (A -> false)`, so a lift needs A exactly as FRETISH assumptions. Its obligation, X(busy U ((makeCoffee | turnOff) R ready)), nests a release inside a strong until inside a next. Using the exclusivity of ready/standby/busy, it is: busy for a while, then ready held unt"
+checkdoor-c2b9e44d,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_1=different,assumptions_2=different,assumptions_3=different,assumptions_4=different",
+checkheating-2418b67e,unrepresentable,,,,,"This conjunct sits in A of `g0 & (A -> false)`, so a lift needs A exactly as FRETISH assumptions. G(turnOn -> F(turnOff R on)) == F G on | G(turnOn -> F(turnOff & on)), because F(b R c) == F(b & c) | F G c and F G c at any point is F G c at every point. That is a disjunction between temporal formula"
+checkheating-3461125b,unrepresentable,,,,,"This conjunct sits in A of `g0 & (A -> false)`, so a lift needs A exactly as FRETISH assumptions. G(turnOn -> F(turnOff R on)) == F G on | G(turnOn -> F(turnOff & on)), because F(b R c) == F(b & c) | F G c and F G c at any point is F G c at every point. That is a disjunction between temporal formula"
+checklight-007df645,unrepresentable,,,,,"Lift class with g1 = false, so the FRETISH assumptions must be equivalent to the antecedent A. Its second conjunct G(c -> X F (x R on)) (c = turn_on | (toggle & off), x = turn_off | toggle) has a release under F under X. Since F(x R y) == F(x & y) | F G y and F G y is suffix-invariant, the conjunct "
+checklight-aeb1d897,unrepresentable,,,,,"Lift class with g1 = false, so the FRETISH assumptions must be equivalent to the antecedent A. Its second conjunct G(c -> X F (x R on)) (c = turn_on | (toggle & off), x = turn_off | toggle) has a release under F under X. Since F(x R y) == F(x & y) | F G y and F G y is suffix-invariant, the conjunct "
+checkroom-06e9cad4,equivalent,equivalent,,,,
+checkroom-2c5b09da,equivalent,equivalent,,,,
+checkroom-3916ec59,equivalent,equivalent,,,,
+checkroom-70523fbe,equivalent,equivalent,,,,
+checkshades-1a2942e3,unrepresentable,,,,,"Inside the implication's antecedent A, G(m -> F(x R y)) with x == the other move under the TSL one-update rule; F(x R y) == F(x & y) | F G y, and F G y is prefix-independent, so the conjunct == F G y | G(m -> F(x & y)). FRETISH has no F G and a specification's assumptions are a conjunction of requir"
+checkshades-3461125b,unrepresentable,,,,,"Inside the implication's antecedent A, G(m -> F(x R y)) with x == the other move under the TSL one-update rule; F(x R y) == F(x & y) | F G y, and F G y is prefix-independent, so the conjunct == F G y | G(m -> F(x & y)). FRETISH has no F G and a specification's assumptions are a conjunction of requir"
+checkshades-4d4ca5c4,equivalent,equivalent,,,,
+checkshades-aeb1d897,unrepresentable,,,,,"Inside the implication's antecedent A, G(m -> F(x R y)) with x == the other move under the TSL one-update rule; F(x R y) == F(x & y) | F G y, and F G y is prefix-independent, so the conjunct == F G y | G(m -> F(x & y)). FRETISH has no F G and a specification's assumptions are a conjunction of requir"
+checktime-3916ec59,equivalent,equivalent,,,,
+checktime-4b5e6eaa,equivalent,equivalent,,,,
+checktime-54e1f7d2,equivalent,equivalent,,,,
+checktimer-54e1f7d2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checktimer-fa8592c8,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checkwarnlight-1cf58fc1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checkwarnlight-4b5a2bad,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checkwarnlight-54e1f7d2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checkwarnlight-6bea956e,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+checkwindows-54e1f7d2,equivalent,equivalent,,,,
+coffee-f1477cc5,unrepresentable,,,,,"Assumption (antecedent of the lifted implication) G((turn_on & standby) -> X(busy U ((make_coffee | turn_off) R ready))): a strong until whose right side is a release, both under X. The nested obligation (busy for a while, then ready until ready & q) is relative to each trigger point, so no scope ex"
+coffemachine-a50cadd7,unrepresentable,,,,,"G(a U b) == G(a | b) & G F b. Here b = finished & ((make_coffee | turn_off) R ready). The safety part reduces to G((make_coffee & ready & !finished) -> X busy), but the liveness part G F (finished & (x R ready)) needs infinitely many points where finished holds and ready then holds up to and includi"
+core-4b5a2bad,unrepresentable,,,,,"Lift-class guarantee (consequent). F (n | (t & X (o W n))) is F n | F (t & X G o) (SPOT-checked as claim-f-x-weak-until in work/b6.json), so the obligation per trigger needs F (t & X G o): G nested under X under F, which no FRETISH timing reaches. The next guarantee, G (c -> X ((...) W bed_exit)), i"
+core-66f450a4,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"1 combo(s), drops: guarantees_3=different,guarantees_4=different",
+core-fa4d4ce3,unrepresentable,,,,,"The first-pass blockers G(c -> X(r W s)) and the assumption G(timer -> X F timeout) now have forms by the After-scope construction. What remains is G(w -> (m & (ready U (x & F y)))). It splits as G(w -> m) & G(w -> ready U x) & G(w -> F(x & F y)), since the earliest x is always the best witness; the"
+devicebehaviorchec-fa8592c8,unrepresentable,,,,,"A lift-class assumption (antecedent of the second GUARANTEE conjunct). X F (q W s) with q, s propositional is X F s | F G q, so the conjunct is G (c -> X F s) | F G q (SPOT-checked as claim-xf-weak-until in work/b6.json). No FRETISH requirement, condition type, timing or scope produces a disjunction"
+felixspecfixed2-2-core-fa8592c8,unrepresentable,,,,,"A lift-class assumption (antecedent of the implication in the second GUARANTEE conjunct). F (p R q) with p, q propositional is F (p & q) | F G q, so the conjunct is G (c -> X F (p & q)) | F G q (SPOT-checked as claim-f-release in work/b6.json). That is a disjunction with F G q, which no FRETISH requ"
+felixspecfixed3-core-b209ff21,unrepresentable,,,,,"A lift-class assumption (antecedent of the implication in the second GUARANTEE conjunct). F (p R q) with p, q propositional is F (p & q) | F G q, so the conjunct is G (c -> X F (p & q)) | F G q (SPOT-checked as claim-f-release in work/b6.json). That is a disjunction with F G q, which no FRETISH requ"
+felixspecfixed4guaranteesonly-88f351a6,unrepresentable,,,,,"F (q W s) with q, s propositional is F s | F G q, so this guarantee is G (enters -> F (leaves & empty)) | F G cm_ready (the same identity as claim-xf-weak-until in work/b6.json). A disjunction with F G q has no FRETISH form, there are no assumptions, and the spec is all guarantees, so nothing else r"
+full-arbiter-unreal1-pb-2-1-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-10-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-11-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-12-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-13-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-14-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-15-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-16-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-18-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-2-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-20-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-21-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-22-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-24-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-26-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-3-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-4-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-5-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-6-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
+full-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
+full-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
+full-arbiter-unreal1-pb-4-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"23 parts, all equivalent"
+full-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"23 parts, all equivalent"
+full-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
+full-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+full-arbiter-unreal2-pb-4-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
+intenddemo-42dc4fff,unrepresentable,,,,,"Every other conjunct now has a form (G(c -> X(r W s)) and the assumption G(start -> X F timeout) by the After-scope construction). For this one, the release window after blackout at t ends at the first tick j > t with !blackout | timeout, so only j matters and the release equals G(blackout -> X(time"
+jarvis-gideon-a02758ea,equivalent,equivalent,,,,
+jarvis-philippe-484face8,timed-out,different,"equivalent/equivalent/undecided(black=timeout,spot=timeout)",True,"1 combo(s), drops: guarantees_48=different,guarantees_49=different,guarantees_50=different",
+light-a50cadd7,unrepresentable,,,,,"G(c -> X F(x R on)) == F G on | G(c -> X F(x & on)), since F(x R y) == F(x & y) | F G y and F G y is prefix-independent. FRETISH has no F G, no disjunction between requirements, and no strict-future eventually (X F); its Eventually starts at the condition's own tick. Second pass (scopes and combinat"
+light-aeb1d897,unrepresentable,,,,,"G(c -> X F(x R on)) == F G on | G(c -> X F(x & on)), since F(x R y) == F(x & y) | F G y and F G y is prefix-independent. FRETISH has no F G, no disjunction between requirements, and no strict-future eventually (X F); its Eventually starts at the condition's own tick. It sits in the antecedent of the"
+lights2-f1477cc5,unrepresentable,,,,,"Nesting G > X > F > R. F(q R p) is FG p | F(p & q), so the conjunct demands, one tick after its condition, a disjunction of a persistence (FG p) and a response. FRETISH has no FG, no disjunction between temporal formulas, and no timing due one tick after the condition apart from a propositional X, a"
+lightstotal-2c5b09da,unrepresentable,,,,,"A lift-class assumption (antecedent of the implication in the second GUARANTEE conjunct). F (p R q) with p, q propositional is F (p & q) | F G q, so the conjunct is G (c -> X F (p & q)) | F G q (SPOT-checked as claim-f-release in work/b6.json). That is a disjunction with F G q, which no FRETISH requ"
+lilydemo01,equivalent,equivalent,,,"1 combo(s), drops: guarantees_2=different,guarantees_3=different,guarantees_4=different,guarantees_5=different",
+lilydemo02,unrepresentable,,,,,"G(req -> X F[0,2] grant): a bounded window [1,3] after its condition. The cancel conjunct G(cancel -> X(!grant U go)) now has a form (X(p U q) == X(p W q) & X F q, each by the After-scope construction), but that construction needs B(t+1) to follow from a one-step part plus B(t+2) inside a run of the"
+lilydemo04-modified,equivalent,equivalent,,,"2 combo(s), drops: assumptions_0=different,assumptions_1=different,guarantees_0=different,guarantees_1=different",
+lilydemo11,equivalent,equivalent,,,,
+load-balancer-unreal1-pb-2-1-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-10-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-11-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-12-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-13-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-14-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-15-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-16-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-2-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-3-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-4-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-5-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-6-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-7-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-8-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-2-9-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-1-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-10-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-11-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-12-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-2-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-3-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-4-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-5-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-6-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-7-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-8-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-3-9-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-1-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-10-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-11-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-12-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-2-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-3-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-4-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-5-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-6-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-7-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-8-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-4-9-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-5-2-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-5-3-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-5-4-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-5-5-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-5-6-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-5-7-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-6-1-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-6-2-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-6-3-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal1-pb-6-4-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal2-pb-3-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal2-pb-4-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal2-pb-5-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+load-balancer-unreal2-pb-6-pe,unrepresentable,,,,,"X G(g -> p U q), with g = grant_0, p = !request_0 & !idle, q = !request_0 & idle: an obligation from tick 1 with a strong until. With c = g & !idle it splits exactly into G X(g -> !request_0) (continual true, next), G F(!c | q) (continual true, eventually) and 'p U q one tick after every falling edg"
+ltl2dba-c2-unreal-pb-10-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_"
+ltl2dba-c2-unreal-pb-11-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r"
+ltl2dba-c2-unreal-pb-12-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F ("
+ltl2dba-c2-unreal-pb-13-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F "
+ltl2dba-c2-unreal-pb-14-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F"
+ltl2dba-c2-unreal-pb-15-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G ("
+ltl2dba-c2-unreal-pb-16-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G "
+ltl2dba-c2-unreal-pb-2-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((G (F (r_0))) && (G (F (r_1)))) <-> (G (F (g))));"
+ltl2dba-c2-unreal-pb-25-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((((((((((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2))"
+ltl2dba-c2-unreal-pb-3-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) <-> (G (F (g))));"
+ltl2dba-c2-unreal-pb-4-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_3)))) "
+ltl2dba-c2-unreal-pb-5-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_3))))"
+ltl2dba-c2-unreal-pb-50-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((((((((((((((((((((((((((((((((((((((((((((G (F (r_0))) && (G (F"
+ltl2dba-c2-unreal-pb-6-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_3)))"
+ltl2dba-c2-unreal-pb-7-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_3))"
+ltl2dba-c2-unreal-pb-8-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_3)"
+ltl2dba-c2-unreal-pb-9-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((G (F (r_0))) && (G (F (r_1)))) && (G (F (r_2)))) && (G (F (r_3"
+ltl2dba-r-pb-10-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p"
+ltl2dba-r-pb-11-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G ("
+ltl2dba-r-pb-2-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((G (F (p_0))) || (F (G (p_1)))) && (G (F (p_1)))) <-> (G (F (acc))));"
+ltl2dba-r-pb-3-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2)))))"
+ltl2dba-r-pb-4-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2))))"
+ltl2dba-r-pb-5-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2)))"
+ltl2dba-r-pb-6-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2))"
+ltl2dba-r-pb-7-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE (((((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2)"
+ltl2dba-r-pb-8-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((((((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2"
+ltl2dba-theta-pb-1-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! ((G (F (p_0))) -> (G ((q) -> (F (r)))))) <-> (G (F (acc))));"
+ltl2dba-theta-pb-10-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F"
+ltl2dba-theta-pb-100-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((("
+ltl2dba-theta-pb-12-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G "
+ltl2dba-theta-pb-14-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && ("
+ltl2dba-theta-pb-16-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) &&"
+ltl2dba-theta-pb-2-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((G (F (p_0))) && (G (F (p_1)))) -> (G ((q) -> (F (r)))))) <-> (G ("
+ltl2dba-theta-pb-25-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! ((((((((((((((((((((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p"
+ltl2dba-theta-pb-3-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! ((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) -> (G ((q) -> ("
+ltl2dba-theta-pb-4-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F (p_3)"
+ltl2dba-theta-pb-5-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! ((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F (p_3"
+ltl2dba-theta-pb-50-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((((((((((((((((((((((((((((((((((((((((((((G (F (p_0))) && ("
+ltl2dba-theta-pb-6-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F (p_"
+ltl2dba-theta-pb-7-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! ((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F (p"
+ltl2dba-theta-pb-8-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F ("
+ltl2dba27,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((F (G (! (p)))) <-> (G (F (acc))));"
+moddifiedledmatrix4x,timed-out,different,"equivalent/equivalent/undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",True,"3 combo(s), drops: guarantees_16=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b),guarantees_17=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b),guarantees_25=different,guarantees_26=different,guarantees_30=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b),guarantees_31=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b),guarantees_32=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",
+morning-14a3b3a2,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
+morning-4b5e6eaa,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
+morning-c92eb242,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
+morning-f1477cc5,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
+morning-f2774e0b,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
+morning2-1cf58fc1,unrepresentable,,,,,"Since F G phi holds at every tick or at none, G(c -> F(phi W s)) == F G phi | G(c -> F s), and the second conjunct is likewise F exit | (F am7 & F G alarm) under c: disjunctions with F G that FRETISH cannot write and that the antecedent does not settle. The antecedent's G((turn_on -> X alarm) W turn"
+onecountergui,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia3,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia4,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia5,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia6,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia7,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterguia8,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
+onecounterinrange,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+onecounterinrangea1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+onecounterinrangea2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+prioritized-arbiter-unreal1-pb-2-10-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-11-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-12-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-13-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-14-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-15-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-16-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-4-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-5-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-6-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-13-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-14-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-15-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-6-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-13-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-14-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-15-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-2-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-32-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-2-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-32-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,"1 combo(s), drops: guarantees_66=different,guarantees_67=different,guarantees_68=different","68 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-30-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,"1 combo(s), drops: guarantees_496=different,guarantees_497=different,guarantees_498=different","498 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_36=different,guarantees_37=different,guarantees_38=different","38 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,"1 combo(s), drops: guarantees_45=different,guarantees_46=different,guarantees_47=different","47 parts, all equivalent"
+room-a50cadd7,equivalent,equivalent,,,,
+round-robin-arbiter-unreal1-pb-2-1-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-10-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-11-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-12-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-13-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-14-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-15-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-16-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-2-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-3-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-4-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-5-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-6-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-13-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-14-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-15-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-20-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-22-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-6-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
+round-robin-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal2-pb-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal2-pb-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"17 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-1-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-2-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-3-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-1-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-10-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-12-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-2-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-3-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-4-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-5-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-6-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-6-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-7-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-4-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-1-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-2-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-3-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-1-pe,equivalent,equivalent,,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-2-pe,equivalent,equivalent,,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-3-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-8-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"37 parts, all equivalent"
+simple-arbiter-unreal2-pb-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,,"56 parts, all equivalent"
+simple-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
+simple-arbiter-unreal2-pb-25-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,,"326 parts, all equivalent"
+simple-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
+simple-arbiter-unreal2-pb-4-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
+simple-arbiter-unreal2-pb-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal2-pb-50-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,,"1276 parts, all equivalent"
+simple-arbiter-unreal2-pb-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal2-pb-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"29 parts, all equivalent"
+simple-arbiter-unreal2-pb-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+
+If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
+See the --enable-max-accsets=N configure option.
+
+If you b)",,,,"37 parts, all equivalent"
+singlecontoller-d65ed84e,unrepresentable,,,,,"A lift-class assumption (antecedent of the second GUARANTEE conjunct). X F (q W s) with q, s propositional is X F s | F G q, so the conjunct is G (c -> X F s) | F G q (SPOT-checked as claim-xf-weak-until in work/b6.json). No FRETISH requirement, condition type, timing or scope produces a disjunction"
+system-b0840146,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+test4-4b82b1f4,equivalent,equivalent,,,,
+test8-88f351a6,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+test9-dd3a27e1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+time-a50cadd7,equivalent,equivalent,,,,
+twocounters,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocounters2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocounters5,timed-out,different,"equivalent/undecided(black=timeout,spot=timeout)/equivalent",True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta0,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta3,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta4,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta5,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta6,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta7,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta8,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbuta9,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersdisbutac,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocountersgui,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_10=different,assumptions_11=different,assumptions_8=different,assumptions_9=different",
+twocountersinrange,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersinrangea1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersinrangea2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersinrangea3,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersinrangea4,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersinrangea5,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersinrangem0,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+twocountersrefined,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+underapproxdemo2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
+warnlight-a50cadd7,equivalent,equivalent,,,,
+window2-f1477cc5,unrepresentable,,,,,"This is g1 of `g0 & (A -> g1)`, so a lift needs it exactly as FRETISH guarantees. F(opened | F(psi W opened)) == F(psi W opened) == F opened | F G psi, with psi = (co2_too_high -> warnlight_on) & (!co2_too_high -> warnlight_off). So, with c = closed & all_windows_closed, the conjunct is G(c -> hour2"

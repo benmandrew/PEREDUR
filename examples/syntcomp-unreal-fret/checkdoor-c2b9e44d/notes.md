@@ -1,0 +1,2 @@
+The GUARANTEE is g0 & !A, written as the lift with g1 = false: A's conjuncts are assumptions and the guarantee `false` stands for g1.
+G(lock -> X(locked W unlock)) is split: continual lock, next (lock -> locked | unlock) covers a run of lock; after the first falling edge of lock (scope `after lock`), a trigger on each rising edge of !lock gives locked W unlock (`until unlock`). Likewise for unlock.

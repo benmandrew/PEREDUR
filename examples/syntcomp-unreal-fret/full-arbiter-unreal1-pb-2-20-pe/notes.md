@@ -1,0 +1,1 @@
+The ASSERT `(r_i & X r_j) -> C` with C = X^k(g_i & g_j) (k >= 2) or F(g_i & g_j) is written as `whenever request_i, at the next timepoint !request_j`: the mutual-exclusion ASSERT makes g_i & g_j false at every tick, so C is false and the conjunct is G(r_i -> X !r_j).

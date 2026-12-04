@@ -1,0 +1,77 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "bed_occupied -> !room_empty",
+      "timing": {
+        "type": "Always"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(roomlight_intend_off | roomlight_intend_keep) & !(roomlight_intend_off & roomlight_intend_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(shades_intend_open | shades_intend_closed | shades_intend_keep) & !(shades_intend_open & shades_intend_closed) & !(shades_intend_open & shades_intend_keep) & !(shades_intend_closed & shades_intend_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "((room_screen_lowered & bright_outside_brightness)) -> shades_intend_closed",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "time_am6323 & !(time_saturday | time_sunday) & bed_occupied",
+      "condition-type": "continual",
+      "response": "((time_am6323 & !(time_saturday | time_sunday) & bed_occupied)) -> ((((((roomlight_intend_off <-> bright_outside_brightness)) & ((bright_outside_brightness -> shades_intend_open)) & ((!bright_outside_brightness -> shades_intend_closed)))) | ((room_somebody_leaves & room_empty))))",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!(time_am6323 & !(time_saturday | time_sunday) & bed_occupied)",
+      "condition-type": "trigger",
+      "response": "((roomlight_intend_off <-> bright_outside_brightness)) & ((bright_outside_brightness -> shades_intend_open)) & ((!bright_outside_brightness -> shades_intend_closed))",
+      "timing": {
+        "type": "Until",
+        "stop": "room_somebody_leaves & room_empty"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "time_am6323 & !(time_saturday | time_sunday) & bed_occupied"
+      }
+    }
+  ],
+  "in_atoms": [
+    "bright_outside_brightness",
+    "room_somebody_leaves",
+    "time_sunday",
+    "time_saturday",
+    "time_am6323",
+    "room_screen_lowered",
+    "room_empty",
+    "bed_occupied"
+  ],
+  "out_atoms": [
+    "roomlight_intend_off",
+    "roomlight_intend_keep",
+    "shades_intend_open",
+    "shades_intend_closed",
+    "shades_intend_keep"
+  ],
+  "modes": []
+}

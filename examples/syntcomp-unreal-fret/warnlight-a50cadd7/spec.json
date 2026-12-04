@@ -1,0 +1,48 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(control_turn_on | control_turn_off | control_keep) & !(control_turn_on & control_turn_off) & !(control_turn_on & control_keep) & !(control_turn_off & control_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "warnlight_on <-> !warnlight_off",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "control_turn_on -> control_turn_off",
+      "timing": {
+        "type": "Before",
+        "stop": "!warnlight_on"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "control_turn_off -> control_turn_on",
+      "timing": {
+        "type": "Before",
+        "stop": "!warnlight_off"
+      }
+    }
+  ],
+  "in_atoms": [
+    "warnlight_on",
+    "warnlight_off"
+  ],
+  "out_atoms": [
+    "control_turn_on",
+    "control_turn_off",
+    "control_keep"
+  ]
+}
