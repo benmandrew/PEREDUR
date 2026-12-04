@@ -29,7 +29,8 @@ using ConfigMember =
                  std::chrono::milliseconds Config::*, SelectionScheme Config::*,
                  TerminationMode Config::*, StatusGrading Config::*,
                  MrsAdmissionOrder Config::*, GateRealizable Config::*,
-                 Crowding Config::*, RealizabilityBackend Config::*>;
+                 Crowding Config::*, RealizabilityBackend Config::*,
+                 ImplicationOrder Config::*>;
 
 struct ConfigKey {
     const char* section;  // dotted, as in "tlsf.mutation"
@@ -46,7 +47,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 70> k_config_keys{{
+inline constexpr std::array<ConfigKey, 72> k_config_keys{{
     {"genetic", "generations", &Config::generations, KeyCheck::Positive,
      KeyReader::Both, "Number of evolution rounds.", ""},
     {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
@@ -468,6 +469,30 @@ inline constexpr std::array<ConfigKey, 70> k_config_keys{{
     {"filters", "run_implication", &Config::run_implication_filter,
      KeyCheck::None, KeyReader::Both,
      "Enable final implication maximality filter.", ""},
+    {"filters", "implication_order", &Config::implication_order, KeyCheck::None,
+     KeyReader::Both,
+     "What one specification implying another means for the final "
+     "implication filter. 'pair' (default) asks the two sides apart: the "
+     "destination's assumptions imply the source's, and the source's "
+     "guarantees imply the destination's. 'implication' asks one query over "
+     "the two whole lowerings, (A -> G) -> (A' -> G'). Pair is a sub-order "
+     "of implication, so it keeps at least as many repairs. On TLSF pair "
+     "compares the six sections one by one, assumption sections backwards. "
+     "Draws no random number.",
+     "\"pair\": S implies S' when A' implies A and G implies G', asked apart.\n"
+     "\"implication\": one query, (A -> G) -> (A' -> G'). Pair keeps at least "
+     "as\n"
+     "many repairs. Pair has been the default since 2026-12-04.\n"},
+    {"filters", "assumption_vacuity", &Config::assumption_vacuity,
+     KeyCheck::None, KeyReader::Both,
+     "Drop each candidate with a guarantee that holds on every trace its own "
+     "assumptions admit (A & !g unsatisfiable), per generation and at the "
+     "output gate. Such a guarantee constrains nothing the assumptions do not "
+     "already fix: an added assumption that empties its trigger, or a "
+     "rewrite the assumptions make true. The vacuity check tests !g alone. "
+     "Launches no query for a candidate without live assumptions.",
+     "Drop candidates whose guarantee the assumptions alone make true. On by\n"
+     "default.\n"},
     {"filters", "climb_output", &Config::climb_output, KeyCheck::None,
      KeyReader::Ordered,
      "Strengthen each repair that passes the output gate towards the "

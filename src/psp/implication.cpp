@@ -26,6 +26,8 @@ using pattern::BoundedInvariance;
 using pattern::BoundedRecurrence;
 using pattern::BoundedResponse;
 using pattern::Existence;
+using pattern::MaxDuration;
+using pattern::MinDuration;
 using pattern::Precedence;
 using pattern::Response;
 using pattern::Universality;
@@ -35,13 +37,15 @@ bool holds(const Pattern& pattern) {
     return std::holds_alternative<T>(pattern);
 }
 
-// The count relation inside one bounded pattern: bounded invariance
-// strengthens as its count grows, and the other three weaken.
+// The count relation inside one bounded pattern: bounded invariance and
+// minimum duration strengthen as their count grows, and the others weaken.
 bool count_implies(const Pattern& stronger, const Pattern& weaker) {
     // Both carry a count: the caller compares one bounded alternative.
     const std::size_t lhs = pattern_count(stronger).value_or(0);
     const std::size_t rhs = pattern_count(weaker).value_or(0);
-    return holds<BoundedInvariance>(stronger) ? lhs >= rhs : lhs <= rhs;
+    return holds<BoundedInvariance>(stronger) || holds<MinDuration>(stronger)
+               ? lhs >= rhs
+               : lhs <= rhs;
 }
 
 // Whether @p stronger implies @p weaker where the two are different
@@ -59,7 +63,8 @@ bool cross_pattern_implies(const Pattern& stronger, const Pattern& weaker,
         [&](const auto& from) {
             using T = std::decay_t<decltype(from)>;
             if constexpr (std::is_same_v<T, Absence>) {
-                return weaker_is_triggered || holds<BoundedExistence>(weaker);
+                return weaker_is_triggered || holds<BoundedExistence>(weaker) ||
+                       holds<MinDuration>(weaker) || holds<MaxDuration>(weaker);
             } else if constexpr (std::is_same_v<T, Universality>) {
                 // Before R leaves the scope empty where R holds at once, and
                 // an empty scope has no S.
@@ -279,6 +284,13 @@ Cover rule_cover(const Requirement& req, std::size_t slot,
     return Cover::None;
 }
 
+// Whether the pattern counts or times stretches of P. The count and length of
+// P stretches are not monotone in P, so P has no polarity there.
+bool times_p_stretches(const Pattern& pattern) {
+    return holds<BoundedExistence>(pattern) || holds<MinDuration>(pattern) ||
+           holds<MaxDuration>(pattern);
+}
+
 }  // namespace
 
 ScopeClass scope_class(PspScopeKind scope) {
@@ -300,8 +312,11 @@ PatternCell pattern_cell(const Pattern& pattern) {
     return std::visit(
         [](const auto& alternative) {
             using T = std::decay_t<decltype(alternative)>;
+            // B may not cut a minimum-duration stretch, which puts the
+            // pattern in the response cell (docs/dev/psp.md).
             constexpr bool k_response = std::is_same_v<T, Response> ||
-                                        std::is_same_v<T, BoundedResponse>;
+                                        std::is_same_v<T, BoundedResponse> ||
+                                        std::is_same_v<T, MinDuration>;
             if constexpr (std::is_same_v<T, Existence>) {
                 return PatternCell::Existence;
             } else if constexpr (std::is_same_v<T, Precedence>) {
@@ -363,9 +378,8 @@ std::optional<Polarity> field_polarity(FormulaField field,
             if (!pattern_uses_p(pattern)) {
                 return std::nullopt;
             }
-            // The count of P stretches is not monotone in P.
-            return holds<BoundedExistence>(pattern) ? Polarity::None
-                                                    : Polarity::Antitone;
+            return times_p_stretches(pattern) ? Polarity::None
+                                              : Polarity::Antitone;
         case FormulaField::S:
             if (!pattern_uses_s(pattern)) {
                 return std::nullopt;
@@ -481,6 +495,26 @@ std::optional<Specification> residual_destination(const Specification& from,
         return std::nullopt;
     }
     return residual;
+}
+
+std::vector<std::string> uncovered_lowerings(
+    const std::vector<Requirement>& weaker,
+    const std::vector<Requirement>& stronger, bool& dropped) {
+    const std::unordered_set<std::string> pool = live_lowerings(stronger);
+    std::vector<std::string> open;
+    for (std::size_t slot = 0; slot < weaker.size(); ++slot) {
+        const Requirement& req = weaker[slot];
+        if (req.m_removed) {
+            continue;
+        }
+        if (rule_cover(req, slot, stronger, pool, requirement_implies) !=
+            Cover::None) {
+            dropped = true;
+        } else {
+            open.push_back(req.m_ltl);
+        }
+    }
+    return open;
 }
 
 }  // namespace psp

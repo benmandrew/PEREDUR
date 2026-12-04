@@ -82,6 +82,17 @@ enum class Crowding : std::uint8_t { Objective, Specification };
 /// checked against ltlsynt on the queries a real run makes.
 enum class RealizabilityBackend : std::uint8_t { Ltlsynt, Symbolic, Shadow };
 
+/// What "specification S implies S'" means for every exact implication query
+/// (@ref Config::implication_order): the final implication filter, and the
+/// `maximal`, `compare` and `lint-ideals` tools. Implication is
+/// `|= (A -> G) -> (A' -> G')` over the two whole lowerings. Pair asks the two
+/// sides apart, `|= A' -> A` and `|= G -> G'`, and is a sub-order of it: fewer
+/// pairs are comparable, so the maximal set can only grow. On TLSF Pair is
+/// section by section (see tlsf_spec_implies). The rule-based machinery
+/// (demotion, classify_move, spec_implies_by_rule) is slot-wise, and so already
+/// inside both.
+enum class ImplicationOrder : std::uint8_t { Implication, Pair };
+
 struct Config {
     std::size_t generations = 10;
     /// Offspring budget for the whole run under
@@ -118,6 +129,13 @@ struct Config {
     MrsAdmissionOrder mrs_admission_order = MrsAdmissionOrder::Degree;
     std::size_t default_model_counting_bound = 20;
     bool run_implication_filter = true;
+    /// What the final implication filter means by one specification implying
+    /// another (see ImplicationOrder). Pair since 2026-12-04.
+    ImplicationOrder implication_order = ImplicationOrder::Pair;
+    /// Drop each candidate carrying a guarantee that holds on every trace its
+    /// own assumptions admit: a gutted repair the assumption-free vacuity test
+    /// passes. Per generation and at the output gate.
+    bool assumption_vacuity = true;
     /// Strengthen each gated FRETISH repair towards the original before the
     /// final filters, one proved step at a time, keeping a step only where the
     /// result still passes the output gate.

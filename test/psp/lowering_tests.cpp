@@ -364,6 +364,16 @@ TEST(test_psp_prints_structured_english) {
                "After q, it is always the case that s holds at least every 4 "
                "time units.",
            "psp: bounded recurrence after Q");
+    expect(over(psp::pattern::MinDuration{2}, PspScopeKind::Globally)
+                   .to_string() ==
+               "Globally, it is always the case that once p becomes "
+               "satisfied, it remains so for at least 2 time units.",
+           "psp: minimum duration globally");
+    expect(
+        over(psp::pattern::MaxDuration{3}, PspScopeKind::Before).to_string() ==
+            "Before r, it is always the case that once p becomes "
+            "satisfied, it remains so for less than 3 time units.",
+        "psp: maximum duration before R");
 }
 
 // --- Order and hash
@@ -476,6 +486,26 @@ TEST(test_psp_format_prefixes_atoms) {
            "psp: the constants are not prefixed");
 }
 
+TEST(test_psp_format_reads_the_duration_patterns) {
+    const psp::Specification spec = psp::parse_specification(R"JSON({
+      "assumptions": [],
+      "guarantees": [
+        { "pattern": "min-duration", "count": 2, "p": "busy" },
+        { "pattern": "max-duration", "count": 3, "scope": "between",
+          "p": "busy", "q": "start", "r": "stop" }],
+      "in_atoms": ["start", "stop"], "out_atoms": ["busy"]})JSON");
+    const psp::Specification bare = psp::strip_atom_prefix(spec);
+    expect(bare.m_guarantees[0] == over(psp::pattern::MinDuration{2},
+                                        PspScopeKind::Globally, "busy", ""),
+           "psp: a minimum duration loads with its count and P");
+    expect(bare.m_guarantees[1] == over(psp::pattern::MaxDuration{3},
+                                        PspScopeKind::Between, "busy", "",
+                                        "start", "stop"),
+           "psp: a maximum duration loads with its count, P, Q and R");
+    expect(psp::parse_specification(psp::write_specification(spec)) == spec,
+           "psp: the duration patterns round-trip");
+}
+
 TEST(test_psp_format_rejects_unsafe_atom_names) {
     const auto spec_with = [](const std::string& ins, const std::string& outs) {
         return R"({"assumptions": [], "guarantees": [{"pattern": "response",
@@ -535,6 +565,11 @@ TEST(test_psp_format_rejects_malformed_documents) {
         {guarantee(R"({"pattern": "response", "count": 2, "p": "a",
                        "s": "b"})"),
          "takes no count"},
+        {guarantee(R"({"pattern": "min-duration", "p": "a"})"),
+         "guarantees[0].count"},
+        {guarantee(R"({"pattern": "max-duration", "count": 2, "p": "a",
+                       "s": "b"})"),
+         "guarantees[0].s: not read"},
         {guarantee(R"J({"pattern": "response", "p": "F(a)", "s": "b"})J"),
          "guarantees[0].p: must be propositional"},
         {guarantee(R"({"pattern": "response", "p": "a &", "s": "b"})"),

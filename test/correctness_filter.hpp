@@ -18,7 +18,7 @@ FilterFunctionT<Spec> correctness_filter(const std::string& name,
                                          SatisfiabilityChecker& sat,
                                          RealizabilityChecker& real) {
     for (const CorrectnessCheckT<Spec>& check :
-         correctness_checks<Spec>(sat, real)) {
+         correctness_checks<Spec>(sat, real, true)) {
         if (check.name == name) {
             return make_predicate_filter<Spec>(check.name, check.admissible);
         }

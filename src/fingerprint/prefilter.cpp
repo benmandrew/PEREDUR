@@ -92,12 +92,50 @@ std::vector<std::optional<LassoModel>> models_of(
     return models;
 }
 
-// The two front ends differ only in where the signals and the lowering come
-// from, and both have to draw from one word set, so the walk is written once.
-template <typename Spec, typename Signals, typename Lower>
+// The formulas whose bits make up a fingerprint, per order. Under
+// Implication it is the whole lowering, so a word refutes `a -> b` where `a`
+// accepts it and `b` does not. Under Pair it is `!A` then `G`: a word in
+// `A_b & !A_a` sets a `!A` bit of `a` that `b` lacks, and one in `G_a & !G_b`
+// sets a `G` bit of `a` that `b` lacks, so the one test, a bit of `a` absent
+// from `b`, refutes either side. The models are of the formulas the refuting
+// words satisfy: the whole lowering, or each side.
+struct Lowered {
+    std::vector<std::string> bits;
+    std::vector<std::string> models;
+};
+
+template <typename Spec>
+Lowered lowered(const Spec& spec, ImplicationOrder order) {
+    if (order == ImplicationOrder::Implication) {
+        std::string whole = spec.to_ltl();
+        return {{whole}, {whole}};
+    }
+    std::string assumptions = spec.assumption_ltl();
+    std::string guarantees = spec.guarantee_ltl();
+    return {{"!(" + assumptions + ")", guarantees},
+            {std::move(assumptions), std::move(guarantees)}};
+}
+
+// The bits of each formula in @p formulas over @p words, formula by formula.
+std::vector<bool> bits_over(const std::vector<std::string>& formulas,
+                            const std::vector<LassoWord>& words) {
+    std::vector<bool> bits;
+    for (const std::string& formula : formulas) {
+        const std::vector<bool> part = fingerprint_of(formula, words);
+        bits.insert(bits.end(), part.begin(), part.end());
+    }
+    return bits;
+}
+
+// The three front ends differ only in where the signals and the lowering come
+// from, and all have to draw from one word set, so the walk is written once.
+// Under Pair each word yields a bit per side, so half as many words are
+// sampled: the sampled region keeps its `k_sampled_elements` and the cost of
+// evaluating it stays the same.
+template <typename Spec, typename Signals>
 std::vector<PackedFingerprint> fingerprints_over(const std::vector<Spec>& specs,
                                                  Signals signals_of,
-                                                 Lower lower,
+                                                 ImplicationOrder order,
                                                  TaskPriority priority) {
     PEREDUR_PROFILE_SCOPE("prefilter/fingerprints");
     if (specs.empty()) {
@@ -107,29 +145,35 @@ std::vector<PackedFingerprint> fingerprints_over(const std::vector<Spec>& specs,
     if (signals.empty()) {
         return {};
     }
-    std::vector<std::string> lowerings;
+    std::vector<Lowered> lowerings;
     lowerings.reserve(specs.size());
     for (const Spec& spec : specs) {
-        lowerings.push_back(lower(spec));
+        lowerings.push_back(lowered(spec, order));
     }
+    const std::size_t n_sides = lowerings.front().bits.size();
     // The sampled bits first, which also proves every lowering reparses
     // before black is asked about any of them.
-    const std::vector<LassoWord> sampled =
-        sample_words(signals, k_words, k_seed, k_max_prefix, k_max_cycle);
+    const std::vector<LassoWord> sampled = sample_words(
+        signals, k_words / n_sides, k_seed, k_max_prefix, k_max_cycle);
     std::vector<PackedFingerprint> prints;
     prints.reserve(specs.size());
-    for (const std::string& lowering : lowerings) {
+    for (const Lowered& lowering : lowerings) {
         try {
-            prints.push_back(pack(fingerprint_of(lowering, sampled)));
+            prints.push_back(pack(bits_over(lowering.bits, sampled)));
         } catch (const std::exception&) {
             return {};
         }
     }
     assert(prints.front().size() == k_sampled_elements);
 
+    std::vector<std::string> model_formulas;
+    for (const Lowered& lowering : lowerings) {
+        model_formulas.insert(model_formulas.end(), lowering.models.begin(),
+                              lowering.models.end());
+    }
     std::vector<LassoWord> model_words;
     for (const std::optional<LassoModel>& model :
-         models_of(lowerings, priority)) {
+         models_of(model_formulas, priority)) {
         if (!model.has_value()) {
             continue;
         }
@@ -146,7 +190,7 @@ std::vector<PackedFingerprint> fingerprints_over(const std::vector<Spec>& specs,
     for (std::size_t idx = 0; idx < specs.size(); ++idx) {
         // Every lowering already parsed above, so this cannot throw.
         const PackedFingerprint tail =
-            pack(fingerprint_of(lowerings[idx], model_words));
+            pack(bits_over(lowerings[idx].bits, model_words));
         prints[idx].insert(prints[idx].end(), tail.begin(), tail.end());
     }
     return prints;
@@ -176,7 +220,8 @@ std::optional<LassoWord> word_of_model(
 }
 
 std::vector<PackedFingerprint> fingerprints_of(
-    const std::vector<tlsf::Specification>& specs, TaskPriority priority) {
+    const std::vector<tlsf::Specification>& specs, ImplicationOrder order,
+    TaskPriority priority) {
     return fingerprints_over(
         specs,
         [](const tlsf::Specification& spec) {
@@ -185,12 +230,12 @@ std::vector<PackedFingerprint> fingerprints_of(
                            spec.m_outputs.end());
             return signals;
         },
-        [](const tlsf::Specification& spec) { return spec.to_ltl(); },
-        priority);
+        order, priority);
 }
 
 std::vector<PackedFingerprint> fingerprints_of(
-    const std::vector<Specification>& specs, TaskPriority priority) {
+    const std::vector<Specification>& specs, ImplicationOrder order,
+    TaskPriority priority) {
     return fingerprints_over(
         specs,
         [](const Specification& spec) {
@@ -199,11 +244,12 @@ std::vector<PackedFingerprint> fingerprints_of(
                            spec.m_out_atoms.end());
             return signals;
         },
-        [](const Specification& spec) { return spec.to_ltl(); }, priority);
+        order, priority);
 }
 
 std::vector<PackedFingerprint> fingerprints_of(
-    const std::vector<psp::Specification>& specs, TaskPriority priority) {
+    const std::vector<psp::Specification>& specs, ImplicationOrder order,
+    TaskPriority priority) {
     return fingerprints_over(
         specs,
         [](const psp::Specification& spec) {
@@ -212,7 +258,7 @@ std::vector<PackedFingerprint> fingerprints_of(
                            spec.m_out_atoms.end());
             return signals;
         },
-        [](const psp::Specification& spec) { return spec.to_ltl(); }, priority);
+        order, priority);
 }
 
 bool refuted_by_model_alone(const PackedFingerprint& lhs,

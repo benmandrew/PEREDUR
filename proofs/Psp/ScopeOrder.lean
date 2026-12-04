@@ -30,7 +30,7 @@ inductive Cell where
 def Pat.cell : Pat → Cell
   | .existence => .existence
   | .precedence => .precedence
-  | .response | .bresp _ => .response
+  | .response | .bresp _ | .mindur _ => .response
   | _ => .invariant
 
 /-- The scope order of each cell. -/
@@ -66,6 +66,9 @@ theorem body_mono_b (hbb : ∀ u, B u → B' u) (ha : a.cell = .invariant ∨ a 
       hbb h
   | bexist k => exact atMost_mono_b hbb h
   | brec c => exact W_mono (fun _ ⟨k, hk, h⟩ => ⟨k, hk, h.imp id (hbb _)⟩) hbb h
+  | maxdur n =>
+    exact W_mono (fun _ h => h.imp id (W_mono (fun _ => id) (fun _ h => h.imp (hbb _)
+      (fun ⟨hp, k, hk, h⟩ => ⟨hp, k, hk, h.imp id (hbb _)⟩)))) hbb h
   | _ => simp [Pat.cell] at ha
 
 theorem G_suffix {p : Pred} (h : G p t) (j : Nat) : G p (t + j) :=
@@ -90,6 +93,8 @@ theorem body_suffix (ha : a.cell = .invariant ∨ a.cell = .response) (h : body 
   | bresp _ => exact W_ff_suffix h j
   | binv _ => exact W_ff_suffix h j
   | brec _ => exact W_ff_suffix h j
+  | mindur _ => exact W_ff_suffix h j
+  | maxdur _ => exact W_ff_suffix h j
 
 /-- The body with no boundary at every Q from the first one on. -/
 theorem after_at (ha : a.cell = .invariant ∨ a.cell = .response)

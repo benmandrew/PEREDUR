@@ -210,7 +210,9 @@ TEST(test_replay_restores_removed_slots) {
 
 // The repair S assumes requests never come and grants within 3 ticks. Dropping
 // the assumption is unrealizable against never_grant, so the climb tightens
-// the timing back to the original's and keeps the assumption.
+// the timing back to the original's and keeps the assumption. The assumption
+// empties the trigger guarantee, which assumption-vacuity rejects, so the gate
+// here runs without it.
 TEST(test_climbed_repair_is_maximal_over_its_steps) {
     const Specification original = conflict();
     const Specification start = spec(
@@ -218,6 +220,7 @@ TEST(test_climbed_repair_is_maximal_over_its_steps) {
                                      ConditionType::Trigger),
                             never_grant()});
     Config cfg;
+    cfg.assumption_vacuity = false;
     const ClimbPredicate gate = climb_gate(cfg, nullptr);
     expect(!passes_output_gate(original, cfg),
            "climb: the original fails the gate");

@@ -217,11 +217,13 @@ std::vector<std::uint8_t> merge_subsumed(
 // One flag per entry of @p pop, set where the entry is subsumed: by another
 // entry, or by an earlier copy of itself, only the first of a group of equal
 // entries being able to survive. The whole batch sweep, over the foreground
-// queue.
+// queue. @p order is the one @p implies decides, which the prefilter's
+// fingerprints must match.
 template <typename Spec, typename Implies, typename Key>
 std::vector<std::uint8_t> subsumed_in(
     const std::vector<Spec>& pop, const Implies& implies, const Key& key,
-    const std::function<void(std::size_t, std::size_t)>& on_progress) {
+    const std::function<void(std::size_t, std::size_t)>& on_progress,
+    ImplicationOrder order) {
     const std::vector<std::size_t> representatives = representatives_of(pop);
     ImplicationFilterStats::n_duplicates.fetch_add(
         pop.size() - representatives.size(), std::memory_order_relaxed);
@@ -230,10 +232,10 @@ std::vector<std::uint8_t> subsumed_in(
     for (const std::size_t index : representatives) {
         rep_specs.push_back(pop[index]);
     }
-    const std::vector<std::uint8_t> rep_subsumed =
-        merge_subsumed(rep_specs, keys_of(rep_specs, key),
-                       fingerprint::prefilter::fingerprints_of(rep_specs), 0,
-                       implies, TaskPriority::Foreground, on_progress);
+    const std::vector<std::uint8_t> rep_subsumed = merge_subsumed(
+        rep_specs, keys_of(rep_specs, key),
+        fingerprint::prefilter::fingerprints_of(rep_specs, order), 0, implies,
+        TaskPriority::Foreground, on_progress);
     std::vector<std::uint8_t> result(pop.size(), 1);
     for (std::size_t rep_pos = 0; rep_pos < representatives.size(); ++rep_pos) {
         result[representatives[rep_pos]] = rep_subsumed[rep_pos];

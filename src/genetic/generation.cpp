@@ -126,7 +126,7 @@ make_predicate_filter<psp::Specification>(
 template <typename Spec>
 std::vector<FilterFunctionT<Spec>> get_filter_functions(
     const Spec& original, SatisfiabilityChecker& checker,
-    double max_failure_rate) {
+    double max_failure_rate, bool assumption_vacuity) {
     const std::size_t max_in_flight = dispatch_window();
     std::vector<FilterFunctionT<Spec>> filters;
     FilterFunctionT<Spec> dedup = make_dedup_filter<Spec>();
@@ -138,8 +138,8 @@ std::vector<FilterFunctionT<Spec>> get_filter_functions(
     // final gate and the input screen, which read the same table. Both stages
     // use the shared global checkers, so the queries a filter pays for are the
     // ones the gate later hits in cache.
-    for (const CorrectnessCheckT<Spec>& check :
-         correctness_checks<Spec>(checker, global_real_checker())) {
+    for (const CorrectnessCheckT<Spec>& check : correctness_checks<Spec>(
+             checker, global_real_checker(), assumption_vacuity)) {
         if (check.per_generation) {
             filters.push_back(make_predicate_filter<Spec>(
                 check.name, check.admissible, max_in_flight,
@@ -174,8 +174,8 @@ void insert_parent_verdict_stage(
 }
 
 template std::vector<FilterFunctionT<Specification>> get_filter_functions(
-    const Specification&, SatisfiabilityChecker&, double);
+    const Specification&, SatisfiabilityChecker&, double, bool);
 template std::vector<FilterFunctionT<tlsf::Specification>> get_filter_functions(
-    const tlsf::Specification&, SatisfiabilityChecker&, double);
+    const tlsf::Specification&, SatisfiabilityChecker&, double, bool);
 template std::vector<FilterFunctionT<psp::Specification>> get_filter_functions(
-    const psp::Specification&, SatisfiabilityChecker&, double);
+    const psp::Specification&, SatisfiabilityChecker&, double, bool);

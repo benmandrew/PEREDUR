@@ -28,6 +28,8 @@ using pattern::BoundedInvariance;
 using pattern::BoundedRecurrence;
 using pattern::BoundedResponse;
 using pattern::Existence;
+using pattern::MaxDuration;
+using pattern::MinDuration;
 using pattern::Precedence;
 using pattern::Response;
 using pattern::Universality;
@@ -142,6 +144,14 @@ std::string pattern_phrase(const Requirement& req) {
                 return "it is always the case that " + field_s +
                        " holds at least every " + std::to_string(pat.m_count) +
                        " time units";
+            } else if constexpr (std::is_same_v<T, MinDuration>) {
+                return "it is always the case that once " + field_p +
+                       " becomes satisfied, it remains so for at least " +
+                       std::to_string(pat.m_count) + " time units";
+            } else if constexpr (std::is_same_v<T, MaxDuration>) {
+                return "it is always the case that once " + field_p +
+                       " becomes satisfied, it remains so for less than " +
+                       std::to_string(pat.m_count) + " time units";
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -214,6 +224,10 @@ const char* pattern_name(const Pattern& pattern) {
                 return "bounded-existence";
             } else if constexpr (std::is_same_v<T, BoundedRecurrence>) {
                 return "bounded-recurrence";
+            } else if constexpr (std::is_same_v<T, MinDuration>) {
+                return "min-duration";
+            } else if constexpr (std::is_same_v<T, MaxDuration>) {
+                return "max-duration";
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -229,7 +243,9 @@ bool pattern_uses_p(const Pattern& pattern) {
 
 bool pattern_uses_s(const Pattern& pattern) {
     return !std::holds_alternative<pattern::Absence>(pattern) &&
-           !std::holds_alternative<pattern::BoundedExistence>(pattern);
+           !std::holds_alternative<pattern::BoundedExistence>(pattern) &&
+           !std::holds_alternative<pattern::MinDuration>(pattern) &&
+           !std::holds_alternative<pattern::MaxDuration>(pattern);
 }
 
 const char* scope_name(PspScopeKind scope) {
@@ -399,6 +415,14 @@ std::string Specification::to_ltl() const {
     }
     return "(" + ltl_conjunction(m_assumptions) + ") -> (" +
            ltl_conjunction(m_guarantees) + ")";
+}
+
+std::string Specification::assumption_ltl() const {
+    return ltl_conjunction(m_assumptions);
+}
+
+std::string Specification::guarantee_ltl() const {
+    return ltl_conjunction(m_guarantees);
 }
 
 Specification add_atom_prefix(const Specification& spec) {

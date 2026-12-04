@@ -14,7 +14,8 @@ open Psp
 
 def pats : List Pat :=
   [.absence, .universality, .existence, .precedence, .response] ++
-    (List.range 4).flatMap (fun i => [.bresp (i + 1), .binv (i + 1), .bexist (i + 1), .brec (i + 1)])
+    (List.range 4).flatMap (fun i => [.bresp (i + 1), .binv (i + 1), .bexist (i + 1), .brec (i + 1),
+      .mindur (i + 1), .maxdur (i + 1)])
 
 def Psp.Pat.name : Pat → String
   | .absence => "absence"
@@ -26,6 +27,8 @@ def Psp.Pat.name : Pat → String
   | .binv _ => "bounded-invariance"
   | .bexist _ => "bounded-existence"
   | .brec _ => "bounded-recurrence"
+  | .mindur _ => "min-duration"
+  | .maxdur _ => "max-duration"
 
 def scopes : List (Scope × String) :=
   [(.globally, "globally"), (.before, "before"), (.after, "after"), (.between, "between"),

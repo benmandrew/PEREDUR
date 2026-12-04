@@ -257,11 +257,66 @@ TEST(test_chain_always_carries_the_vacuity_stage) {
     const Specification vacuous = with_guarantees({conditional("req", "true")});
 
     const std::vector<FilterFunction> filters = get_filter_functions(
-        original, checker, Config{}.max_scoring_failure_rate);
+        original, checker, Config{}.max_scoring_failure_rate,
+        Config{}.assumption_vacuity);
     expect(chain_has_vacuity_stage(filters),
            "vacuity: the chain always carries a vacuity stage");
     expect(filter_population({original, vacuous}, filters).size() == 1,
            "vacuity: the vacuous candidate is dropped per generation");
+}
+
+// --- assumption vacuity ---
+
+// An assumption that empties a guarantee's trigger: `G !req` makes
+// `G (req -> grant)` hold on every admitted trace. The plain vacuity test
+// asks `!g` alone and passes it.
+TEST(test_guarantee_emptied_by_an_assumption_is_flagged) {
+    SatisfiabilityChecker checker;
+    const Specification emptied({conditional("true", "!req")},
+                                {conditional("req", "grant")}, {"req"},
+                                {"grant"});
+    expect(!specification_is_vacuous(emptied, checker),
+           "vacuity: the plain test should pass the emptied guarantee");
+    expect(
+        specification_has_guarantee_valid_under_assumptions(emptied, checker),
+        "assumption vacuity: the emptied guarantee should be flagged");
+}
+
+// A guarantee the assumption leaves something to do is kept, and a spec
+// with no live assumption launches no query and is never flagged.
+TEST(test_constraining_guarantee_is_not_flagged) {
+    SatisfiabilityChecker checker;
+    const Specification kept({conditional("true", "req")},
+                             {conditional("req", "grant")}, {"req"}, {"grant"});
+    expect(!specification_has_guarantee_valid_under_assumptions(kept, checker),
+           "assumption vacuity: G (req -> grant) under G req constrains");
+    const Specification bare = with_guarantees({conditional("req", "grant")});
+    expect(!specification_has_guarantee_valid_under_assumptions(bare, checker),
+           "assumption vacuity: no assumption, nothing to flag");
+    Specification tombstoned({conditional("true", "!req")},
+                             {conditional("req", "grant")}, {"req"}, {"grant"});
+    tombstoned.m_assumptions[0].m_removed = true;
+    expect(!specification_has_guarantee_valid_under_assumptions(tombstoned,
+                                                                checker),
+           "assumption vacuity: a removed assumption is no assumption");
+}
+
+// The key decides whether the chain and the gate table carry the row.
+TEST(test_assumption_vacuity_stage_follows_the_key) {
+    SatisfiabilityChecker checker;
+    const Specification original =
+        with_guarantees({conditional("req", "grant")});
+    const Specification emptied({conditional("true", "!req")},
+                                {conditional("req", "grant")}, {"req"},
+                                {"grant"});
+    const std::vector<FilterFunction> with = get_filter_functions(
+        original, checker, Config{}.max_scoring_failure_rate, true);
+    const std::vector<FilterFunction> without = get_filter_functions(
+        original, checker, Config{}.max_scoring_failure_rate, false);
+    expect(filter_population({original, emptied}, with).size() == 1,
+           "assumption vacuity: the chain should drop the emptied guarantee");
+    expect(filter_population({original, emptied}, without).size() == 2,
+           "assumption vacuity: off, the chain should keep it");
 }
 
 }  // namespace

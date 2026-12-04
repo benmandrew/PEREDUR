@@ -4,7 +4,7 @@
   "edit": "scope-swap",
   "field": "scope",
   "rule": "sideways",
-  "relation": "strictly stronger than",
+  "relation": "incomparable",
   "before": "Globally, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds.",
   "after": "Between e_side_status__b0 and e_front_sense__b1, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds.",
   "slot": 2,

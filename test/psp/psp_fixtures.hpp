@@ -25,7 +25,7 @@ inline constexpr std::array<psp::PspScopeKind, 5> k_scopes = {
     psp::PspScopeKind::AfterUntil};
 
 // Every pattern the script measures, in its order: the five base patterns,
-// then each bounded one at counts 1 to @p max_count.
+// then each bounded and duration one at counts 1 to @p max_count.
 inline std::vector<psp::Pattern> measured_patterns(std::size_t max_count = 4) {
     std::vector<psp::Pattern> out = {
         psp::pattern::Absence{}, psp::pattern::Universality{},
@@ -42,6 +42,12 @@ inline std::vector<psp::Pattern> measured_patterns(std::size_t max_count = 4) {
     }
     for (std::size_t count = 1; count <= max_count; ++count) {
         out.emplace_back(psp::pattern::BoundedRecurrence{count});
+    }
+    for (std::size_t count = 1; count <= max_count; ++count) {
+        out.emplace_back(psp::pattern::MinDuration{count});
+    }
+    for (std::size_t count = 1; count <= max_count; ++count) {
+        out.emplace_back(psp::pattern::MaxDuration{count});
     }
     return out;
 }

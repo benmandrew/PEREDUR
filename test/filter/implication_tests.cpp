@@ -48,7 +48,8 @@ Specification make_spec(std::vector<Requirement> reqs) {
 
 TEST(test_single_spec_returned_unchanged) {
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop = filter({make_spec({g_req("a")})});
     expect(pop.size() == 1,
            "implication_filter: single spec should be returned unchanged");
@@ -57,7 +58,8 @@ TEST(test_single_spec_returned_unchanged) {
 TEST(test_independent_specs_both_kept) {
     // G a and G b are incomparable: neither implies the other.
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop = filter({make_spec({g_req("a")}), make_spec({g_req("b")})});
     expect(pop.size() == 2,
            "implication_filter: incomparable specs should both be retained");
@@ -67,7 +69,8 @@ TEST(test_dominated_spec_removed) {
     // G a -> GF a (if a holds always, it holds infinitely often), but not
     // vice versa. So G a strictly dominates GF a, and GF a must be removed.
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto spec_strong = make_spec({g_req("a")});
     const auto spec_weak = make_spec({f_req("a")});
     const auto pop = filter({spec_strong, spec_weak});
@@ -81,7 +84,8 @@ TEST(test_equivalent_specs_collapse_to_one) {
     // Two specs with identical LTL strings imply each other. They are one
     // repair written twice, so exactly one survives.
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop = filter({make_spec({g_req("a")}), make_spec({g_req("a")})});
     expect(pop.size() == 1,
            "implication_filter: equivalent specs should collapse to one");
@@ -98,8 +102,9 @@ TEST(test_equivalence_tie_break_prefers_similar) {
     const Specification original = make_spec({g_req("a")});
     const Config cfg;
     for (const bool similar_first : {false, true}) {
-        FilterFunction filter = make_implication_filter(
-            checker, syntactic_similarity_key(original, cfg));
+        FilterFunction filter =
+            make_implication_filter(checker, ImplicationOrder::Implication,
+                                    syntactic_similarity_key(original, cfg));
         const Specification bulky = make_spec({g_req("a & a")});
         const Specification lean = make_spec({g_req("a")});
         const auto pop =
@@ -117,7 +122,8 @@ TEST(test_equivalence_without_key_still_collapses) {
     // is what the `maximal` tool relies on: it has no original to rank
     // against, and must still not report one repair twice.
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop =
         filter({make_spec({g_req("a & a")}), make_spec({g_req("a")})});
     expect(pop.size() == 1,
@@ -129,7 +135,8 @@ TEST(test_chain_keeps_only_strongest) {
     // G a & G b  =>  G a  =>  GF a  (strict chain)
     // Only the spec with both G a and G b is maximal.
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto spec_strong = make_spec({g_req("a"), g_req("b")});
     const auto spec_mid = make_spec({g_req("a")});
     const auto spec_weak = make_spec({f_req("a")});
@@ -147,7 +154,8 @@ TEST(test_mixed_population) {
     // (G b) & !(G a & G b) is SAT (b always true, a not), so D does not
     // imply A. Only A survives.
     SatisfiabilityChecker checker;
-    FilterFunction filter = make_implication_filter(checker);
+    FilterFunction filter =
+        make_implication_filter(checker, ImplicationOrder::Implication);
     const auto spec_a = make_spec({g_req("a"), g_req("b")});
     const auto spec_b = make_spec({g_req("a")});
     const auto spec_c = make_spec({f_req("a")});
@@ -327,7 +335,8 @@ TEST(test_fretish_prefilter_refutes_only_non_implications) {
                       ins, outs, modes),
     };
     const std::vector<fingerprint::PackedFingerprint> prints =
-        fingerprint::prefilter::fingerprints_of(specs);
+        fingerprint::prefilter::fingerprints_of(specs,
+                                                ImplicationOrder::Implication);
     expect(prints.size() == specs.size(),
            "prefilter: every FRETISH spec should have fingerprinted");
 
@@ -379,8 +388,8 @@ TEST(test_batched_merge_matches_one_sweep) {
     for (const std::vector<Specification>& batch : batches) {
         all.insert(all.end(), batch.begin(), batch.end());
     }
-    const std::vector<uint8_t> one_sweep_flags =
-        antichain::subsumed_in(all, implies, SimilarityKey{}, {});
+    const std::vector<uint8_t> one_sweep_flags = antichain::subsumed_in(
+        all, implies, SimilarityKey{}, {}, ImplicationOrder::Implication);
     std::vector<Specification> one_sweep;
     for (std::size_t idx = 0; idx < all.size(); ++idx) {
         if (one_sweep_flags[idx] == 0U) {
@@ -394,8 +403,9 @@ TEST(test_batched_merge_matches_one_sweep) {
         specs.insert(specs.end(), batch.begin(), batch.end());
         const std::vector<uint8_t> flags = antichain::merge_subsumed(
             specs, antichain::keys_of(specs, SimilarityKey{}),
-            fingerprint::prefilter::fingerprints_of(specs), settled.size(),
-            implies, TaskPriority::Background, {});
+            fingerprint::prefilter::fingerprints_of(
+                specs, ImplicationOrder::Implication),
+            settled.size(), implies, TaskPriority::Background, {});
         settled.clear();
         for (std::size_t idx = 0; idx < specs.size(); ++idx) {
             if (flags[idx] == 0U) {
@@ -424,7 +434,8 @@ MaximalStreamRules<Specification> fretish_rules() {
         return spec_implies(lhs, rhs, checker).value_or(false);
     };
     rules.fingerprints = [](const std::vector<Specification>& specs) {
-        return fingerprint::prefilter::fingerprints_of(specs);
+        return fingerprint::prefilter::fingerprints_of(
+            specs, ImplicationOrder::Implication);
     };
     return rules;
 }
@@ -451,7 +462,7 @@ TEST(test_streaming_matches_batch_filter) {
     };
     SatisfiabilityChecker checker;
     const std::vector<Specification> batch =
-        make_implication_filter(checker)(specs);
+        make_implication_filter(checker, ImplicationOrder::Implication)(specs);
 
     const TempDir dir("streaming_maximal_tests");
     const Config cfg;
@@ -524,6 +535,162 @@ TEST(test_streaming_destroyed_unfinished) {
         stream.push(make_spec({g_req("a")}), {});
         stream.push(make_spec({f_req("a")}), {});
     }
+}
+
+// --- pair order ---
+
+// A family whose members trade between the sides: an assumption that empties
+// a guarantee's trigger, a guarantee that only holds under an assumption, and
+// pairs with nothing in common, so every route of the pair query runs.
+std::vector<Specification> pair_family() {
+    const std::vector<std::string> ins{"a", "b"};
+    const std::vector<std::string> outs{"c", "d"};
+    const Requirement respond(Formula("a"), Formula("c"),
+                              timing::within_ticks(2));
+    const Requirement respond_late(Formula("a"), Formula("c"),
+                                   timing::within_ticks(3));
+    const Requirement guarded(Formula("a"), Formula("c"),
+                              timing::immediately());
+    return {
+        Specification({g_req("a")}, {respond, g_req("d")}, ins, outs),
+        Specification({g_req("a")}, {respond_late, g_req("d")}, ins, outs),
+        Specification({g_req("a")}, {guarded}, ins, outs),
+        Specification({g_req("a")}, {g_req("c")}, ins, outs),
+        Specification({g_req("!a")}, {respond}, ins, outs),
+        Specification({g_req("a & b")}, {respond_late}, ins, outs),
+        Specification({}, {respond, g_req("d")}, ins, outs),
+        Specification({}, {g_req("c")}, ins, outs),
+        Specification({f_req("b")}, {f_req("d")}, ins, outs),
+    };
+}
+
+// The pair query against its definition, two whole-side queries on a checker
+// that shares no memo, over every ordered pair; and the pair order inside the
+// implication order. A wrong residual here moves the output silently.
+TEST(test_pair_query_agrees_with_two_side_queries) {
+    const std::vector<Specification> specs = pair_family();
+    SatisfiabilityChecker checker;
+    std::size_t ordered = 0;
+    std::size_t implication_only = 0;
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        for (std::size_t j = 0; j < specs.size(); ++j) {
+            if (i == j) {
+                continue;
+            }
+            SatisfiabilityChecker fresh;
+            const std::optional<bool> assumption_cex =
+                fresh.check_satisfiability("(" + specs[j].assumption_ltl() +
+                                               ") & !(" +
+                                               specs[i].assumption_ltl() + ")",
+                                           QueryPolarity::ExpectUnsat);
+            const std::optional<bool> guarantee_cex =
+                fresh.check_satisfiability("(" + specs[i].guarantee_ltl() +
+                                               ") & !(" +
+                                               specs[j].guarantee_ltl() + ")",
+                                           QueryPolarity::ExpectUnsat);
+            const std::optional<bool> pair = spec_implies(
+                specs[i], specs[j], checker, ImplicationOrder::Pair);
+            const std::optional<bool> whole = spec_implies(
+                specs[i], specs[j], checker, ImplicationOrder::Implication);
+            const std::string label =
+                specs[i].to_string() + " => " + specs[j].to_string();
+            expect(assumption_cex.has_value() && guarantee_cex.has_value() &&
+                       pair.has_value() &&
+                       *pair == (!*assumption_cex && !*guarantee_cex),
+                   "spec_implies: the pair query disagreed with the two side "
+                   "queries on " +
+                       label);
+            expect(!pair.value_or(false) || whole.value_or(false),
+                   "spec_implies: a pair-ordered pair must be ordered by "
+                   "implication on " +
+                       label);
+            ordered += static_cast<std::size_t>(pair.value_or(false));
+            implication_only += static_cast<std::size_t>(
+                whole.value_or(false) && !pair.value_or(false));
+        }
+    }
+    expect(ordered > 0, "spec_implies: some pair must be pair-ordered");
+    expect(implication_only > 0,
+           "spec_implies: some pair must be ordered by implication alone");
+}
+
+// The handoff's second form of junk: a guarantee that holds only under the
+// source's assumption. Under implication `G a -> G (a -> c)` implies
+// `G a -> G c`; under the pair order `G (a -> c)` does not imply `G c`.
+TEST(test_pair_order_refuses_a_guarantee_held_by_the_assumption) {
+    const std::vector<std::string> ins{"a"};
+    const std::vector<std::string> outs{"c"};
+    const Specification guarded(
+        {g_req("a")},
+        {Requirement(Formula("a"), Formula("c"), timing::immediately())}, ins,
+        outs);
+    const Specification plain({g_req("a")}, {g_req("c")}, ins, outs);
+    SatisfiabilityChecker checker;
+    expect(spec_implies(guarded, plain, checker, ImplicationOrder::Implication)
+               .value_or(false),
+           "spec_implies: the implication order should order the pair");
+    expect(!spec_implies(guarded, plain, checker, ImplicationOrder::Pair)
+                .value_or(true),
+           "spec_implies: the pair order should refuse the pair");
+    expect(spec_implies(plain, guarded, checker, ImplicationOrder::Pair)
+               .value_or(false),
+           "spec_implies: G c implies G (a -> c) under either order");
+}
+
+// Pair fingerprints refute only what the pair query refutes: each side's bit
+// is a separate formula, and a mislaid half would refute a true pair.
+TEST(test_pair_prefilter_refutes_only_non_implications) {
+    const std::vector<Specification> specs = pair_family();
+    const std::vector<fingerprint::PackedFingerprint> prints =
+        fingerprint::prefilter::fingerprints_of(specs, ImplicationOrder::Pair);
+    expect(prints.size() == specs.size(),
+           "prefilter: every spec should have a pair fingerprint");
+    SatisfiabilityChecker checker;
+    std::size_t refuted = 0;
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        for (std::size_t j = 0; j < specs.size(); ++j) {
+            if (i == j ||
+                !fingerprint::refutes_implication(prints[i], prints[j])) {
+                continue;
+            }
+            ++refuted;
+            expect(!spec_implies(specs[i], specs[j], checker,
+                                 ImplicationOrder::Pair)
+                        .value_or(true),
+                   "prefilter: a pair fingerprint refuted a pair-ordered "
+                   "pair: " +
+                       specs[i].to_string() + " => " + specs[j].to_string());
+        }
+    }
+    expect(refuted > 0,
+           "prefilter: the pair fingerprints should refute some "
+           "pair");
+}
+
+// The maximal set under the pair order holds at least the implication
+// order's, since fewer pairs are comparable. Under `G a` the first spec's
+// `G (a -> c)` and `G d` give `G c` and more, so implication keeps it alone;
+// as pairs `G (a -> c) & G d` does not give `G c`, and `G c` does not give
+// `G d`, so both stay.
+TEST(test_pair_filter_keeps_a_superset) {
+    const std::vector<std::string> ins{"a"};
+    const std::vector<std::string> outs{"c", "d"};
+    const Requirement guarded(Formula("a"), Formula("c"),
+                              timing::immediately());
+    const std::vector<Specification> specs{
+        Specification({g_req("a")}, {guarded, g_req("d")}, ins, outs),
+        Specification({g_req("a")}, {g_req("c")}, ins, outs),
+    };
+    SatisfiabilityChecker checker;
+    const std::vector<Specification> under_pair =
+        make_implication_filter(checker, ImplicationOrder::Pair)(specs);
+    const std::vector<Specification> under_implication =
+        make_implication_filter(checker, ImplicationOrder::Implication)(specs);
+    expect(under_implication.size() == 1 && under_implication[0] == specs[0],
+           "implication filter: implication should keep the first spec "
+           "alone");
+    expect(under_pair.size() == 2,
+           "implication filter: the pair order should keep both");
 }
 
 }  // namespace

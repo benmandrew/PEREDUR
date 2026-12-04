@@ -22,7 +22,15 @@
   "bounded-recurrence 1",
   "bounded-recurrence 2",
   "bounded-recurrence 3",
-  "bounded-recurrence 4"
+  "bounded-recurrence 4",
+  "min-duration 1",
+  "min-duration 2",
+  "min-duration 3",
+  "min-duration 4",
+  "max-duration 1",
+  "max-duration 2",
+  "max-duration 3",
+  "max-duration 4"
  ],
  "scopes": [
   "globally",
@@ -136,7 +144,47 @@
   "bounded-recurrence 4/before": "(F(r) -> ((s | r | X(s | r) | X(X(s | r)) | X(X(X(s | r))) | X(X(X(X(s | r))))) W r))",
   "bounded-recurrence 4/after": "(!q W (q & G(s | X(s) | X(X(s)) | X(X(X(s))) | X(X(X(X(s)))))))",
   "bounded-recurrence 4/between": "G((q & !r & F(r)) -> ((s | r | X(s | r) | X(X(s | r)) | X(X(X(s | r))) | X(X(X(X(s | r))))) W r))",
-  "bounded-recurrence 4/afteruntil": "G((q & !r) -> ((s | r | X(s | r) | X(X(s | r)) | X(X(X(s | r))) | X(X(X(X(s | r))))) W r))"
+  "bounded-recurrence 4/afteruntil": "G((q & !r) -> ((s | r | X(s | r) | X(X(s | r)) | X(X(X(s | r))) | X(X(X(X(s | r))))) W r))",
+  "min-duration 1/globally": "G(p | (!p W (p & X(p))))",
+  "min-duration 1/before": "(F(r) -> ((p | (!p W (r | (p & !r & X(p & !r))))) W r))",
+  "min-duration 1/after": "(!q W (q & G(p | (!p W (p & X(p))))))",
+  "min-duration 1/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & !r & X(p & !r))))) W r))",
+  "min-duration 1/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & !r & X(p & !r))))) W r))",
+  "min-duration 2/globally": "G(p | (!p W (p & X(p) & X(X(p)))))",
+  "min-duration 2/before": "(F(r) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)))))) W r))",
+  "min-duration 2/after": "(!q W (q & G(p | (!p W (p & X(p) & X(X(p)))))))",
+  "min-duration 2/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)))))) W r))",
+  "min-duration 2/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)))))) W r))",
+  "min-duration 3/globally": "G(p | (!p W (p & X(p) & X(X(p)) & X(X(X(p))))))",
+  "min-duration 3/before": "(F(r) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)) & X(X(X(p & !r))))))) W r))",
+  "min-duration 3/after": "(!q W (q & G(p | (!p W (p & X(p) & X(X(p)) & X(X(X(p))))))))",
+  "min-duration 3/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)) & X(X(X(p & !r))))))) W r))",
+  "min-duration 3/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)) & X(X(X(p & !r))))))) W r))",
+  "min-duration 4/globally": "G(p | (!p W (p & X(p) & X(X(p)) & X(X(X(p))) & X(X(X(X(p)))))))",
+  "min-duration 4/before": "(F(r) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)) & X(X(X(p & !r))) & X(X(X(X(p & !r)))))))) W r))",
+  "min-duration 4/after": "(!q W (q & G(p | (!p W (p & X(p) & X(X(p)) & X(X(X(p))) & X(X(X(X(p)))))))))",
+  "min-duration 4/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)) & X(X(X(p & !r))) & X(X(X(X(p & !r)))))))) W r))",
+  "min-duration 4/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & !r & X(p & !r) & X(X(p & !r)) & X(X(X(p & !r))) & X(X(X(X(p & !r)))))))) W r))",
+  "max-duration 1/globally": "G(p | (!p W (p & (!p | X(!p)))))",
+  "max-duration 1/before": "(F(r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r)))))) W r))",
+  "max-duration 1/after": "(!q W (q & G(p | (!p W (p & (!p | X(!p)))))))",
+  "max-duration 1/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & (!p | r | X(!p | r)))))) W r))",
+  "max-duration 1/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r)))))) W r))",
+  "max-duration 2/globally": "G(p | (!p W (p & (!p | X(!p) | X(X(!p))))))",
+  "max-duration 2/before": "(F(r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r))))))) W r))",
+  "max-duration 2/after": "(!q W (q & G(p | (!p W (p & (!p | X(!p) | X(X(!p))))))))",
+  "max-duration 2/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r))))))) W r))",
+  "max-duration 2/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r))))))) W r))",
+  "max-duration 3/globally": "G(p | (!p W (p & (!p | X(!p) | X(X(!p)) | X(X(X(!p)))))))",
+  "max-duration 3/before": "(F(r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r)) | X(X(X(!p | r)))))))) W r))",
+  "max-duration 3/after": "(!q W (q & G(p | (!p W (p & (!p | X(!p) | X(X(!p)) | X(X(X(!p)))))))))",
+  "max-duration 3/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r)) | X(X(X(!p | r)))))))) W r))",
+  "max-duration 3/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r)) | X(X(X(!p | r)))))))) W r))",
+  "max-duration 4/globally": "G(p | (!p W (p & (!p | X(!p) | X(X(!p)) | X(X(X(!p))) | X(X(X(X(!p))))))))",
+  "max-duration 4/before": "(F(r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r)) | X(X(X(!p | r))) | X(X(X(X(!p | r))))))))) W r))",
+  "max-duration 4/after": "(!q W (q & G(p | (!p W (p & (!p | X(!p) | X(X(!p)) | X(X(X(!p))) | X(X(X(X(!p))))))))))",
+  "max-duration 4/between": "G((q & !r & F(r)) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r)) | X(X(X(!p | r))) | X(X(X(X(!p | r))))))))) W r))",
+  "max-duration 4/afteruntil": "G((q & !r) -> ((p | (!p W (r | (p & (!p | r | X(!p | r) | X(X(!p | r)) | X(X(X(!p | r))) | X(X(X(X(!p | r))))))))) W r))"
  },
  "dwyer": {
   "absence/globally": {
@@ -347,6 +395,38 @@
    ],
    [
     "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "max-duration 2"
+   ],
+   [
+    "absence",
+    "max-duration 3"
+   ],
+   [
+    "absence",
+    "max-duration 4"
+   ],
+   [
+    "absence",
+    "min-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 2"
+   ],
+   [
+    "absence",
+    "min-duration 3"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
+    "absence",
     "precedence"
    ],
    [
@@ -632,6 +712,54 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -745,6 +873,38 @@
    ],
    [
     "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "max-duration 2"
+   ],
+   [
+    "absence",
+    "max-duration 3"
+   ],
+   [
+    "absence",
+    "max-duration 4"
+   ],
+   [
+    "absence",
+    "min-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 2"
+   ],
+   [
+    "absence",
+    "min-duration 3"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
+    "absence",
     "precedence"
    ],
    [
@@ -958,6 +1118,54 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -1067,6 +1275,38 @@
    ],
    [
     "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "max-duration 2"
+   ],
+   [
+    "absence",
+    "max-duration 3"
+   ],
+   [
+    "absence",
+    "max-duration 4"
+   ],
+   [
+    "absence",
+    "min-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 2"
+   ],
+   [
+    "absence",
+    "min-duration 3"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
+    "absence",
     "precedence"
    ],
    [
@@ -1352,6 +1592,54 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -1465,6 +1753,38 @@
    ],
    [
     "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "max-duration 2"
+   ],
+   [
+    "absence",
+    "max-duration 3"
+   ],
+   [
+    "absence",
+    "max-duration 4"
+   ],
+   [
+    "absence",
+    "min-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 2"
+   ],
+   [
+    "absence",
+    "min-duration 3"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
+    "absence",
     "precedence"
    ],
    [
@@ -1678,6 +1998,54 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -1791,6 +2159,38 @@
    ],
    [
     "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "max-duration 2"
+   ],
+   [
+    "absence",
+    "max-duration 3"
+   ],
+   [
+    "absence",
+    "max-duration 4"
+   ],
+   [
+    "absence",
+    "min-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 2"
+   ],
+   [
+    "absence",
+    "min-duration 3"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
+    "absence",
     "precedence"
    ],
    [
@@ -2004,6 +2404,54 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 4"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -2078,6 +2526,14 @@
     "bounded-invariance 4"
    ],
    [
+    "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
     "bounded-existence 1",
     "bounded-existence 2"
    ],
@@ -2156,6 +2612,30 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -2176,6 +2656,14 @@
     "bounded-invariance 4"
    ],
    [
+    "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
     "bounded-existence 1",
     "bounded-existence 2"
    ],
@@ -2236,6 +2724,30 @@
     "response"
    ],
    [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
+   ],
+   [
     "universality",
     "bounded-invariance 4"
    ],
@@ -2252,6 +2764,14 @@
    [
     "absence",
     "bounded-invariance 4"
+   ],
+   [
+    "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 4"
    ],
    [
     "bounded-existence 1",
@@ -2334,6 +2854,30 @@
     "response"
    ],
    [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
+   ],
+   [
     "universality",
     "bounded-invariance 4"
    ],
@@ -2350,6 +2894,14 @@
    [
     "absence",
     "bounded-invariance 4"
+   ],
+   [
+    "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 4"
    ],
    [
     "bounded-existence 1",
@@ -2410,6 +2962,30 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -2434,6 +3010,14 @@
     "bounded-invariance 4"
    ],
    [
+    "absence",
+    "max-duration 1"
+   ],
+   [
+    "absence",
+    "min-duration 4"
+   ],
+   [
     "bounded-existence 1",
     "bounded-existence 2"
    ],
@@ -2492,6 +3076,30 @@
    [
     "bounded-response 4",
     "response"
+   ],
+   [
+    "max-duration 1",
+    "max-duration 2"
+   ],
+   [
+    "max-duration 2",
+    "max-duration 3"
+   ],
+   [
+    "max-duration 3",
+    "max-duration 4"
+   ],
+   [
+    "min-duration 2",
+    "min-duration 1"
+   ],
+   [
+    "min-duration 3",
+    "min-duration 2"
+   ],
+   [
+    "min-duration 4",
+    "min-duration 3"
    ],
    [
     "universality",
@@ -3017,6 +3625,166 @@
     "globally",
     "between"
    ]
+  ],
+  "min-duration 1": [
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ]
+  ],
+  "min-duration 2": [
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ]
+  ],
+  "min-duration 3": [
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ]
+  ],
+  "min-duration 4": [
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ]
+  ],
+  "max-duration 1": [
+   [
+    "after",
+    "afteruntil"
+   ],
+   [
+    "after",
+    "between"
+   ],
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ],
+   [
+    "globally",
+    "afteruntil"
+   ],
+   [
+    "globally",
+    "before"
+   ],
+   [
+    "globally",
+    "between"
+   ]
+  ],
+  "max-duration 2": [
+   [
+    "after",
+    "afteruntil"
+   ],
+   [
+    "after",
+    "between"
+   ],
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ],
+   [
+    "globally",
+    "afteruntil"
+   ],
+   [
+    "globally",
+    "before"
+   ],
+   [
+    "globally",
+    "between"
+   ]
+  ],
+  "max-duration 3": [
+   [
+    "after",
+    "afteruntil"
+   ],
+   [
+    "after",
+    "between"
+   ],
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ],
+   [
+    "globally",
+    "afteruntil"
+   ],
+   [
+    "globally",
+    "before"
+   ],
+   [
+    "globally",
+    "between"
+   ]
+  ],
+  "max-duration 4": [
+   [
+    "after",
+    "afteruntil"
+   ],
+   [
+    "after",
+    "between"
+   ],
+   [
+    "afteruntil",
+    "between"
+   ],
+   [
+    "globally",
+    "after"
+   ],
+   [
+    "globally",
+    "afteruntil"
+   ],
+   [
+    "globally",
+    "before"
+   ],
+   [
+    "globally",
+    "between"
+   ]
   ]
  },
  "scope_order_cells": [
@@ -3035,7 +3803,11 @@
     "bounded-recurrence 1",
     "bounded-recurrence 2",
     "bounded-recurrence 3",
-    "bounded-recurrence 4"
+    "bounded-recurrence 4",
+    "max-duration 1",
+    "max-duration 2",
+    "max-duration 3",
+    "max-duration 4"
    ],
    "order": [
     [
@@ -3134,7 +3906,11 @@
     "bounded-response 1",
     "bounded-response 2",
     "bounded-response 3",
-    "bounded-response 4"
+    "bounded-response 4",
+    "min-duration 1",
+    "min-duration 2",
+    "min-duration 3",
+    "min-duration 4"
    ],
    "order": [
     [
@@ -3649,12 +4425,180 @@
    "S": "+",
    "Q": "-",
    "R": "+"
+  },
+  "min-duration 1/globally": {
+   "P": "none"
+  },
+  "min-duration 1/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "min-duration 1/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "min-duration 1/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 1/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 2/globally": {
+   "P": "none"
+  },
+  "min-duration 2/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "min-duration 2/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "min-duration 2/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 2/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 3/globally": {
+   "P": "none"
+  },
+  "min-duration 3/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "min-duration 3/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "min-duration 3/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 3/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 4/globally": {
+   "P": "none"
+  },
+  "min-duration 4/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "min-duration 4/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "min-duration 4/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "min-duration 4/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "max-duration 1/globally": {
+   "P": "none"
+  },
+  "max-duration 1/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "max-duration 1/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "max-duration 1/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "max-duration 1/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "+"
+  },
+  "max-duration 2/globally": {
+   "P": "none"
+  },
+  "max-duration 2/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "max-duration 2/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "max-duration 2/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "max-duration 2/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "+"
+  },
+  "max-duration 3/globally": {
+   "P": "none"
+  },
+  "max-duration 3/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "max-duration 3/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "max-duration 3/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "max-duration 3/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "+"
+  },
+  "max-duration 4/globally": {
+   "P": "none"
+  },
+  "max-duration 4/before": {
+   "P": "none",
+   "R": "none"
+  },
+  "max-duration 4/after": {
+   "P": "none",
+   "Q": "-"
+  },
+  "max-duration 4/between": {
+   "P": "none",
+   "Q": "-",
+   "R": "none"
+  },
+  "max-duration 4/afteruntil": {
+   "P": "none",
+   "Q": "-",
+   "R": "+"
   }
  },
  "polarity_differences_from_report": [],
  "joint_steps": {
-  "cross_implications": 534,
-  "through_one_intermediate": 534,
+  "cross_implications": 644,
+  "through_one_intermediate": 644,
   "joint": []
  },
  "count_chains": {
@@ -3734,6 +4678,42 @@
      "bounded-recurrence 3 => existence": true,
      "bounded-recurrence 4 => existence": true
     }
+   },
+   "min-duration": {
+    "steps": {
+     "min-duration 4 => min-duration 3": true,
+     "min-duration 3 => min-duration 2": true,
+     "min-duration 2 => min-duration 1": true
+    },
+    "reverse": {
+     "min-duration 3 => min-duration 4": false,
+     "min-duration 2 => min-duration 3": false,
+     "min-duration 1 => min-duration 2": false
+    },
+    "unbounded": {
+     "absence => min-duration 1": true,
+     "absence => min-duration 2": true,
+     "absence => min-duration 3": true,
+     "absence => min-duration 4": true
+    }
+   },
+   "max-duration": {
+    "steps": {
+     "max-duration 1 => max-duration 2": true,
+     "max-duration 2 => max-duration 3": true,
+     "max-duration 3 => max-duration 4": true
+    },
+    "reverse": {
+     "max-duration 2 => max-duration 1": false,
+     "max-duration 3 => max-duration 2": false,
+     "max-duration 4 => max-duration 3": false
+    },
+    "unbounded": {
+     "absence => max-duration 1": true,
+     "absence => max-duration 2": true,
+     "absence => max-duration 3": true,
+     "absence => max-duration 4": true
+    }
    }
   },
   "before": {
@@ -3811,6 +4791,42 @@
      "bounded-recurrence 2 => existence": false,
      "bounded-recurrence 3 => existence": false,
      "bounded-recurrence 4 => existence": false
+    }
+   },
+   "min-duration": {
+    "steps": {
+     "min-duration 4 => min-duration 3": true,
+     "min-duration 3 => min-duration 2": true,
+     "min-duration 2 => min-duration 1": true
+    },
+    "reverse": {
+     "min-duration 3 => min-duration 4": false,
+     "min-duration 2 => min-duration 3": false,
+     "min-duration 1 => min-duration 2": false
+    },
+    "unbounded": {
+     "absence => min-duration 1": true,
+     "absence => min-duration 2": true,
+     "absence => min-duration 3": true,
+     "absence => min-duration 4": true
+    }
+   },
+   "max-duration": {
+    "steps": {
+     "max-duration 1 => max-duration 2": true,
+     "max-duration 2 => max-duration 3": true,
+     "max-duration 3 => max-duration 4": true
+    },
+    "reverse": {
+     "max-duration 2 => max-duration 1": false,
+     "max-duration 3 => max-duration 2": false,
+     "max-duration 4 => max-duration 3": false
+    },
+    "unbounded": {
+     "absence => max-duration 1": true,
+     "absence => max-duration 2": true,
+     "absence => max-duration 3": true,
+     "absence => max-duration 4": true
     }
    }
   },
@@ -3890,6 +4906,42 @@
      "bounded-recurrence 3 => existence": true,
      "bounded-recurrence 4 => existence": true
     }
+   },
+   "min-duration": {
+    "steps": {
+     "min-duration 4 => min-duration 3": true,
+     "min-duration 3 => min-duration 2": true,
+     "min-duration 2 => min-duration 1": true
+    },
+    "reverse": {
+     "min-duration 3 => min-duration 4": false,
+     "min-duration 2 => min-duration 3": false,
+     "min-duration 1 => min-duration 2": false
+    },
+    "unbounded": {
+     "absence => min-duration 1": true,
+     "absence => min-duration 2": true,
+     "absence => min-duration 3": true,
+     "absence => min-duration 4": true
+    }
+   },
+   "max-duration": {
+    "steps": {
+     "max-duration 1 => max-duration 2": true,
+     "max-duration 2 => max-duration 3": true,
+     "max-duration 3 => max-duration 4": true
+    },
+    "reverse": {
+     "max-duration 2 => max-duration 1": false,
+     "max-duration 3 => max-duration 2": false,
+     "max-duration 4 => max-duration 3": false
+    },
+    "unbounded": {
+     "absence => max-duration 1": true,
+     "absence => max-duration 2": true,
+     "absence => max-duration 3": true,
+     "absence => max-duration 4": true
+    }
    }
   },
   "between": {
@@ -3968,6 +5020,42 @@
      "bounded-recurrence 3 => existence": false,
      "bounded-recurrence 4 => existence": false
     }
+   },
+   "min-duration": {
+    "steps": {
+     "min-duration 4 => min-duration 3": true,
+     "min-duration 3 => min-duration 2": true,
+     "min-duration 2 => min-duration 1": true
+    },
+    "reverse": {
+     "min-duration 3 => min-duration 4": false,
+     "min-duration 2 => min-duration 3": false,
+     "min-duration 1 => min-duration 2": false
+    },
+    "unbounded": {
+     "absence => min-duration 1": true,
+     "absence => min-duration 2": true,
+     "absence => min-duration 3": true,
+     "absence => min-duration 4": true
+    }
+   },
+   "max-duration": {
+    "steps": {
+     "max-duration 1 => max-duration 2": true,
+     "max-duration 2 => max-duration 3": true,
+     "max-duration 3 => max-duration 4": true
+    },
+    "reverse": {
+     "max-duration 2 => max-duration 1": false,
+     "max-duration 3 => max-duration 2": false,
+     "max-duration 4 => max-duration 3": false
+    },
+    "unbounded": {
+     "absence => max-duration 1": true,
+     "absence => max-duration 2": true,
+     "absence => max-duration 3": true,
+     "absence => max-duration 4": true
+    }
    }
   },
   "afteruntil": {
@@ -4045,6 +5133,42 @@
      "bounded-recurrence 2 => existence": false,
      "bounded-recurrence 3 => existence": false,
      "bounded-recurrence 4 => existence": false
+    }
+   },
+   "min-duration": {
+    "steps": {
+     "min-duration 4 => min-duration 3": true,
+     "min-duration 3 => min-duration 2": true,
+     "min-duration 2 => min-duration 1": true
+    },
+    "reverse": {
+     "min-duration 3 => min-duration 4": false,
+     "min-duration 2 => min-duration 3": false,
+     "min-duration 1 => min-duration 2": false
+    },
+    "unbounded": {
+     "absence => min-duration 1": true,
+     "absence => min-duration 2": true,
+     "absence => min-duration 3": true,
+     "absence => min-duration 4": true
+    }
+   },
+   "max-duration": {
+    "steps": {
+     "max-duration 1 => max-duration 2": true,
+     "max-duration 2 => max-duration 3": true,
+     "max-duration 3 => max-duration 4": true
+    },
+    "reverse": {
+     "max-duration 2 => max-duration 1": false,
+     "max-duration 3 => max-duration 2": false,
+     "max-duration 4 => max-duration 3": false
+    },
+    "unbounded": {
+     "absence => max-duration 1": true,
+     "absence => max-duration 2": true,
+     "absence => max-duration 3": true,
+     "absence => max-duration 4": true
     }
    }
   }

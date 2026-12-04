@@ -76,6 +76,24 @@ bool specification_has_unsatisfiable_assumptions(
 bool specification_has_valid_guarantee(const Specification& specification,
                                        SatisfiabilityChecker& checker);
 
+/// Returns whether some live guarantee of @p specification holds on every
+/// trace its live assumptions admit: `A & !g` unsatisfiable, with A the
+/// conjunction of the live assumptions. Such a guarantee demands nothing the
+/// assumptions do not already fix. Mutation reaches two forms of it: an added
+/// assumption that empties the guarantee's trigger, and a rewritten guarantee
+/// that an existing assumption makes true. specification_has_valid_guarantee
+/// tests `!g` alone and passes both.
+///
+/// Not part of specification_is_vacuous: it is the `assumption-vacuity`
+/// correctness check, behind `filters.assumption_vacuity`. False where no
+/// assumption is live, a case the plain test already decides, so such a
+/// specification costs no query. The query is keyed on the assumption
+/// conjunction and the guarantee, so it hits the cache wherever both carry
+/// over from a parent. An undecided query reads as not valid, so a slow check
+/// never drops a candidate.
+bool specification_has_guarantee_valid_under_assumptions(
+    const Specification& specification, SatisfiabilityChecker& checker);
+
 /// Returns whether @p specification is vacuous by any of the tests above,
 /// cheapest first: the syntactic screen costs nothing, the guarantee check is
 /// a small query against a cache keyed per requirement, and the assumption

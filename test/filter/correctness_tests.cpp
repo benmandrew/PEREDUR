@@ -77,12 +77,13 @@ TEST(test_every_correctness_stage_has_a_gate_check) {
     const Specification original = fretish_spec();
     const std::vector<std::string> stages =
         correctness_stage_names(get_filter_functions(
-            original, global_sat_checker(), Config{}.max_scoring_failure_rate));
+            original, global_sat_checker(), Config{}.max_scoring_failure_rate,
+            Config{}.assumption_vacuity));
     expect(!stages.empty(),
            "correctness: the generation chain should run correctness "
            "stages");
     const std::vector<CorrectnessCheck> checks =
-        correctness_checks(global_sat_checker(), global_real_checker());
+        correctness_checks(global_sat_checker(), global_real_checker(), true);
     for (const std::string& stage : stages) {
         expect(has_check_named(checks, stage),
                "correctness: generation stage '" + stage +
@@ -97,13 +98,14 @@ TEST(test_every_tlsf_correctness_stage_has_a_gate_check) {
         tlsf_spec("INPUTS { a; } OUTPUTS { b; } GUARANTEE { G (a -> b); }");
     const std::vector<std::string> stages =
         tlsf_correctness_stage_names(get_filter_functions(
-            original, global_sat_checker(), Config{}.max_scoring_failure_rate));
+            original, global_sat_checker(), Config{}.max_scoring_failure_rate,
+            Config{}.assumption_vacuity));
     expect(!stages.empty(),
            "correctness: the TLSF generation chain should run correctness "
            "stages");
     const std::vector<CorrectnessCheckT<tlsf::Specification>> checks =
         correctness_checks<tlsf::Specification>(global_sat_checker(),
-                                                global_real_checker());
+                                                global_real_checker(), true);
     for (const std::string& stage : stages) {
         expect(has_check_named(checks, stage),
                "correctness: TLSF generation stage '" + stage +
@@ -116,10 +118,10 @@ TEST(test_every_tlsf_correctness_stage_has_a_gate_check) {
 // screened by whichever table its front end reads.
 TEST(test_both_paths_name_the_same_checks_in_the_same_order) {
     const std::vector<CorrectnessCheck> fretish =
-        correctness_checks(global_sat_checker(), global_real_checker());
+        correctness_checks(global_sat_checker(), global_real_checker(), true);
     const std::vector<CorrectnessCheckT<tlsf::Specification>> tlsf_checks =
         correctness_checks<tlsf::Specification>(global_sat_checker(),
-                                                global_real_checker());
+                                                global_real_checker(), true);
     expect(fretish.size() == tlsf_checks.size(),
            "correctness: both paths should carry the same number of checks");
     for (std::size_t idx = 0; idx < fretish.size(); ++idx) {
@@ -135,7 +137,7 @@ TEST(test_both_paths_name_the_same_checks_in_the_same_order) {
 // per-generation stage is off.
 TEST(test_well_separation_is_the_last_check) {
     const std::vector<CorrectnessCheck> checks =
-        correctness_checks(global_sat_checker(), global_real_checker());
+        correctness_checks(global_sat_checker(), global_real_checker(), true);
     expect(!checks.empty() && checks.back().name == "not-well-separated",
            "correctness: not-well-separated should be the last check, so a "
            "rejected candidate never pays for its query");
@@ -149,13 +151,14 @@ TEST(test_gate_only_row_has_no_stage_but_keeps_its_check) {
     const Specification original = fretish_spec();
     const std::vector<std::string> stages =
         correctness_stage_names(get_filter_functions(
-            original, global_sat_checker(), Config{}.max_scoring_failure_rate));
+            original, global_sat_checker(), Config{}.max_scoring_failure_rate,
+            Config{}.assumption_vacuity));
     expect(std::find(stages.begin(), stages.end(), "not-well-separated") ==
                stages.end(),
            "correctness: well-separation should run no per-generation stage");
-    expect(has_check_named(
-               correctness_checks(global_sat_checker(), global_real_checker()),
-               "not-well-separated"),
+    expect(has_check_named(correctness_checks(global_sat_checker(),
+                                              global_real_checker(), true),
+                           "not-well-separated"),
            "correctness: the gate should still carry the well-separation "
            "check");
 }
@@ -163,19 +166,35 @@ TEST(test_gate_only_row_has_no_stage_but_keeps_its_check) {
 // The gate's own predicate, on the case that reaches it: a specification that
 // is realizable only because the system can defeat its own assumption. It is
 // not vacuous -- `G b` is satisfiable and `G (a -> b)` is not valid -- so the
-// vacuity check keeps it and only well-separation rejects it.
+// vacuity check keeps it and only well-separation rejects it. The table is
+// built without assumption-vacuity, which `G b` trips first, as it makes
+// `G (a -> b)` hold on every trace it admits.
 TEST(test_gate_rejects_a_not_well_separated_specification) {
     const tlsf::Specification spec = tlsf_spec(
         "INPUTS { a; } OUTPUTS { b; } ASSUME { G b; } "
         "GUARANTEE { G (a -> b); }");
     const std::vector<CorrectnessCheckT<tlsf::Specification>> checks =
         correctness_checks<tlsf::Specification>(global_sat_checker(),
-                                                global_real_checker());
+                                                global_real_checker(), false);
     const std::optional<std::string> failed = first_failing_check(spec, checks);
     expect(failed.has_value() && *failed == "not-well-separated",
            "correctness: a specification the system can satisfy by forcing its "
            "own assumption to fail should be rejected by the gate, and by the "
            "well-separation check specifically");
+}
+
+// The same spec under the full table: assumption-vacuity rejects it ahead of
+// well-separation.
+TEST(test_assumption_vacuity_rejects_before_well_separation) {
+    const tlsf::Specification spec = tlsf_spec(
+        "INPUTS { a; } OUTPUTS { b; } ASSUME { G b; } "
+        "GUARANTEE { G (a -> b); }");
+    const std::optional<std::string> failed = first_failing_check(
+        spec, correctness_checks<tlsf::Specification>(
+                  global_sat_checker(), global_real_checker(), true));
+    expect(failed.has_value() && *failed == "assumption-vacuity",
+           "correctness: G b should empty G (a -> b) before well-separation "
+           "is asked");
 }
 
 TEST(test_gate_keeps_a_well_separated_specification) {
@@ -184,7 +203,7 @@ TEST(test_gate_keeps_a_well_separated_specification) {
         "GUARANTEE { G (a -> b); }");
     const std::vector<CorrectnessCheckT<tlsf::Specification>> checks =
         correctness_checks<tlsf::Specification>(global_sat_checker(),
-                                                global_real_checker());
+                                                global_real_checker(), true);
     expect(!first_failing_check(spec, checks).has_value(),
            "correctness: a specification with an input-only assumption should "
            "pass every gate check");

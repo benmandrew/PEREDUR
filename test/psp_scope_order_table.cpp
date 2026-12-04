@@ -30,6 +30,8 @@ std::vector<psp::Pattern> patterns() {
         out.emplace_back(psp::pattern::BoundedInvariance{count});
         out.emplace_back(psp::pattern::BoundedExistence{count});
         out.emplace_back(psp::pattern::BoundedRecurrence{count});
+        out.emplace_back(psp::pattern::MinDuration{count});
+        out.emplace_back(psp::pattern::MaxDuration{count});
     }
     return out;
 }

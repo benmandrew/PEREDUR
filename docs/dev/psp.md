@@ -6,7 +6,7 @@ The front end for Dwyer's *Property Specification Patterns* (PSP), the third spe
 
 A requirement has a pattern, a scope, and up to four propositional formula fields (`include/psp/requirement.hpp`). P is the trigger or forbidden proposition, S the target, Q the scope's opener and R its closer. Each field is present exactly where the pattern or the scope reads it. Q and R are formula fields with polarities of their own, not mode atoms as on FRETISH.
 
-The nine patterns are Dwyer's absence, universality, existence, precedence and response, Dwyer's bounded existence ("P becomes true at most k times"), and Konrad and Cheng's bounded response, bounded invariance and bounded recurrence ("S holds at least every c ticks"). `Pattern` is a `std::variant`, as `timing::Timing` is. Each bounded pattern carries a count: k stretches of P for bounded existence, and c ticks for the other three. A count is at least 1 and at most 64 (`psp::k_max_count`). The lowering expands a count into an `X` chain, quadratically for bounded invariance under a boundary, so a larger count is refused at load. Count 0 is refused too, because there distinct patterns coincide (bounded response 0 and bounded invariance 0 both say `G(P -> S)`).
+The eleven patterns are Dwyer's absence, universality, existence, precedence and response, Dwyer's bounded existence ("P becomes true at most k times"), Konrad and Cheng's bounded response, bounded invariance and bounded recurrence ("S holds at least every c ticks"), and their minimum and maximum duration ("once P becomes true, it holds for at least, or for less than, t time units"). `Pattern` is a `std::variant`, as `timing::Timing` is. Each bounded pattern and each duration pattern carries a count: k stretches of P for bounded existence, t time units for the two durations, and c ticks for the other three. A count is at least 1 and at most 64 (`psp::k_max_count`). The lowering expands a count into an `X` chain, quadratically for bounded invariance under a boundary, so a larger count is refused at load. Count 0 is refused too, because there distinct patterns coincide (bounded response 0 and bounded invariance 0 both say `G(P -> S)`).
 
 The five scopes are Dwyer's: globally, before R, after Q, between Q and R, and after Q until R (`PspScopeKind`). `psp::Requirement::to_string` prints a requirement in Konrad and Cheng's *structured English* ("After start until stop, it is always the case that if req holds, then grant holds after at most 1 time units.").
 
@@ -14,10 +14,9 @@ A requirement can instead be a `fixed` raw-LTL formula (`m_fixed`). A fixed requ
 
 ### What the language leaves out
 
-Three groups of patterns are left out. The first two would fit the lowering and its orders, and are not implemented. `docs/research/psp-chain-duration.md` gives the measurements, and `scripts/psp_chain_duration.py` makes them.
+Two groups of patterns are left out. The first would fit the lowering and its orders, and is not implemented. `docs/research/psp-chain-duration.md` gives the measurements, and `scripts/psp_chain_duration.py` makes them.
 
 - **The chain patterns** (chain precedence and chain response, in their 1-2 and 2-1 forms, and the constrained chain). Each lowers as one body over a boundary, inside the existing wrappers, once its inner eventualities are cut at B. 14 of the 25 Dwyer web rows are equivalent to that lowering, and the other 11 differ by a typo or by letting a proposition fall on R. Each chain is ordered against the base pattern it refines. They read a third formula field T, and the constrained chain a fourth, Z, so supporting them grows `psp::RequirementField` from 6 fields to 7 or 8.
-- **Minimum and maximum duration.** Konrad and Cheng give them in metric temporal logic (MTL), over discrete time and with constant bounds, so their published templates expand into `X` chains as the bounded patterns do. They read P on its rising edge, which leaves P with no polarity, as in bounded existence. Their count chains are strict, and they bring no joint step.
 - **The probabilistic patterns** of the Autili et al. catalogue. Their semantics needs probabilistic model checking, which no tool in the pipeline does.
 
 ## Lowering
@@ -35,6 +34,8 @@ Three groups of patterns are left out. The first two would fit the lowering and 
 | bounded invariance n | `G(P -> G[0,n] S)` | `(P -> AND_{j<=n} (X^j S \| OR_{i<=j} X^i B)) W B` |
 | bounded existence k | `E_k`, with `E_0 = G !P`, `E_k = !P W (P W E_{k-1})` | `E_k`, with `E_0 = !P W B`, `E_k = !P W (B \| (P W (B \| E_{k-1})))` |
 | bounded recurrence c | `G F[0,c] S` | `(F[0,c] (S \| B)) W B` |
+| minimum duration t | `G(P \| (!P W G[0,t] P))` | `(P \| (!P W (B \| G[0,t] (P & !B)))) W B` |
+| maximum duration t | `G(P \| (!P W (P & F[0,t] !P)))` | `(P \| (!P W (B \| (P & F[0,t] (!P \| B))))) W B` |
 
 The wrappers are those of the research report (`docs/research/psp-suitability.md` in the paper repository, section 3):
 
@@ -72,11 +73,11 @@ A `.psp` file is JSON with the top-level shape of the FRETISH format: `assumptio
 
 | Key | Value |
 |---|---|
-| `pattern` | `absence`, `universality`, `existence`, `precedence`, `response`, `bounded-response`, `bounded-invariance`, `bounded-existence` or `bounded-recurrence` |
-| `count` | an integer from 1 to 64, present exactly on the four bounded patterns |
+| `pattern` | `absence`, `universality`, `existence`, `precedence`, `response`, `bounded-response`, `bounded-invariance`, `bounded-existence`, `bounded-recurrence`, `min-duration` or `max-duration` |
+| `count` | an integer from 1 to 64, present exactly on the four bounded patterns and the two durations |
 | `scope` | `globally` (the default when absent), `before`, `after`, `between` or `afteruntil` |
-| `p` | read by absence, precedence, response, bounded response, bounded invariance and bounded existence |
-| `s` | read by every pattern but absence and bounded existence |
+| `p` | read by absence, precedence, response, bounded response, bounded invariance, bounded existence and the two durations |
+| `s` | read by every pattern but absence, bounded existence and the two durations |
 | `q` | read by after, between and after-until |
 | `r` | read by before, between and after-until |
 | `weakenable` | `false` locks the requirement against every edit; absent means `true` |
@@ -87,28 +88,28 @@ A formula is propositional, over the declared atoms, with `! & | -> <->` and par
 
 ## Measured orders
 
-`scripts/psp_field_orders.py` measures every order below from the lowering and Spot 2.15.1, with black as a second solver, at counts 1 to 4. It writes `docs/dev/psp-orders.json` and exits 1 when a check fails. `src/psp/lowering.cpp` ports the script's lowering, and the `psp_lowering` suite checks the two equivalent at every pattern, scope and count from 1 to 4, reading the `lowering` table of `docs/dev/psp-orders.json` as its fixture; `scripts/test_psp_field_orders.py` checks that table still equals what the script lowers. Dwyer's single proposition is S in universality, existence and bounded recurrence, and P in absence and bounded existence.
+`scripts/psp_field_orders.py` measures every order below from the lowering and Spot 2.15.1, with black as a second solver, at counts 1 to 4. It writes `docs/dev/psp-orders.json` and exits 1 when a check fails. `src/psp/lowering.cpp` ports the script's lowering, and the `psp_lowering` suite checks the two equivalent at every pattern, scope and count from 1 to 4, reading the `lowering` table of `docs/dev/psp-orders.json` as its fixture; `scripts/test_psp_field_orders.py` checks that table still equals what the script lowers. Dwyer's single proposition is S in universality, existence and bounded recurrence, and P in absence and bounded existence. The two durations read P alone.
 
-The measured set has 21 patterns (the five unbounded ones, and the four bounded ones at counts 1 to 4) under 5 scopes, so 105 nodes.
+The measured set has 29 patterns (the five unbounded ones, and the four bounded and two duration patterns at counts 1 to 4) under 5 scopes, so 145 nodes.
 
 **Pattern order.** The five scopes fall into three classes, each with its own pattern order (`pattern_order_classes`). The JSON lists every edge and the covering edges, which are the moves the pattern mutator makes.
 
 | Class | Scopes | Edges | Covering edges |
 |---|---|---|---|
-| unbounded | globally, after | 99 | 24 |
-| bounded | between, after-until | 81 | 20 |
-| before | before | 80 | 19 |
+| unbounded | globally, after | 119 | 32 |
+| bounded | between, after-until | 101 | 28 |
+| before | before | 100 | 27 |
 
-**Scope order.** The 21 patterns fall into four cells, each with its own scope order (`scope_order_cells`). An edge `a => b` means the requirement under scope a implies the same requirement under scope b.
+**Scope order.** The 29 patterns fall into four cells, each with its own scope order (`scope_order_cells`). An edge `a => b` means the requirement under scope a implies the same requirement under scope b.
 
 | Cell | Patterns | Edges |
 |---|---|---|
-| invariant | absence, universality, bounded invariance, bounded existence, bounded recurrence | globally ⇒ after ⇒ after-until ⇒ between, after ⇒ between, globally ⇒ before, globally ⇒ after-until, globally ⇒ between |
+| invariant | absence, universality, bounded invariance, bounded existence, bounded recurrence, maximum duration | globally ⇒ after ⇒ after-until ⇒ between, after ⇒ between, globally ⇒ before, globally ⇒ after-until, globally ⇒ between |
 | existence | existence | after-until ⇒ between |
 | precedence | precedence | after-until ⇒ between, globally ⇒ before |
-| response | response, bounded response | after-until ⇒ between, globally ⇒ after |
+| response | response, bounded response, minimum duration | after-until ⇒ between, globally ⇒ after |
 
-**Polarity.** Each formula field is monotone (+, a weaker field gives a weaker requirement), antitone (−) or has no polarity (·) in each pattern and scope (`polarity`). A bounded pattern has the same polarities at every count from 1 to 4.
+**Polarity.** Each formula field is monotone (+, a weaker field gives a weaker requirement), antitone (−) or has no polarity (·) in each pattern and scope (`polarity`). A pattern with a count has the same polarities at every count from 1 to 4.
 
 | Pattern | globally | before | after | between | after-until |
 |---|---|---|---|---|---|
@@ -121,31 +122,35 @@ The measured set has 21 patterns (the five unbounded ones, and the four bounded 
 | bounded invariance | P− S+ | P− S+ R· | P− S+ Q− | P− S+ Q− R· | P− S+ Q− R+ |
 | bounded existence | P· | P· R· | P· Q− | P· Q− R· | P· Q− R+ |
 | bounded recurrence | S+ | S+ R· | S+ Q− | S+ Q− R· | S+ Q− R+ |
+| minimum duration | P· | P· R· | P· Q− | P· Q− R· | P· Q− R· |
+| maximum duration | P· | P· R· | P· Q− | P· Q− R· | P· Q− R+ |
 
 **The report reproduced.** With the prototype's bounded bodies (bounded response `F[0,n](S & !B)`, bounded invariance `G[0,n] S | (B R S)`) at counts 1 to 3, the script reproduces section 4 of the report: three pattern-order classes with 41, 36 and 35 edges, four scope-order cells, and 251 implications that change both fields, none of them a joint step.
 
 **What the lowering's bodies change.**
 
 - *Pattern order, on the report's patterns.* There are two classes, not three: {globally, after, between, after-until} and {before}. The strict bounded response keeps `bounded response n => response` under a boundary, and the right-open bounded invariance keeps `universality => bounded invariance n`. Those are exactly the 5 edges (at counts 1 to 3) that the prototype lost under between and after-until. Before stays alone, because there `universality => existence` fails: R at the first point leaves the scope empty.
-- *Pattern order, on all nine patterns.* There are three classes again, for a different reason: {globally, after} (99 edges), {between, after-until} (81) and {before} (80). Bounded recurrence alone makes the split. With no boundary, `bounded recurrence c` implies `bounded response n` for n ≥ c, `response` and `existence`. Under a boundary, B discharges the recurrence, so none of these 18 edges holds.
+- *Pattern order, on every pattern.* There are three classes again, for a different reason: {globally, after} (119 edges), {between, after-until} (101) and {before} (100). Bounded recurrence alone makes the split. With no boundary, `bounded recurrence c` implies `bounded response n` for n ≥ c, `response` and `existence`. Under a boundary, B discharges the recurrence, so none of these 18 edges holds.
 - *Scope order.* There are still four cells. Bounded existence and bounded recurrence join the cell of absence, universality and bounded invariance, and bounded response stays with response.
 - *Polarity.* On the report's patterns, no cell differs from the report. In bounded existence, P has no polarity in any cell, since the count of P stretches is not monotone in P. Its Q and R behave as in absence: Q is antitone wherever it occurs, and R is monotone under after-until and has no polarity under before and between. In bounded recurrence, S is monotone in every cell, and Q and R behave as in bounded existence.
-- *Joint steps.* There are none. Among the 105 nodes (pattern with count, scope) there are 534 implications that change both fields, and each one is reached through a single intermediate node.
-- *Count chains.* Under every scope, each bounded pattern is a strict chain in its count from 1 to 4: bounded response, bounded existence and bounded recurrence weaken as the count grows, and bounded invariance strengthens. Under every scope, `bounded response n => response`, `universality => bounded invariance n`, `absence => bounded existence k` and `universality => bounded recurrence c` hold. `bounded recurrence c => existence` holds only under globally and after.
+- *Joint steps.* There are none. Among the 145 nodes (pattern with count, scope) there are 644 implications that change both fields, and each one is reached through a single intermediate node.
+- *Count chains.* Under every scope, each pattern with a count is a strict chain in it from 1 to 4: bounded response, bounded existence, bounded recurrence and maximum duration weaken as the count grows, and bounded invariance and minimum duration strengthen. Under every scope, `bounded response n => response`, `universality => bounded invariance n`, `absence => bounded existence k`, `universality => bounded recurrence c`, `absence => minimum duration t` and `absence => maximum duration t` hold. `bounded recurrence c => existence` holds only under globally and after.
 
 **Bounded recurrence: the body kept.** The script also measures a strict body, `(!B U[0,c] (S & !B)) W B`. It keeps the 18 edges under a boundary, so the pattern orders fall back to two classes, and its count chain is also strict. But the strict body forces S at the last point of every scope that B closes: at the point just before B, "S within c and before B" can only be met by S itself. The body in the table under "Lowering" bounds every S-free stretch inside the scope by c, the final stretch included, which is what "S holds at least every c ticks" says. That body therefore stays, and its cost is the third class. The strict body is not lowered anywhere.
 
-**Second solver.** black agrees with ltlfilt on all 16,612 queries: it proves 387, refutes 14,280, and finds no counter-model up to k = 10 for the other 1,945, which ltlfilt proves. That needs a 120 s time limit per query, the script's default. At the 10 s that `field_orders.py` uses, black left 56 bounded-existence queries at count 4 undecided, and it called two valid ones satisfiable: after-until ⇒ between for bounded existence 4, which holds because the two wrappers differ only by a guard, and the monotone polarity of R there. At 100 s, black finds no counter-model for the first of these.
+**The duration patterns.** Their bodies are Konrad and Cheng's published templates, expanded over a constant count (`docs/research/psp-chain-duration.md`). Both read P on its *rising edge*, a point where P holds after a point where it does not, so P at the first point of a scope starts no stretch. Minimum duration t asks each rising edge to start t + 1 points of P with no B among them. Maximum duration t asks each stretch to end, or to meet B, within t + 1 points. A boundary can therefore cut a minimum-duration stretch short and break the requirement, which places minimum duration in the response cell: globally implies after, and implies none of the scopes that R closes. Maximum duration only gains from an earlier B, and it joins absence in the invariant cell. In both, P has no polarity, since a change to P can create rising edges as well as remove them. Under after-until, R is monotone in maximum duration and has no polarity in minimum duration.
+
+**Second solver.** black agrees with ltlfilt on all 28,708 queries: it proves 430, refutes 26,002, and finds no counter-model up to k = 10 for the other 2,276, which ltlfilt proves. That needs a 120 s time limit per query, the script's default, and a second, deeper pass. At k = 10, black finds no counter-model for 66 implications that ltlfilt refutes. One is globally minimum duration 1 into before bounded existence 4, whose counter-model needs 5 stretches of P of at least 2 points each. The script asks each such query again up to k = 34 with a 600 s limit (`--black-retry-bound`, `--black-retry-timeout`), and black refutes all 66. On the nine patterns before the durations, at the 10 s that `field_orders.py` uses, black left 56 bounded-existence queries at count 4 undecided, and it called two valid ones satisfiable: after-until ⇒ between for bounded existence 4, which holds because the two wrappers differ only by a guard, and the monotone polarity of R there. At 100 s, black finds no counter-model for the first of these.
 
 ## Implication rule
 
 `psp::requirement_implies` (`src/psp/implication.cpp`) proves one requirement implies another with no solver, as the FRETISH `requirement_implies` does. It moves one of the six fields (the pattern with its count, the scope, P, S, Q and R) at a time, and every order of the steps is tried (64 states). The pattern moves along `pattern_implies` under the current scope's class, the scope along `scope_implies` in the current pattern's cell, and each formula along its polarity in the current cell (`field_polarity`), decided by `formula_implies`. No step moves two fields, since the measurement found no joint step. A field that one side does not read takes the other side's value, so it never needs a step of its own: each measured edge holds over atoms the two sides need not share, and so under any substitution of formulas for them. The rule extends each count relation from the measured counts 1 to 4 to every count, and the Lean proofs show that extension sound (see "Lean proofs").
 
-A fixed raw-LTL requirement implies another only where the two lower identically. `formula_implies` decides only propositional formulas, so it cannot compare two LTL formulas, and an LTL check would launch a process. `spec_implies_by_rule` and `residual_destination` lift the rule slot by slot as on FRETISH: guarantees covariant, assumptions contravariant, an identical lowering anywhere in the pool or the rule on the entry in the same slot, and a tombstone read as `true`. `psp::spec_implies` (`include/psp/filter.hpp`) keeps the exact query and shortens it with `residual_destination`, as the FRETISH `spec_implies` does, so the rule changes its cost and never its verdict. `OrderedLanguage<psp::Specification>` forwards to these functions.
+A fixed raw-LTL requirement implies another only where the two lower identically. `formula_implies` decides only propositional formulas, so it cannot compare two LTL formulas, and an LTL check would launch a process. `spec_implies_by_rule` and `residual_destination` lift the rule slot by slot as on FRETISH: guarantees covariant, assumptions contravariant, an identical lowering anywhere in the pool or the rule on the entry in the same slot, and a tombstone read as `true`. `psp::spec_implies` (`include/psp/filter.hpp`) keeps the exact query and shortens it with `residual_destination`, as the FRETISH `spec_implies` does, so the rule changes its cost and never its verdict. Under the pair order its overload taking an `ImplicationOrder` asks the two side queries instead, after `uncovered_lowerings` drops each requirement the rule covers on its side. `psp::has_guarantee_valid_under_assumptions` is the `assumption-vacuity` row's PSP check. `OrderedLanguage<psp::Specification>` forwards to these functions.
 
-The `psp_implication` suite re-derives each table with `ltlfilt` at counts 1 to 4, non-edges included: the pattern order under every scope (2,100 pairs), the scope order for every pattern (420), and the polarity of each field in each cell, which must also equal `docs/dev/psp-orders.json`. A further test checks the pattern order at counts 5 and 7 under globally, before and between. `psp_pattern_order_table` and `psp_scope_order_table`, built with the tests, print the two orders for the Lean cross-check.
+The `psp_implication` suite re-derives each table with `ltlfilt` at counts 1 to 4, non-edges included: the pattern order under every scope (4,060 pairs), the scope order for every pattern (580), and the polarity of each field in each cell, which must also equal `docs/dev/psp-orders.json`. A further test checks the pattern order at counts 5 and 7 under globally, before and between. `psp_pattern_order_table` and `psp_scope_order_table`, built with the tests, print the two orders for the Lean cross-check.
 
-`test_psp_requirement_implies_is_sound` sends a sample of pairs up to two fields apart to SPOT, and fails on any unsound or missed pair. The opt-in suite `peredur_tests psp_requirement_implies_sweep` widens the pools: 17 patterns (the bounded ones at counts 1 to 3), every scope, and four values for each formula field, one of them an unrelated atom. It pairs every 41st requirement with every requirement up to three fields apart, a field that neither side reads not counting. Of 168,362 pairs SPOT finds 7,881 implications, and the rule proves all of them and no others: 957 of 957 at one field apart (3,654 pairs), 2,499 of 2,499 at two (30,718), and 4,425 of 4,425 at three (133,990). The suite asserts no unsound and no missed pair, and takes about a minute on the debug build with four ltlfilt runs at once. `PEREDUR_PSP_SWEEP_STRIDE=7` widens the sample to 997,675 pairs: SPOT finds 35,365 implications, 0 unsound and 0 missed, with 12,754 of 12,754 at two fields apart and 17,106 of 17,106 at three.
+`test_psp_requirement_implies_is_sound` sends a sample of pairs up to two fields apart to SPOT, and fails on any unsound or missed pair. The opt-in suite `peredur_tests psp_requirement_implies_sweep` widens the pools: 23 patterns (the bounded and duration ones at counts 1 to 3), every scope, and four values for each formula field, one of them an unrelated atom. It pairs every 41st requirement with every requirement up to three fields apart, a field that neither side reads not counting. Of 221,318 pairs SPOT finds 8,331 implications, and the rule proves all of them and no others: 1,026 of 1,026 at one field apart (4,638 pairs), 2,631 of 2,631 at two (39,982), and 4,674 of 4,674 at three (176,698). The suite asserts no unsound and no missed pair, and takes about a minute on the debug build with four ltlfilt runs at once. `PEREDUR_PSP_SWEEP_STRIDE=7` widens the sample to 997,675 pairs: SPOT finds 35,365 implications, 0 unsound and 0 missed, with 12,754 of 12,754 at two fields apart and 17,106 of 17,106 at three.
 
 The unrelated atoms of Q and R must differ. With one atom `w` for both, `q & !r` never holds, so a between or after-until requirement with Q = R is vacuous, and SPOT finds implications into it from every requirement that no field order reaches. That first run of the sweep missed 6,062 such pairs and found no unsound one. The vacuous requirement is the result of the gutting move (see "Gutting").
 
@@ -228,32 +233,32 @@ The validity screen drops guarantees from 6 imports (`eyesOnTheRoad` and `useYou
 
 `psp::seeded_edits` (`src/psp/seeding.cpp`) lists the single-slot faults of a realisable specification, and `sample-mutants --psp-seeded` writes them. A fault is a step up the pattern, scope or count order, a literal added to a formula field against its polarity, or a sideways move: an incomparable pattern or scope, swapped delimiters, a flipped literal or a swapped signal. Edits that make a requirement vacuous are left out: an emptied scope, a donated delimiter that shares an atom with P or S, and a literal over a delimiter's atom. With these exclusions, SPOT finds 2 of the 116 faults on the cruise fix equivalent to their slot or weaker. Without them it found 34 of 176.
 
-`scripts/seed_psp.py` filters the faults as the FRETISH sideways corpus does and writes `examples/psp-seeded/`, which is tracked because `experiments/` keeps no data. A mutant is kept when `compare` finds it strictly stronger than its base or incomparable with it, it is unrealisable, each of its live guarantees is realisable alone, and the conjunction of its requirements is satisfiable. The base is then a known repair. The bases are the five hand-written fixes and the 26 lifted realisable SYNTECH17 imports that `realize` decides in at most 1 s and that have a weakenable guarantee (`examples/psp-seeded/bases.tsv`, ids `syntech-lift-<import>`), with at most 40 candidates drawn from each SYNTECH17 base.
+`scripts/seed_psp.py` filters the faults as the FRETISH sideways corpus does and writes `examples/psp-seeded/`, which is tracked because `experiments/` keeps no data. A mutant is kept when `compare` finds it strictly stronger than its base or incomparable with it under the pair order, it is unrealisable, each of its live guarantees is realisable alone, and the conjunction of its requirements is satisfiable. The base is then a known repair. The bases are the five hand-written fixes and the 26 lifted realisable SYNTECH17 imports that `realize` decides in at most 1 s and that have a weakenable guarantee (`examples/psp-seeded/bases.tsv`, ids `syntech-lift-<import>`), with at most 40 candidates drawn from each SYNTECH17 base.
 
-`mutants.csv` gives the stage at which each of 1,372 candidates stopped. On the SYNTECH17 rows its `before` and `after` columns are empty, to keep the file under the blob limit; `seed.json` holds them for each kept subject. 320 are kept (121 from the hand-written bases, 199 from SYNTECH17), and `selected.txt` holds 94: 39 from the hand-written bases (at most 8 a base) and 55 from SYNTECH17 (at most 4 a base, from 15 bases). The hand-written and SYNTECH17 bases were seeded in two runs whose outputs were merged (`examples/psp-seeded/README.md`). `examples/psp-seeded/subjects/` holds every kept mutant, each with its base under `fixes/` and the edit in `seed.json`.
+`mutants.csv` gives the stage at which each of 1,372 candidates stopped. On the SYNTECH17 rows its `before` and `after` columns are empty, to keep the file under the blob limit; `seed.json` holds them for each kept subject. 320 are kept (121 from the hand-written bases, 199 from SYNTECH17), and `selected.txt` holds 94: 39 from the hand-written bases (at most 8 a base) and 55 from SYNTECH17 (at most 4 a base, from 15 bases). The hand-written and SYNTECH17 bases were seeded in two runs whose outputs were merged (`examples/psp-seeded/README.md`). `examples/psp-seeded/subjects/` holds every kept mutant, each with its base under `fixes/` and the edit in `seed.json`. The corpus was seeded under the implication order and relabelled under the pair order with `seed_psp.py --relabel`, which keeps the kept set and refuses to write if it would change. It could not change: the pair order is contained in the implication order, so no admitted relation leaves the admitted set, and a candidate the implication order found weaker than or equivalent to its realisable base is realisable. 20 kept subjects moved from strictly stronger to incomparable, leaving 97 and 223 (`examples/psp-seeded/README.md`).
 
 Each subject differs from its base in one edit, so one mutation can revert it. The FRETISH corpus measures that with a trivial-reversion probe. This corpus has no such probe yet; `sample-mutants` draws the chains it would need from a `.psp` input.
 
 ## Lean proofs
 
-`proofs/Psp/` (11 files, 1,972 lines) models the lowering and proves the tables, in core Lean 4 with no Mathlib. The PSP section of `proofs/README.md` lists every theorem, and `scripts/check_lean_psp_lowering.py` and `scripts/check_lean_psp_orders.py` tie the Lean transcriptions to the C++ and to `docs/dev/psp-orders.json`, each with a control that must fail.
+`proofs/Psp/` (11 files, 2,466 lines) models the lowering and proves the tables, in core Lean 4 with no Mathlib. The PSP section of `proofs/README.md` lists every theorem, and `scripts/check_lean_psp_lowering.py` and `scripts/check_lean_psp_orders.py` tie the Lean transcriptions to the C++ and to `docs/dev/psp-orders.json`, each with a control that must fail.
 
 What is proved, with P, S, Q and R arbitrary predicates on positions:
 
 - The pattern order of each scope class and the scope order of each cell are exact at every count from 1 up (`pattern_exact`, `scope_exact`), and the C++ `pattern_implies` and `scope_implies` equal them (`pattern_implies_exact`, `scope_implies_exact`). The rule's extension of the count relations past 4 is therefore proved, not assumed.
 - `field_polarity` is sound at every count (`polarity_sound`).
 - The six-field chain search is sound, given correct answers from `formula_implies` (`reach_sound`).
-- The lowering built as LTL syntax means what the model says (`eval_lowerSyn`), and `check_lean_psp_lowering.py` finds it equivalent to `ltl` on all 105 requirements at counts 1 to 4.
+- The lowering built as LTL syntax means what the model says (`eval_lowerSyn`), and `check_lean_psp_lowering.py` finds it equivalent to `ltl` on all 145 requirements at counts 1 to 4.
 
 What is not proved:
 
-- *No joint step.* The one-field search rests on the measurement of 534 cross implications at counts 1 to 4. A joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
+- *No joint step.* The one-field search rests on the measurement of 644 cross implications at counts 1 to 4. A joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
 - *Exact polarity.* Where `field_polarity` answers no polarity, the proofs do not show that the field has none. The check script compares the table with SPOT at counts 1 to 4.
 - The tie of `lowerSyn` to the C++ above count 4, which rests on the two expanding bounded operators with the same recursion.
 
 ## Out of scope
 
-- The chain, duration and probabilistic patterns ("What the language leaves out").
+- The chain and probabilistic patterns ("What the language leaves out").
 - Temporal formulas in P, S, Q and R. The fields are propositional, and a SYNTECH17 pattern call that uses `next` becomes a fixed entry.
 - Weakening a fixed entry, and comparing two fixed entries other than by identical lowering.
 - `mucs` on a `.psp` input.

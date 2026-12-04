@@ -216,7 +216,7 @@ TEST(test_model_words_refute_only_non_implications) {
         framed({}),
     };
     const std::vector<PackedFingerprint> prints =
-        prefilter::fingerprints_of(specs);
+        prefilter::fingerprints_of(specs, ImplicationOrder::Implication);
     expect(prints.size() == specs.size(), "prefilter: no table was drawn");
 
     SatisfiabilityChecker checker;
@@ -271,7 +271,7 @@ TEST(test_sampled_bits_are_unchanged) {
         Specification({g_req("a")}, {g_req("c"), f_req("b")}, ins, outs),
     };
     const std::vector<PackedFingerprint> prints =
-        prefilter::fingerprints_of(specs);
+        prefilter::fingerprints_of(specs, ImplicationOrder::Implication);
     std::vector<std::string> signals = ins;
     signals.insert(signals.end(), outs.begin(), outs.end());
     const std::vector<LassoWord> words = fingerprint::sample_words(
@@ -316,7 +316,7 @@ TEST(test_tlsf_model_words_refute_only_non_implications) {
     expect(specs.front().to_ltl().find('W') != std::string::npos,
            "tlsf prefilter: the strict lowering should carry a weak until");
     const std::vector<PackedFingerprint> prints =
-        prefilter::fingerprints_of(specs);
+        prefilter::fingerprints_of(specs, ImplicationOrder::Implication);
     expect(prints.size() == specs.size(), "tlsf prefilter: no table");
 
     SatisfiabilityChecker checker;
