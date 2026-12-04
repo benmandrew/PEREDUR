@@ -290,4 +290,28 @@ TEST(test_extra_orders_give_distinct_results) {
     }
 }
 
+// --- step counts -------------------------------------------------------------
+
+// Each step the climb tries is counted under its label, with the gate queries
+// it put.
+TEST(test_climb_counts_steps_by_field) {
+    const Specification original(
+        {}, {make_req("true", "a & b", timing::always())}, {"i"}, {"a", "b"});
+    const Specification start({}, {make_req("true", "a", timing::always())},
+                              {"i"}, {"a", "b"});
+    const ClimbPredicate any = [](const Specification&) { return true; };
+    const ClimbStats::StepCounts before =
+        ClimbStats::by_step()["field/response"];
+    const Specification climbed = climb(start, original, any);
+    const ClimbStats::StepCounts after =
+        ClimbStats::by_step()["field/response"];
+    expect(!(climbed == start), "step counts: the response step is taken");
+    expect(after.tried == before.tried + 1,
+           "step counts: one field/response step is tried");
+    expect(after.accepted == before.accepted + 1,
+           "step counts: one field/response step is accepted");
+    expect(after.queries == before.queries + 1,
+           "step counts: the step puts one query to the gate");
+}
+
 }  // namespace

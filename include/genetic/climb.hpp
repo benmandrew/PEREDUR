@@ -9,7 +9,10 @@
 #include <atomic>
 #include <cstddef>
 #include <functional>
+#include <map>
+#include <mutex>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "config.hpp"
@@ -48,6 +51,27 @@ struct ClimbStats {
     /// Wall-clock seconds spent in climb_repairs, from the distinct repairs in
     /// to the distinct results out. Written by the calling thread alone.
     inline static double wall_s{0.0};
+
+    /// One kind of step's share of the counts above.
+    struct StepCounts {
+        std::size_t tried = 0;
+        std::size_t accepted = 0;
+        std::size_t queries = 0;
+    };
+
+    /// Adds one step tried to the counts of @p label, with the @p queries it
+    /// put to the gate and whether the climb took it.
+    static void record_step(const std::string& label, bool accepted,
+                            std::size_t queries);
+
+    /// The counts by step label: `field/<field>` for a Field step, and
+    /// `restore` and `drop` for the rest. Field names are the language's own
+    /// (OrderedLanguage::field_name).
+    static std::map<std::string, StepCounts> by_step();
+
+   private:
+    inline static std::mutex m_mutex;
+    inline static std::map<std::string, StepCounts> m_by_step;
 };
 
 /// Whether a candidate the climb reached is still a repair.

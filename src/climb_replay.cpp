@@ -237,6 +237,12 @@ int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
     const double wall_s = std::chrono::duration<double>(
                               std::chrono::steady_clock::now() - started)
                               .count();
+    nlohmann::json by_step = nlohmann::json::object();
+    for (const auto& [label, counts] : ClimbStats::by_step()) {
+        by_step[label] = {{"tried", counts.tried},
+                          {"accepted", counts.accepted},
+                          {"queries", counts.queries}};
+    }
     const nlohmann::json summary = {
         {"run_dir", fs::absolute(run_dir).string()},
         {"spec", spec_path.string()},
@@ -254,7 +260,8 @@ int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
           {"steps_accepted", ClimbStats::n_steps_accepted.load()},
           {"ltlsynt_execs", ClimbStats::n_ltlsynt_execs.load()},
           {"gate_errors", ClimbStats::n_gate_errors.load()},
-          {"wall_s", ClimbStats::wall_s}}},
+          {"wall_s", ClimbStats::wall_s},
+          {"by_step", by_step}}},
         {"wall_s", wall_s},
         {"config_differences",
          config_differences(

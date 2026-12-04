@@ -129,6 +129,29 @@ struct OrderedLanguage<psp::Specification> {
         return psp::steps_towards(current, original);
     }
 
+    /// The name `run.json` gives @p field in the climb's per-step counts.
+    static const char* field_name(Field field) {
+        switch (field) {
+            case Field::Pattern:
+                return "pattern";
+            case Field::Scope:
+                return "scope";
+            case Field::P:
+                return "p";
+            case Field::S:
+                return "s";
+            case Field::Q:
+                return "q";
+            case Field::R:
+                return "r";
+            case Field::T:
+                return "t";
+            case Field::Z:
+                return "z";
+        }
+        return "unknown";
+    }
+
     /// The count chain of a pattern step within one bounded pattern, and
     /// nothing for any other step.
     static std::vector<ChainValue> step_chain(const psp::Specification& current,

@@ -70,6 +70,7 @@ Versions 2 to 63 are in "Run manifest schema versions" in `docs/dev/history.md`.
 - **83** records the new `[psp]` keys `p_t` and `p_z` in `config`, the rewrite probabilities of the chain patterns' T and Z fields, null on the FRETISH and TLSF paths. No counter was added, and a requirement without a chain draws nothing from either key, so a run reads as at 82.
 - **84** removes `n_spot_sat_refuted`, `n_spot_sat_unconfirmed`, `n_spot_sat_witnessed` and the `tool_calls.spot_emptiness` and `tool_calls.spot_witness` rows. On SPOT 2.16.3 a SPOT SAT is final, as its UNSAT already was, so nothing confirms it and `n_spot_decided` counts every query SPOT settled. `tool_calls.black.calls` no longer includes confirmations. See "Satisfiability route" in `docs/dev/performance.md`.
 - **85** gives TLSF the order-directed mechanisms: `maximality_demotion`, `maximality_removal`, `novelty`, `novelty_tiebreak`, `climb_output` and `climb_orders` are recorded on the TLSF path, where 84 wrote them as null, and the new `[tlsf.mutation] p_section_move` key is in `config`, null off the TLSF path. On TLSF, `final_front` is written only with `maximality_demotion` on. At the defaults a TLSF run searches as at 84. See "TLSF implication rule" in `docs/dev/operators.md`.
+- **86** adds `climb.by_step`, the climb's steps tried, accepted and queried by step label ("Output climb" in `docs/dev/operators.md`).
 
 ## Where the campaign records are
 

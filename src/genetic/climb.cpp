@@ -7,7 +7,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <map>
+#include <mutex>
 #include <optional>
+#include <string>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -60,6 +63,23 @@ chain_before_destination(const Spec& current,
         chain.pop_back();
     }
     return chain;
+}
+
+// The label ClimbStats::by_step counts @p step under.
+template <typename Spec>
+std::string step_label(const typename OrderedLanguage<Spec>::Step& step) {
+    switch (step.m_kind) {
+        case StepKind::Field:
+            return step.m_field.has_value()
+                       ? std::string("field/") +
+                             OrderedLanguage<Spec>::field_name(*step.m_field)
+                       : "field/unknown";
+        case StepKind::Restore:
+            return "restore";
+        case StepKind::DropAssumption:
+            return "drop";
+    }
+    return "unknown";
 }
 
 // Whether @p spec has a live guarantee.
@@ -122,32 +142,59 @@ std::optional<Spec> furthest_accepted(
     return best;
 }
 
+void ClimbStats::record_step(const std::string& label, bool accepted,
+                             std::size_t queries) {
+    const std::scoped_lock lock(m_mutex);
+    StepCounts& counts = m_by_step[label];
+    ++counts.tried;
+    counts.accepted += accepted ? 1 : 0;
+    counts.queries += queries;
+}
+
+std::map<std::string, ClimbStats::StepCounts> ClimbStats::by_step() {
+    const std::scoped_lock lock(m_mutex);
+    return m_by_step;
+}
+
 template <typename Spec>
 Spec climb(const Spec& start, const Spec& original,
            const typename ClimbNonDeduced<ClimbPredicateT<Spec>>::type& accepts,
            std::size_t permutation) {
+    using Language = OrderedLanguage<Spec>;
     Spec current = start;
     std::unordered_set<Spec> visited{start};
-    const ClimbPredicateT<Spec> unvisited = [&visited,
-                                             &accepts](const Spec& spec) {
+    std::size_t step_queries = 0;
+    const ClimbPredicateT<Spec> unvisited = [&visited, &accepts,
+                                             &step_queries](const Spec& spec) {
         if (visited.count(spec) != 0) {
             return false;
         }
         ++ClimbStats::n_queries;
+        ++step_queries;
         return accepts(spec);
     };
-    for (;;) {
-        std::vector<typename OrderedLanguage<Spec>::Step> steps =
-            OrderedLanguage<Spec>::steps_towards(current, original);
-        order_steps(steps, permutation);
-        std::optional<Spec> next;
-        for (const auto& step : steps) {
-            ++ClimbStats::n_steps_tried;
-            next = furthest_accepted(current, step, unvisited);
-            if (next.has_value()) {
-                break;
+    // The first step of @p steps with an accepted result, and that result.
+    const auto first_accepted =
+        [&current, &unvisited,
+         &step_queries](const std::vector<typename Language::Step>& steps) {
+            std::optional<Spec> next;
+            for (const auto& step : steps) {
+                ++ClimbStats::n_steps_tried;
+                step_queries = 0;
+                next = furthest_accepted(current, step, unvisited);
+                ClimbStats::record_step(step_label<Spec>(step),
+                                        next.has_value(), step_queries);
+                if (next.has_value()) {
+                    break;
+                }
             }
-        }
+            return next;
+        };
+    for (;;) {
+        std::vector<typename Language::Step> steps =
+            Language::steps_towards(current, original);
+        order_steps(steps, permutation);
+        std::optional<Spec> next = first_accepted(steps);
         if (!next.has_value()) {
             return current;
         }
