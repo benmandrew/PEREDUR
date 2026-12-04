@@ -72,6 +72,26 @@ struct MaxDuration {
     std::size_t m_count;
 };
 
+// The chain patterns read a third formula T, and the constrained chain a
+// fourth, Z. Their field roles follow the base pattern each refines
+// (docs/research/psp-chain-duration.md).
+/// "if P holds, then S and then T previously held": S, then T, precede P
+/// (Dwyer's precedence chain, 2 causes 1 effect).
+struct PrecedenceChain21 {};
+/// "if P holds and T eventually follows, then S previously held": S
+/// precedes P followed by T (Dwyer's precedence chain, 1 cause 2 effects).
+struct PrecedenceChain12 {};
+/// "if P holds, then S and then T eventually hold": `G(P -> F(S & X F T))`
+/// (Dwyer's response chain, 1 stimulus 2 responses).
+struct ResponseChain12 {};
+/// "if T holds and P follows, then S eventually follows that P": the second
+/// stimulus is P, the field response triggers on (Dwyer's response chain, 2
+/// stimuli 1 response).
+struct ResponseChain21 {};
+/// "if P holds, then S and then T eventually hold, with no Z from S to T"
+/// (Dwyer's constrained chain).
+struct ConstrainedChain {};
+
 // Each alternative compares by its count, and a base pattern equals itself, so
 // std::variant's own comparisons order a Pattern by alternative and then by
 // count. They live here rather than on Pattern because argument-dependent
@@ -161,17 +181,65 @@ inline bool operator<(const MaxDuration& lhs, const MaxDuration& rhs) {
     return lhs.m_count < rhs.m_count;
 }
 
+inline bool operator==(const PrecedenceChain21& /*lhs*/,
+                       const PrecedenceChain21& /*rhs*/) {
+    return true;
+}
+inline bool operator<(const PrecedenceChain21& /*lhs*/,
+                      const PrecedenceChain21& /*rhs*/) {
+    return false;
+}
+
+inline bool operator==(const PrecedenceChain12& /*lhs*/,
+                       const PrecedenceChain12& /*rhs*/) {
+    return true;
+}
+inline bool operator<(const PrecedenceChain12& /*lhs*/,
+                      const PrecedenceChain12& /*rhs*/) {
+    return false;
+}
+
+inline bool operator==(const ResponseChain12& /*lhs*/,
+                       const ResponseChain12& /*rhs*/) {
+    return true;
+}
+inline bool operator<(const ResponseChain12& /*lhs*/,
+                      const ResponseChain12& /*rhs*/) {
+    return false;
+}
+
+inline bool operator==(const ResponseChain21& /*lhs*/,
+                       const ResponseChain21& /*rhs*/) {
+    return true;
+}
+inline bool operator<(const ResponseChain21& /*lhs*/,
+                      const ResponseChain21& /*rhs*/) {
+    return false;
+}
+
+inline bool operator==(const ConstrainedChain& /*lhs*/,
+                       const ConstrainedChain& /*rhs*/) {
+    return true;
+}
+inline bool operator<(const ConstrainedChain& /*lhs*/,
+                      const ConstrainedChain& /*rhs*/) {
+    return false;
+}
+
 }  // namespace pattern
 
 /// The PSP patterns PLAN.md D3 admits, as an algebraic data type like
 /// `timing::Timing`. The four bounded patterns and the two duration patterns
-/// carry their count.
+/// carry their count, and the five chain patterns read T (and Z).
 using Pattern =
     std::variant<pattern::Absence, pattern::Universality, pattern::Existence,
                  pattern::Precedence, pattern::Response,
                  pattern::BoundedResponse, pattern::BoundedInvariance,
                  pattern::BoundedExistence, pattern::BoundedRecurrence,
-                 pattern::MinDuration, pattern::MaxDuration>;
+                 pattern::MinDuration, pattern::MaxDuration,
+                 pattern::PrecedenceChain21, pattern::PrecedenceChain12,
+                 pattern::ResponseChain12, pattern::ResponseChain21,
+                 pattern::ConstrainedChain>;
 
 /// True for the alternatives carrying a count.
 template <typename T>
@@ -182,6 +250,15 @@ inline constexpr bool k_bounded_pattern =
     std::is_same_v<T, pattern::BoundedRecurrence> ||
     std::is_same_v<T, pattern::MinDuration> ||
     std::is_same_v<T, pattern::MaxDuration>;
+
+/// True for the five chain patterns, which read T (and Z).
+template <typename T>
+inline constexpr bool k_chain_pattern =
+    std::is_same_v<T, pattern::PrecedenceChain21> ||
+    std::is_same_v<T, pattern::PrecedenceChain12> ||
+    std::is_same_v<T, pattern::ResponseChain12> ||
+    std::is_same_v<T, pattern::ResponseChain21> ||
+    std::is_same_v<T, pattern::ConstrainedChain>;
 
 /// Always false, but dependent on `T`, for the final `else` of an
 /// `if constexpr` chain over the pattern alternatives.
@@ -196,13 +273,19 @@ std::optional<std::size_t> pattern_count(const Pattern& pattern);
 const char* pattern_name(const Pattern& pattern);
 
 /// Whether the pattern reads P: absence, precedence, response, bounded
-/// response, bounded invariance, bounded existence and the two duration
-/// patterns.
+/// response, bounded invariance, bounded existence, the two duration patterns
+/// and the five chains.
 bool pattern_uses_p(const Pattern& pattern);
 
 /// Whether the pattern reads S: every pattern but absence, bounded existence
 /// and the two duration patterns.
 bool pattern_uses_s(const Pattern& pattern);
+
+/// Whether the pattern reads T: the five chains.
+bool pattern_uses_t(const Pattern& pattern);
+
+/// Whether the pattern reads Z: the constrained chain.
+bool pattern_uses_z(const Pattern& pattern);
 
 /// The PSP scopes. Each is closed on the left and open on the right, and
 /// `After` opens at the first Q (PLAN.md D4).
@@ -225,11 +308,12 @@ bool scope_uses_q(PspScopeKind scope);
 bool scope_uses_r(PspScopeKind scope);
 
 /// One PSP requirement: a pattern under a scope over the formulas P and S (the
-/// pattern's) and Q and R (the scope's), or a fixed raw-LTL formula.
+/// pattern's, with T and Z for the chains) and Q and R (the scope's), or a
+/// fixed raw-LTL formula.
 ///
-/// Each of P, S, Q and R is present exactly where its pattern or scope reads
-/// it, and each is propositional. Q and R are formula fields with polarities of
-/// their own, not mode atoms (PLAN.md D5).
+/// Each of P, S, T, Z, Q and R is present exactly where its pattern or scope
+/// reads it, and each is propositional. Q and R are formula fields with
+/// polarities of their own, not mode atoms (PLAN.md D5).
 ///
 /// A fixed requirement (PLAN.md D6) carries an LTL formula in `m_fixed` and
 /// nothing else: no field is present, the pattern and scope keep their
@@ -246,6 +330,10 @@ struct Requirement {
     std::optional<Formula> m_q;
     /// The scope's closer.
     std::optional<Formula> m_r;
+    /// A chain's second element.
+    std::optional<Formula> m_t;
+    /// The constrained chain's forbidden proposition.
+    std::optional<Formula> m_z;
     /// The raw LTL of a fixed requirement, which is then the whole of it.
     std::optional<Formula> m_fixed;
     /// The LTL lowering, derived by the constructor through
@@ -258,13 +346,14 @@ struct Requirement {
     /// slots pair by index, and it contributes nothing to the specification.
     bool m_removed = false;
 
-    /// A pattern requirement. Asserts that each of P, S, Q and R is present
-    /// exactly where the pattern or the scope reads it.
+    /// A pattern requirement. Asserts that each of P, S, Q, R, T and Z is
+    /// present exactly where the pattern or the scope reads it.
     Requirement(Pattern pattern, PspScopeKind scope,
                 std::optional<Formula> field_p, std::optional<Formula> field_s,
                 std::optional<Formula> field_q = {},
                 std::optional<Formula> field_r = {}, bool weakenable = true,
-                bool removed = false);
+                bool removed = false, std::optional<Formula> field_t = {},
+                std::optional<Formula> field_z = {});
 
     /// A fixed raw-LTL requirement, never weakenable.
     static Requirement fixed(Formula ltl, bool removed = false);
@@ -293,8 +382,8 @@ struct Requirement {
 /// scope and count from 1 to 4.
 std::string requirement_to_ltl(const Requirement& requirement);
 
-/// A copy of @p req with `k_atom_prefix` in front of every atom of P, S, Q, R
-/// and the fixed formula, the constants excepted. `m_ltl` is re-derived.
+/// A copy of @p req with `k_atom_prefix` in front of every atom of P, S, Q, R,
+/// T, Z and the fixed formula, the constants excepted. `m_ltl` is re-derived.
 Requirement add_atom_prefix(const Requirement& req);
 
 /// The inverse of add_atom_prefix, defensive at name granularity as the
@@ -326,6 +415,14 @@ struct hash<psp::Requirement> {
         seed = hash_combine(seed, optional_hash(req.m_s));
         seed = hash_combine(seed, optional_hash(req.m_q));
         seed = hash_combine(seed, optional_hash(req.m_r));
+        // T and Z join only where present, so a requirement without them
+        // hashes as it did before the chains.
+        if (req.m_t.has_value()) {
+            seed = hash_combine(seed, optional_hash(req.m_t));
+        }
+        if (req.m_z.has_value()) {
+            seed = hash_combine(seed, optional_hash(req.m_z));
+        }
         seed = hash_combine(seed, optional_hash(req.m_fixed));
         // m_ltl is derived from the fields above, as on the FRETISH side.
         seed = hash_combine(seed, std::hash<bool>{}(req.m_weakenable));

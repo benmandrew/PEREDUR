@@ -3,6 +3,7 @@ import Psp.Scopes
 import Psp.PatternOrder
 import Psp.ScopeOrder
 import Psp.Witness
+import Psp.ChainSep
 import Psp.Exact
 import Psp.ScopeExact
 import Psp.Cpp

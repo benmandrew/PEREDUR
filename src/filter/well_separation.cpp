@@ -55,7 +55,8 @@ std::unordered_set<std::string> assumption_atoms(
             continue;
         }
         for (const std::optional<Formula>* field :
-             {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_fixed}) {
+             {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_t, &req.m_z,
+              &req.m_fixed}) {
             if (field->has_value()) {
                 collect_atoms(**field, atoms);
             }

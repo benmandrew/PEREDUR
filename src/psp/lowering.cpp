@@ -28,11 +28,16 @@ using pattern::BoundedExistence;
 using pattern::BoundedInvariance;
 using pattern::BoundedRecurrence;
 using pattern::BoundedResponse;
+using pattern::ConstrainedChain;
 using pattern::Existence;
 using pattern::MaxDuration;
 using pattern::MinDuration;
 using pattern::Precedence;
+using pattern::PrecedenceChain12;
+using pattern::PrecedenceChain21;
 using pattern::Response;
+using pattern::ResponseChain12;
+using pattern::ResponseChain21;
 using pattern::Universality;
 
 // X^i f, with every X operand parenthesised, which black needs.
@@ -153,18 +158,78 @@ std::string at_most(std::size_t count, const std::string& field_p,
     return out;
 }
 
-// The rendered P and S of a pattern requirement, empty where unused.
+// The rendered P, S, T and Z of a pattern requirement, empty where unused.
 struct Fields {
     std::string m_p;
     std::string m_s;
+    std::string m_t;
+    std::string m_z;
 };
+
+// The body of a chain pattern, with boundary @p bound or none. Each inner
+// eventuality is cut at the boundary, so no element of the chain falls on or
+// after it (docs/research/psp-chain-duration.md).
+std::string chain_body(const Pattern& pattern, const Fields& fields,
+                       const std::optional<std::string>& bound) {
+    const std::string& field_p = fields.m_p;
+    const std::string& field_s = fields.m_s;
+    const std::string& field_t = fields.m_t;
+    const std::string& field_z = fields.m_z;
+    if (std::holds_alternative<PrecedenceChain21>(pattern)) {
+        if (!bound) {
+            return cat({"(!", field_p, " W (", field_s, " & !", field_p,
+                        " & X(!", field_p, " W ", field_t, ")))"});
+        }
+        return cat({"(!", field_p, " W (", *bound, " | (", field_s, " & !",
+                    field_p, " & X(!", field_p, " W (", field_t, " | ", *bound,
+                    ")))))"});
+    }
+    if (std::holds_alternative<PrecedenceChain12>(pattern)) {
+        if (!bound) {
+            return cat(
+                {"(!(", field_p, " & X(F(", field_t, "))) W ", field_s, ")"});
+        }
+        return cat({"(!(", field_p, " & !", *bound, " & X(!", *bound, " U (",
+                    field_t, " & !", *bound, "))) W (", field_s, " | ", *bound,
+                    "))"});
+    }
+    if (std::holds_alternative<ResponseChain12>(pattern)) {
+        if (!bound) {
+            return cat(
+                {"G(", field_p, " -> F(", field_s, " & X(F(", field_t, "))))"});
+        }
+        return cat({"((", field_p, " -> (!", *bound, " U (", field_s, " & !",
+                    *bound, " & X(!", *bound, " U (", field_t, " & !", *bound,
+                    "))))) W ", *bound, ")"});
+    }
+    if (std::holds_alternative<ResponseChain21>(pattern)) {
+        if (!bound) {
+            return cat({"G((", field_t, " & X(F(", field_p, "))) -> X(F(",
+                        field_p, " & F(", field_s, "))))"});
+        }
+        return cat({"(((",  field_t, " & X(!",     *bound, " U (", field_p,
+                    " & !", *bound,  "))) -> X(!", *bound, " U (", field_p,
+                    " & !", *bound,  " & (!",      *bound, " U (", field_s,
+                    " & !", *bound,  "))))) W ",   *bound, ")"});
+    }
+    assert(std::holds_alternative<ConstrainedChain>(pattern));
+    if (!bound) {
+        return cat({"G(", field_p, " -> F(", field_s, " & !", field_z, " & X(!",
+                    field_z, " U ", field_t, ")))"});
+    }
+    return cat({"((",       field_p, " -> (!", *bound,  " U (",    field_s,
+                " & !",     *bound,  " & !",   field_z, " & X((!", *bound,
+                " & !",     field_z, ") U (",  field_t, " & !",    *bound,
+                "))))) W ", *bound,  ")"});
+}
 
 // The body of a pattern other than bounded existence with no boundary.
 std::string unbounded_body(const Pattern& pattern, const Fields& fields) {
     const std::string& field_p = fields.m_p;
     const std::string& field_s = fields.m_s;
     return std::visit(
-        [&field_p, &field_s](const auto& pat) -> std::string {
+        [&field_p, &field_s, &pattern,
+         &fields](const auto& pat) -> std::string {
             using T = std::decay_t<decltype(pat)>;
             if constexpr (std::is_same_v<T, Absence>) {
                 return cat({"G(!", field_p, ")"});
@@ -193,6 +258,8 @@ std::string unbounded_body(const Pattern& pattern, const Fields& fields) {
                 return cat({"G(", field_p, " | (!", field_p, " W (", field_p,
                             " & ", within(pat.m_count, cat({"!", field_p})),
                             ")))"});
+            } else if constexpr (k_chain_pattern<T>) {
+                return chain_body(pattern, fields, std::nullopt);
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -206,7 +273,8 @@ std::string bounded_body(const Pattern& pattern, const Fields& fields,
     const std::string& field_p = fields.m_p;
     const std::string& field_s = fields.m_s;
     return std::visit(
-        [&field_p, &field_s, &bound](const auto& pat) -> std::string {
+        [&field_p, &field_s, &bound, &pattern,
+         &fields](const auto& pat) -> std::string {
             using T = std::decay_t<decltype(pat)>;
             if constexpr (std::is_same_v<T, Absence>) {
                 return cat({"(!", field_p, " W ", bound, ")"});
@@ -246,6 +314,8 @@ std::string bounded_body(const Pattern& pattern, const Fields& fields,
                      field_p, " & ",
                      within(pat.m_count, cat({"!", field_p, " | ", bound})),
                      ")))) W ", bound, ")"});
+            } else if constexpr (k_chain_pattern<T>) {
+                return chain_body(pattern, fields, bound);
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -257,8 +327,11 @@ std::string bounded_body(const Pattern& pattern, const Fields& fields,
 // none.
 std::string body(const Requirement& req,
                  const std::optional<std::string>& boundary) {
-    const Fields fields{req.m_p ? detail::operand(*req.m_p) : std::string(),
-                        req.m_s ? detail::operand(*req.m_s) : std::string()};
+    const auto operand = [](const std::optional<Formula>& field) {
+        return field ? detail::operand(*field) : std::string();
+    };
+    const Fields fields{operand(req.m_p), operand(req.m_s), operand(req.m_t),
+                        operand(req.m_z)};
     if (boundary) {
         return bounded_body(req.m_pattern, fields, *boundary);
     }

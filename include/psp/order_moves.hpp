@@ -19,7 +19,7 @@ namespace psp {
 
 /// The field of a PSP requirement that a step moves. The count moves with
 /// the pattern, since it is part of it.
-enum class RequirementField : std::uint8_t { Pattern, Scope, P, S, Q, R };
+enum class RequirementField : std::uint8_t { Pattern, Scope, P, S, Q, R, T, Z };
 
 /// One proved strengthening of a PSP specification.
 using Step = OrderStep<Specification, RequirementField>;

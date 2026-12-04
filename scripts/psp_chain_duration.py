@@ -88,7 +88,7 @@ def body(pat: tuple, b: str | None, f: dict) -> str:
     kind = pat[0]
     p, s, t, z = f["p"], f["s"], f["t"], f["z"]
     if kind in pfo.PATTERN_FIELDS:
-        return pfo.body(pat, b, p, s)
+        return pfo.body(pat, b, p, s, t, z)
     if kind == "precedence-chain-21":
         if b is None:
             return f"(!{p} W ({s} & !{p} & X(!{p} W {t})))"

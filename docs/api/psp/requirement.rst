@@ -4,7 +4,7 @@ psp/requirement.hpp
 The requirement of the PSP front end (Dwyer's Property Specification Patterns):
 
 ``Pattern``
-  A ``std::variant`` over the eleven patterns of ``docs/dev/psp.md``, as ``timing::Timing`` is for FRETISH: ``Absence``, ``Universality``, ``Existence``, ``Precedence``, ``Response``, the bounded ``BoundedResponse``, ``BoundedInvariance``, ``BoundedExistence`` and ``BoundedRecurrence``, and the durations ``MinDuration`` and ``MaxDuration``, each with its count.
+  A ``std::variant`` over the sixteen patterns of ``docs/dev/psp.md``, as ``timing::Timing`` is for FRETISH: ``Absence``, ``Universality``, ``Existence``, ``Precedence``, ``Response``, the bounded ``BoundedResponse``, ``BoundedInvariance``, ``BoundedExistence`` and ``BoundedRecurrence``, and the durations ``MinDuration`` and ``MaxDuration``, each with its count, and the chains ``PrecedenceChain21``, ``PrecedenceChain12``, ``ResponseChain12``, ``ResponseChain21`` and ``ConstrainedChain``, which read T (and Z).
 
 ``PspScopeKind``
   The five scopes: ``Globally``, ``Before`` (R), ``After`` (Q, opened at the first Q), ``Between`` (Q and R) and ``AfterUntil`` (Q and R). Each is closed on the left and open on the right.

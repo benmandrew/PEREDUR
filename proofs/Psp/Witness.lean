@@ -15,7 +15,7 @@ The pieces the refutations of `Psp.Exact` and `Psp.ScopeExact` share.
 * `atMost_pt` gives bounded existence 1 on a trace where P holds at one
   point.
 * `mindur_of` and `maxdur_of` give the duration patterns from what follows
-  each rising edge of P.
+  each rising edge of P, and `not_mindur` and `not_maxdur` refute them.
 * `not_atMost_seq` refutes bounded existence `k` from any `k + 1` stretches
   of P, and `gapsP n m` has `m + 1` stretches of at least `n + 1` points.
 -/
@@ -120,9 +120,9 @@ theorem first_P (t : Nat) : (∀ j, ¬ P (t + j)) ∨ ∃ j, P (t + j) ∧ ∀ i
 
 /-- Minimum duration holds where every rising edge of P starts `n + 1` points of
 P before the boundary. -/
-theorem mindur_of {n : Nat} {S : Pred}
+theorem mindur_of {n : Nat} {S T Z : Pred}
     (h : ∀ u, ¬ P u → P (u + 1) → ∀ k, k ≤ n → P (u + 1 + k) ∧ ¬ B (u + 1 + k)) :
-    body (.mindur n) B P S t := by
+    body (.mindur n) B P S T Z t := by
   refine W_all (fun u => ?_)
   by_cases hp : P (t + u)
   · exact Or.inl hp
@@ -138,9 +138,9 @@ theorem mindur_of {n : Nat} {S : Pred}
 
 /-- Maximum duration holds where every rising edge of P starts a stretch that
 ends, or meets the boundary, within `n` points. -/
-theorem maxdur_of {n : Nat} {S : Pred}
+theorem maxdur_of {n : Nat} {S T Z : Pred}
     (h : ∀ u, ¬ P u → P (u + 1) → ∃ k, k ≤ n ∧ (¬ P (u + 1 + k) ∨ B (u + 1 + k))) :
-    body (.maxdur n) B P S t := by
+    body (.maxdur n) B P S T Z t := by
   refine W_all (fun u => ?_)
   by_cases hp : P (t + u)
   · exact Or.inl hp
@@ -233,8 +233,8 @@ theorem gapsP_after {n m i k : Nat} (hk : k ≤ n) : gapsP n m (gapAt n i + 1 + 
 
 /-- On `gapsP n m`, with no boundary before the last stretch has `n + 1` points,
 minimum duration `n` holds and bounded existence `m` fails. -/
-theorem gapsP_sep {n m : Nat} {S : Pred} (hB : ∀ x, x < gapAt n m → ¬ B x) :
-    body (.mindur n) B (gapsP n m) S 0 ∧ ¬ body (.bexist m) B (gapsP n m) S 0 := by
+theorem gapsP_sep {n m : Nat} {S T Z : Pred} (hB : ∀ x, x < gapAt n m → ¬ B x) :
+    body (.mindur n) B (gapsP n m) S T Z 0 ∧ ¬ body (.bexist m) B (gapsP n m) S T Z 0 := by
   refine ⟨mindur_of (fun u hu _ k hk => ?_), ?_⟩
   · obtain ⟨i, hi, rfl⟩ : ∃ i, i < m ∧ u = gapAt n i :=
       Classical.byContradiction fun hc => hu (fun i hi he => hc ⟨i, hi, he⟩)
@@ -270,5 +270,39 @@ theorem atMost_pt (j : Nat) : atMost B (pt j) 1 0 := by
   · show ¬ (0 + j + 1 + i = j); omega
   · show 0 + j + i = j; omega
   · show ¬ (0 + i = j); omega
+
+/-- Minimum duration `m` fails at 0 where P rises at 1 and fails at `m + 1`,
+with no boundary at 0 or 1. -/
+theorem not_mindur {m : Nat} {B P S T Z : Pred} (h0 : ¬ P 0) (h1 : P 1)
+    (hend : ¬ P (m + 1)) (hB : ∀ k, k ≤ 1 → ¬ B k) : ¬ body (.mindur m) B P S T Z 0 := by
+  refine not_W 0 (fun h => ?_) (fun j hj => hB _ (by omega))
+  rcases h with h | h
+  · exact h0 h
+  · refine not_W 1 (fun h => h h1) (fun j hj h => ?_) h
+    rcases h with h | hs
+    · exact hB _ (by omega) h
+    · by_cases hj0 : j = 0
+      · subst hj0
+        exact h0 (by simpa using (hs 0 (Nat.zero_le _)).1)
+      · have : j = 1 := by omega
+        subst this
+        exact hend (by simpa [Nat.add_comm] using (hs m (Nat.le_refl _)).1)
+
+/-- Maximum duration `m` fails at 0 where P rises at 1 and holds to `m + 1`,
+with no boundary up to `m + 1`. -/
+theorem not_maxdur {m : Nat} {B P S T Z : Pred} (h0 : ¬ P 0) (h1 : ∀ k, 1 ≤ k → k ≤ m + 1 → P k)
+    (hB : ∀ k, k ≤ m + 1 → ¬ B k) : ¬ body (.maxdur m) B P S T Z 0 := by
+  refine not_W 0 (fun h => ?_) (fun j hj => hB _ (by omega))
+  rcases h with h | h
+  · exact h0 h
+  · refine not_W 1 (fun h => h (h1 _ (by omega) (by omega))) (fun j hj h => ?_) h
+    rcases h with h | ⟨hp, k, hk, h⟩
+    · exact hB _ (by omega) h
+    · by_cases hj0 : j = 0
+      · subst hj0
+        exact h0 (by simpa using hp)
+      · rcases h with h | h
+        · exact h (h1 _ (by omega) (by omega))
+        · exact hB _ (by omega) h
 
 end Psp

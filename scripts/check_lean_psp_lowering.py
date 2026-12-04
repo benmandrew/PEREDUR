@@ -38,7 +38,7 @@ def cpp_formulas(ltl: Path, guarantees: list[dict]) -> list[str]:
     spec = {
         "assumptions": [],
         "guarantees": guarantees,
-        "in_atoms": ["p", "q", "r"],
+        "in_atoms": ["p", "q", "r", "t", "z"],
         "out_atoms": ["s"],
     }
     with tempfile.TemporaryDirectory() as tmp:

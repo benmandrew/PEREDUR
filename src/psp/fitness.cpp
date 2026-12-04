@@ -29,9 +29,9 @@ namespace psp {
 
 namespace {
 
-std::array<const std::optional<Formula>*, 4> formula_fields(
+std::array<const std::optional<Formula>*, 6> formula_fields(
     const Requirement& req) {
-    return {&req.m_p, &req.m_s, &req.m_q, &req.m_r};
+    return {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_t, &req.m_z};
 }
 
 std::vector<std::size_t> live_slots(const std::vector<Requirement>& reqs) {

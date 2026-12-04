@@ -70,7 +70,12 @@
             "bounded-existence",
             "bounded-recurrence",
             "min-duration",
-            "max-duration"
+            "max-duration",
+            "precedence-chain-21",
+            "precedence-chain-12",
+            "response-chain-12",
+            "response-chain-21",
+            "constrained-chain"
           ]
         },
         "count": {
@@ -86,7 +91,7 @@
           "default": "globally"
         },
         "p": {
-          "description": "The trigger or forbidden proposition: read by absence, precedence, response, bounded response, bounded invariance, bounded existence, minimum duration and maximum duration.",
+          "description": "The trigger or forbidden proposition: read by absence, precedence, response, bounded response, bounded invariance, bounded existence, minimum duration, maximum duration and the five chains.",
           "$ref": "#/$defs/Formula"
         },
         "s": {
@@ -99,6 +104,14 @@
         },
         "r": {
           "description": "The scope's closer: read by before, between and afteruntil.",
+          "$ref": "#/$defs/Formula"
+        },
+        "t": {
+          "description": "A chain's second element: read by the five chains.",
+          "$ref": "#/$defs/Formula"
+        },
+        "z": {
+          "description": "The constrained chain's forbidden proposition: read by constrained-chain alone.",
           "$ref": "#/$defs/Formula"
         },
         "weakenable": {
@@ -131,6 +144,16 @@
           "if": { "required": ["scope"], "properties": { "scope": { "enum": ["before", "between", "afteruntil"] } } },
           "then": { "required": ["r"] },
           "else": { "not": { "required": ["r"] } }
+        },
+        {
+          "if": { "properties": { "pattern": { "enum": ["precedence-chain-21", "precedence-chain-12", "response-chain-12", "response-chain-21", "constrained-chain"] } } },
+          "then": { "required": ["t"] },
+          "else": { "not": { "required": ["t"] } }
+        },
+        {
+          "if": { "properties": { "pattern": { "const": "constrained-chain" } } },
+          "then": { "required": ["z"] },
+          "else": { "not": { "required": ["z"] } }
         }
       ]
     }

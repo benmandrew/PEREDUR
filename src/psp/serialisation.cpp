@@ -37,8 +37,8 @@ constexpr std::array<PspScopeKind, 5> k_scopes = {
 
 // One of each alternative, at count 1 where it carries one, so that a name
 // maps back to its alternative through pattern_name.
-const std::array<Pattern, 11>& pattern_prototypes() {
-    static const std::array<Pattern, 11> prototypes = {
+const std::array<Pattern, 16>& pattern_prototypes() {
+    static const std::array<Pattern, 16> prototypes = {
         pattern::Absence{},
         pattern::Universality{},
         pattern::Existence{},
@@ -49,7 +49,12 @@ const std::array<Pattern, 11>& pattern_prototypes() {
         pattern::BoundedExistence{1},
         pattern::BoundedRecurrence{1},
         pattern::MinDuration{1},
-        pattern::MaxDuration{1}};
+        pattern::MaxDuration{1},
+        pattern::PrecedenceChain21{},
+        pattern::PrecedenceChain12{},
+        pattern::ResponseChain12{},
+        pattern::ResponseChain21{},
+        pattern::ConstrainedChain{}};
     return prototypes;
 }
 
@@ -141,15 +146,17 @@ std::optional<PspScopeKind> scope_of(const json& req) {
     return scope_named(req.at("scope").get<std::string>());
 }
 
-// The error for P, S, Q and R: each present exactly where read.
+// The error for P, S, Q, R, T and Z: each present exactly where read.
 std::optional<std::string> fields_error(const json& req, const Pattern& pattern,
                                         PspScopeKind scope,
                                         const std::string& path) {
-    const std::array<std::pair<const char*, bool>, 4> fields = {{
+    const std::array<std::pair<const char*, bool>, 6> fields = {{
         {"p", pattern_uses_p(pattern)},
         {"s", pattern_uses_s(pattern)},
         {"q", scope_uses_q(scope)},
         {"r", scope_uses_r(scope)},
+        {"t", pattern_uses_t(pattern)},
+        {"z", pattern_uses_z(pattern)},
     }};
     for (const auto& [field, used] : fields) {
         const std::string field_path = path + "." + field;
@@ -179,7 +186,8 @@ std::optional<std::string> requirement_error(const json& req,
         return fixed_error(req, path);
     }
     static const std::unordered_set<std::string> known = {
-        "pattern", "count", "scope", "p", "s", "q", "r", "weakenable"};
+        "pattern", "count", "scope", "p", "s",
+        "q",       "r",     "t",     "z", "weakenable"};
     for (const auto& [key, value] : req.items()) {
         if (known.count(key) == 0) {
             std::string err = path;
@@ -281,10 +289,11 @@ Requirement requirement_from_json(const json& req) {
             "psp: requirement_from_json on an invalid "
             "requirement");
     }
-    return {*std::move(pattern),          *scope,
-            optional_formula(req, "p"),   optional_formula(req, "s"),
-            optional_formula(req, "q"),   optional_formula(req, "r"),
-            req.value("weakenable", true)};
+    return {*std::move(pattern),           *scope,
+            optional_formula(req, "p"),    optional_formula(req, "s"),
+            optional_formula(req, "q"),    optional_formula(req, "r"),
+            req.value("weakenable", true), false,
+            optional_formula(req, "t"),    optional_formula(req, "z")};
 }
 
 json requirement_to_json(const Requirement& req) {
@@ -296,11 +305,13 @@ json requirement_to_json(const Requirement& req) {
     if (const std::optional<std::size_t> count = pattern_count(req.m_pattern)) {
         out["count"] = *count;
     }
-    const std::array<std::pair<const char*, const std::optional<Formula>*>, 4>
+    const std::array<std::pair<const char*, const std::optional<Formula>*>, 6>
         fields = {{{"p", &req.m_p},
                    {"s", &req.m_s},
                    {"q", &req.m_q},
-                   {"r", &req.m_r}}};
+                   {"r", &req.m_r},
+                   {"t", &req.m_t},
+                   {"z", &req.m_z}}};
     for (const auto& [name, field] : fields) {
         if (field->has_value()) {
             out[name] = (*field)->to_string();
@@ -317,7 +328,8 @@ json requirement_to_json(const Requirement& req) {
 void collect_requirement_atoms(const Requirement& req,
                                std::unordered_set<std::string>& out) {
     for (const std::optional<Formula>* field :
-         {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_fixed}) {
+         {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_t, &req.m_z,
+          &req.m_fixed}) {
         if (field->has_value()) {
             collect_atoms(**field, out);
         }

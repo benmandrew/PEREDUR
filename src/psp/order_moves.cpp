@@ -31,12 +31,25 @@ constexpr std::array<PspScopeKind, 5> k_scopes = {
     PspScopeKind::Globally, PspScopeKind::Before, PspScopeKind::After,
     PspScopeKind::Between, PspScopeKind::AfterUntil};
 
-constexpr std::array<FormulaField, 4> k_formula_fields = {
-    FormulaField::P, FormulaField::S, FormulaField::Q, FormulaField::R};
+constexpr std::array<FormulaField, 6> k_formula_fields = {
+    FormulaField::P, FormulaField::S, FormulaField::Q,
+    FormulaField::R, FormulaField::T, FormulaField::Z};
 
-constexpr std::array<RequirementField, 6> k_fields = {
+constexpr std::array<RequirementField, 8> k_fields = {
     RequirementField::Pattern, RequirementField::Scope, RequirementField::P,
-    RequirementField::S,       RequirementField::Q,     RequirementField::R};
+    RequirementField::S,       RequirementField::Q,     RequirementField::R,
+    RequirementField::T,       RequirementField::Z};
+
+using FormulaValues =
+    std::array<std::optional<Formula>, k_formula_fields.size()>;
+
+// A pattern requirement over the formula fields in `k_formula_fields` order.
+Requirement from_values(const Pattern& pattern, PspScopeKind scope,
+                        const FormulaValues& values, bool weakenable = true,
+                        bool removed = false) {
+    return {pattern,   scope,      values[0], values[1], values[2],
+            values[3], weakenable, removed,   values[4], values[5]};
+}
 
 std::optional<Formula> Requirement::* member_of(FormulaField field) {
     switch (field) {
@@ -48,6 +61,10 @@ std::optional<Formula> Requirement::* member_of(FormulaField field) {
             return &Requirement::m_q;
         case FormulaField::R:
             return &Requirement::m_r;
+        case FormulaField::T:
+            return &Requirement::m_t;
+        case FormulaField::Z:
+            return &Requirement::m_z;
     }
     assert(false);
     __builtin_unreachable();
@@ -63,6 +80,10 @@ bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
             return scope_uses_q(scope);
         case FormulaField::R:
             return scope_uses_r(scope);
+        case FormulaField::T:
+            return pattern_uses_t(pattern);
+        case FormulaField::Z:
+            return pattern_uses_z(pattern);
     }
     assert(false);
     __builtin_unreachable();
@@ -155,7 +176,7 @@ std::optional<Requirement> combine_fields(const Requirement& lhs,
     if (!pattern.has_value()) {
         return std::nullopt;
     }
-    std::array<std::optional<Formula>, 4> values;
+    FormulaValues values;
     for (std::size_t idx = 0; idx < k_formula_fields.size(); ++idx) {
         const FormulaField field = k_formula_fields[idx];
         const std::optional<Polarity> polarity =
@@ -186,8 +207,7 @@ std::optional<Requirement> combine_fields(const Requirement& lhs,
             (*polarity == Polarity::Monotone) == (bound == Bound::Lower);
         values[idx] = combine(*left, *right, conjoin);
     }
-    return Requirement(*pattern, *scope, values[0], values[1], values[2],
-                       values[3]);
+    return from_values(*pattern, *scope, values);
 }
 
 std::optional<Requirement> requirement_bound(const Requirement& lhs,
@@ -231,8 +251,8 @@ std::optional<Requirement> with_field(const Requirement& base,
                                       RequirementField field) {
     Pattern pattern = base.m_pattern;
     PspScopeKind scope = base.m_scope;
-    std::array<std::optional<Formula>, 4> values = {base.m_p, base.m_s,
-                                                    base.m_q, base.m_r};
+    FormulaValues values = {base.m_p, base.m_s, base.m_q,
+                            base.m_r, base.m_t, base.m_z};
     switch (field) {
         case RequirementField::Pattern:
             pattern = source.m_pattern;
@@ -243,7 +263,9 @@ std::optional<Requirement> with_field(const Requirement& base,
         case RequirementField::P:
         case RequirementField::S:
         case RequirementField::Q:
-        case RequirementField::R: {
+        case RequirementField::R:
+        case RequirementField::T:
+        case RequirementField::Z: {
             const auto idx = static_cast<std::size_t>(field) -
                              static_cast<std::size_t>(RequirementField::P);
             if (!values[idx].has_value() ||
@@ -265,8 +287,8 @@ std::optional<Requirement> with_field(const Requirement& base,
             }
         }
     }
-    return Requirement(pattern, scope, values[0], values[1], values[2],
-                       values[3], base.m_weakenable, base.m_removed);
+    return from_values(pattern, scope, values, base.m_weakenable,
+                       base.m_removed);
 }
 
 bool field_differs(const Requirement& lhs, const Requirement& rhs,
@@ -284,6 +306,10 @@ bool field_differs(const Requirement& lhs, const Requirement& rhs,
             return !(lhs.m_q == rhs.m_q);
         case RequirementField::R:
             return !(lhs.m_r == rhs.m_r);
+        case RequirementField::T:
+            return !(lhs.m_t == rhs.m_t);
+        case RequirementField::Z:
+            return !(lhs.m_z == rhs.m_z);
     }
     return false;
 }
