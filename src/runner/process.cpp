@@ -144,10 +144,13 @@ void kill_process_tree(pid_t pid) {
     kill(pid, SIGKILL);
 }
 
+// The budget runs from `from`, taken before the spawn: a deadline started after
+// it lets a parent descheduled across the spawn find the child already done,
+// so on a loaded 3-core macOS runner a 1ms budget could return an answer.
 std::optional<Clock::time_point> deadline_after(
-    std::chrono::milliseconds timeout) {
+    std::chrono::milliseconds timeout, Clock::time_point from) {
     if (timeout > std::chrono::milliseconds::zero()) {
-        return Clock::now() + timeout;
+        return from + timeout;
     }
     return std::nullopt;
 }
@@ -955,7 +958,8 @@ ProcessResult run_and_capture(const std::vector<std::string>& arguments,
             close(input_fd);
         }
     }
-    const std::optional<Clock::time_point> deadline = deadline_after(timeout);
+    const std::optional<Clock::time_point> deadline =
+        deadline_after(timeout, start);
     ReadOutcome read = read_until(pipe_fds[0], deadline, t_exec_cancel, start,
                                   max_output_bytes);
     close(pipe_fds[0]);
