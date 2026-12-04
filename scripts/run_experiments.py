@@ -271,6 +271,19 @@ SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
     for d in sorted(SYNTCOMP_UNREAL_DIR.iterdir()) if d.is_dir()
 } if SYNTCOMP_UNREAL_DIR.is_dir() else {}
 
+# The FRETISH translations of those specs (examples/syntcomp-unreal-fret,
+# README.md there): 276 of the 413, each named as its TLSF source with the
+# prefix "scf-". A directory holding only unrepresentable.json has no
+# translation and is left out. The 47 equivalent-after-lift translations state
+# A -> (g0 & g1), which is weaker than the source's g0 & (A -> g1), so they
+# need not be unrealisable: realize finds scf-checkdoor-c2b9e44d realisable.
+# Like the TLSF specs, none has an ideal.
+SYNTCOMP_FRET_DIR = EXAMPLES_DIR / "syntcomp-unreal-fret"
+SYNTCOMP_FRET_SPECS: dict[str, dict[str, Path]] = {
+    f"scf-{d.name}": {"input": d / "spec.json", "ideals_dir": d / "fixes"}
+    for d in sorted(SYNTCOMP_FRET_DIR.iterdir()) if (d / "spec.json").is_file()
+} if SYNTCOMP_FRET_DIR.is_dir() else {}
+
 # PSP specifications (.psp). The hand-written subjects come from the PSP
 # case-study literature and use the event-delimited scopes on purpose; each is
 # unrealisable with a known repair under fixes/. The count is of guarantee
@@ -331,7 +344,8 @@ PSP_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
 
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
-                                     **SYNTCOMP_UNREAL_SPECS, **PSP_SPECS,
+                                     **SYNTCOMP_UNREAL_SPECS,
+                                     **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
                                      **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's

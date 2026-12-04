@@ -10,6 +10,9 @@ Hand translations into FRETISH of the unrealisable specifications from the 2026 
 - `notes.md` is optional and holds one note per rewrite that is not obvious from the source.
 - `unrepresentable.json`, in 134 directories, is the only file there. It holds the blocking conjunct verbatim and why no FRETISH form was found.
 - `checks.csv` has one row per source, with its class and the verdict of each query.
+- `TRANSLATING.md` is the method: what FRETISH can say, the identities used, and how a translation is checked.
+
+`scripts/syntcomp_fret_check.py` writes and answers the queries, and `scripts/syntcomp_fret_arbiters.py` and `scripts/syntcomp_fret_parts.py` regenerate the 212 arbiter translations and their parts exactly. `scripts/run_experiments.py` registers each translation as `scf-<name>`.
 
 Each query was checked with two solvers, black and `ltlfilt --equivalent-to` (SPOT), with a limit of 900 s per query per tool. A query counts as settled when either solver proves it and neither refutes it. The two never disagreed. Every source falls into one class:
 
