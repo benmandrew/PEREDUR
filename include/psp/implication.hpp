@@ -160,4 +160,13 @@ bool spec_implies_by_rule(const Specification& from, const Specification& dest);
 std::optional<Specification> residual_destination(const Specification& from,
                                                   const Specification& dest);
 
+/// The lowerings of the live entries of @p weaker that no live entry of
+/// @p stronger covers by rule (as spec_implies_by_rule covers one), in slot
+/// order. Sets @p dropped where some live entry was covered. The pair order's
+/// two sides are what these leave: from's uncovered assumptions against
+/// dest's, and dest's uncovered guarantees against from's.
+std::vector<std::string> uncovered_lowerings(
+    const std::vector<Requirement>& weaker,
+    const std::vector<Requirement>& stronger, bool& dropped);
+
 }  // namespace psp

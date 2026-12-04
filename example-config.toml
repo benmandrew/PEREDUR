@@ -149,6 +149,13 @@ default_bound = 20
 
 [filters]
 run_implication = true
+# "pair": S implies S' when A' implies A and G implies G', asked apart.
+# "implication": one query, (A -> G) -> (A' -> G'). Pair keeps at least as
+# many repairs. Pair has been the default since 2026-12-04.
+implication_order = "pair"
+# Drop candidates whose guarantee the assumptions alone make true. On by
+# default.
+assumption_vacuity = true
 # The lattice climb at the output: each gated repair is strengthened towards
 # the original one proved step at a time, while it stays a repair.
 climb_output = false

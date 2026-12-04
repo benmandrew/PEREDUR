@@ -1,6 +1,7 @@
 #include "tlsf/filter.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <optional>
@@ -161,4 +162,138 @@ std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
         return std::nullopt;
     }
     return !sat.value();
+}
+
+namespace {
+
+// The rendered live conjuncts of @p section.
+std::vector<std::string> live_strings(const tlsf::Section& section) {
+    std::vector<std::string> rendered;
+    for (const Formula& formula : tlsf::live_formulae(section)) {
+        rendered.push_back(formula.to_string());
+    }
+    return rendered;
+}
+
+// One section's query: @p stronger's conjunction against @p weaker's live
+// conjuncts that @p stronger does not also carry. Sets @p dropped where one
+// was shared.
+SideImplication section_side(const tlsf::Section& stronger,
+                             const tlsf::Section& weaker, bool& dropped) {
+    const std::vector<std::string> carried = sorted_live(stronger);
+    std::vector<std::string> open;
+    for (const std::string& conjunct : live_strings(weaker)) {
+        if (std::binary_search(carried.begin(), carried.end(), conjunct)) {
+            dropped = true;
+        } else {
+            open.push_back(conjunct);
+        }
+    }
+    return {side_conjunction(live_strings(stronger)),
+            open.empty() ? std::string{} : side_conjunction(open)};
+}
+
+}  // namespace
+
+std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
+                                      const tlsf::Specification& dest,
+                                      SatisfiabilityChecker& checker,
+                                      ImplicationOrder order) {
+    if (order == ImplicationOrder::Implication) {
+        return tlsf_spec_implies(from, dest, checker);
+    }
+    if (from == dest) {
+        return true;
+    }
+    if (from.m_semantics != dest.m_semantics) {
+        return false;
+    }
+    bool dropped = false;
+    std::vector<SideImplication> sides;
+    sides.reserve(6);
+    const std::array<const tlsf::Section*, 3> from_env =
+        tlsf::assumption_sections_of(from);
+    const std::array<const tlsf::Section*, 3> dest_env =
+        tlsf::assumption_sections_of(dest);
+    for (std::size_t idx = 0; idx < from_env.size(); ++idx) {
+        sides.push_back(section_side(*dest_env[idx], *from_env[idx], dropped));
+    }
+    const std::array<const tlsf::Section*, 3> from_sys =
+        tlsf::guarantee_sections_of(from);
+    const std::array<const tlsf::Section*, 3> dest_sys =
+        tlsf::guarantee_sections_of(dest);
+    for (std::size_t idx = 0; idx < from_sys.size(); ++idx) {
+        sides.push_back(section_side(*from_sys[idx], *dest_sys[idx], dropped));
+    }
+    const bool settled = std::all_of(
+        sides.begin(), sides.end(),
+        [](const SideImplication& side) { return side.weaker.empty(); });
+    if (settled) {
+        ImplicationFilterStats::n_residual_settled.fetch_add(
+            1, std::memory_order_relaxed);
+        return true;
+    }
+    if (dropped) {
+        ImplicationFilterStats::n_residual_queries.fetch_add(
+            1, std::memory_order_relaxed);
+    }
+    return sides_imply(checker, sides);
+}
+
+bool tlsf_has_guarantee_valid_under_assumptions(
+    const tlsf::Specification& spec, SatisfiabilityChecker& checker) {
+    const std::vector<std::string> initially = live_strings(spec.m_initially);
+    const std::vector<std::string> require = live_strings(spec.m_require);
+    const std::vector<std::string> assume = live_strings(spec.m_assume);
+    const bool strict = spec.m_semantics == tlsf::Semantics::MealyStrict ||
+                        spec.m_semantics == tlsf::Semantics::MooreStrict;
+
+    // The premise of the consequent, `θ_e & G ψ_e & φ_e`, as conjuncts.
+    std::vector<std::string> premise = initially;
+    if (!require.empty()) {
+        premise.push_back("G(" + side_conjunction(require) + ")");
+    }
+    premise.insert(premise.end(), assume.begin(), assume.end());
+
+    // Whether @p term holds wherever @p context does. A term with an empty
+    // context is plain validity, left to tlsf_has_valid_guarantee.
+    const auto valid_under = [&checker](const std::vector<std::string>& context,
+                                        const std::string& term) {
+        const std::optional<bool> falsifiable = checker.check_satisfiability(
+            side_conjunction(context) + " & !(" + term + ")");
+        return !falsifiable.value_or(true);
+    };
+
+    if (!initially.empty()) {
+        for (const std::string& conjunct : live_strings(spec.m_preset)) {
+            if (valid_under(initially, conjunct)) {
+                return true;
+            }
+        }
+    }
+    // A strict ASSERT conjunct depends on REQUIRE through its guard even
+    // under an empty INITIALLY. With REQUIRE empty the guard is `W !true`,
+    // which is `G`, and the conjunct depends on INITIALLY alone.
+    const bool assert_has_context =
+        strict ? !initially.empty() || !require.empty() : !premise.empty();
+    if (assert_has_context) {
+        for (const std::string& conjunct : live_strings(spec.m_assert)) {
+            const bool valid =
+                strict ? valid_under(initially, "(" + conjunct + ") W !(" +
+                                                    side_conjunction(require) +
+                                                    ")")
+                       : valid_under(premise, "G(" + conjunct + ")");
+            if (valid) {
+                return true;
+            }
+        }
+    }
+    if (!premise.empty()) {
+        for (const std::string& conjunct : live_strings(spec.m_guarantee)) {
+            if (valid_under(premise, conjunct)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }

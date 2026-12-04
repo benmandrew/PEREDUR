@@ -417,6 +417,14 @@ std::string Specification::to_ltl() const {
            ltl_conjunction(m_guarantees) + ")";
 }
 
+std::string Specification::assumption_ltl() const {
+    return ltl_conjunction(m_assumptions);
+}
+
+std::string Specification::guarantee_ltl() const {
+    return ltl_conjunction(m_guarantees);
+}
+
 Specification add_atom_prefix(const Specification& spec) {
     return rewrite_specification(spec, prefix_atom_name);
 }

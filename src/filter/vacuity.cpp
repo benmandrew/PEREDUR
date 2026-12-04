@@ -51,6 +51,25 @@ bool specification_has_valid_guarantee(const Specification& specification,
     return false;
 }
 
+bool specification_has_guarantee_valid_under_assumptions(
+    const Specification& specification, SatisfiabilityChecker& checker) {
+    if (count_live(specification.m_assumptions) == 0) {
+        return false;
+    }
+    const std::string assumptions = specification.assumption_ltl();
+    for (const Requirement& req : specification.m_guarantees) {
+        if (req.m_removed) {
+            continue;
+        }
+        const std::optional<bool> falsifiable = checker.check_satisfiability(
+            "(" + assumptions + ") & !(" + req.m_ltl + ")");
+        if (!falsifiable.value_or(true)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool specification_is_vacuous(const Specification& specification,
                               SatisfiabilityChecker& checker) {
     return specification_is_trivially_vacuous(specification) ||

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <optional>
 
+#include "config.hpp"
 #include "genetic/generation.hpp"
 #include "runner/black.hpp"
 #include "tlsf/specification.hpp"
@@ -78,6 +79,40 @@ bool tlsf_is_vacuous(const tlsf::Specification& spec,
 std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
                                       const tlsf::Specification& dest,
                                       SatisfiabilityChecker& checker);
+
+/// Whether spec @p from implies spec @p dest under @p order. Implication is
+/// the whole-lowering query above. Pair is section by section: each of
+/// INITIALLY, REQUIRE and ASSUME of @p dest implies the same section of
+/// @p from, and each of PRESET, ASSERT and GUARANTEE of @p from implies the
+/// same section of @p dest, every section as the raw conjunction of its live
+/// conjuncts, and the two have the same semantics.
+///
+/// Whole-side conjunctions would not do. The strict lowering reads REQUIRE
+/// twice, as `G psi_e` in the antecedent and in the guard `psi_s W !psi_e`, so
+/// moving a REQUIRE conjunct `p` into ASSUME as `G p` keeps the assumption
+/// conjunction and turns `psi_s W !p` into `G psi_s`, a strictly stronger
+/// specification. Section by section is a sub-order of the implication
+/// order, since the lowering is monotone in each section: antitone in the
+/// three environment sections and monotone in the three system ones. REQUIRE
+/// and ASSERT are compared pointwise rather than under `G`, as the `W` guard
+/// reads them at each position. A conjunct both carry in one section drops
+/// out of the weaker side of that section's query.
+std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
+                                      const tlsf::Specification& dest,
+                                      SatisfiabilityChecker& checker,
+                                      ImplicationOrder order);
+
+/// Whether some live system conjunct of @p spec holds on every trace its
+/// context in the lowering admits, so that it demands nothing the
+/// environment sections do not already fix. The context is the one
+/// `to_ltl_formula` gives the conjunct: a PRESET conjunct sits under INITIALLY;
+/// a GUARANTEE conjunct, and a non-strict ASSERT conjunct as `G a`, under
+/// INITIALLY, `G` REQUIRE and ASSUME; a strict ASSERT conjunct `a` as
+/// `a W !psi_e` under INITIALLY. A conjunct with an empty context is skipped,
+/// as tlsf_has_valid_guarantee already decides it, and an undecided query reads
+/// as not valid.
+bool tlsf_has_guarantee_valid_under_assumptions(const tlsf::Specification& spec,
+                                                SatisfiabilityChecker& checker);
 
 /// `dest` with every live PRESET, ASSERT and GUARANTEE conjunct that `from`
 /// carries in the same section marked removed, or nothing where that would

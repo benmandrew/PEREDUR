@@ -675,6 +675,14 @@ std::string Specification::to_ltl() const {
            ltl_conjunction(m_guarantees) + ")";
 }
 
+std::string Specification::assumption_ltl() const {
+    return ltl_conjunction(m_assumptions);
+}
+
+std::string Specification::guarantee_ltl() const {
+    return ltl_conjunction(m_guarantees);
+}
+
 std::vector<std::string> environment_signals(
     const Specification& specification) {
     if (specification.m_modes.empty()) {
