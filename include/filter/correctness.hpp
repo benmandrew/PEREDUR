@@ -4,6 +4,8 @@
 /// @brief The correctness properties a written repair must hold, as one list
 ///        shared by both front ends.
 
+#include <atomic>
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -41,6 +43,14 @@ struct CorrectnessCheckT {
 
 /// The FRETISH check type.
 using CorrectnessCheck = CorrectnessCheckT<Specification>;
+
+/// What the `assumption-vacuity` check did over the run, for the manifest.
+struct AssumptionVacuityStats {
+    /// Calls that found a guarantee valid under the assumptions, per
+    /// generation and at the output gate alike. A candidate the gate and its
+    /// own generation both reject counts twice.
+    inline static std::atomic<std::size_t> n_rejected{0};
+};
 
 /// Returns the name of the first check @p spec fails, or nullopt if it passes
 /// every one. Ordered as given, so callers pay the cheapest query first and a
@@ -126,9 +136,17 @@ std::string screen_input(const Spec& spec,
 /// realizability is a scored objective and so already memoised for everything
 /// the final generation scored.
 ///
-/// @param sat  Satisfiability checker (`black`); captured by reference into the
-///             returned predicates and must outlive them
-/// @param real Realizability checker (`ltlsynt`); likewise
+/// `assumption-vacuity` follows it, under @p assumption_vacuity
+/// (`filters.assumption_vacuity`): a guarantee valid under the candidate's own
+/// assumptions. Its query conjoins the assumptions, so it costs more than
+/// vacuity's and runs only on what vacuity passed.
+///
+/// @param sat                 Satisfiability checker (`black`); captured by
+///                            reference into the returned predicates and must
+///                            outlive them
+/// @param real                Realizability checker (`ltlsynt`); likewise
+/// @param assumption_vacuity  Whether the table carries `assumption-vacuity`
 template <typename Spec = Specification>
 std::vector<CorrectnessCheckT<Spec>> correctness_checks(
-    SatisfiabilityChecker& sat, RealizabilityChecker& real);
+    SatisfiabilityChecker& sat, RealizabilityChecker& real,
+    bool assumption_vacuity);

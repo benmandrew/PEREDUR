@@ -62,29 +62,36 @@ double gate_status(const psp::Specification& spec, const Config& cfg) {
 }
 
 bool stream_implies(const Specification& lhs, const Specification& rhs,
-                    SatisfiabilityChecker& checker) {
-    return spec_implies(lhs, rhs, checker).value_or(false);
+                    SatisfiabilityChecker& checker, ImplicationOrder order) {
+    return spec_implies(lhs, rhs, checker, order).value_or(false);
 }
 
 bool stream_implies(const tlsf::Specification& lhs,
                     const tlsf::Specification& rhs,
-                    SatisfiabilityChecker& checker) {
-    return tlsf_spec_implies(lhs, rhs, checker).value_or(false);
+                    SatisfiabilityChecker& checker, ImplicationOrder order) {
+    return tlsf_spec_implies(lhs, rhs, checker, order).value_or(false);
 }
 
 bool stream_implies(const psp::Specification& lhs,
                     const psp::Specification& rhs,
-                    SatisfiabilityChecker& checker) {
-    return psp::spec_implies(lhs, rhs, checker).value_or(false);
+                    SatisfiabilityChecker& checker, ImplicationOrder order) {
+    return psp::spec_implies(lhs, rhs, checker, order).value_or(false);
 }
 
 // The correctness checks, built once. Their predicates capture the global
 // checkers, which outlive every caller.
+// One table per setting of filters.assumption_vacuity, since a test may run
+// the gate under both.
 template <typename Spec>
-const std::vector<CorrectnessCheckT<Spec>>& gate_checks() {
-    static const std::vector<CorrectnessCheckT<Spec>> checks =
-        correctness_checks<Spec>(global_sat_checker(), global_real_checker());
-    return checks;
+const std::vector<CorrectnessCheckT<Spec>>& gate_checks(
+    bool assumption_vacuity) {
+    static const std::vector<CorrectnessCheckT<Spec>> with =
+        correctness_checks<Spec>(global_sat_checker(), global_real_checker(),
+                                 true);
+    static const std::vector<CorrectnessCheckT<Spec>> without =
+        correctness_checks<Spec>(global_sat_checker(), global_real_checker(),
+                                 false);
+    return assumption_vacuity ? with : without;
 }
 
 }  // namespace
@@ -102,7 +109,8 @@ template <typename Spec>
 bool passes_output_gate(const Spec& spec, const Config& cfg,
                         const FitnessFunctionT<Spec>& status) {
     return (status ? status(spec) : gate_status(spec, cfg)) == 1.0 &&
-           !first_failing_check(spec, gate_checks<Spec>()).has_value();
+           !first_failing_check(spec, gate_checks<Spec>(cfg.assumption_vacuity))
+                .has_value();
 }
 
 template <typename Spec>
@@ -161,17 +169,19 @@ template <typename Spec>
 MaximalStreamRules<Spec> maximal_rules(const Spec& original,
                                        const Config& cfg) {
     MaximalStreamRules<Spec> rules;
-    rules.implies = [](const Spec& lhs, const Spec& rhs,
-                       SatisfiabilityChecker& checker) {
-        return stream_implies(lhs, rhs, checker);
+    rules.implies = [order = cfg.implication_order](
+                        const Spec& lhs, const Spec& rhs,
+                        SatisfiabilityChecker& checker) {
+        return stream_implies(lhs, rhs, checker, order);
     };
     rules.similarity = syntactic_similarity_key(original, cfg);
     // On the background queue with the stream's own checks, so its black
     // calls never hold up the search's regions.
-    rules.fingerprints = [](const std::vector<Spec>& specs) {
-        return fingerprint::prefilter::fingerprints_of(
-            specs, TaskPriority::Background);
-    };
+    rules.fingerprints =
+        [order = cfg.implication_order](const std::vector<Spec>& specs) {
+            return fingerprint::prefilter::fingerprints_of(
+                specs, order, TaskPriority::Background);
+        };
     return rules;
 }
 

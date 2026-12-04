@@ -60,6 +60,13 @@ struct EnumNames<Crowding> {
 };
 
 template <>
+struct EnumNames<ImplicationOrder> {
+    static constexpr std::array<std::pair<ImplicationOrder, const char*>, 2>
+        k_names{{{ImplicationOrder::Implication, "implication"},
+                 {ImplicationOrder::Pair, "pair"}}};
+};
+
+template <>
 struct EnumNames<RealizabilityBackend> {
     static constexpr std::array<std::pair<RealizabilityBackend, const char*>, 3>
         k_names{{{RealizabilityBackend::Ltlsynt, "ltlsynt"},

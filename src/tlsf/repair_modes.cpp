@@ -36,7 +36,8 @@ SearchOutput<Specification> run_monolithic(
     });
     const std::vector<FilterFunctionT<Specification>> filters =
         get_filter_functions(original, global_sat_checker(),
-                             cfg.max_scoring_failure_rate);
+                             cfg.max_scoring_failure_rate,
+                             cfg.assumption_vacuity);
     const std::vector<Specification> seed_population(cfg.population_size,
                                                      original);
     SearchResult<Specification> searched =

@@ -10,7 +10,9 @@ swapped signal). The filters are those of the FRETISH sideways corpus
 ``compare`` finds O strictly stronger than B or incomparable with it; O is
 unrealisable; every live guarantee of O is realisable alone, so the conflict
 needs two or more requirements; and the conjunction of O's requirements is
-satisfiable. B is then O's known repair.
+satisfiable. B is then O's known repair. ``compare`` runs under the pair
+order (``--order pair``, the ``filters.implication_order`` default): O is
+stronger than B when B's assumptions imply O's and O's guarantees imply B's.
 
 The bases are the lines of ``bases.tsv`` (id, path, source, max_candidates),
 so a realisable SYNTECH17 import joins the corpus as one more line. Where
@@ -26,6 +28,13 @@ Writes, under ``<out>`` (``examples/psp-seeded``),
 ``--seed``). Candidates and filter scratch files go under ``--work``.
 
     python3 scripts/seed_psp.py --bin build-release --jobs 8
+
+``--relabel`` keeps the corpus and recomputes every candidate's relation
+under the pair order. It regenerates the candidates, asks ``compare`` again,
+and runs the later filters on a candidate the new relation admits. It
+rewrites ``mutants.csv`` and each kept ``seed.json`` and leaves
+``selected.txt`` alone, and it refuses to write anything if the kept set
+would change.
 
 Every filter runs ``realize`` or ``compare``, so run it on a host built for
 solving, not on a laptop.
@@ -48,6 +57,7 @@ REPO = Path(__file__).resolve().parents[1]
 CORPUS = REPO / "examples" / "psp-seeded"
 
 ADMIT = {"strictly stronger than", "incomparable"}
+ORDER = "pair"
 
 
 def run(cmd: list[str], timeout: int, stdin: str | None = None):
@@ -80,8 +90,8 @@ def relation(binary: Path, work: Path, mutant: Path, base: Path,
         d.mkdir(parents=True)
     shutil.copy(mutant, r / "o.psp")
     shutil.copy(base, i / "b.psp")
-    out = run([str(binary / "compare"), "--repairs", str(r), "--ideals",
-               str(i), "--timeout", "60"], timeout)
+    out = run([str(binary / "compare"), "--order", ORDER, "--repairs",
+               str(r), "--ideals", str(i), "--timeout", "60"], timeout)
     if out is None:
         return "timeout"
     # compare names the ideal after every relation but "incomparable".
@@ -145,6 +155,27 @@ def check(task):
     if rel not in ADMIT:
         row["stage"] = "relation"
         return row
+    return after_relation(binary, row, mutant, work, timeout)
+
+
+def relabel_one(task):
+    """Recompute one row's relation; rerun the later filters only where the
+    new relation admits a candidate the old one dropped."""
+    binary, row, mutant, base_path, work, timeout = task
+    work.mkdir(parents=True, exist_ok=True)
+    rel = relation(binary, work, mutant, base_path, timeout)
+    row["relation"] = rel
+    if rel not in ADMIT:
+        row["stage"] = "relation"
+        return row
+    if row["stage"] != "relation":
+        return row
+    return after_relation(binary, row, mutant, work, timeout)
+
+
+def after_relation(binary: Path, row: dict, mutant: Path, work: Path,
+                   timeout: int) -> dict:
+    """The filters after the relation, cheapest first."""
     v = realize(binary, mutant, timeout)
     row["realize"] = v
     if v != "UNREALIZABLE":
@@ -177,6 +208,9 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=300)
     ap.add_argument("--work", type=Path, default=REPO / "build-psp-seeded",
                     help="directory for candidates and scratch files")
+    ap.add_argument("--relabel", action="store_true",
+                    help="recompute the relations of the corpus in --out "
+                         "under the pair order, keeping its kept set")
     args = ap.parse_args()
 
     work_root = args.work
@@ -219,6 +253,9 @@ def main() -> int:
             tasks.append((args.bin, row, cand / r["file"], base_path,
                           work_root / b["id"] / mid, args.timeout))
         print(f"{b['id']}: {len(rows)} of {n_all} candidates", file=sys.stderr)
+
+    if args.relabel:
+        return relabel(args, tasks)
 
     rows = []
     subjects = args.out / "subjects"
@@ -263,6 +300,51 @@ def main() -> int:
     kept_n = sum(r["stage"] == "kept" for r in rows)
     print(f"{kept_n} of {len(rows)} candidates kept, {len(selected)} "
           f"selected", file=sys.stderr)
+    return 0
+
+
+def relabel(args, tasks) -> int:
+    """Recompute every row of ``mutants.csv`` from the regenerated tasks."""
+    csv_path = args.out / "mutants.csv"
+    with csv_path.open(newline="") as fh:
+        reader = csv.DictReader(fh)
+        fields = list(reader.fieldnames or [])
+        old = {r["id"]: r for r in reader}
+    by_id = {t[1]["id"]: t for t in tasks}
+    if set(by_id) != set(old):
+        print(f"relabel: {len(set(by_id) ^ set(old))} candidates differ "
+              "between mutants.csv and the regenerated set", file=sys.stderr)
+        return 1
+    # Each task carries the stored row, so the later filters' columns stay.
+    relabel_tasks = [(b, dict(old[row["id"]]), m, base, w, t)
+                     for b, row, m, base, w, t in tasks]
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        rows = list(pool.map(relabel_one, relabel_tasks))
+    was_kept = {i for i, r in old.items() if r["stage"] == "kept"}
+    now_kept = {r["id"] for r in rows if r["stage"] == "kept"}
+    if was_kept != now_kept:
+        print(f"relabel: the kept set changed (+{sorted(now_kept - was_kept)} "
+              f"-{sorted(was_kept - now_kept)}); nothing written",
+              file=sys.stderr)
+        return 1
+    order = {i: k for k, i in enumerate(old)}
+    rows.sort(key=lambda r: order[r["id"]])
+    with csv_path.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    moved = 0
+    for r in rows:
+        if r["stage"] != "kept":
+            continue
+        p = args.out / "subjects" / r["id"] / "seed.json"
+        seed = json.loads(p.read_text())
+        moved += seed["relation"] != r["relation"]
+        seed["relation"] = r["relation"]
+        p.write_text(json.dumps(seed, indent=2) + "\n")
+    n_moved = sum(old[r["id"]]["relation"] != r["relation"] for r in rows)
+    print(f"relabel: {n_moved} of {len(rows)} relations moved, {moved} of "
+          f"{len(now_kept)} kept", file=sys.stderr)
     return 0
 
 

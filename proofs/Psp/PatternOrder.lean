@@ -34,7 +34,8 @@ def Scope.cls : Scope → Cls
 /-- The pattern order of each class. -/
 def patLe (c : Cls) : Pat → Pat → Prop
   | .absence, .absence | .absence, .precedence | .absence, .response
-  | .absence, .bresp _ | .absence, .binv _ | .absence, .bexist _ => True
+  | .absence, .bresp _ | .absence, .binv _ | .absence, .bexist _
+  | .absence, .mindur _ | .absence, .maxdur _ => True
   | .universality, .universality | .universality, .precedence
   | .universality, .response | .universality, .bresp _ | .universality, .binv _
   | .universality, .brec _ => True
@@ -48,20 +49,30 @@ def patLe (c : Cls) : Pat → Pat → Prop
   | .brec n, .brec m => n ≤ m
   | .brec n, .bresp m => c = .unbounded ∧ n ≤ m
   | .brec _, .existence | .brec _, .response => c = .unbounded
+  | .mindur n, .mindur m => m ≤ n
+  | .maxdur n, .maxdur m => n ≤ m
   | _, _ => False
 
 /-! ## Edges between bodies -/
 
 variable {B P S : Pred} {t : Nat}
 
+/-- Where P never holds before the boundary, it has no rising edge to constrain. -/
+theorem absence_dur {X : Pred} (h : W (neg P) B t) :
+    W (fun u => P u ∨ W (neg P) (fun v => B v ∨ X v) u) B t :=
+  W_mono (fun _ h => Or.inr (W_mono (fun _ => id) (fun _ => Or.inl) h)) (fun _ => id) (W_suffix h)
+
 theorem absence_to (b : Pat) (hb : b = .precedence ∨ b = .response ∨ (∃ n, b = .bresp n) ∨
-    (∃ n, b = .binv n) ∨ ∃ n, b = .bexist n) (h : body .absence B P S t) : body b B P S t := by
-  rcases hb with rfl | rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨n, rfl⟩
+    (∃ n, b = .binv n) ∨ (∃ n, b = .bexist n) ∨ (∃ n, b = .mindur n) ∨ ∃ n, b = .maxdur n)
+    (h : body .absence B P S t) : body b B P S t := by
+  rcases hb with rfl | rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨n, rfl⟩
   · exact W_mono (fun _ => id) (fun _ h => Or.inr h) h
   · exact W_mono (fun _ hp hP => absurd hP hp) (fun _ => id) h
   · exact W_mono (fun _ hp hP => absurd hP hp) (fun _ => id) h
   · exact W_mono (fun _ hp hP => absurd hP hp) (fun _ => id) h
   · exact atMost_mono (Nat.zero_le n) h
+  · exact absence_dur h
+  · exact absence_dur h
 
 theorem universality_to (b : Pat) (hb : b = .precedence ∨ b = .response ∨ (∃ n, b = .bresp n) ∨
     (∃ n, b = .binv n) ∨ (∃ n, b = .brec n) ∨ (b = .existence ∧ ¬ B t))
@@ -109,6 +120,18 @@ theorem binv_to {n : Nat} (b : Pat) (hb : b = .precedence ∨ b = .response ∨ 
 theorem brec_to {n m : Nat} (hm : n ≤ m) (h : body (.brec n) B P S t) : body (.brec m) B P S t :=
   W_mono (fun _ ⟨k, hk, h⟩ => ⟨k, by omega, h⟩) (fun _ => id) h
 
+/-- Minimum duration strengthens as its count grows. -/
+theorem mindur_to {n m : Nat} (hm : m ≤ n) (h : body (.mindur n) B P S t) :
+    body (.mindur m) B P S t :=
+  W_mono (fun _ h => h.imp id (W_mono (fun _ => id)
+    (fun _ h => h.imp id (fun h k hk => h k (by omega))))) (fun _ => id) h
+
+/-- Maximum duration weakens as its count grows. -/
+theorem maxdur_to {n m : Nat} (hm : n ≤ m) (h : body (.maxdur n) B P S t) :
+    body (.maxdur m) B P S t :=
+  W_mono (fun _ h => h.imp id (W_mono (fun _ => id)
+    (fun _ h => h.imp id (fun ⟨hp, k, hk, h⟩ => ⟨hp, k, by omega, h⟩)))) (fun _ => id) h
+
 /-- With no boundary, bounded recurrence implies the responses and existence. -/
 theorem brec_to_ff {n : Nat} (b : Pat) (hb : b = .existence ∨ b = .response ∨
     ∃ m, b = .bresp m ∧ n ≤ m) (h : body (.brec n) ff P S t) : body b ff P S t := by
@@ -145,6 +168,8 @@ theorem edge_bounded {a b : Pat} (h : patLe .bounded a b) (hB : ¬ B t)
   | exact binv_to _ (by simp [h]) ha
   | exact atMost_mono h ha
   | exact brec_to h ha
+  | exact mindur_to h ha
+  | exact maxdur_to h ha
   | (subst_vars; exact ha)
 
 theorem patLe_before {a b : Pat} (h : patLe .before a b) :
@@ -167,6 +192,8 @@ theorem edge_unbounded {a b : Pat} (h : patLe .unbounded a b) (ha : body a ff P 
   | exact binv_to _ (by simp [h]) ha
   | exact atMost_mono h ha
   | exact brec_to h ha
+  | exact mindur_to h ha
+  | exact maxdur_to h ha
   | exact brec_to_ff _ (by simp [h]) ha
   | exact brec_to_ff _ (by simp [h.2]) ha
 

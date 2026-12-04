@@ -51,13 +51,15 @@ struct Args {
     std::vector<std::string> paths;
     std::size_t jobs{0};
     std::int64_t timeout_s{20};
+    ImplicationOrder order{Config{}.implication_order};
 };
 
 void print_usage(const char* prog) {
     std::cerr
-        << "Usage: " << prog << " <dir-or-file>... [--jobs N] [--timeout S]\n"
+        << "Usage: " << prog
+        << " <dir-or-file>... [--jobs N] [--timeout S] [--order O]\n"
         << "\n"
-        << "Reports the maximal subset of a set of specifications under the\n"
+        << "Reports the maximal subset of a set of specifications under an\n"
         << "implication order (A dominates B when A implies B and B does not\n"
         << "imply A), then quotients the survivors by mutual implication.\n"
         << "The input format is basic-TLSF (.tlsf), PSP (.psp) or FRETISH\n"
@@ -69,7 +71,27 @@ void print_usage(const char* prog) {
         << "  --jobs N     Solver calls in flight (default: hardware "
            "concurrency).\n"
         << "  --timeout S  Per-black-call budget in seconds (default: 20).\n"
+        << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
+}
+
+// Reads the positive integer after the flag at `argv[idx]` into `value` and
+// moves `idx` past it. A missing or bad value prints the error and returns
+// false.
+bool read_positive_flag(int argc, const char* const* argv, int& idx,
+                        std::size_t& value) {
+    const std::string flag(argv[idx]);
+    if (idx + 1 >= argc || argv[idx + 1] == nullptr) {
+        std::cerr << flag << " expects a value\n";
+        return false;
+    }
+    const std::optional<std::size_t> parsed = parse_seed(argv[++idx]);
+    if (!parsed.has_value() || *parsed == 0) {
+        std::cerr << flag << " expects a positive integer\n";
+        return false;
+    }
+    value = *parsed;
+    return true;
 }
 
 // Hand-rolled rather than through find_unknown_arg and collect_argument_paths,
@@ -84,21 +106,22 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
             continue;
         }
         const std::string arg(argv[i]);
-        const bool is_jobs = arg == "--jobs";
-        if (is_jobs || arg == "--timeout") {
-            if (i + 1 >= argc || argv[i + 1] == nullptr) {
-                std::cerr << arg << " expects a value\n";
+        if (arg == "--order") {
+            if (!read_order_flag(argc, argv, i, args.order)) {
                 return std::nullopt;
             }
-            const std::optional<std::size_t> value = parse_seed(argv[++i]);
-            if (!value.has_value() || *value == 0) {
-                std::cerr << arg << " expects a positive integer\n";
+            continue;
+        }
+        const bool is_jobs = arg == "--jobs";
+        if (is_jobs || arg == "--timeout") {
+            std::size_t value = 0;
+            if (!read_positive_flag(argc, argv, i, value)) {
                 return std::nullopt;
             }
             if (is_jobs) {
-                args.jobs = *value;
+                args.jobs = value;
             } else {
-                args.timeout_s = static_cast<std::int64_t>(*value);
+                args.timeout_s = static_cast<std::int64_t>(value);
             }
             continue;
         }
@@ -210,7 +233,8 @@ struct Quotient {
 template <typename Spec>
 Quotient quotient_by_equivalence(
     const std::vector<Spec>& maximal, SatisfiabilityChecker& checker,
-    const std::vector<fingerprint::PackedFingerprint>& prints) {
+    const std::vector<fingerprint::PackedFingerprint>& prints,
+    ImplicationOrder order) {
     Quotient out;
     out.m_class_of.assign(maximal.size(), 0);
     const bool have_prints = prints.size() == maximal.size();
@@ -222,9 +246,11 @@ Quotient quotient_by_equivalence(
                  fingerprint::refutes_implication(prints[j], prints[i]))) {
                 continue;
             }
-            if (SpecFormat<Spec>::implies(maximal[i], maximal[j], checker)
+            if (SpecFormat<Spec>::implies(maximal[i], maximal[j], checker,
+                                          order)
                     .value_or(false) &&
-                SpecFormat<Spec>::implies(maximal[j], maximal[i], checker)
+                SpecFormat<Spec>::implies(maximal[j], maximal[i], checker,
+                                          order)
                     .value_or(false)) {
                 out.m_class_of[i] = out.m_class_of[j];
                 placed = true;
@@ -295,7 +321,8 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
     // repairs -- so an equivalence class collapses on operator< with no
     // similarity to rank it.
     const std::vector<Spec> maximal = make_implication_filter<Spec>(
-        checker, nullptr, [&reported](std::size_t done, std::size_t total) {
+        checker, args.order, nullptr,
+        [&reported](std::size_t done, std::size_t total) {
             reported = done;
             if (done % 500 == 0 || done == total) {
                 std::cerr << "\r  pairs " << done << "/" << total << std::flush;
@@ -320,7 +347,9 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
               << ImplicationFilterStats::n_rule_covered << "\n";
 
     const Quotient quotient = quotient_by_equivalence<Spec>(
-        maximal, checker, fingerprint::prefilter::fingerprints_of(maximal));
+        maximal, checker,
+        fingerprint::prefilter::fingerprints_of(maximal, args.order),
+        args.order);
     print_report(maximal, quotient, corpus);
     return 0;
 }

@@ -40,6 +40,12 @@ struct Specification {
     /// guarantee conjunction alone where no assumption is live. An empty
     /// conjunction is `true`, as on the FRETISH path.
     [[nodiscard]] std::string to_ltl() const;
+
+    /// The conjunction of the live assumptions, `true` where none is live.
+    [[nodiscard]] std::string assumption_ltl() const;
+
+    /// The conjunction of the live guarantees, `true` where none is live.
+    [[nodiscard]] std::string guarantee_ltl() const;
 };
 
 /// Applies add_atom_prefix to every requirement and both atom lists.

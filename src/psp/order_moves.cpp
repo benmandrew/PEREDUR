@@ -425,6 +425,8 @@ std::vector<Pattern> pattern_universe(std::size_t max_count) {
         universe.emplace_back(pattern::BoundedInvariance{count});
         universe.emplace_back(pattern::BoundedExistence{count});
         universe.emplace_back(pattern::BoundedRecurrence{count});
+        universe.emplace_back(pattern::MinDuration{count});
+        universe.emplace_back(pattern::MaxDuration{count});
     }
     return universe;
 }

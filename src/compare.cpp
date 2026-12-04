@@ -34,18 +34,19 @@ struct Args {
     std::string repairs_dir;
     std::string ideals_dir;
     std::int64_t timeout_s{20};
+    ImplicationOrder order{Config{}.implication_order};
 };
 
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
-        << " --repairs <dir> --ideals <dir> [--timeout S]\n"
+        << " --repairs <dir> --ideals <dir> [--timeout S] [--order O]\n"
         << "\n"
         << "Compares each repair in the repairs directory against every\n"
         << "ideal in the ideals directory and reports whether the found\n"
         << "repair is equivalent to, strictly stronger than, strictly\n"
-        << "weaker than, or incomparable with the ideal, under the\n"
-        << "assume-guarantee implication order. Both directories must hold\n"
+        << "weaker than, or incomparable with the ideal, under the order\n"
+        << "--order names. Both directories must hold\n"
         << "the same format: FRETISH JSON (.json), basic-TLSF (.tlsf) or\n"
         << "PSP (.psp).\n"
         << "\n"
@@ -55,6 +56,7 @@ void print_usage(const char* prog) {
         << "reports 0.\n"
         << "\n"
         << "  --timeout S  Per-black-call budget in seconds (default: 20).\n"
+        << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
 }
 
@@ -70,6 +72,10 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
         } else if (arg == "--ideals" && i + 1 < argc &&
                    argv[i + 1] != nullptr) {
             args.ideals_dir = argv[++i];
+        } else if (arg == "--order") {
+            if (!read_order_flag(argc, argv, i, args.order)) {
+                return std::nullopt;
+            }
         } else if (arg == "--timeout") {
             if (i + 1 >= argc || argv[i + 1] == nullptr) {
                 std::cerr << arg << " expects a value\n";
@@ -241,7 +247,7 @@ Relation classify(std::optional<bool> fwd, std::optional<bool> rev) {
 template <typename Spec>
 void run_and_report(const std::vector<Entry<Spec>>& repairs,
                     const std::vector<Entry<Spec>>& ideals,
-                    SatisfiabilityChecker& checker) {
+                    SatisfiabilityChecker& checker, ImplicationOrder order) {
     const std::size_t n_repairs = repairs.size();
     const std::size_t n_ideals = ideals.size();
     const std::size_t n_tasks = n_repairs * n_ideals;
@@ -277,12 +283,14 @@ void run_and_report(const std::vector<Entry<Spec>>& repairs,
             const std::size_t ide = task_idx % n_ideals;
             return [&, rep, ide] {
                 const std::optional<bool> fwd =
-                    do_fwd ? SpecFormat<Spec>::implies(
-                                 repairs[rep].spec, ideals[ide].spec, checker)
+                    do_fwd ? SpecFormat<Spec>::implies(repairs[rep].spec,
+                                                       ideals[ide].spec,
+                                                       checker, order)
                            : std::optional<bool>(false);
                 const std::optional<bool> rev =
-                    do_rev ? SpecFormat<Spec>::implies(
-                                 ideals[ide].spec, repairs[rep].spec, checker)
+                    do_rev ? SpecFormat<Spec>::implies(ideals[ide].spec,
+                                                       repairs[rep].spec,
+                                                       checker, order)
                            : std::optional<bool>(false);
                 {
                     const std::scoped_lock lock(dir_mutex);
@@ -342,7 +350,7 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
         !load_or_report(args.ideals_dir, false, ideals)) {
         return 1;
     }
-    run_and_report(repairs, ideals, checker);
+    run_and_report(repairs, ideals, checker, args.order);
     return 0;
 }
 

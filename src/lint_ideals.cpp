@@ -52,7 +52,8 @@ namespace {
 
 void print_usage(const char* prog) {
     std::cerr
-        << "Usage: " << prog << " <subject-dir> [<subject-dir> ...]\n"
+        << "Usage: " << prog
+        << " [--order O] <subject-dir> [<subject-dir> ...]\n"
         << "\n"
         << "Lints the ideal repairs of one or more subjects. A subject\n"
         << "directory holds a spec.tlsf, spec.psp or spec.json alongside a\n"
@@ -60,8 +61,9 @@ void print_usage(const char* prog) {
         << "directory of ideals, which is the layout under examples/.\n"
         << "\n"
         << "Each ideal is checked for five properties:\n"
-        << "  weakening   the spec implies the ideal, so a repair can reach "
-           "it\n"
+        << "  weakening   the spec implies the ideal under --order, so a "
+           "repair\n"
+        << "              can reach it\n"
         << "  realisable  ltlsynt can synthesise it\n"
         << "  separated   the system cannot force its own assumptions to "
            "fail\n"
@@ -72,6 +74,7 @@ void print_usage(const char* prog) {
         << "Exits 0 when every ideal passes, 1 when any check fails, and 2\n"
         << "on a usage or load error.\n"
         << "\n"
+        << k_order_usage
         << "  --version  Print the git commit this binary was built from.\n";
 }
 
@@ -254,16 +257,16 @@ std::vector<std::filesystem::path> ideal_paths(
 template <typename Spec>
 void report_redundancy(const std::vector<std::string>& names,
                        const std::vector<Spec>& specs,
-                       SatisfiabilityChecker& sat) {
+                       SatisfiabilityChecker& sat, ImplicationOrder order) {
     for (std::size_t i = 0; i < specs.size(); ++i) {
         for (std::size_t j = 0; j < specs.size(); ++j) {
             if (i == j) {
                 continue;
             }
             const std::optional<bool> forward =
-                SpecFormat<Spec>::implies(specs[i], specs[j], sat);
+                SpecFormat<Spec>::implies(specs[i], specs[j], sat, order);
             const std::optional<bool> backward =
-                SpecFormat<Spec>::implies(specs[j], specs[i], sat);
+                SpecFormat<Spec>::implies(specs[j], specs[i], sat, order);
             if (!forward.value_or(false)) {
                 continue;
             }
@@ -305,8 +308,8 @@ void print_header() {
 template <typename Spec>
 std::size_t lint_subject(const std::filesystem::path& dir,
                          const std::filesystem::path& spec_path,
-                         SatisfiabilityChecker& sat,
-                         RealizabilityChecker& real) {
+                         SatisfiabilityChecker& sat, RealizabilityChecker& real,
+                         ImplicationOrder order) {
     using Format = SpecFormat<Spec>;
     const Spec spec = Format::load(spec_path.string(), "cannot read file");
     const std::vector<std::filesystem::path> paths =
@@ -325,7 +328,7 @@ std::size_t lint_subject(const std::filesystem::path& dir,
         const Spec ideal = Format::load(path.string(), "cannot read file");
         Verdict verdict;
         verdict.name = path.filename().string();
-        verdict.weakening = Format::implies(spec, ideal, sat);
+        verdict.weakening = Format::implies(spec, ideal, sat, order);
         verdict.realisable = Format::realisable(ideal, real);
         verdict.separated = !specification_is_not_well_separated(ideal, real);
         verdict.nontrivial = !Format::has_valid_guarantee(ideal, sat);
@@ -338,7 +341,7 @@ std::size_t lint_subject(const std::filesystem::path& dir,
         ideals.push_back(ideal);
         names.push_back(verdict.name);
     }
-    report_redundancy(names, ideals, sat);
+    report_redundancy(names, ideals, sat, order);
     return failures;
 }
 
@@ -351,7 +354,21 @@ int main(int argc, char** argv) {
     if (handle_info_flags(argc, argv, print_usage)) {
         return 0;
     }
-    const std::vector<std::string> dirs = collect_argument_paths(argc, argv);
+    std::vector<std::string> dirs;
+    ImplicationOrder order = Config{}.implication_order;
+    for (int i = 1; i < argc; ++i) {
+        if (argv[i] == nullptr) {
+            continue;
+        }
+        const std::string arg(argv[i]);
+        if (arg != "--order") {
+            dirs.push_back(arg);
+            continue;
+        }
+        if (!read_order_flag(argc, argv, i, order)) {
+            return 2;
+        }
+    }
     if (dirs.empty()) {
         print_usage(argv[0]);
         return 2;
@@ -371,13 +388,13 @@ int main(int argc, char** argv) {
             const std::filesystem::path psp_spec = dir / "spec.psp";
             if (std::filesystem::exists(tlsf_spec)) {
                 failures += lint_subject<tlsf::Specification>(dir, tlsf_spec,
-                                                              sat, real);
+                                                              sat, real, order);
             } else if (std::filesystem::exists(psp_spec)) {
-                failures +=
-                    lint_subject<psp::Specification>(dir, psp_spec, sat, real);
+                failures += lint_subject<psp::Specification>(dir, psp_spec, sat,
+                                                             real, order);
             } else if (std::filesystem::exists(json_spec)) {
-                failures +=
-                    lint_subject<Specification>(dir, json_spec, sat, real);
+                failures += lint_subject<Specification>(dir, json_spec, sat,
+                                                        real, order);
             } else {
                 std::cerr << name
                           << ": no spec.tlsf or spec.json (or spec.psp)\n";

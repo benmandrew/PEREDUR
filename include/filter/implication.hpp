@@ -89,7 +89,7 @@ template <typename Spec = Specification>
 FilterFunctionT<Spec> make_dedup_filter();
 
 /// Returns a filter that keeps only the maximal specifications of the
-/// population under the implication partial order. Instantiated for
+/// population under @p order. Instantiated for
 /// Specification (the default) and tlsf::Specification, whose implication
 /// check is tlsf_spec_implies.
 ///
@@ -117,6 +117,7 @@ FilterFunctionT<Spec> make_dedup_filter();
 /// filter.
 ///
 /// @param checker      Satisfiability checker for pairwise implication tests
+/// @param order        What implication means (see ImplicationOrder)
 /// @param similarity   Ranks the members of an equivalence class; an empty
 ///                     std::function ranks them all equal, leaving
 ///                     `operator<` to choose
@@ -124,5 +125,6 @@ FilterFunctionT<Spec> make_dedup_filter();
 ///                     checked; receives (done, total) pair counts
 template <typename Spec = Specification>
 FilterFunctionT<Spec> make_implication_filter(
-    SatisfiabilityChecker& checker, SimilarityKeyT<Spec> similarity = nullptr,
+    SatisfiabilityChecker& checker, ImplicationOrder order,
+    SimilarityKeyT<Spec> similarity = nullptr,
     const GenerationProgressCallback& on_progress = nullptr);

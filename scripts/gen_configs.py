@@ -169,6 +169,12 @@ DEFAULTS: dict = {
     "flip_sideways": False,
     "default_bound": 20,
     "run_implication": True,
+    # What the final implication filter means by one spec implying another,
+    # and the per-generation check for guarantees the assumptions alone make
+    # true. Emitted into [filters] only when a sweep overrides them (see
+    # make_toml).
+    "implication_order": "pair",
+    "assumption_vacuity": True,
     # FRETISH only: drop proved strengthenings of parents the realizability
     # memo shows unrealizable. Emitted into [filters] only when a sweep
     # overrides it (see make_toml).
@@ -356,7 +362,11 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         "",
         "[filters]",
         f"run_implication = {_fmt(d['run_implication'])}",
-    ] + ([f"parent_verdict = {_fmt(d['parent_verdict'])}"]
+    ] + ([f'implication_order = "{d["implication_order"]}"']
+         if "implication_order" in overrides else []) + (
+        [f"assumption_vacuity = {_fmt(d['assumption_vacuity'])}"]
+        if "assumption_vacuity" in overrides else []) + (
+        [f"parent_verdict = {_fmt(d['parent_verdict'])}"]
          if "parent_verdict" in overrides else []) + (
         [f"climb_output = {_fmt(d['climb_output'])}"]
         if "climb_output" in overrides else []) + (

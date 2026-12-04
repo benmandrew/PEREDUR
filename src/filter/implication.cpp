@@ -24,20 +24,23 @@ namespace {
 // its timeouts in ImplicationFilterStats and the TLSF one does not.
 std::optional<bool> implies(const Specification& from,
                             const Specification& dest,
-                            SatisfiabilityChecker& checker) {
-    return spec_implies(from, dest, checker);
+                            SatisfiabilityChecker& checker,
+                            ImplicationOrder order) {
+    return spec_implies(from, dest, checker, order);
 }
 
 std::optional<bool> implies(const tlsf::Specification& from,
                             const tlsf::Specification& dest,
-                            SatisfiabilityChecker& checker) {
-    return tlsf_spec_implies(from, dest, checker);
+                            SatisfiabilityChecker& checker,
+                            ImplicationOrder order) {
+    return tlsf_spec_implies(from, dest, checker, order);
 }
 
 std::optional<bool> implies(const psp::Specification& from,
                             const psp::Specification& dest,
-                            SatisfiabilityChecker& checker) {
-    return psp::spec_implies(from, dest, checker);
+                            SatisfiabilityChecker& checker,
+                            ImplicationOrder order) {
+    return psp::spec_implies(from, dest, checker, order);
 }
 
 double similarity_to(const Specification& spec, const Specification& original,
@@ -81,30 +84,32 @@ FilterFunctionT<Spec> make_dedup_filter() {
 
 template <typename Spec>
 FilterFunctionT<Spec> make_implication_filter(
-    SatisfiabilityChecker& checker, SimilarityKeyT<Spec> similarity,
+    SatisfiabilityChecker& checker, ImplicationOrder order,
+    SimilarityKeyT<Spec> similarity,
     const GenerationProgressCallback& on_progress) {
-    return {"implication",
-            [&checker, similarity = std::move(similarity),
-             on_progress](std::vector<Spec> pop) {
-                antichain::reset_stats();
-                if (pop.size() <= 1) {
-                    return pop;
+    return {
+        "implication",
+        [&checker, order, similarity = std::move(similarity),
+         on_progress](std::vector<Spec> pop) {
+            antichain::reset_stats();
+            if (pop.size() <= 1) {
+                return pop;
+            }
+            const std::vector<uint8_t> subsumed = antichain::subsumed_in(
+                pop,
+                [&checker, order](const Spec& lhs, const Spec& rhs) {
+                    return implies(lhs, rhs, checker, order).value_or(false);
+                },
+                similarity, on_progress, order);
+            std::vector<Spec> maximal;
+            for (std::size_t i = 0; i < pop.size(); ++i) {
+                if (subsumed[i] == 0U) {
+                    maximal.push_back(std::move(pop[i]));
                 }
-                const std::vector<uint8_t> subsumed = antichain::subsumed_in(
-                    pop,
-                    [&checker](const Spec& lhs, const Spec& rhs) {
-                        return implies(lhs, rhs, checker).value_or(false);
-                    },
-                    similarity, on_progress);
-                std::vector<Spec> maximal;
-                for (std::size_t i = 0; i < pop.size(); ++i) {
-                    if (subsumed[i] == 0U) {
-                        maximal.push_back(std::move(pop[i]));
-                    }
-                }
-                return maximal;
-            },
-            FilterKind::Preference};
+            }
+            return maximal;
+        },
+        FilterKind::Preference};
 }
 
 template <typename Spec>
@@ -123,14 +128,15 @@ make_dedup_filter<tlsf::Specification>();
 template FilterFunctionT<psp::Specification>
 make_dedup_filter<psp::Specification>();
 template FilterFunctionT<Specification> make_implication_filter<Specification>(
-    SatisfiabilityChecker&, SimilarityKeyT<Specification>,
+    SatisfiabilityChecker&, ImplicationOrder, SimilarityKeyT<Specification>,
     const GenerationProgressCallback&);
 template FilterFunctionT<tlsf::Specification>
 make_implication_filter<tlsf::Specification>(
-    SatisfiabilityChecker&, SimilarityKeyT<tlsf::Specification>,
-    const GenerationProgressCallback&);
+    SatisfiabilityChecker&, ImplicationOrder,
+    SimilarityKeyT<tlsf::Specification>, const GenerationProgressCallback&);
 template FilterFunctionT<psp::Specification>
 make_implication_filter<psp::Specification>(SatisfiabilityChecker&,
+                                            ImplicationOrder,
                                             SimilarityKeyT<psp::Specification>,
                                             const GenerationProgressCallback&);
 template SimilarityKeyT<Specification> syntactic_similarity_key<Specification>(

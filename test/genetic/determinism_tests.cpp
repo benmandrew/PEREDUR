@@ -184,6 +184,12 @@ Config golden_config() {
     // fitness has no status objective to record origins against; pinned so
     // that a golden gaining one fails here rather than re-recording.
     cfg.parent_verdict_filter = false;
+    // At their defaults. Evolution here runs without filters, and neither key
+    // draws: the order decides only the final implication filter, and the
+    // assumption-vacuity row is a filter stage. Pinned so that moving either
+    // default is a decision.
+    cfg.implication_order = ImplicationOrder::Pair;
+    cfg.assumption_vacuity = true;
     cfg.parallel = 1;
     // Off, its default. A faster Spot call decides some timeout-bounded
     // queries an exec does not, so a later default flip must fail here.
