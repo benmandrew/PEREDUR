@@ -19,6 +19,8 @@
 #include "psp/ordered_language.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
+#include "tlsf/ordered_language.hpp"
+#include "tlsf/specification.hpp"
 
 namespace {
 
@@ -184,3 +186,7 @@ template std::vector<bool> proved_weaker_realizable(
     const std::vector<Scored<psp::Specification>>&, std::size_t);
 template FrontGutting final_front_gutting(
     const std::vector<Scored<psp::Specification>>&, std::size_t);
+template std::vector<bool> proved_weaker_realizable(
+    const std::vector<Scored<tlsf::Specification>>&, std::size_t);
+template FrontGutting final_front_gutting(
+    const std::vector<Scored<tlsf::Specification>>&, std::size_t);

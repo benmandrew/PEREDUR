@@ -57,6 +57,7 @@ add_executable(peredur_tests
     tlsf/genetic_tests.cpp
     tlsf/monotone_tests.cpp
     tlsf/pipeline_tests.cpp
+    tlsf/implication_tests.cpp
     psp/lowering_tests.cpp
     psp/implication_tests.cpp
     psp/operators_tests.cpp
@@ -180,6 +181,7 @@ set(peredur_test_suites
     tlsf_genetic
     tlsf_monotone
     tlsf_pipeline
+    tlsf_implication
     psp_lowering
     psp_implication
     psp_operators

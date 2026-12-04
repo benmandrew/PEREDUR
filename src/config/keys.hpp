@@ -21,7 +21,7 @@ enum class KeyCheck : std::uint8_t {
 // Which repair paths read a key. A run warns about a key that its path does
 // not read when it is set away from its default, and records it as null.
 // Both is every path. Ordered is FRETISH and PSP: the order-directed
-// mechanisms, which read a language through OrderedLanguage.
+// breeding mechanisms, which TLSF's OrderedLanguage does not provide.
 enum class KeyReader : std::uint8_t { Both, Fretish, Tlsf, Psp, Ordered };
 
 using ConfigMember =
@@ -47,7 +47,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 74> k_config_keys{{
+inline constexpr std::array<ConfigKey, 75> k_config_keys{{
     {"genetic", "generations", &Config::generations, KeyCheck::Positive,
      KeyReader::Both, "Number of evolution rounds.", ""},
     {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
@@ -162,17 +162,15 @@ inline constexpr std::array<ConfigKey, 74> k_config_keys{{
      "\"nsga2-truncate\", the default until 2026-08-14, was removed on "
      "2026-10-30.\n"},
     {"genetic", "maximality_demotion", &Config::maximality_demotion,
-     KeyCheck::None, KeyReader::Ordered,
+     KeyCheck::None, KeyReader::Both,
      "Under nsga2-apportion, move a realizable candidate of the (mu + lambda) "
      "pool one front down when another realizable candidate is proved "
      "strictly stronger than it, slot by slot and by rule alone. A weaker "
      "timing or a removed guarantee costs nothing on similarity, so without "
      "this a gutted repair can sit on the first front beside the one it "
-     "weakens. FRETISH and PSP only; the TLSF path has no rule to prove the "
-     "order.",
-     "FRETISH and PSP only, under nsga2-apportion: demote a realizable "
-     "candidate one "
-     "front\n"
+     "weakens. On TLSF it also counts the final front's gutted members in "
+     "run.json, which FRETISH and PSP count on every run.",
+     "Under nsga2-apportion: demote a realizable candidate one front\n"
      "when another realizable one is proved strictly stronger.\n"},
     {"genetic", "crowding", &Config::crowding, KeyCheck::None,
      KeyReader::Fretish,
@@ -187,28 +185,23 @@ inline constexpr std::array<ConfigKey, 74> k_config_keys{{
      "or\n"
      "\"specification\" (farthest-point by slot Hamming distance). "
      "\"objective\" by default.\n"},
-    {"genetic", "novelty", &Config::novelty, KeyCheck::None, KeyReader::Ordered,
+    {"genetic", "novelty", &Config::novelty, KeyCheck::None, KeyReader::Both,
      "Under nsga2-apportion, rank by one more minimised objective: the number "
      "of repairs accumulated so far that the implication rule proves imply a "
      "realizable candidate, so a repair below one already found ranks lower. "
      "An unrealizable candidate scores 0, since no realizable repair implies "
      "it. Rule implication only, cached per candidate; launches no process "
-     "and draws nothing. FRETISH and PSP only.",
-     "FRETISH and PSP only, under nsga2-apportion: minimise the number of "
-     "accumulated "
-     "repairs\n"
+     "and draws nothing.",
+     "Under nsga2-apportion: minimise the number of accumulated repairs\n"
      "that rule-imply a realizable candidate. Off by default.\n"},
     {"genetic", "novelty_tiebreak", &Config::novelty_tiebreak, KeyCheck::None,
-     KeyReader::Ordered,
+     KeyReader::Both,
      "Under nsga2-apportion, order the members of each non-domination front "
      "by the novelty count first (fewer accumulated repairs that the "
      "implication rule proves imply a realizable candidate ranks better) and "
      "by crowding second. Ranking across fronts and the objectives are "
-     "unchanged. Cannot be combined with genetic.novelty. Draws nothing. "
-     "FRETISH and PSP only.",
-     "FRETISH and PSP only, under nsga2-apportion: order each front by the "
-     "novelty "
-     "count,\n"
+     "unchanged. Cannot be combined with genetic.novelty. Draws nothing.",
+     "Under nsga2-apportion: order each front by the novelty count,\n"
      "then by crowding. Not with novelty. Off by default.\n"},
     {"genetic", "spread_init", &Config::spread_init, KeyCheck::None,
      KeyReader::Fretish,
@@ -223,7 +216,7 @@ inline constexpr std::array<ConfigKey, 74> k_config_keys{{
      "spread over its refused guarantees and its assumptions. Off by "
      "default.\n"},
     {"genetic", "maximality_removal", &Config::maximality_removal,
-     KeyCheck::None, KeyReader::Ordered,
+     KeyCheck::None, KeyReader::Both,
      "With maximality_demotion on, remove a candidate the rule flags from the "
      "(mu + lambda) pool at survivor selection instead of moving it one front "
      "down, so a gutted repair keeps no slot even when the pool is smaller "
@@ -494,7 +487,7 @@ inline constexpr std::array<ConfigKey, 74> k_config_keys{{
      "Drop candidates whose guarantee the assumptions alone make true. On by\n"
      "default.\n"},
     {"filters", "climb_output", &Config::climb_output, KeyCheck::None,
-     KeyReader::Ordered,
+     KeyReader::Both,
      "Strengthen each repair that passes the output gate towards the "
      "original before deduplication and the implication filter. A step is a "
      "one-field move towards the original that is proved a strengthening by "
@@ -505,7 +498,7 @@ inline constexpr std::array<ConfigKey, 74> k_config_keys{{
      "towards\n"
      "the original one proved step at a time, while it stays a repair.\n"},
     {"filters", "climb_orders", &Config::climb_orders, KeyCheck::Positive,
-     KeyReader::Ordered,
+     KeyReader::Both,
      "Climbs per repair under climb_output. The first tries its steps in slot "
      "order and each later one under a fixed pseudo-random step priority of "
      "its own; every distinct result goes on to the final filters. Draws no "
@@ -670,6 +663,15 @@ inline constexpr std::array<ConfigKey, 74> k_config_keys{{
      "temporal-structure mutation (may insert/drop/swap X/F/G/U/R/W) rather "
      "than the skeleton-preserving propositional rewrite.",
      ""},
+    {"tlsf.mutation", "p_section_move", &Config::tlsf_p_section_move,
+     KeyCheck::Probability, KeyReader::Tlsf,
+     "Probability of moving one live conjunct to another TLSF section "
+     "instead of rewriting a formula: PRESET and GUARANTEE, ASSUME and "
+     "INITIALLY, ASSERT f and GUARANTEE G f, REQUIRE f and ASSUME G f, "
+     "either way. The source is tombstoned and the moved formula appended "
+     "to the target. The order compares section by section, so a move is "
+     "sideways. Read before any draw, so 0 costs none.",
+     "0, so a run draws what it drew before the arm existed.\n"},
     {"tlsf.mutation", "p_clone_assumption", &Config::tlsf_p_clone_assumption,
      KeyCheck::Probability, KeyReader::Tlsf,
      "Of the assumptions p_add_assumption appends, the fraction that copy an "

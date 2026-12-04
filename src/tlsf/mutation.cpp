@@ -12,6 +12,7 @@
 #include "genetic/mutation.hpp"
 #include "prop_formula.hpp"
 #include "slots.hpp"
+#include "tlsf/order_moves.hpp"
 
 namespace {
 
@@ -501,6 +502,17 @@ tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
     if (cfg.p_remove_guarantee > 0.0 && tlsf::count_live_guarantees(spec) > 1 &&
         random_source.next_real() < cfg.p_remove_guarantee) {
         return tlsf_remove_guarantee(spec, random_source);
+    }
+    // Move one live conjunct to another section, a sideways step. As above, the
+    // probability is read before the draw, so at its default of 0 the arm
+    // draws nothing; with no move to make it draws nothing either.
+    if (cfg.tlsf_p_section_move > 0.0) {
+        const std::vector<tlsf::SectionMove> moves = tlsf::section_moves(spec);
+        if (!moves.empty() &&
+            random_source.next_real() < cfg.tlsf_p_section_move) {
+            return tlsf::apply_section_move(
+                spec, moves[random_source.next_index(moves.size())]);
+        }
     }
     tlsf::Specification mutated = spec;
 

@@ -33,6 +33,7 @@
 #include "psp/specification.hpp"
 #include "tlsf/crossover.hpp"
 #include "tlsf/mutation.hpp"
+#include "tlsf/ordered_language.hpp"
 #include "tlsf/specification.hpp"
 
 template <typename Spec>
@@ -361,16 +362,12 @@ std::vector<Spec> breed_offspring(const Config& cfg,
 namespace pipeline_detail {
 
 /// The maximality-demotion flags over @p population (see
-/// proved_weaker_realizable), or none where demotion is off or @p Spec is
-/// TLSF, which has no rule to prove one candidate stronger than another.
+/// proved_weaker_realizable), or none where demotion is off.
 template <typename Spec>
-std::vector<bool> demotion_flags(
-    [[maybe_unused]] const GenerationContext<Spec>& ctx,
-    [[maybe_unused]] const std::vector<Scored<Spec>>& population) {
-    if constexpr (!std::is_same_v<Spec, tlsf::Specification>) {
-        if (ctx.m_cfg.maximality_demotion && ctx.m_status_index.has_value()) {
-            return proved_weaker_realizable(population, *ctx.m_status_index);
-        }
+std::vector<bool> demotion_flags(const GenerationContext<Spec>& ctx,
+                                 const std::vector<Scored<Spec>>& population) {
+    if (ctx.m_cfg.maximality_demotion && ctx.m_status_index.has_value()) {
+        return proved_weaker_realizable(population, *ctx.m_status_index);
     }
     return {};
 }
@@ -380,8 +377,8 @@ std::vector<bool> demotion_flags(
 /// by farthest-point order under specification_distance, under
 /// `genetic.novelty` the novelty objective, and under
 /// `genetic.novelty_tiebreak` the novelty count as the key before crowding
-/// within a front. Empty where every key is at its default or @p Spec is
-/// TLSF; crowding by specification is FRETISH only. Draws nothing.
+/// within a front. Empty where every key is at its default; crowding by
+/// specification is FRETISH only. Draws nothing.
 template <typename Spec>
 Nsga2Options selection_options(
     [[maybe_unused]] const GenerationContext<Spec>& ctx,
@@ -397,19 +394,17 @@ Nsga2Options selection_options(
             };
         }
     }
-    if constexpr (!std::is_same_v<Spec, tlsf::Specification>) {
-        if (ctx.m_cfg.novelty && ctx.m_diversity != nullptr) {
-            options.extra_objective = novelty_objective(
-                *ctx.m_diversity, population, ctx.m_status_objective);
-        }
-        if (ctx.m_cfg.novelty_tiebreak && ctx.m_diversity != nullptr) {
-            NoveltyTiebreakStats::n_sorts++;
-            NoveltyTiebreakStats::n_evaluations += population.size();
-            // novelty_objective is minus the count, so higher is better as
-            // the tie-break key reads it.
-            options.tiebreak = novelty_objective(*ctx.m_diversity, population,
-                                                 ctx.m_status_objective);
-        }
+    if (ctx.m_cfg.novelty && ctx.m_diversity != nullptr) {
+        options.extra_objective = novelty_objective(
+            *ctx.m_diversity, population, ctx.m_status_objective);
+    }
+    if (ctx.m_cfg.novelty_tiebreak && ctx.m_diversity != nullptr) {
+        NoveltyTiebreakStats::n_sorts++;
+        NoveltyTiebreakStats::n_evaluations += population.size();
+        // novelty_objective is minus the count, so higher is better as the
+        // tie-break key reads it.
+        options.tiebreak = novelty_objective(*ctx.m_diversity, population,
+                                             ctx.m_status_objective);
     }
     return options;
 }
@@ -649,10 +644,8 @@ void stage_select(GenerationContext<Spec>& ctx) {
         // selection pressure is re-expressed as replication multiplicity.
         pool = generation_detail::replicate_to_size(pool, ctx.m_target_size);
     }
-    if constexpr (!std::is_same_v<Spec, tlsf::Specification>) {
-        if (ctx.m_diversity != nullptr) {
-            ctx.m_diversity->retain(pool);
-        }
+    if (ctx.m_diversity != nullptr) {
+        ctx.m_diversity->retain(pool);
     }
     ctx.m_scored = std::move(pool);
 }
@@ -717,7 +710,8 @@ template void order_population(const Config&,
 template std::vector<tlsf::Specification> generation_detail::breed_offspring(
     const Config&, const std::vector<Scored<tlsf::Specification>>&, std::size_t,
     std::size_t, const RandomSource&, SearchBudget*, const tlsf::Specification*,
-    std::optional<std::size_t>, std::vector<OffspringOrigin>*, DiversityState*);
+    std::optional<std::size_t>, std::vector<OffspringOrigin>*,
+    BasicDiversityState<tlsf::Specification>*);
 template void pipeline_detail::stage_parent_verdict(
     GenerationContext<tlsf::Specification>&,
     const ParentVerdictLookup<tlsf::Specification>&);

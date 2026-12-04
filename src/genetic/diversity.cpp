@@ -19,6 +19,8 @@
 #include "psp/ordered_language.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
+#include "tlsf/ordered_language.hpp"
+#include "tlsf/specification.hpp"
 
 namespace {
 
@@ -401,3 +403,8 @@ template class BasicDiversityState<psp::Specification>;
 template std::vector<double> novelty_objective(
     BasicDiversityState<psp::Specification>&,
     const std::vector<Scored<psp::Specification>>&, std::optional<std::size_t>);
+template class BasicDiversityState<tlsf::Specification>;
+template std::vector<double> novelty_objective(
+    BasicDiversityState<tlsf::Specification>&,
+    const std::vector<Scored<tlsf::Specification>>&,
+    std::optional<std::size_t>);

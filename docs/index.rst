@@ -104,6 +104,9 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    api/tlsf/crossover
    api/tlsf/filter
    api/tlsf/pipeline
+   api/tlsf/implication
+   api/tlsf/order_moves
+   api/tlsf/ordered_language
 
 .. toctree::
    :maxdepth: 1

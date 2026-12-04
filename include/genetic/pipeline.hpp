@@ -32,21 +32,11 @@ template <typename Spec>
 class BasicDiversityState;
 using DiversityState = BasicDiversityState<Specification>;
 
-namespace tlsf {
-struct Specification;
-}  // namespace tlsf
-
 /// The diversity state a run of @p Spec lends breeding and selection: its
-/// own for each language with an OrderedLanguage, and the FRETISH type, always
-/// null, on the TLSF path, which has none.
+/// own for each language with an OrderedLanguage.
 template <typename Spec>
 struct DiversityStateFor {
     using type = BasicDiversityState<Spec>;
-};
-
-template <>
-struct DiversityStateFor<tlsf::Specification> {
-    using type = DiversityState;
 };
 
 template <typename Spec>
