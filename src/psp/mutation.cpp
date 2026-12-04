@@ -31,8 +31,9 @@ constexpr std::array<PspScopeKind, 5> k_scopes = {
     PspScopeKind::Globally, PspScopeKind::Before, PspScopeKind::After,
     PspScopeKind::Between, PspScopeKind::AfterUntil};
 
-constexpr std::array<FormulaField, 4> k_formula_fields = {
-    FormulaField::P, FormulaField::S, FormulaField::Q, FormulaField::R};
+constexpr std::array<FormulaField, 6> k_formula_fields = {
+    FormulaField::P, FormulaField::S, FormulaField::Q,
+    FormulaField::R, FormulaField::T, FormulaField::Z};
 
 bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
     switch (field) {
@@ -44,16 +45,26 @@ bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
             return scope_uses_q(scope);
         case FormulaField::R:
             return scope_uses_r(scope);
+        case FormulaField::T:
+            return pattern_uses_t(pattern);
+        case FormulaField::Z:
+            return pattern_uses_z(pattern);
     }
     assert(false);
     __builtin_unreachable();
 }
 
-// The four formula fields of a requirement, P, S, Q and R, by value.
-using Fields = std::array<std::optional<Formula>, 4>;
+// The six formula fields of a requirement, P, S, Q, R, T and Z, by value.
+using Fields = std::array<std::optional<Formula>, 6>;
 
 Fields fields_of(const Requirement& req) {
-    return {req.m_p, req.m_s, req.m_q, req.m_r};
+    return {req.m_p, req.m_s, req.m_q, req.m_r, req.m_t, req.m_z};
+}
+
+Requirement from_fields(const Pattern& pattern, PspScopeKind scope,
+                        const Fields& values, bool weakenable, bool removed) {
+    return {pattern,   scope,      values[0], values[1], values[2],
+            values[3], weakenable, removed,   values[4], values[5]};
 }
 
 Pattern with_count(const Pattern& pattern, std::size_t count) {
@@ -84,8 +95,11 @@ std::vector<Pattern> pattern_universe(const Pattern& pattern,
     at_counts.erase(std::unique(at_counts.begin(), at_counts.end()),
                     at_counts.end());
     std::vector<Pattern> universe = {
-        pattern::Absence{}, pattern::Universality{}, pattern::Existence{},
-        pattern::Precedence{}, pattern::Response{}};
+        pattern::Absence{},           pattern::Universality{},
+        pattern::Existence{},         pattern::Precedence{},
+        pattern::Response{},          pattern::PrecedenceChain21{},
+        pattern::PrecedenceChain12{}, pattern::ResponseChain12{},
+        pattern::ResponseChain21{},   pattern::ConstrainedChain{}};
     for (const std::size_t count : at_counts) {
         universe.emplace_back(pattern::BoundedResponse{count});
         universe.emplace_back(pattern::BoundedInvariance{count});
@@ -249,6 +263,10 @@ double field_rate(const Config& cfg, FormulaField field) {
             return cfg.psp_p_q;
         case FormulaField::R:
             return cfg.psp_p_r;
+        case FormulaField::T:
+            return cfg.psp_p_t;
+        case FormulaField::Z:
+            return cfg.psp_p_z;
     }
     assert(false);
     __builtin_unreachable();
@@ -256,7 +274,8 @@ double field_rate(const Config& cfg, FormulaField field) {
 
 // The pool a field's rewrite draws atoms from. A trigger and the scope
 // delimiters are read at the current point, so they draw from the inputs,
-// as a FRETISH trigger does; a body draws from every atom.
+// as a FRETISH trigger does; a body draws from every atom. T is a trigger
+// where it is antitone, in precedence chain 1-2 and response chain 2-1.
 const std::vector<std::string>& field_atoms(FormulaField field,
                                             const Pattern& pattern,
                                             const MutationPoolData& pools) {
@@ -265,10 +284,18 @@ const std::vector<std::string>& field_atoms(FormulaField field,
             return pattern_uses_s(pattern) ? pools.condition_atoms
                                            : pools.atoms;
         case FormulaField::S:
+        case FormulaField::Z:
             return pools.atoms;
         case FormulaField::Q:
         case FormulaField::R:
             return pools.condition_atoms;
+        case FormulaField::T:
+            return std::holds_alternative<pattern::PrecedenceChain12>(
+                       pattern) ||
+                           std::holds_alternative<pattern::ResponseChain21>(
+                               pattern)
+                       ? pools.condition_atoms
+                       : pools.atoms;
     }
     assert(false);
     __builtin_unreachable();
@@ -304,7 +331,17 @@ bool creates_duplicate(const std::vector<Requirement>& reqs, std::size_t idx) {
 }
 
 // The fields a crossover of @p target with @p donor may take.
-enum class CrossField : std::uint8_t { Pattern, Count, Scope, P, S, Q, R };
+enum class CrossField : std::uint8_t {
+    Pattern,
+    Count,
+    Scope,
+    P,
+    S,
+    Q,
+    R,
+    T,
+    Z
+};
 
 std::vector<CrossField> crossable_fields(const Requirement& target,
                                          const Requirement& donor) {
@@ -322,8 +359,9 @@ std::vector<CrossField> crossable_fields(const Requirement& target,
     }
     const Fields lhs = fields_of(target);
     const Fields rhs = fields_of(donor);
-    constexpr std::array<CrossField, 4> k_cross_formulas = {
-        CrossField::P, CrossField::S, CrossField::Q, CrossField::R};
+    constexpr std::array<CrossField, 6> k_cross_formulas = {
+        CrossField::P, CrossField::S, CrossField::Q,
+        CrossField::R, CrossField::T, CrossField::Z};
     for (std::size_t idx = 0; idx < lhs.size(); ++idx) {
         if (lhs[idx].has_value() && rhs[idx].has_value()) {
             fields.push_back(k_cross_formulas[idx]);
@@ -352,7 +390,9 @@ Requirement cross_field(const Requirement& target, const Requirement& donor,
         case CrossField::P:
         case CrossField::S:
         case CrossField::Q:
-        case CrossField::R: {
+        case CrossField::R:
+        case CrossField::T:
+        case CrossField::Z: {
             const auto idx = static_cast<std::size_t>(field) -
                              static_cast<std::size_t>(CrossField::P);
             const std::optional<Formula>& mine = values[idx];
@@ -373,8 +413,8 @@ Requirement cross_field(const Requirement& target, const Requirement& donor,
             values[idx] = donated[idx];
         }
     }
-    return {pattern,   scope,     values[0],           values[1],
-            values[2], values[3], target.m_weakenable, target.m_removed};
+    return from_fields(pattern, scope, values, target.m_weakenable,
+                       target.m_removed);
 }
 
 }  // namespace
@@ -454,8 +494,7 @@ Requirement mutate_requirement(const Requirement& req,
             field_direction(field_polarity(field, pattern, scope), direction),
             cfg, random_source, free_rewrite);
     }
-    return {pattern,   scope,     values[0],        values[1],
-            values[2], values[3], req.m_weakenable, req.m_removed};
+    return from_fields(pattern, scope, values, req.m_weakenable, req.m_removed);
 }
 
 Specification crossover_specifications(const Specification& first,

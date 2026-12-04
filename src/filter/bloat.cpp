@@ -57,7 +57,8 @@ std::size_t max_formula_size(const psp::Specification& spec) {
                 continue;
             }
             for (const std::optional<Formula>* field :
-                 {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_fixed}) {
+                 {&req.m_p, &req.m_s, &req.m_q, &req.m_r, &req.m_t, &req.m_z,
+                  &req.m_fixed}) {
                 if (field->has_value()) {
                     max = std::max(max, (*field)->n_subformulae());
                 }

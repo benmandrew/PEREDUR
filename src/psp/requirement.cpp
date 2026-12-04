@@ -27,11 +27,16 @@ using pattern::BoundedExistence;
 using pattern::BoundedInvariance;
 using pattern::BoundedRecurrence;
 using pattern::BoundedResponse;
+using pattern::ConstrainedChain;
 using pattern::Existence;
 using pattern::MaxDuration;
 using pattern::MinDuration;
 using pattern::Precedence;
+using pattern::PrecedenceChain12;
+using pattern::PrecedenceChain21;
 using pattern::Response;
+using pattern::ResponseChain12;
+using pattern::ResponseChain21;
 using pattern::Universality;
 
 using AtomTransform = std::function<std::string(const std::string&)>;
@@ -82,7 +87,9 @@ Requirement rewrite_requirement(const Requirement& req,
             rewrite_atoms(req.m_q, transform),
             rewrite_atoms(req.m_r, transform),
             req.m_weakenable,
-            req.m_removed};
+            req.m_removed,
+            rewrite_atoms(req.m_t, transform),
+            rewrite_atoms(req.m_z, transform)};
 }
 
 Specification rewrite_specification(const Specification& spec,
@@ -113,8 +120,13 @@ std::string pattern_phrase(const Requirement& req) {
         req.m_p ? detail::operand(*req.m_p) : std::string();
     const std::string field_s =
         req.m_s ? detail::operand(*req.m_s) : std::string();
+    const std::string field_t =
+        req.m_t ? detail::operand(*req.m_t) : std::string();
+    const std::string field_z =
+        req.m_z ? detail::operand(*req.m_z) : std::string();
     return std::visit(
-        [&field_p, &field_s](const auto& pat) -> std::string {
+        [&field_p, &field_s, &field_t,
+         &field_z](const auto& pat) -> std::string {
             using T = std::decay_t<decltype(pat)>;
             if constexpr (std::is_same_v<T, Absence>) {
                 return "it is never the case that " + field_p + " holds";
@@ -152,6 +164,28 @@ std::string pattern_phrase(const Requirement& req) {
                 return "it is always the case that once " + field_p +
                        " becomes satisfied, it remains so for less than " +
                        std::to_string(pat.m_count) + " time units";
+            } else if constexpr (std::is_same_v<T, PrecedenceChain21>) {
+                return "it is always the case that if " + field_p +
+                       " holds, then " + field_s + " and afterwards " +
+                       field_t + " previously held";
+            } else if constexpr (std::is_same_v<T, PrecedenceChain12>) {
+                return "it is always the case that if " + field_p +
+                       " holds and is succeeded by " + field_t + ", then " +
+                       field_s + " previously held";
+            } else if constexpr (std::is_same_v<T, ResponseChain12>) {
+                return "it is always the case that if " + field_p +
+                       " holds, then " + field_s +
+                       " eventually holds and is succeeded by " + field_t;
+            } else if constexpr (std::is_same_v<T, ResponseChain21>) {
+                return "it is always the case that if " + field_t +
+                       " holds and is succeeded by " + field_p + ", then " +
+                       field_s + " eventually holds after " + field_p;
+            } else if constexpr (std::is_same_v<T, ConstrainedChain>) {
+                return "it is always the case that if " + field_p +
+                       " holds, then " + field_s +
+                       " eventually holds and is succeeded by " + field_t +
+                       ", where " + field_z + " does not hold between " +
+                       field_s + " and " + field_t;
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -183,8 +217,8 @@ std::string scope_phrase(const Requirement& req) {
 // The fields in one fixed order, for the comparisons.
 auto fields(const Requirement& req) {
     return std::tie(req.m_pattern, req.m_scope, req.m_p, req.m_s, req.m_q,
-                    req.m_r, req.m_fixed, req.m_ltl, req.m_weakenable,
-                    req.m_removed);
+                    req.m_r, req.m_t, req.m_z, req.m_fixed, req.m_ltl,
+                    req.m_weakenable, req.m_removed);
 }
 
 }  // namespace
@@ -228,6 +262,16 @@ const char* pattern_name(const Pattern& pattern) {
                 return "min-duration";
             } else if constexpr (std::is_same_v<T, MaxDuration>) {
                 return "max-duration";
+            } else if constexpr (std::is_same_v<T, PrecedenceChain21>) {
+                return "precedence-chain-21";
+            } else if constexpr (std::is_same_v<T, PrecedenceChain12>) {
+                return "precedence-chain-12";
+            } else if constexpr (std::is_same_v<T, ResponseChain12>) {
+                return "response-chain-12";
+            } else if constexpr (std::is_same_v<T, ResponseChain21>) {
+                return "response-chain-21";
+            } else if constexpr (std::is_same_v<T, ConstrainedChain>) {
+                return "constrained-chain";
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -246,6 +290,18 @@ bool pattern_uses_s(const Pattern& pattern) {
            !std::holds_alternative<pattern::BoundedExistence>(pattern) &&
            !std::holds_alternative<pattern::MinDuration>(pattern) &&
            !std::holds_alternative<pattern::MaxDuration>(pattern);
+}
+
+bool pattern_uses_t(const Pattern& pattern) {
+    return std::holds_alternative<PrecedenceChain21>(pattern) ||
+           std::holds_alternative<PrecedenceChain12>(pattern) ||
+           std::holds_alternative<ResponseChain12>(pattern) ||
+           std::holds_alternative<ResponseChain21>(pattern) ||
+           std::holds_alternative<ConstrainedChain>(pattern);
+}
+
+bool pattern_uses_z(const Pattern& pattern) {
+    return std::holds_alternative<ConstrainedChain>(pattern);
 }
 
 const char* scope_name(PspScopeKind scope) {
@@ -280,17 +336,22 @@ Requirement::Requirement(Pattern pattern, PspScopeKind scope,
                          std::optional<Formula> field_s,
                          std::optional<Formula> field_q,
                          std::optional<Formula> field_r, bool weakenable,
-                         bool removed)
+                         bool removed, std::optional<Formula> field_t,
+                         std::optional<Formula> field_z)
     : m_pattern(pattern),
       m_scope(scope),
       m_p(std::move(field_p)),
       m_s(std::move(field_s)),
       m_q(std::move(field_q)),
       m_r(std::move(field_r)),
+      m_t(std::move(field_t)),
+      m_z(std::move(field_z)),
       m_weakenable(weakenable),
       m_removed(removed) {
     assert(m_p.has_value() == pattern_uses_p(m_pattern));
     assert(m_s.has_value() == pattern_uses_s(m_pattern));
+    assert(m_t.has_value() == pattern_uses_t(m_pattern));
+    assert(m_z.has_value() == pattern_uses_z(m_pattern));
     assert(m_q.has_value() == scope_uses_q(m_scope));
     assert(m_r.has_value() == scope_uses_r(m_scope));
     m_ltl = requirement_to_ltl(*this);

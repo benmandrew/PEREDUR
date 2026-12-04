@@ -6,12 +6,13 @@ import Psp.ScopeExact
 `patternImplies`, `scopeImplies`, `Scope.cls'`, `Pat.cell'` and
 `fieldPolarity` transcribe `pattern_implies`, `scope_implies`, `scope_class`,
 `pattern_cell` and `field_polarity` in `src/psp/implication.cpp`, branch for
-branch, with `Pat.usesP`, `Pat.usesS`, `Scope.usesQ` and `Scope.usesR` for
-the helpers in `src/psp/requirement.cpp`. The first four are proved equal to
-the exact orders, so `pattern_implies_exact` and `scope_implies_exact` state
-the C++ functions' correctness at every count. `Psp.Polarity` proves
-`fieldPolarity` sound. `scripts/check_lean_psp_orders.py` compares the
-printed tables with the C++ helpers' and with `docs/dev/psp-orders.json`.
+branch, with `Pat.usesP`, `Pat.usesS`, `Pat.usesT`, `Pat.usesZ`,
+`Scope.usesQ` and `Scope.usesR` for the helpers in `src/psp/requirement.cpp`.
+The first four are proved equal to the exact orders, so
+`pattern_implies_exact` and `scope_implies_exact` state the C++ functions'
+correctness at every count. `Psp.Polarity` proves `fieldPolarity` sound.
+`scripts/check_lean_psp_orders.py` compares the printed tables with the C++
+helpers' and with `docs/dev/psp-orders.json`.
 -/
 
 namespace Psp
@@ -29,6 +30,11 @@ def Pat.index : Pat → Nat
   | .brec _ => 8
   | .mindur _ => 9
   | .maxdur _ => 10
+  | .pc21 => 11
+  | .pc12 => 12
+  | .rc12 => 13
+  | .rc21 => 14
+  | .cc => 15
 
 /-- `pattern_count` -/
 def Pat.count : Pat → Option Nat
@@ -46,25 +52,37 @@ def countImplies (stronger weaker : Pat) : Bool :=
   if stronger.isBinv || (stronger matches .mindur _) then decide (lhs ≥ rhs)
   else decide (lhs ≤ rhs)
 
+/-- `chain_implies` -/
+def chainImplies (stronger weaker : Pat) : Bool :=
+  match stronger with
+  | .pc21 => (weaker matches .precedence) || (weaker matches .pc12)
+  | .rc12 => (weaker matches .response) || (weaker matches .rc21)
+  | .cc => (weaker matches .response) || (weaker matches .rc21) || (weaker matches .rc12)
+  | _ => false
+
 /-- `cross_pattern_implies` -/
 def crossPatternImplies (stronger weaker : Pat) (inClass : Cls) : Bool :=
   let weakerIsTriggered :=
     (weaker matches .bresp _) || (weaker matches .binv _) || (weaker matches .precedence) ||
-      (weaker matches .response)
+      (weaker matches .response) || (weaker matches .pc12) || (weaker matches .rc21)
   match stronger with
   | .absence => weakerIsTriggered || (weaker matches .bexist _) || (weaker matches .mindur _) ||
-      (weaker matches .maxdur _)
+      (weaker matches .maxdur _) || (weaker matches .pc21) || (weaker matches .rc12) ||
+      (weaker matches .cc)
   | .universality =>
     weakerIsTriggered || (weaker matches .brec _) ||
       ((weaker matches .existence) && inClass != .before)
   | .binv _ => (weaker matches .bresp _) || (weaker matches .precedence) ||
-      (weaker matches .response)
-  | .bresp _ => (weaker matches .response)
+      (weaker matches .response) || (weaker matches .pc12) || (weaker matches .rc21)
+  | .bresp _ => (weaker matches .response) || (weaker matches .rc21)
   | .brec c =>
     if inClass != .unbounded then false
     else (match weaker with
       | .bresp n => decide (n ≥ c)
-      | w => (w matches .existence) || (w matches .response))
+      | w => (w matches .existence) || (w matches .response) || (w matches .rc21))
+  | .precedence => (weaker matches .pc12)
+  | .response => (weaker matches .rc21)
+  | .pc21 | .rc12 | .cc => chainImplies stronger weaker
   | _ => false
 
 /-- `pattern_implies` -/
@@ -81,8 +99,8 @@ def Scope.cls' : Scope → Cls
 /-- `pattern_cell` -/
 def Pat.cell' : Pat → Cell
   | .existence => .existence
-  | .precedence => .precedence
-  | .response | .bresp _ | .mindur _ => .response
+  | .precedence | .pc21 | .pc12 => .precedence
+  | .response | .bresp _ | .mindur _ | .rc12 | .rc21 | .cc => .response
   | _ => .invariant
 
 /-- `scope_implies` -/
@@ -107,6 +125,23 @@ def Pat.usesS (a : Pat) : Bool :=
   !(a matches .absence) && !(a matches .bexist _) && !(a matches .mindur _) &&
     !(a matches .maxdur _)
 
+/-- `pattern_uses_t` -/
+def Pat.usesT : Pat → Bool
+  | .pc21 | .pc12 | .rc12 | .rc21 | .cc => true
+  | _ => false
+
+/-- `pattern_uses_z` -/
+def Pat.usesZ : Pat → Bool
+  | .cc => true
+  | _ => false
+
+/-- `implies_without_t`: both read T, and the pattern edge passes through
+precedence or response, which read no T, so the two T values are unrelated. -/
+def impliesWithoutT (stronger weaker : Pat) (inClass : Cls) : Bool :=
+  stronger.usesT && weaker.usesT &&
+    [Pat.precedence, Pat.response].any fun base =>
+      patternImplies stronger base inClass && patternImplies base weaker inClass
+
 /-- `scope_uses_q` -/
 def Scope.usesQ (k : Scope) : Bool := k = .after || k = .between || k = .afterUntil
 
@@ -118,6 +153,8 @@ inductive FField where
   | S
   | Q
   | R
+  | T
+  | Z
   deriving DecidableEq, Repr
 
 /-- `Polarity` -/
@@ -132,12 +169,13 @@ def fieldPolarity (field : FField) (a : Pat) (k : Scope) : Option Pol :=
   match field with
   | .P =>
     if !a.usesP then .none
-    else if (a matches .bexist _) || (a matches .mindur _) || (a matches .maxdur _) then some .none
+    else if (a matches .bexist _) || (a matches .mindur _) || (a matches .maxdur _) ||
+      (a matches .rc21) then some .none
     else some .antitone
   | .S => if !a.usesS then .none else some .monotone
   | .Q =>
     if !k.usesQ then .none
-    else if k = .after && ((a matches .existence) || (a matches .precedence)) then some .none
+    else if k = .after && (a.cell' = .existence || a.cell' = .precedence) then some .none
     else some .antitone
   | .R =>
     if !k.usesR then .none
@@ -145,6 +183,11 @@ def fieldPolarity (field : FField) (a : Pat) (k : Scope) : Option Pol :=
       if a.cell' = .existence || a.cell' = .response then some .none else some .monotone
     else if k = .before && (a matches .existence) then some .antitone
     else some .none
+  | .T =>
+    if !a.usesT then .none
+    else if (a matches .pc12) || (a matches .rc21) then some .antitone
+    else some .monotone
+  | .Z => if !a.usesZ then .none else some .antitone
 
 /-! ## Against the proved orders -/
 
@@ -154,23 +197,23 @@ theorem cell_eq (a : Pat) : a.cell' = a.cell := by cases a <;> rfl
 
 theorem patternImplies_iff (a b : Pat) (c : Cls) : patternImplies a b c = true ↔ patLe c a b := by
   cases a <;> cases b <;> cases c <;>
-    simp [patternImplies, crossPatternImplies, countImplies, Pat.index, Pat.count, Pat.isBinv,
-      patLe] <;> omega
+    simp [patternImplies, crossPatternImplies, chainImplies, countImplies, Pat.index, Pat.count,
+      Pat.isBinv, patLe] <;> omega
 
 theorem scopeImplies_iff (k k' : Scope) (c : Cell) : scopeImplies k k' c = true ↔ scopeLe c k k' := by
   cases k <;> cases k' <;> cases c <;> simp [scopeImplies, scopeLe]
 
 /-- Under every scope, for patterns the C++ accepts, `pattern_implies` at the
 scope's class returns true exactly when the one pattern implies the other over
-every P, S, Q and R, at every count. -/
+every P, S, T, Z, Q and R, at every count. -/
 theorem pattern_implies_exact (k : Scope) {a b : Pat} (ha : a.Valid) (hb : b.Valid) :
     patternImplies a b k.cls' = true ↔ Implies k a k b := by
   rw [cls_eq, patternImplies_iff]
   exact (pattern_exact k ha hb).symm
 
 /-- For every pattern the C++ accepts, `scope_implies` in the pattern's cell
-returns true exactly when the one scope implies the other over every P, S, Q
-and R, at every count. -/
+returns true exactly when the one scope implies the other over every P, S, T,
+Z, Q and R, at every count. -/
 theorem scope_implies_exact {a : Pat} (ha : a.Valid) (k k' : Scope) :
     scopeImplies k k' a.cell' = true ↔ Implies k a k' a := by
   rw [cell_eq, scopeImplies_iff]

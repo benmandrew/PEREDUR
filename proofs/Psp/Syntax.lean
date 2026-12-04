@@ -64,7 +64,7 @@ def atMostSyn (p : LTL) : Option LTL → Nat → LTL
   | some b, k + 1 => .W (.not p) (.or b (.W p (.or b (atMostSyn p (some b) k))))
 
 /-- `unbounded_body` -/
-def unboundedSyn (a : Pat) (p s : LTL) : LTL :=
+def unboundedSyn (a : Pat) (p s t z : LTL) : LTL :=
   match a with
   | .absence => .G (.not p)
   | .universality => .G s
@@ -77,9 +77,14 @@ def unboundedSyn (a : Pat) (p s : LTL) : LTL :=
   | .bexist k => atMostSyn p none k
   | .mindur n => .G (.or p (.W (.not p) (throughoutSyn n p)))
   | .maxdur n => .G (.or p (.W (.not p) (.and p (withinSyn n (.not p)))))
+  | .pc21 => .W (.not p) (.and s (.and (.not p) (.X (.W (.not p) t))))
+  | .pc12 => .W (.not (.and p (.X (.F t)))) s
+  | .rc12 => .G (.imp p (.F (.and s (.X (.F t)))))
+  | .rc21 => .G (.imp (.and t (.X (.F p))) (.X (.F (.and p (.F s)))))
+  | .cc => .G (.imp p (.F (.and s (.and (.not z) (.X (.U (.not z) t))))))
 
 /-- `bounded_body` -/
-def boundedSyn (a : Pat) (p s b : LTL) : LTL :=
+def boundedSyn (a : Pat) (p s t z b : LTL) : LTL :=
   match a with
   | .absence => .W (.not p) b
   | .universality => .W s b
@@ -92,15 +97,25 @@ def boundedSyn (a : Pat) (p s b : LTL) : LTL :=
   | .bexist k => atMostSyn p (some b) k
   | .mindur n => .W (.or p (.W (.not p) (.or b (throughoutSyn n (.and p (.not b)))))) b
   | .maxdur n => .W (.or p (.W (.not p) (.or b (.and p (withinSyn n (.or (.not p) b)))))) b
+  | .pc21 => .W (.not p) (.or b (.and s (.and (.not p) (.X (.W (.not p) (.or t b))))))
+  | .pc12 => .W (.not (.and p (.and (.not b) (.X (.U (.not b) (.and t (.not b))))))) (.or s b)
+  | .rc12 =>
+    .W (.imp p (.U (.not b) (.and s (.and (.not b) (.X (.U (.not b) (.and t (.not b)))))))) b
+  | .rc21 =>
+    .W (.imp (.and t (.X (.U (.not b) (.and p (.not b)))))
+      (.X (.U (.not b) (.and p (.and (.not b) (.U (.not b) (.and s (.not b)))))))) b
+  | .cc =>
+    .W (.imp p (.U (.not b) (.and s (.and (.not b) (.and (.not z)
+      (.X (.U (.and (.not b) (.not z)) (.and t (.not b))))))))) b
 
 /-- `requirement_to_ltl` for a pattern requirement. -/
-def lowerSyn (k : Scope) (a : Pat) (p s q r : LTL) : LTL :=
+def lowerSyn (k : Scope) (a : Pat) (p s t z q r : LTL) : LTL :=
   match k with
-  | .globally => unboundedSyn a p s
-  | .before => .imp (.F r) (boundedSyn a p s r)
-  | .after => .W (.not q) (.and q (unboundedSyn a p s))
-  | .between => .G (.imp (.and (.and q (.not r)) (.F r)) (boundedSyn a p s r))
-  | .afterUntil => .G (.imp (.and q (.not r)) (boundedSyn a p s r))
+  | .globally => unboundedSyn a p s t z
+  | .before => .imp (.F r) (boundedSyn a p s t z r)
+  | .after => .W (.not q) (.and q (unboundedSyn a p s t z))
+  | .between => .G (.imp (.and (.and q (.not r)) (.F r)) (boundedSyn a p s t z r))
+  | .afterUntil => .G (.imp (.and q (.not r)) (boundedSyn a p s t z r))
 
 /-! ## Meaning -/
 
@@ -168,24 +183,26 @@ theorem eval_atMostSyn_some (p b : LTL) :
   | k + 1, t => by
     simp only [atMostSyn, atMost, evalL, eval_atMostSyn_some p b k]
 
-theorem eval_unboundedSyn (a : Pat) (p s : LTL) (t : Nat) :
-    evalL σ (unboundedSyn a p s) t ↔ body a Fretish.ff (evalL σ p) (evalL σ s) t := by
+theorem eval_unboundedSyn (a : Pat) (p s x z : LTL) (t : Nat) :
+    evalL σ (unboundedSyn a p s x z) t ↔
+      body a Fretish.ff (evalL σ p) (evalL σ s) (evalL σ x) (evalL σ z) t := by
   cases a <;>
     simp [unboundedSyn, body, evalL, eval_withinSyn, eval_throughoutSyn, eval_atMostSyn_none,
-      withinB, heldB, stretchB, endsB, Fretish.W, Fretish.U, Fretish.G, Fretish.Gle, Fretish.Fle,
-      Fretish.neg, Fretish.ff]
+      withinB, heldB, stretchB, endsB, evB, Fretish.X, Fretish.W, Fretish.U, Fretish.G,
+      Fretish.Gle, Fretish.Fle, Fretish.neg, Fretish.ff]
 
-theorem eval_boundedSyn (a : Pat) (p s b : LTL) (t : Nat) :
-    evalL σ (boundedSyn a p s b) t ↔ body a (evalL σ b) (evalL σ p) (evalL σ s) t := by
+theorem eval_boundedSyn (a : Pat) (p s x z b : LTL) (t : Nat) :
+    evalL σ (boundedSyn a p s x z b) t ↔
+      body a (evalL σ b) (evalL σ p) (evalL σ s) (evalL σ x) (evalL σ z) t := by
   cases a <;>
     simp [boundedSyn, body, evalL, eval_withinSyn, eval_throughoutSyn, eval_withinBeforeSyn,
-      eval_heldUntilSyn, eval_atMostSyn_some, stretchB, endsB, Fretish.W, Fretish.U, Fretish.G,
-      Fretish.Gle, Fretish.Fle, Fretish.neg]
+      eval_heldUntilSyn, eval_atMostSyn_some, stretchB, endsB, evB, Fretish.X, Fretish.W,
+      Fretish.U, Fretish.G, Fretish.Gle, Fretish.Fle, Fretish.neg]
 
 /-- The C++ formula means the model, at every pattern, scope and count. -/
-theorem eval_lowerSyn (k : Scope) (a : Pat) (p s q r : LTL) (t : Nat) :
-    evalL σ (lowerSyn k a p s q r) t ↔
-      lower k a (evalL σ p) (evalL σ s) (evalL σ q) (evalL σ r) t := by
+theorem eval_lowerSyn (k : Scope) (a : Pat) (p s x z q r : LTL) (t : Nat) :
+    evalL σ (lowerSyn k a p s x z q r) t ↔
+      lower k a (evalL σ p) (evalL σ s) (evalL σ x) (evalL σ z) (evalL σ q) (evalL σ r) t := by
   cases k <;> simp [lowerSyn, lower, evalL, eval_unboundedSyn, eval_boundedSyn, and_assoc,
     Fretish.W, Fretish.U, Fretish.G, Fretish.F, Fretish.neg]
 

@@ -306,6 +306,20 @@ inline void from_json(const nlohmann::json& jobj, ScoredSpecification& ssc) {
 
 namespace detail {
 
+// The error for a formula field the parser cannot read. Formula's constructor
+// asserts on such a string, and in a release build reads it as a partial
+// formula, so every formula a file supplies is screened here first.
+inline std::optional<std::string> validate_formula_json(
+    const nlohmann::json& value, const std::string& path) {
+    if (!value.is_string()) {
+        return path + ": must be a string";
+    }
+    if (!Formula::try_parse(value.get<std::string>())) {
+        return path + ": not a formula: '" + value.get<std::string>() + "'";
+    }
+    return std::nullopt;
+}
+
 inline std::optional<std::string> validate_timing_json(
     const nlohmann::json& timing, const std::string& path) {
     if (!timing.is_object()) {
@@ -322,10 +336,10 @@ inline std::optional<std::string> validate_timing_json(
         return path + ".type: unknown value '" + ttype + "'";
     }
     if (ttype == "Until" || ttype == "Before") {
-        if (!timing.contains("stop") || !timing.at("stop").is_string()) {
+        if (!timing.contains("stop")) {
             return path + ".stop: must be a string";
         }
-        return std::nullopt;
+        return validate_formula_json(timing.at("stop"), path + ".stop");
     }
     if (ttype != "WithinTicks" && ttype != "ForTicks" &&
         ttype != "AfterTicks") {
@@ -387,8 +401,9 @@ inline std::optional<std::string> validate_requirement_json(
         if (!req.contains(field)) {
             return path + "." + field + ": missing required field";
         }
-        if (!req.at(field).is_string()) {
-            return path + "." + field + ": must be a string";
+        if (auto err =
+                validate_formula_json(req.at(field), path + "." + field)) {
+            return err;
         }
     }
     if (!req.contains("condition-type")) {
@@ -598,7 +613,9 @@ inline serialisation::ScoredSpecification load_scored_specification(
     nlohmann::json json_in;
     try {
         file >> json_in;
-    } catch (const nlohmann::json::parse_error& exc) {
+        // Not only parse_error: a number too large for a double raises
+        // out_of_range (406) from the parser.
+    } catch (const nlohmann::json::exception& exc) {
         throw std::runtime_error("JSON parse error in " + path + ": " +
                                  exc.what());
     }

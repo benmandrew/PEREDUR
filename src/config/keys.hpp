@@ -47,7 +47,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 72> k_config_keys{{
+inline constexpr std::array<ConfigKey, 74> k_config_keys{{
     {"genetic", "generations", &Config::generations, KeyCheck::Positive,
      KeyReader::Both, "Number of evolution rounds.", ""},
     {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
@@ -709,6 +709,13 @@ inline constexpr std::array<ConfigKey, 72> k_config_keys{{
      "Per-requirement probability of rewriting Q, the scope's opening.", ""},
     {"psp", "p_r", &Config::psp_p_r, KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting R, the scope's closing.", ""},
+    {"psp", "p_t", &Config::psp_p_t, KeyCheck::Probability, KeyReader::Psp,
+     "Per-requirement probability of rewriting T, a chain's second element.",
+     ""},
+    {"psp", "p_z", &Config::psp_p_z, KeyCheck::Probability, KeyReader::Psp,
+     "Per-requirement probability of rewriting Z, the constrained chain's "
+     "forbidden proposition.",
+     ""},
 }};
 
 // The table names along a dotted section, outermost first.

@@ -33,6 +33,11 @@ std::vector<psp::Pattern> patterns() {
         out.emplace_back(psp::pattern::MinDuration{count});
         out.emplace_back(psp::pattern::MaxDuration{count});
     }
+    out.emplace_back(psp::pattern::PrecedenceChain21{});
+    out.emplace_back(psp::pattern::PrecedenceChain12{});
+    out.emplace_back(psp::pattern::ResponseChain12{});
+    out.emplace_back(psp::pattern::ResponseChain21{});
+    out.emplace_back(psp::pattern::ConstrainedChain{});
     return out;
 }
 

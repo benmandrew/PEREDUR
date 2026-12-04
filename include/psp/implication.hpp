@@ -70,8 +70,8 @@ bool pattern_implies(const Pattern& stronger, const Pattern& weaker,
 bool scope_implies(PspScopeKind stronger, PspScopeKind weaker,
                    PatternCell cell);
 
-/// The four formula fields of a pattern requirement.
-enum class FormulaField : std::uint8_t { P, S, Q, R };
+/// The six formula fields of a pattern requirement.
+enum class FormulaField : std::uint8_t { P, S, Q, R, T, Z };
 
 /// How a requirement moves when one formula field weakens propositionally.
 enum class Polarity : std::uint8_t {
@@ -86,11 +86,13 @@ enum class Polarity : std::uint8_t {
 /// The polarity of @p field in the cell (@p pattern, @p scope), as
 /// `docs/dev/psp-orders.json` records it, or nothing where the pattern or
 /// scope does not read the field. P is antitone and S monotone wherever they
-/// occur, except that P has no polarity in bounded existence. Q is antitone
-/// except under after for existence and precedence. R has no polarity under
-/// before and between, except that it is antitone in existence before R, and
-/// it is monotone under after-until except for existence, response and
-/// bounded response.
+/// occur, except that P has no polarity in bounded existence, the two duration
+/// patterns and response chain 2-1. T is antitone in precedence chain 1-2 and
+/// response chain 2-1 and monotone in the other chains, and Z is antitone. Q
+/// is antitone except under after for the existence and precedence cells. R has
+/// no polarity under before and between, except that it is antitone in
+/// existence before R, and it is monotone under after-until except for
+/// existence, response and bounded response.
 std::optional<Polarity> field_polarity(FormulaField field,
                                        const Pattern& pattern,
                                        PspScopeKind scope);
@@ -98,14 +100,17 @@ std::optional<Polarity> field_polarity(FormulaField field,
 /// Whether requirement @p stronger implies @p weaker by rule, without asking a
 /// solver. True only where it is proven, so false means unproven.
 ///
-/// The rule moves one of the six fields (pattern with its count, scope, P, S,
-/// Q and R) at a time from @p stronger towards @p weaker, each step an
+/// The rule moves one of the eight fields (pattern with its count, scope, P,
+/// S, Q, R, T and Z) at a time from @p stronger towards @p weaker, each step an
 /// implication in the context the other fields give it: the pattern along
 /// pattern_implies under the current scope's class, the scope along
 /// scope_implies in the current pattern's cell, and each formula along its
 /// field_polarity in the current cell. Every order of the steps is tried,
-/// since a step can hold only after another one. P0 found no implication
-/// that needs two fields moved at once, so no step does.
+/// since a step can hold only after another one. One step moves two fields:
+/// the pattern and T together, where a chain implies another chain through
+/// precedence or response, which read no T, so the two T values are
+/// unrelated. P0 found no other implication that needs two fields moved at
+/// once.
 ///
 /// A field that one side does not read takes the other side's value, so it
 /// never needs a step of its own. The propositional steps are decided by
