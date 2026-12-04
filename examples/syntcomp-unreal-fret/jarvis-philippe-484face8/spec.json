@@ -1,0 +1,538 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "new_day_time",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(cleaning_robot_clean | cleaning_robot_off | cleaning_robot_keep) & !(cleaning_robot_clean & cleaning_robot_off) & !(cleaning_robot_clean & cleaning_robot_keep) & !(cleaning_robot_off & cleaning_robot_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(call_center_facility_mangment_clean_time | call_center_keep) & !(call_center_facility_mangment_clean_time & call_center_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(sitting_arragment_sitting_arragment | sitting_arragment_keep) & !(sitting_arragment_sitting_arragment & sitting_arragment_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(sitting_arrganent_generate_calendar | sitting_arrganent_keep) & !(sitting_arrganent_generate_calendar & sitting_arrganent_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(window_control_use | window_control_ignore | window_control_keep) & !(window_control_use & window_control_ignore) & !(window_control_use & window_control_keep) & !(window_control_ignore & window_control_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(music_keep | music_from_on) & !(music_keep & music_from_on)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(doorlock_close | doorlock_open | doorlock_keep) & !(doorlock_close & doorlock_open) & !(doorlock_close & doorlock_keep) & !(doorlock_open & doorlock_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(presence_timer_inc_presence_timer | presence_timer_zero | presence_timer_keep) & !(presence_timer_inc_presence_timer & presence_timer_zero) & !(presence_timer_inc_presence_timer & presence_timer_keep) & !(presence_timer_zero & presence_timer_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(blinder_type_outer | blinder_type_inner | blinder_type_from_outer | blinder_type_keep) & !(blinder_type_outer & blinder_type_inner) & !(blinder_type_outer & blinder_type_from_outer) & !(blinder_type_outer & blinder_type_keep) & !(blinder_type_inner & blinder_type_from_outer) & !(blinder_type_inner & blinder_type_keep) & !(blinder_type_from_outer & blinder_type_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(blinders_closed | blinders_keep | blinders_from_closed) & !(blinders_closed & blinders_keep) & !(blinders_closed & blinders_from_closed) & !(blinders_keep & blinders_from_closed)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(coffe_machine_off | coffe_machine_keep) & !(coffe_machine_off & coffe_machine_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(dish_washer_keep | dish_washer_from_on) & !(dish_washer_keep & dish_washer_from_on)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(heating_turn_up_heating | heating_turn_down_heating | heating_zero | heating_keep) & !(heating_turn_up_heating & heating_turn_down_heating) & !(heating_turn_up_heating & heating_zero) & !(heating_turn_up_heating & heating_keep) & !(heating_turn_down_heating & heating_zero) & !(heating_turn_down_heating & heating_keep) & !(heating_zero & heating_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(window_close | window_open | window_from_close | window_keep) & !(window_close & window_open) & !(window_close & window_from_close) & !(window_close & window_keep) & !(window_open & window_from_close) & !(window_open & window_keep) & !(window_from_close & window_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(light_color_normal | light_color_green | light_color_keep) & !(light_color_normal & light_color_green) & !(light_color_normal & light_color_keep) & !(light_color_green & light_color_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(timer_inc_timer_timer_time_date | timer_reset_tenminutes | timer_keep) & !(timer_inc_timer_timer_time_date & timer_reset_tenminutes) & !(timer_inc_timer_timer_time_date & timer_keep) & !(timer_reset_tenminutes & timer_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(light_on | light_off | light_keep) & !(light_on & light_off) & !(light_on & light_keep) & !(light_off & light_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "light_off | light_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "!has_person_printer_room_m_s",
+   "condition-type": "continual",
+   "response": "light_off",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "has_person_printer_room_m_s",
+   "condition-type": "continual",
+   "response": "light_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "work_time_time",
+   "condition-type": "continual",
+   "response": "light_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "!work_time_time",
+   "condition-type": "continual",
+   "response": "person_in_offic <-> light_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "see_person_webcame <-> timer_inc_timer_timer_time_date",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "daily_workload_archieved_timer",
+   "condition-type": "continual",
+   "response": "light_color_green",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "light_color_normal | light_color_green",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "window_open | window_close",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_bad_air_quality",
+   "condition-type": "continual",
+   "response": "window_open",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_raining_weather | fire",
+   "condition-type": "continual",
+   "response": "!window_open",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(gt_temeprature_value -> heating_turn_down_heating) | eq_temperature_value | lt_temperature_value",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(lt_temeprature_value -> heating_turn_up_heating) | eq_temperature_value | gt_temperature_value",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "eq_temeperature_value",
+   "condition-type": "continual",
+   "response": "heating_keep",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "window_open",
+   "condition-type": "continual",
+   "response": "heating_zero",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "dish_washer_from_on <-> (after_work_time & full_dish_washer_status)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((new_day_time | full_dish_washerstatus | cleaned_dish_washer_status) -> coffe_machine_off) | empty_dish_washer_status",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "sunlight_screenlightsensor",
+   "condition-type": "continual",
+   "response": "blinders_from_closed",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "blinders_closed",
+   "condition-type": "continual",
+   "response": "light_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "blinder_type_inner | blinder_type_outer",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "gt_light_th <-> blinder_type_from_outer",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_empty_presence_sensor",
+   "condition-type": "continual",
+   "response": "presence_timer_inc_presence_timer",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "!is_empty_presence_sensor",
+   "condition-type": "continual",
+   "response": "presence_timer_zero",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_empty_presence_sensor & gt_presence_timer_fivemin",
+   "condition-type": "continual",
+   "response": "doorlock_close",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_key_opened_keylock",
+   "condition-type": "continual",
+   "response": "doorlock_open",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_opende_insight_keylock",
+   "condition-type": "continual",
+   "response": "doorlock_open",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "is_meeting_calendar & is_presentation_calendar",
+   "condition-type": "continual",
+   "response": "coffe_machine_off",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "rush_hour_time & is_bad_air_quality",
+   "condition-type": "continual",
+   "response": "music_from_on & window_from_close",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(is_opened_window <-> window_control_ignore) | run_out_timer",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "is_opened_window <-> timer_reset_tenminutes",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "run_out_timer",
+   "condition-type": "continual",
+   "response": "window_control_use",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "new_day_time",
+   "condition-type": "continual",
+   "response": "sitting_arrganent_generate_calendar",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "new_day_time",
+   "condition-type": "continual",
+   "response": "sitting_arragment_sitting_arragment | new_day_time",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "new_day_time",
+   "timing": {
+    "type": "Eventually"
+   },
+   "scope": {
+    "type": "After",
+    "mode": "new_day_time"
+   }
+  },
+  {
+   "condition": "is_full_trash_bin",
+   "condition-type": "continual",
+   "response": "call_center_facility_mangment_clean_time",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "cleaning_robot_clean",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "work_time",
+   "condition-type": "continual",
+   "response": "cleaning_robot_off",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "lt_temperature_value",
+  "lt_temeprature_value",
+  "eq_temeperature_value",
+  "eq_temperature_value",
+  "gt_presence_timer_fivemin",
+  "gt_temperature_value",
+  "gt_temeprature_value",
+  "gt_light_th",
+  "work_time",
+  "is_full_trash_bin",
+  "run_out_timer",
+  "is_opened_window",
+  "rush_hour_time",
+  "is_presentation_calendar",
+  "is_meeting_calendar",
+  "is_opende_insight_keylock",
+  "is_key_opened_keylock",
+  "is_empty_presence_sensor",
+  "sunlight_screenlightsensor",
+  "empty_dish_washer_status",
+  "cleaned_dish_washer_status",
+  "full_dish_washerstatus",
+  "full_dish_washer_status",
+  "after_work_time",
+  "is_raining_weather",
+  "is_bad_air_quality",
+  "daily_workload_archieved_timer",
+  "see_person_webcame",
+  "work_time_time",
+  "has_person_printer_room_m_s",
+  "new_day_time",
+  "fire",
+  "person_in_offic"
+ ],
+ "out_atoms": [
+  "cleaning_robot_clean",
+  "cleaning_robot_off",
+  "cleaning_robot_keep",
+  "call_center_facility_mangment_clean_time",
+  "call_center_keep",
+  "sitting_arragment_sitting_arragment",
+  "sitting_arragment_keep",
+  "sitting_arrganent_generate_calendar",
+  "sitting_arrganent_keep",
+  "window_control_use",
+  "window_control_ignore",
+  "window_control_keep",
+  "music_keep",
+  "music_from_on",
+  "doorlock_close",
+  "doorlock_open",
+  "doorlock_keep",
+  "presence_timer_inc_presence_timer",
+  "presence_timer_zero",
+  "presence_timer_keep",
+  "blinder_type_outer",
+  "blinder_type_inner",
+  "blinder_type_from_outer",
+  "blinder_type_keep",
+  "blinders_closed",
+  "blinders_keep",
+  "blinders_from_closed",
+  "coffe_machine_off",
+  "coffe_machine_keep",
+  "dish_washer_keep",
+  "dish_washer_from_on",
+  "heating_turn_up_heating",
+  "heating_turn_down_heating",
+  "heating_zero",
+  "heating_keep",
+  "window_close",
+  "window_open",
+  "window_from_close",
+  "window_keep",
+  "light_color_normal",
+  "light_color_green",
+  "light_color_keep",
+  "timer_inc_timer_timer_time_date",
+  "timer_reset_tenminutes",
+  "timer_keep",
+  "light_on",
+  "light_off",
+  "light_keep"
+ ],
+ "modes": [
+  "new_day_time"
+ ]
+}

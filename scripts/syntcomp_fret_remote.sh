@@ -34,7 +34,7 @@ push)
     ;;
 pull)
     rsync -a "$host:$rdir/$base.results.jsonl" "$res"
-    ssh -n "$host" "bash -c 'pgrep -u \$USER -f \"syntcomp_fret_check.py solve $base.json\" >/dev/null && echo running || echo finished'"
+    ssh -n "$host" "bash -c 'pgrep -u \$USER -f \"[s]yntcomp_fret_check.py solve $base.json\" >/dev/null && echo running || echo finished'"
     wc -l < "$res"
     ;;
 esac

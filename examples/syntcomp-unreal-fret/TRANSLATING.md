@@ -102,7 +102,7 @@ When the whole check of an arbiter instance times out, `<name>/parts.json` may s
 - every conjunct and every requirement is in exactly one part;
 - each context names only earlier parts or ASSUME conjuncts, and an assumption part uses only ASSUME conjuncts.
 
-Contexts must be acyclic. With circular contexts, `p` and `true` pass as two parts under each other's context, yet they differ. When every part is equivalent and every drop query is `different`, the class is `equivalent-by-parts` (user decision, 2026-12-03). `scripts/syntcomp_fret_parts.py` writes the arbiters' parts, and its docstring lists the three contexts it uses.
+A lift query that times out may be split the same way, under the key `lift_assume` or `lift_guarantee`. Both sides of a lift query are conjunctions, so a part pairs source conjuncts (by index into the split that `split_conjuncts` makes: flattening `&` and distributing `G` over `&`) with requirements, with contexts drawn from earlier parts. Contexts must be acyclic. With circular contexts, `p` and `true` pass as two parts under each other's context, yet they differ. When every part is equivalent and every drop query is `different`, the class is `equivalent-by-parts` (user decision, 2026-12-03). `scripts/syntcomp_fret_parts.py` writes the arbiters' parts, and its docstring lists the three contexts it uses.
 
 ## Atom names
 

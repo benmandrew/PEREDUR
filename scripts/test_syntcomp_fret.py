@@ -174,6 +174,69 @@ def test_report_classes():
                         "unrep": "unrepresentable"}, rows
 
 
+def test_split_conjuncts_flattens_and_distributes_g():
+    f = "((a) && (G ((b) && ((c) & (d))))) && (G ((e) -> (X (f && g))))"
+    assert C.split_conjuncts(f) == ["a", "G(b)", "G(c)", "G(d)",
+                                    "G ((e) -> (X (f && g)))"]
+    assert C.split_conjuncts("(G F a)") == ["G F a"]
+
+
+def test_lift_part_queries_need_exact_cover_and_earlier_contexts():
+    target = "(G (a && b)) & (F c)"
+    reqs = ["G a", "G b", "F c"]
+
+    def lp(parts):
+        return C.lift_part_queries("guarantee", target, reqs, "guarantees", parts)
+
+    def p(src, fret, ctx=()):
+        return {"source": src, "fret": [f"guarantees {i}" for i in fret],
+                "context": list(ctx)}
+    q = lp([p([0], [0]), p([1, 2], [1, 2], [0])])
+    assert q["liftpart_guarantee_0"] == ["(G(a))", "(G a)"]
+    assert q["liftpart_guarantee_1"] == ["((G(a))) -> ((G(b)) & (F c))",
+                                         "((G(a))) -> ((G b) & (F c))"]
+    raises(lambda: lp([p([0], [0], [1]), p([1, 2], [1, 2])]), "earlier part")
+    raises(lambda: lp([p([0], [0]), p([1], [1, 2])]), "conjunct")
+    raises(lambda: lp([p([0], [0]), p([1, 2], [1])]), "requirement")
+    bad = [{"source": [0, 1, 2], "fret": ["assumptions 0"], "context": []}]
+    raises(lambda: lp(bad), "not in guarantees")
+
+
+def test_report_settles_a_lift_query_by_parts():
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        corpus, specs = tmp / "corpus", tmp / "specs"
+        verdicts = {
+            "lp": {"lift_guarantee": ("timeout", "timeout"),
+                   "liftpart_guarantee_0": ("equivalent", "timeout")},
+            "lpopen": {"lift_guarantee": ("timeout", "timeout"),
+                       "liftpart_guarantee_0": ("timeout", "timeout")},
+            "lpwrong": {"lift_guarantee": ("different", "timeout"),
+                        "liftpart_guarantee_0": ("equivalent", "timeout")},
+        }
+        q, res = {}, []
+        for name, kinds in verdicts.items():
+            (corpus / name).mkdir(parents=True)
+            kinds = {"strict": ("different", "different"),
+                     "lift_orig": ("equivalent", "equivalent"),
+                     "lift_assume": ("equivalent", "equivalent"), **kinds}
+            q[name] = {"queries": {}}
+            for kind, (b, s) in kinds.items():
+                pair = [f"{name}-{kind}", "x"]
+                q[name]["queries"][kind] = pair
+                res.append(result(name, kind, pair, b, s))
+        write_report(tmp, q, res)
+        args = type("Args", (), {"corpus": corpus, "specs": specs,
+                                 "queries": tmp / "q.json",
+                                 "results": tmp / "r.jsonl",
+                                 "out": tmp / "out.csv"})
+        C.report(args)
+        rows = {ln.split(",")[0]: ln.split(",")[1]
+                for ln in (tmp / "out.csv").read_text().splitlines()[1:]}
+        assert rows == {"lp": "equivalent-by-parts", "lpopen": "timed-out",
+                        "lpwrong": "failed"}, rows
+
+
 # One instance per arbiter family, including the second variants.
 FAMILY_SAMPLES = (
     "simple-arbiter-unreal1-pb-2-1-pe", "simple-arbiter-unreal2-pb-2-pe",

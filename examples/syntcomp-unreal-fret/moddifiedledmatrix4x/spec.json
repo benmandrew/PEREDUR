@@ -1,0 +1,302 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "wait_counter_zero",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(buffer_high & !buffer_low & !buffer_keep) | (!buffer_high & buffer_low & !buffer_keep) | (!buffer_high & !buffer_low & buffer_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(color_keep & !color_ramout) | (!color_keep & color_ramout)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(color4_keep & !color4_ramout) | (!color4_keep & color4_ramout)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(color5_keep & !color5_ramout) | (!color5_keep & color5_ramout)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(x_keep & !inc_x) | (!x_keep & inc_x)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(y_keep & !inc_y) | (!y_keep & inc_y)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(driver_keep & !driver_low) | (!driver_keep & driver_low)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(clock_high & !clock_low & !clock_keep) | (!clock_high & clock_low & !clock_keep) | (!clock_high & !clock_low & clock_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(ram_pos_r & !ram_pos_4 & !ram_pos_5 & !ram_pos_keep) | (!ram_pos_r & ram_pos_4 & !ram_pos_5 & !ram_pos_keep) | (!ram_pos_r & !ram_pos_4 & ram_pos_5 & !ram_pos_keep) | (!ram_pos_r & !ram_pos_4 & !ram_pos_5 & ram_pos_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(ram_write_none & !ram_write_color & !ram_write_keep) | (!ram_write_none & ram_write_color & !ram_write_keep) | (!ram_write_none & !ram_write_color & ram_write_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!color4_ramout & !color5_ramout & !color_ramout & clock_low",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!ram_pos_4",
+      "condition-type": "continual",
+      "response": "!color4_ramout",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!ram_pos_5",
+      "condition-type": "continual",
+      "response": "!color5_ramout",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!ram_pos_r",
+      "condition-type": "continual",
+      "response": "!color_ramout",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "clock_low",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "clock_low",
+      "condition-type": "continual",
+      "response": "clock_high",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "color_ramout",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "inc_x",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "clock_high",
+      "condition-type": "continual",
+      "response": "color4_keep & color5_keep & x_keep & y_keep",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!inc_x",
+      "condition-type": "trigger",
+      "response": "inc_x",
+      "timing": {
+        "type": "AfterTicks",
+        "ticks": 2
+      },
+      "scope": {
+        "type": "After",
+        "mode": "inc_x"
+      }
+    },
+    {
+      "condition": "clock_low",
+      "condition-type": "continual",
+      "response": "color4_ramout",
+      "timing": {
+        "type": "Before",
+        "stop": "clock_high"
+      }
+    },
+    {
+      "condition": "clock_low",
+      "condition-type": "continual",
+      "response": "color5_ramout",
+      "timing": {
+        "type": "Before",
+        "stop": "clock_high"
+      }
+    },
+    {
+      "condition": "clock_low",
+      "condition-type": "continual",
+      "response": "inc_x",
+      "timing": {
+        "type": "Before",
+        "stop": "color4_ramout | color5_ramout | clock_high | ram_pos_4 | ram_pos_5"
+      }
+    },
+    {
+      "condition": "inc_x",
+      "condition-type": "continual",
+      "response": "!inc_x",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!inc_x",
+      "condition-type": "trigger",
+      "response": "clock_high",
+      "timing": {
+        "type": "Before",
+        "stop": "inc_x"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "inc_x"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(inc_x & eq_x_dec_size_x) <-> inc_y",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "on_write",
+      "condition-type": "continual",
+      "response": "ram_write_color",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!on_write",
+      "condition-type": "continual",
+      "response": "ram_write_none",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "buffer_high",
+      "condition-type": "continual",
+      "response": "inc_x",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(buffer_high | buffer_low) & driver_low",
+      "timing": {
+        "type": "Always"
+      }
+    }
+  ],
+  "in_atoms": [
+    "eq_x_dec_size_x",
+    "on_write",
+    "wait_counter_zero"
+  ],
+  "out_atoms": [
+    "ram_write_color",
+    "ram_write_none",
+    "ram_write_keep",
+    "ram_pos_r",
+    "ram_pos_5",
+    "ram_pos_4",
+    "ram_pos_keep",
+    "clock_low",
+    "clock_high",
+    "clock_keep",
+    "driver_low",
+    "driver_keep",
+    "inc_y",
+    "y_keep",
+    "inc_x",
+    "x_keep",
+    "color5_ramout",
+    "color5_keep",
+    "color4_ramout",
+    "color4_keep",
+    "color_ramout",
+    "color_keep",
+    "buffer_low",
+    "buffer_high",
+    "buffer_keep"
+  ],
+  "modes": [
+    "inc_x"
+  ]
+}
