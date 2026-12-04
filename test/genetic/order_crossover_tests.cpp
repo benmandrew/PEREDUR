@@ -281,8 +281,8 @@ TEST(test_breed_joins_realizable_parents) {
     const std::size_t attempted_before =
         OrderCrossoverStats::n_attempted[static_cast<std::size_t>(
             OrderCrossoverKind::Join)];
-    // The partner draw picks parent 1 for slot 0 and parent 0 for slot 1.
-    const RandomSource source = make_source({1, 0}, 0);
+    // With two parents each slot's partner is the other, at no draw.
+    const RandomSource source = make_source({}, 0);
     const std::vector<Specification> offspring =
         generation_detail::breed_offspring(cfg, realizable_population(), 2, 2,
                                            source, nullptr);
@@ -296,6 +296,43 @@ TEST(test_breed_joins_realizable_parents) {
     expect(OrderCrossoverStats::n_attempted[static_cast<std::size_t>(
                OrderCrossoverKind::Join)] == attempted_before + 2,
            "breed_offspring: both joins are counted");
+}
+
+// Breeding mutates before it crosses over, and the parents' verdicts say
+// nothing about a mutant, so the arm stands aside on a slot mutation changed.
+// One slot is bred, so its mutation takes the same draws with crossover on and
+// off, and the crossover-free run shows what mutation did.
+TEST(test_breed_leaves_a_mutant_to_the_graft) {
+    Config cfg;
+    cfg.mutation_rate = 1.0;
+    cfg.crossover_rate = 1.0;
+    cfg.p_order_crossover = 1.0;
+    Config mutate_only = cfg;
+    mutate_only.crossover_rate = 0.0;
+    const auto attempted = [] {
+        return OrderCrossoverStats::n_attempted[static_cast<std::size_t>(
+                                                    OrderCrossoverKind::Join)]
+            .load();
+    };
+    std::size_t n_mutated = 0;
+    for (std::size_t seed = 0; seed < 50; ++seed) {
+        const std::vector<Specification> mutant =
+            generation_detail::breed_offspring(
+                mutate_only, realizable_population(), 1, 2,
+                make_random_source_from_seed(seed), nullptr);
+        const std::size_t before = attempted();
+        (void)generation_detail::breed_offspring(
+            cfg, realizable_population(), 1, 2,
+            make_random_source_from_seed(seed), nullptr);
+        if (!(mutant.at(0) == parent_p())) {
+            ++n_mutated;
+            expect(attempted() == before,
+                   "breed_offspring: a mutated slot should not take the "
+                   "order crossover, seed " +
+                       std::to_string(seed));
+        }
+    }
+    expect(n_mutated > 0, "breed_offspring: some seed should mutate the slot");
 }
 
 }  // namespace

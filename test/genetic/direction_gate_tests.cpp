@@ -156,26 +156,6 @@ TEST(test_realizable_steps_stay_below_the_original) {
     }
 }
 
-TEST(test_gate_leaves_crossover_offspring_alone) {
-    const Specification original = original_spec();
-    ParentContext crossed = context_for(false, &original);
-    crossed.crossed = true;
-    Config ungated = gated_config();
-    ungated.direction_gated_mutation = false;
-    for (std::size_t seed = 0; seed < k_seeds; ++seed) {
-        const RandomSource gated_source = make_random_source_from_seed(seed);
-        const RandomSource plain_source = make_random_source_from_seed(seed);
-        const Specification gated = mutate_specification(
-            weakened_spec(), gated_source, gated_config(), &crossed);
-        const Specification plain = mutate_specification(
-            weakened_spec(), plain_source, ungated, nullptr);
-        expect(
-            gated == plain,
-            "a crossover offspring should mutate as without the gate, seed " +
-                std::to_string(seed));
-    }
-}
-
 // The step flag is set exactly when a step is counted, and settle counts a
 // held offspring only where the scored generation rates it realizable.
 TEST(test_step_offspring_are_settled_by_their_score) {

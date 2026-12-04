@@ -14,6 +14,7 @@
 #include "fixtures.hpp"
 #include "genetic/generation.hpp"
 #include "genetic/pipeline.hpp"
+#include "genetic/random_source.hpp"
 #include "prop_formula.hpp"
 #include "requirement.hpp"
 #include "test_registry.hpp"
@@ -67,6 +68,37 @@ std::size_t index_of(const std::vector<std::string>& names,
 const StageObservation& stage(const std::vector<StageObservation>& observations,
                               const std::string& name) {
     return observations[index_of(stage_names(observations), name)];
+}
+
+// A partner is one of the other parents, each reachable by one draw, and
+// with a single other parent there is nothing to draw.
+TEST(test_partner_is_never_the_parent) {
+    constexpr std::size_t k_top_n = 4;
+    for (std::size_t first = 0; first < k_top_n; ++first) {
+        std::vector<bool> seen(k_top_n, false);
+        for (std::size_t draw = 0; draw + 1 < k_top_n; ++draw) {
+            const RandomSource source = make_source({draw}, 0);
+            const std::size_t partner =
+                generation_detail::draw_partner(first, k_top_n, source);
+            expect(partner < k_top_n && partner != first && !seen[partner],
+                   "draw_partner: each draw should give a distinct parent "
+                   "other than " +
+                       std::to_string(first) + ", got " +
+                       std::to_string(partner));
+            if (partner < k_top_n) {
+                seen[partner] = true;
+            }
+        }
+    }
+    bool drew = false;
+    const RandomSource counting([&drew](std::size_t /*upper_bound*/) {
+        drew = true;
+        return std::size_t{0};
+    });
+    expect(generation_detail::draw_partner(0, 2, counting) == 1 &&
+               generation_detail::draw_partner(1, 2, counting) == 0 && !drew,
+           "draw_partner: with two parents the partner is the other, at no "
+           "draw");
 }
 
 TEST(test_pipeline_reports_every_fixed_stage) {
