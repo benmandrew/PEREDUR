@@ -1,6 +1,6 @@
 # Order proofs
 
-PEREDUR decides implication between requirements by one rule per field, for FRETISH (`Fretish/`) and for PSP (`Psp/`). Each rule is a table over every pair of the field's values, and these proofs show that each table holds exactly when one requirement's LTL lowering implies the other's, at every tick count. Core Lean 4, no Mathlib.
+PEREDUR decides implication between requirements by one rule per field, for FRETISH (`Fretish/`) and for PSP (`Psp/`), and moves conjuncts between TLSF sections by a table (`Tlsf/`). Each rule is a table over every pair of the field's values, and these proofs show that each table holds exactly when one requirement's LTL lowering implies the other's, at every tick count. Core Lean 4, no Mathlib.
 
 ## FRETISH results
 
@@ -68,6 +68,27 @@ What is not proved for PSP:
 - `field_polarity` is sound, not exact: where it answers that a field has no polarity, the proofs do not show it.
 - `Search.reach` is tied to `RuleSearch` by reading only, and `reach_sound` assumes `formula_implies` answers correctly.
 - `lowerSyn` matches the C++ by the differential check at counts 1 to 4, and above that by reading.
+
+## TLSF results
+
+These are standalone results about whole-formula implication of the TLSF lowerings. The mechanisms do not use them: the TLSF rule (`tlsf::spec_implies_by_rule`, described under "TLSF implication rule" in `docs/dev/operators.md`) decides the pair order, which compares section by section and relates no two sections. `Tlsf/Sections.lean` models both lowerings of `tlsf::Specification::to_ltl_formula` (standard and strict), each section a predicate on positions and an absent section `true`.
+
+| Theorem | Proves |
+|---|---|
+| `polarity` (`Tlsf/Sections.lean`) | PRESET, ASSERT and GUARANTEE are monotone in both lowerings, and INITIALLY, REQUIRE and ASSUME antitone |
+| `edges_sound` (`Tlsf/Sections.lean`) | Each edge of `edges`, a move with its wrap (none, `G` added, `G` taken off), weakens the specification whatever the other conjuncts are |
+| `slotRule_sound` (`Tlsf/Sections.lean`) | A slot rule that compares within a section along its polarity and across sections along an edge, given a sound formula implication |
+| `nonEdges_refuted` (`Tlsf/Refute.lean`) | Every pair and wrap in `nonEdges` fails in some context |
+| `covers` (`Tlsf/Refute.lean`) | Every ordered pair of distinct same-side sections is an edge, a refuted non-edge, or an edge at another wrap |
+| `assume_initially_equiv`, `strict_needs_assert`, `strict_assume_initially_equiv` (`Tlsf/Refute.lean`) | With PRESET empty, INITIALLY θ implies ASSUME θ under standard semantics, so with the edge the two are equivalent; strict semantics also needs ASSERT empty |
+
+`tlsf_section_table_holds_in_spot` (`test/tlsf/implication_tests.cpp`) reads `edges` and the non-edges back from the Lean files and re-derives each edge and each refuted non-edge with `ltlfilt` on real lowerings.
+
+What is not proved for TLSF:
+
+- The formula implication. `slotRule_sound` assumes it; the engine asks Spot's syntactic implication, which is sound by Spot's own account.
+- The pair-order rule (`spec_implies_by_rule`) is argued in `include/tlsf/implication.hpp`, not proved. `tlsf_rule_is_sound_for_the_pair_order` checks it on samples with `ltlfilt`.
+- The model is the lowering by reading: no differential check ties it to `to_ltl_formula` beyond the SPOT re-derivation above.
 
 # MRS status score proofs
 
