@@ -114,6 +114,27 @@ TEST(test_status_components_box_the_invariants) {
            "status: a GUARANTEE component is taken as written");
 }
 
+// `X r` in ASSERT holds while REQUIRE's `r` does under strict semantics, which
+// the environment can break by dropping `r` one step after it, and only on
+// traces where `G r` holds under standard semantics, which it cannot. The walk
+// must therefore refuse the ASSERT part of the strict specification alone.
+TEST(test_status_mrs_walks_under_strict_semantics) {
+    Config cfg;
+    cfg.status_grading = StatusGrading::Mrs;
+    const std::string body =
+        "INPUTS { r; } OUTPUTS { g; } REQUIRE { r; } ASSERT { X r; } "
+        "GUARANTEE { G (g <-> r); }";
+    const auto with_semantics = [&body](const std::string& semantics) {
+        return tlsf::parse("INFO { SEMANTICS: " + semantics + "; }\nMAIN {\n" +
+                           body + "\n}\n");
+    };
+    expect(tlsf_status(with_semantics("Mealy"), cfg) == k_status_realizable,
+           "status: the standard specification is realizable");
+    expect(tlsf_status(with_semantics("Mealy,Strict"), cfg) == 0.5,
+           "status: the strict walk keeps the guarantee and refuses the "
+           "assertion");
+}
+
 TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {
     // `g` and `!g` are each satisfiable alone, so no component tier fires. The
     // MRS walk screens the whole specification for satisfiability first, so

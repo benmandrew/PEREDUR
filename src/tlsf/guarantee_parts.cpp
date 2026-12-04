@@ -97,6 +97,9 @@ Specification build_part_subset(const Specification& spec,
     Specification subset;
     subset.m_title = spec.m_title;
     subset.m_description = spec.m_description;
+    // Strict semantics lowers ASSERT under a weak until rather than a G, so a
+    // subset lowered as standard asks a different question.
+    subset.m_semantics = spec.m_semantics;
     subset.m_inputs = spec.m_inputs;
     subset.m_outputs = spec.m_outputs;
     // The environment side is carried over whole. Relaxing an assumption can

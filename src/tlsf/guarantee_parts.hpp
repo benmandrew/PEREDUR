@@ -35,9 +35,9 @@ namespace tlsf {
 /// part of a section reproduces that section's contribution exactly.
 std::vector<CoreFormula> split_guarantee_parts(const Specification& spec);
 
-/// `spec` with its environment side, atoms and metadata unchanged, and only the
-/// parts at `indices` on the guarantee side. Indices address the vector
-/// split_guarantee_parts returned for that same specification.
+/// `spec` with its environment side, atoms, semantics and metadata unchanged,
+/// and only the parts at `indices` on the guarantee side. Indices address the
+/// vector split_guarantee_parts returned for that same specification.
 Specification build_part_subset(const Specification& spec,
                                 const std::vector<CoreFormula>& parts,
                                 const std::vector<std::size_t>& indices);
