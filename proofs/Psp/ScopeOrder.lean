@@ -31,7 +31,7 @@ inductive Cell where
 def Pat.cell : Pat → Cell
   | .existence => .existence
   | .precedence | .pc21 | .pc12 => .precedence
-  | .response | .bresp _ | .mindur _ | .rc12 | .rc21 | .cc => .response
+  | .response | .bresp _ | .binv _ | .mindur _ | .rc12 | .rc21 | .cc => .response
   | _ => .invariant
 
 /-- The scope order of each cell. -/
@@ -73,9 +73,6 @@ theorem body_mono_b (hbb : ∀ u, B u → B' u) (ha : a.cell = .invariant ∨ a.
   | pc12 =>
     exact W_mono (fun _ h ⟨hp, hb', hx⟩ => h ⟨hp, fun hb => hb' (hbb _ hb), evB_anti hbb hx⟩)
       (fun _ h => h.imp id (hbb _)) h
-  | binv n =>
-    exact W_mono (fun _ h hP j hj => (h hP j hj).imp id (fun ⟨i, hi, hb⟩ => ⟨i, hi, hbb _ hb⟩))
-      hbb h
   | bexist k => exact atMost_mono_b hbb h
   | brec c => exact W_mono (fun _ ⟨k, hk, h⟩ => ⟨k, hk, h.imp id (hbb _)⟩) hbb h
   | maxdur n =>

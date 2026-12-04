@@ -44,8 +44,7 @@ theorem falsifier (a : Pat) (ha : a.Valid) (o : Nat) :
   | bresp n => exact ⟨tt, ff, ff, ff, 0, fun B hB => not_W 0 (fun h => (h trivial).elim
       (fun _ ⟨_, ⟨h, _⟩, _⟩ => h)) (fun j hj => hB _ (by omega) (by omega))⟩
   | binv n => exact ⟨tt, ff, ff, ff, 0, fun B hB => not_W 0 (fun h =>
-      (h trivial 0 (Nat.zero_le _)).elim id (fun ⟨i, hi, hb⟩ => hB _ (by omega) (by omega) hb))
-      (fun j hj => hB _ (by omega) (by omega))⟩
+      (h trivial 0 (Nat.zero_le _)).1) (fun j hj => hB _ (by omega) (by omega))⟩
   | bexist k => exact ⟨alt o (k + 1), tt, ff, ff, 2 * (k + 1), fun B hB => by
       have := not_atMost_alt (B := B) (o := o) (N := k + 1) hB k 0 (by omega)
       rwa [Nat.mul_zero, Nat.add_zero] at this⟩
@@ -207,6 +206,14 @@ theorem ref_wx (ha : a = .existence ∨ a = .response ∨ (∃ n, a = .bresp n �
         fun _ _ h => h⟩))
       (not_W 0 (fun h => let ⟨j, ⟨hs, hr, _⟩, _⟩ := h rfl; by ar) (fun _ _ => by ar)) hk hk'
 
+/-- The `wx` trace for bounded invariance: P at 0, S throughout, and R at 1,
+which the invariance may not meet. -/
+theorem ref_wx_binv {n : Nat} (hn : 0 < n) {k k' : Scope} (hk : k = .globally ∨ k = .after)
+    (hk' : k' = .before ∨ k' = .between ∨ k' = .afterUntil) : Ref k k' (.binv n) :=
+  ref_wx_of (a := .binv n) (P := pt 0) (S := tt) (T := ff) (Z := ff) Nat.one_pos
+    (W_all (fun _ _ _ _ => ⟨trivial, id⟩))
+    (not_W 0 (fun h => (h rfl 1 hn).2 rfl) (fun _ _ => by ar)) hk hk'
+
 /-- `wd`: P from 1 on, Q at 0, R at 2. Minimum duration holds with no
 boundary, and fails where R cuts the stretch. -/
 theorem ref_wd {n : Nat} (hn : 0 < n) {k k' : Scope} (hk : k = .globally ∨ k = .after)
@@ -302,6 +309,7 @@ theorem refute {k k' : Scope} (ha : a.Valid) (hn : ¬ scopeLe a.cell k k') : Ref
   | exact ref_before_between_existence
   | (refine ref_before_between hv ?_; intro h; cases h; done)
   | (refine ref_wd ha ?_ ?_ <;> decide)
+  | (refine ref_wx_binv ha ?_ ?_ <;> decide)
   | (refine ref_globally_after ?_; decide)
   | (refine ref_wp ?_ ?_ ?_ <;> decide)
   | (refine ref_wx (.inl rfl) ?_ ?_ <;> decide)

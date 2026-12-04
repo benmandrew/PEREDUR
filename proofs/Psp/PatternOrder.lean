@@ -37,8 +37,9 @@ def patLe (c : Cls) : Pat → Pat → Prop
   | .absence, .bresp _ | .absence, .binv _ | .absence, .bexist _
   | .absence, .mindur _ | .absence, .maxdur _ => True
   | .universality, .universality | .universality, .precedence
-  | .universality, .response | .universality, .bresp _ | .universality, .binv _
+  | .universality, .response | .universality, .bresp _
   | .universality, .brec _ => True
+  | .universality, .binv _ => c = .unbounded
   | .universality, .existence => c ≠ .before
   | .existence, .existence | .precedence, .precedence | .response, .response => True
   | .bresp _, .response => True
@@ -85,9 +86,9 @@ theorem absence_to (b : Pat) (hb : b = .precedence ∨ b = .response ∨ (∃ n,
   · exact absence_dur h
 
 theorem universality_to (b : Pat) (hb : b = .precedence ∨ b = .response ∨ (∃ n, b = .bresp n) ∨
-    (∃ n, b = .binv n) ∨ (∃ n, b = .brec n) ∨ (b = .existence ∧ ¬ B t))
+    (∃ n, b = .brec n) ∨ (b = .existence ∧ ¬ B t))
     (h : body .universality B P S T Z t) : body b B P S T Z t := by
-  rcases hb with rfl | rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨rfl, hB⟩
+  rcases hb with rfl | rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨rfl, hB⟩
   · rcases W_now h with h | h
     · exact W_of_now (Or.inr h)
     · exact W_of_now (Or.inl h)
@@ -95,7 +96,6 @@ theorem universality_to (b : Pat) (hb : b = .precedence ∨ b = .response ∨ (�
       (Nat.not_lt_zero i)⟩) (fun _ => id) (W_strict h)
   · exact W_mono (fun _ ⟨hs, hb⟩ _ => ⟨0, Nat.zero_le _, by simpa using ⟨hs, hb⟩,
       fun i hi => absurd hi (Nat.not_lt_zero i)⟩) (fun _ => id) (W_strict h)
-  · exact W_mono (fun _ hW _ j _ => W_reach hW j) (fun _ => id) (W_suffix h)
   · exact W_mono (fun _ hs => ⟨0, Nat.zero_le _, Or.inl (by simpa using hs)⟩) (fun _ => id) h
   · rcases W_now h with h | h
     · exact absurd h hB
@@ -108,23 +108,24 @@ theorem bresp_to {n : Nat} (b : Pat) (hb : b = .response ∨ ∃ m, b = .bresp m
   · exact W_mono (fun _ h hP => let ⟨k, hk, hk', hi⟩ := h hP; ⟨k, by omega, hk', hi⟩)
       (fun _ => id) h
 
+/-- With no boundary, universality implies bounded invariance. Under a
+boundary it does not: B may not cut the invariance short. -/
+theorem universality_binv_ff {n : Nat} (h : body .universality ff P S T Z t) :
+    body (.binv n) ff P S T Z t :=
+  W_mono (fun _ hW _ j _ => ⟨W_clear hW (fun _ _ h => h), id⟩) (fun _ => id) (W_suffix h)
+
 /-- The trigger point of a bounded invariance holds S. -/
-theorem heldB_now {n : Nat} {u : Nat} (h : heldB n B S u) (hb : ¬ B u) : S u := by
-  rcases h 0 (Nat.zero_le _) with h | ⟨i, hi, hb'⟩
-  · simpa using h
-  · have : i = 0 := by omega
-    subst this
-    exact absurd (by simpa using hb') hb
+theorem stretchB_now {n : Nat} {u : Nat} (h : stretchB n B S u) : S u ∧ ¬ B u := by
+  simpa using h 0 (Nat.zero_le _)
 
 theorem binv_to {n : Nat} (b : Pat) (hb : b = .precedence ∨ b = .response ∨ (∃ m, b = .bresp m) ∨
     ∃ m, b = .binv m ∧ m ≤ n) (h : body (.binv n) B P S T Z t) : body b B P S T Z t := by
   rcases hb with rfl | rfl | ⟨m, rfl⟩ | ⟨m, rfl, hm⟩
-  · exact W_prec (W_mono (fun _ ⟨h, hb⟩ hP => Or.inl (heldB_now (h hP) hb)) (fun _ => id)
-      (W_strict h))
-  · exact W_mono (fun _ ⟨h, hb⟩ hP => ⟨0, by simpa using ⟨heldB_now (h hP) hb, hb⟩,
-      fun i hi => absurd hi (Nat.not_lt_zero i)⟩) (fun _ => id) (W_strict h)
-  · exact W_mono (fun _ ⟨h, hb⟩ hP => ⟨0, Nat.zero_le _, by simpa using ⟨heldB_now (h hP) hb, hb⟩,
-      fun i hi => absurd hi (Nat.not_lt_zero i)⟩) (fun _ => id) (W_strict h)
+  · exact W_prec (W_mono (fun _ h hP => Or.inl (stretchB_now (h hP)).1) (fun _ => id) h)
+  · exact W_mono (fun _ h hP => ⟨0, by simpa using stretchB_now (h hP),
+      fun i hi => absurd hi (Nat.not_lt_zero i)⟩) (fun _ => id) h
+  · exact W_mono (fun _ h hP => ⟨0, Nat.zero_le _, by simpa using stretchB_now (h hP),
+      fun i hi => absurd hi (Nat.not_lt_zero i)⟩) (fun _ => id) h
   · exact W_mono (fun _ h hP j hj => h hP j (by omega)) (fun _ => id) h
 
 theorem brec_to {n m : Nat} (hm : n ≤ m) (h : body (.brec n) B P S T Z t) :
@@ -244,7 +245,7 @@ theorem edge_bounded {a b : Pat} (h : patLe .bounded a b) (hB : ¬ B t)
   | exact ha
   | chain_edge ha
   | exact absence_to _ (by simp) ha
-  | exact universality_to _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hB⟩))))) ha
+  | exact universality_to _ (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hB⟩)))) ha
   | exact universality_to _ (by simp) ha
   | exact bresp_to _ (by simp [h]) ha
   | exact binv_to _ (by simp [h]) ha
@@ -270,7 +271,8 @@ theorem edge_unbounded {a b : Pat} (h : patLe .unbounded a b) (ha : body a ff P 
   | chain_edge ha
   | exact rc21_of (brec_to_ff .response (by simp) ha)
   | exact absence_to _ (by simp) ha
-  | exact universality_to _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, id⟩))))) ha
+  | exact universality_to _ (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, id⟩)))) ha
+  | exact universality_binv_ff ha
   | exact universality_to _ (by simp) ha
   | exact bresp_to _ (by simp [h]) ha
   | exact binv_to _ (by simp [h]) ha
