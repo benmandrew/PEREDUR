@@ -27,10 +27,12 @@ def Pat.index : Pat → Nat
   | .binv _ => 6
   | .bexist _ => 7
   | .brec _ => 8
+  | .mindur _ => 9
+  | .maxdur _ => 10
 
 /-- `pattern_count` -/
 def Pat.count : Pat → Option Nat
-  | .bresp n | .binv n | .bexist n | .brec n => some n
+  | .bresp n | .binv n | .bexist n | .brec n | .mindur n | .maxdur n => some n
   | _ => none
 
 def Pat.isBinv : Pat → Bool
@@ -41,7 +43,8 @@ def Pat.isBinv : Pat → Bool
 def countImplies (stronger weaker : Pat) : Bool :=
   let lhs := stronger.count.getD 0
   let rhs := weaker.count.getD 0
-  if stronger.isBinv then decide (lhs ≥ rhs) else decide (lhs ≤ rhs)
+  if stronger.isBinv || (stronger matches .mindur _) then decide (lhs ≥ rhs)
+  else decide (lhs ≤ rhs)
 
 /-- `cross_pattern_implies` -/
 def crossPatternImplies (stronger weaker : Pat) (inClass : Cls) : Bool :=
@@ -49,7 +52,8 @@ def crossPatternImplies (stronger weaker : Pat) (inClass : Cls) : Bool :=
     (weaker matches .bresp _) || (weaker matches .binv _) || (weaker matches .precedence) ||
       (weaker matches .response)
   match stronger with
-  | .absence => weakerIsTriggered || (weaker matches .bexist _)
+  | .absence => weakerIsTriggered || (weaker matches .bexist _) || (weaker matches .mindur _) ||
+      (weaker matches .maxdur _)
   | .universality =>
     weakerIsTriggered || (weaker matches .brec _) ||
       ((weaker matches .existence) && inClass != .before)
@@ -78,7 +82,7 @@ def Scope.cls' : Scope → Cls
 def Pat.cell' : Pat → Cell
   | .existence => .existence
   | .precedence => .precedence
-  | .response | .bresp _ => .response
+  | .response | .bresp _ | .mindur _ => .response
   | _ => .invariant
 
 /-- `scope_implies` -/
@@ -99,7 +103,9 @@ def Pat.usesP (a : Pat) : Bool :=
   !(a matches .universality) && !(a matches .existence) && !(a matches .brec _)
 
 /-- `pattern_uses_s` -/
-def Pat.usesS (a : Pat) : Bool := !(a matches .absence) && !(a matches .bexist _)
+def Pat.usesS (a : Pat) : Bool :=
+  !(a matches .absence) && !(a matches .bexist _) && !(a matches .mindur _) &&
+    !(a matches .maxdur _)
 
 /-- `scope_uses_q` -/
 def Scope.usesQ (k : Scope) : Bool := k = .after || k = .between || k = .afterUntil
@@ -124,7 +130,10 @@ inductive Pol where
 /-- `field_polarity` -/
 def fieldPolarity (field : FField) (a : Pat) (k : Scope) : Option Pol :=
   match field with
-  | .P => if !a.usesP then .none else if a matches .bexist _ then some .none else some .antitone
+  | .P =>
+    if !a.usesP then .none
+    else if (a matches .bexist _) || (a matches .mindur _) || (a matches .maxdur _) then some .none
+    else some .antitone
   | .S => if !a.usesS then .none else some .monotone
   | .Q =>
     if !k.usesQ then .none

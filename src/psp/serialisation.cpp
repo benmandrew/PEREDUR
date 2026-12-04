@@ -37,8 +37,8 @@ constexpr std::array<PspScopeKind, 5> k_scopes = {
 
 // One of each alternative, at count 1 where it carries one, so that a name
 // maps back to its alternative through pattern_name.
-const std::array<Pattern, 9>& pattern_prototypes() {
-    static const std::array<Pattern, 9> prototypes = {
+const std::array<Pattern, 11>& pattern_prototypes() {
+    static const std::array<Pattern, 11> prototypes = {
         pattern::Absence{},
         pattern::Universality{},
         pattern::Existence{},
@@ -47,7 +47,9 @@ const std::array<Pattern, 9>& pattern_prototypes() {
         pattern::BoundedResponse{1},
         pattern::BoundedInvariance{1},
         pattern::BoundedExistence{1},
-        pattern::BoundedRecurrence{1}};
+        pattern::BoundedRecurrence{1},
+        pattern::MinDuration{1},
+        pattern::MaxDuration{1}};
     return prototypes;
 }
 

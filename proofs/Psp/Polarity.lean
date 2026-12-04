@@ -41,7 +41,12 @@ variable {a : Pat} {B P P' S S' : Pred} {t : Nat}
 
 /-! ## The bodies -/
 
-theorem body_anti_P (ha : ∀ n, a ≠ .bexist n) (hP : ∀ u, P' u → P u)
+/-- The patterns that count or time stretches of P, which have no polarity in P. -/
+def Pat.stretches : Pat → Bool
+  | .bexist _ | .mindur _ | .maxdur _ => true
+  | _ => false
+
+theorem body_anti_P (ha : a.stretches = false) (hP : ∀ u, P' u → P u)
     (h : body a B P S t) : body a B P' S t := by
   cases a with
   | absence => exact W_mono (fun u h hp => h (hP u hp)) (fun _ => id) h
@@ -51,8 +56,8 @@ theorem body_anti_P (ha : ∀ n, a ≠ .bexist n) (hP : ∀ u, P' u → P u)
   | response => exact W_mono (fun u h hp => h (hP u hp)) (fun _ => id) h
   | bresp _ => exact W_mono (fun u h hp => h (hP u hp)) (fun _ => id) h
   | binv _ => exact W_mono (fun u h hp => h (hP u hp)) (fun _ => id) h
-  | bexist n => exact absurd rfl (ha n)
   | brec _ => exact h
+  | bexist _ | mindur _ | maxdur _ => simp [Pat.stretches] at ha
 
 theorem body_mono_S (hS : ∀ u, S u → S' u) (h : body a B P S t) : body a B P S' t := by
   cases a with
@@ -71,6 +76,8 @@ theorem body_mono_S (hS : ∀ u, S u → S' u) (h : body a B P S t) : body a B P
       (fun _ => id) h
   | binv _ => exact W_mono (fun _ h hp j hj => (h hp j hj).imp (hS _) id) (fun _ => id) h
   | brec _ => exact W_mono (fun _ ⟨k, hk, h⟩ => ⟨k, hk, h.imp (hS _) id⟩) (fun _ => id) h
+  | mindur _ => exact h
+  | maxdur _ => exact h
 
 /-! ## Each kind of answer -/
 
@@ -90,7 +97,7 @@ theorem unread_R {k : Scope} (h : k.usesR = false) : PolSound .R k a none := by
   intro P S Q R X Y
   cases k <;> simp [Scope.usesR] at h <;> rfl
 
-theorem anti_P (ha : ∀ n, a ≠ .bexist n) (k : Scope) : PolSound .P k a (some .antitone) :=
+theorem anti_P (ha : a.stretches = false) (k : Scope) : PolSound .P k a (some .antitone) :=
   fun _ _ _ _ _ _ hXY => lower_mono k (fun _ => body_anti_P ha hXY)
     (fun _ _ => body_anti_P ha hXY) (fun _ _ => body_anti_P ha hXY)
 
@@ -142,7 +149,7 @@ theorem polarity_sound (f : FField) (a : Pat) (k : Scope) :
     | exact unread_S rfl _
     | exact unread_Q rfl
     | exact unread_R rfl
-    | exact anti_P (fun _ h => by cases h) _
+    | exact anti_P rfl _
     | exact mono_S _
     | exact anti_Q_between
     | exact anti_Q_afterUntil

@@ -20,7 +20,8 @@ namespace Psp
 
 open Fretish
 
-/-- The nine PSP patterns (see `docs/dev/psp.md`). The four bounded patterns carry their count. -/
+/-- The eleven PSP patterns (see `docs/dev/psp.md`). The four bounded patterns and the two
+duration patterns carry their count. -/
 inductive Pat where
   | absence
   | universality
@@ -31,11 +32,13 @@ inductive Pat where
   | binv (n : Nat)
   | bexist (n : Nat)
   | brec (n : Nat)
+  | mindur (n : Nat)
+  | maxdur (n : Nat)
   deriving DecidableEq, Repr
 
 /-- What the C++ accepts: every count is at least 1 (`src/psp/serialisation.cpp`). -/
 def Pat.Valid : Pat → Prop
-  | .bresp n | .binv n | .bexist n | .brec n => 0 < n
+  | .bresp n | .binv n | .bexist n | .brec n | .mindur n | .maxdur n => 0 < n
   | _ => True
 
 /-- `within_before`: `!b U[0,n] (s & !b)`. -/
@@ -45,6 +48,12 @@ abbrev withinB (n : Nat) (b s : Pred) : Pred := fun t =>
 /-- `held_until`: `s` at each of the next `n` points, up to the first `b`. -/
 abbrev heldB (n : Nat) (b s : Pred) : Pred := fun t =>
   ∀ j, j ≤ n → s (t + j) ∨ ∃ i, i ≤ j ∧ b (t + i)
+
+/-- `throughout` of `p & !b`: `p` at each of the next `n` points, and none of them `b`. -/
+abbrev stretchB (n : Nat) (b p : Pred) : Pred := Gle n (fun u => p u ∧ ¬ b u)
+
+/-- `p & within(n, !p | b)`: `p` now, and `!p` or `b` within `n` points. -/
+abbrev endsB (n : Nat) (b p : Pred) : Pred := fun t => p t ∧ Fle n (fun u => ¬ p u ∨ b u) t
 
 /-- `at_most`: at most `k` stretches of `p` before `b`. -/
 def atMost (b p : Pred) : Nat → Pred
@@ -63,6 +72,8 @@ def body (a : Pat) (b P S : Pred) : Pred :=
   | .binv n => W (fun t => P t → heldB n b S t) b
   | .bexist k => atMost b P k
   | .brec c => W (Fle c (fun t => S t ∨ b t)) b
+  | .mindur n => W (fun t => P t ∨ W (neg P) (fun u => b u ∨ stretchB n b P u) t) b
+  | .maxdur n => W (fun t => P t ∨ W (neg P) (fun u => b u ∨ endsB n b P u) t) b
 
 /-! ## Weak until -/
 

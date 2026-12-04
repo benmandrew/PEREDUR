@@ -75,6 +75,8 @@ def unboundedSyn (a : Pat) (p s : LTL) : LTL :=
   | .binv n => .G (.imp p (throughoutSyn n s))
   | .brec n => .G (withinSyn n s)
   | .bexist k => atMostSyn p none k
+  | .mindur n => .G (.or p (.W (.not p) (throughoutSyn n p)))
+  | .maxdur n => .G (.or p (.W (.not p) (.and p (withinSyn n (.not p)))))
 
 /-- `bounded_body` -/
 def boundedSyn (a : Pat) (p s b : LTL) : LTL :=
@@ -88,6 +90,8 @@ def boundedSyn (a : Pat) (p s b : LTL) : LTL :=
   | .binv n => .W (.imp p (heldUntilSyn n s b)) b
   | .brec n => .W (withinSyn n (.or s b)) b
   | .bexist k => atMostSyn p (some b) k
+  | .mindur n => .W (.or p (.W (.not p) (.or b (throughoutSyn n (.and p (.not b)))))) b
+  | .maxdur n => .W (.or p (.W (.not p) (.or b (.and p (withinSyn n (.or (.not p) b)))))) b
 
 /-- `requirement_to_ltl` for a pattern requirement. -/
 def lowerSyn (k : Scope) (a : Pat) (p s q r : LTL) : LTL :=
@@ -168,13 +172,15 @@ theorem eval_unboundedSyn (a : Pat) (p s : LTL) (t : Nat) :
     evalL σ (unboundedSyn a p s) t ↔ body a Fretish.ff (evalL σ p) (evalL σ s) t := by
   cases a <;>
     simp [unboundedSyn, body, evalL, eval_withinSyn, eval_throughoutSyn, eval_atMostSyn_none,
-      withinB, heldB, Fretish.W, Fretish.U, Fretish.G, Fretish.neg, Fretish.ff]
+      withinB, heldB, stretchB, endsB, Fretish.W, Fretish.U, Fretish.G, Fretish.Gle, Fretish.Fle,
+      Fretish.neg, Fretish.ff]
 
 theorem eval_boundedSyn (a : Pat) (p s b : LTL) (t : Nat) :
     evalL σ (boundedSyn a p s b) t ↔ body a (evalL σ b) (evalL σ p) (evalL σ s) t := by
   cases a <;>
-    simp [boundedSyn, body, evalL, eval_withinSyn, eval_withinBeforeSyn, eval_heldUntilSyn,
-      eval_atMostSyn_some, Fretish.W, Fretish.U, Fretish.G, Fretish.neg]
+    simp [boundedSyn, body, evalL, eval_withinSyn, eval_throughoutSyn, eval_withinBeforeSyn,
+      eval_heldUntilSyn, eval_atMostSyn_some, stretchB, endsB, Fretish.W, Fretish.U, Fretish.G,
+      Fretish.Gle, Fretish.Fle, Fretish.neg]
 
 /-- The C++ formula means the model, at every pattern, scope and count. -/
 theorem eval_lowerSyn (k : Scope) (a : Pat) (p s q r : LTL) (t : Nat) :

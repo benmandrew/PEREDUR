@@ -68,11 +68,13 @@
             "bounded-response",
             "bounded-invariance",
             "bounded-existence",
-            "bounded-recurrence"
+            "bounded-recurrence",
+            "min-duration",
+            "max-duration"
           ]
         },
         "count": {
-          "description": "The count of a bounded pattern: c ticks for bounded response, bounded invariance and bounded recurrence, and k stretches for bounded existence. Present exactly on the bounded patterns.",
+          "description": "The count of a bounded pattern: c ticks for bounded response, bounded invariance, bounded recurrence, minimum duration and maximum duration, and k stretches for bounded existence. Present exactly on the bounded and duration patterns.",
           "type": "integer",
           "minimum": 1,
           "maximum": 64
@@ -84,11 +86,11 @@
           "default": "globally"
         },
         "p": {
-          "description": "The trigger or forbidden proposition: read by absence, precedence, response, bounded response, bounded invariance and bounded existence.",
+          "description": "The trigger or forbidden proposition: read by absence, precedence, response, bounded response, bounded invariance, bounded existence, minimum duration and maximum duration.",
           "$ref": "#/$defs/Formula"
         },
         "s": {
-          "description": "The target proposition: read by every pattern but absence and bounded existence.",
+          "description": "The target proposition: read by every pattern but absence, bounded existence, minimum duration and maximum duration.",
           "$ref": "#/$defs/Formula"
         },
         "q": {
@@ -106,7 +108,7 @@
       },
       "allOf": [
         {
-          "if": { "properties": { "pattern": { "enum": ["bounded-response", "bounded-invariance", "bounded-existence", "bounded-recurrence"] } } },
+          "if": { "properties": { "pattern": { "enum": ["bounded-response", "bounded-invariance", "bounded-existence", "bounded-recurrence", "min-duration", "max-duration"] } } },
           "then": { "required": ["count"] },
           "else": { "not": { "required": ["count"] } }
         },
@@ -116,7 +118,7 @@
           "else": { "required": ["p"] }
         },
         {
-          "if": { "properties": { "pattern": { "enum": ["absence", "bounded-existence"] } } },
+          "if": { "properties": { "pattern": { "enum": ["absence", "bounded-existence", "min-duration", "max-duration"] } } },
           "then": { "not": { "required": ["s"] } },
           "else": { "required": ["s"] }
         },

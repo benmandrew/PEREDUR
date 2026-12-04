@@ -14,6 +14,10 @@ The pieces the refutations of `Psp.Exact` and `Psp.ScopeExact` share.
   does after `2 N`.
 * `atMost_pt` gives bounded existence 1 on a trace where P holds at one
   point.
+* `mindur_of` and `maxdur_of` give the duration patterns from what follows
+  each rising edge of P.
+* `not_atMost_seq` refutes bounded existence `k` from any `k + 1` stretches
+  of P, and `gapsP n m` has `m + 1` stretches of at least `n + 1` points.
 -/
 
 namespace Psp
@@ -35,9 +39,12 @@ abbrev skip (m : Nat) : Pred := fun t => t ≠ m
 /-- True at 0 and at `m + 2`. -/
 abbrev two (m : Nat) : Pred := fun t => t = 0 ∨ t = m + 2
 
+/-- True from 1 to `m`: one stretch of `m` points after a rising edge. -/
+abbrev blk (m : Nat) : Pred := fun t => 1 ≤ t ∧ t ≤ m
+
 /-- Closes an arithmetic goal about an explicit trace. -/
 macro "ar" : tactic =>
-  `(tactic| ((try simp only [pt, alt, tt, ff, neg, from1, gap, skip, two, Nat.zero_add,
+  `(tactic| ((try simp only [pt, alt, tt, ff, neg, from1, gap, skip, two, blk, Nat.zero_add,
     Nat.add_zero] at *) <;> omega))
 
 variable {p s b P B : Pred} {t : Nat}
@@ -102,6 +109,160 @@ theorem not_atMost_alt {o N : Nat} (hB : ∀ u, o ≤ u → u ≤ o + 2 * N → 
         · exact ih (atMost_step hb1 (hy.resolve_left hb1))
         · exact absurd hp.2.2 (by omega)
     · exact hp ⟨by omega, by omega, by omega⟩
+
+/-! ## The duration patterns on explicit traces -/
+
+/-- The first point from `t` on where `P` holds, if any. -/
+theorem first_P (t : Nat) : (∀ j, ¬ P (t + j)) ∨ ∃ j, P (t + j) ∧ ∀ i, i < j → ¬ P (t + i) := by
+  by_cases h : ∃ j, P (t + j)
+  · exact Or.inr (exists_first h)
+  · exact Or.inl (fun j hj => h ⟨j, hj⟩)
+
+/-- Minimum duration holds where every rising edge of P starts `n + 1` points of
+P before the boundary. -/
+theorem mindur_of {n : Nat} {S : Pred}
+    (h : ∀ u, ¬ P u → P (u + 1) → ∀ k, k ≤ n → P (u + 1 + k) ∧ ¬ B (u + 1 + k)) :
+    body (.mindur n) B P S t := by
+  refine W_all (fun u => ?_)
+  by_cases hp : P (t + u)
+  · exact Or.inl hp
+  · refine Or.inr ?_
+    rcases first_P (P := P) (t + u) with hn | ⟨j, hj, hmin⟩
+    · exact W_all hn
+    · cases j with
+      | zero => exact absurd hj hp
+      | succ j =>
+        refine W_at (j + 1) (Or.inr (fun k hk => ?_)) hmin
+        have := h (t + u + j) (hmin j (by omega)) hj k hk
+        rwa [show t + u + j + 1 + k = t + u + (j + 1) + k by omega] at this
+
+/-- Maximum duration holds where every rising edge of P starts a stretch that
+ends, or meets the boundary, within `n` points. -/
+theorem maxdur_of {n : Nat} {S : Pred}
+    (h : ∀ u, ¬ P u → P (u + 1) → ∃ k, k ≤ n ∧ (¬ P (u + 1 + k) ∨ B (u + 1 + k))) :
+    body (.maxdur n) B P S t := by
+  refine W_all (fun u => ?_)
+  by_cases hp : P (t + u)
+  · exact Or.inl hp
+  · refine Or.inr ?_
+    rcases first_P (P := P) (t + u) with hn | ⟨j, hj, hmin⟩
+    · exact W_all hn
+    · cases j with
+      | zero => exact absurd hj hp
+      | succ j =>
+        obtain ⟨k, hk, hx⟩ := h (t + u + j) (hmin j (by omega)) hj
+        refine W_at (j + 1) (Or.inr ⟨hj, k, hk, ?_⟩) hmin
+        rwa [show t + u + j + 1 + k = t + u + (j + 1) + k by omega] at hx
+
+/-! ## Bounded existence against a sequence of stretches -/
+
+/-- Bounded existence holds again at every later point before the boundary. -/
+theorem atMost_forward {k : Nat} : ∀ (d w : Nat), atMost B P k w →
+    (∀ x, w ≤ x → x < w + d → ¬ B x) → atMost B P k (w + d)
+  | 0, _, h, _ => h
+  | d + 1, w, h, hB => by
+    have := atMost_forward d (w + 1) (atMost_step (hB w (Nat.le_refl _) (by omega)) h)
+      (fun x h1 h2 => hB x (by omega) (by omega))
+    rwa [show w + 1 + d = w + (d + 1) by omega] at this
+
+/-- A stretch of P from `u` to before `v` uses up one stretch of the count. -/
+theorem atMost_drop {k t u v : Nat} (h : atMost B P (k + 1) t) (hu : P u) (htu : t ≤ u)
+    (hv : ¬ P v) (huv : u ≤ v) (hB : ∀ x, t ≤ x → x ≤ v → ¬ B x) : atMost B P k v := by
+  simp only [atMost] at h
+  rcases W_reach h (u - t) with h1 | ⟨i, hi, h1⟩
+  · exact absurd (by rwa [show t + (u - t) = u by omega]) h1
+  · have h2 := h1.resolve_left (hB _ (by omega) (by omega))
+    rcases W_reach h2 (v - (t + i)) with h3 | ⟨j, hj, h3⟩
+    · exact absurd (by rwa [show t + i + (v - (t + i)) = v by omega] at h3) hv
+    · have h4 := h3.resolve_left (hB _ (by omega) (by omega))
+      have := atMost_forward (v - (t + i + j)) _ h4 (fun x h1 h2 => hB x (by omega) (by omega))
+      rwa [show t + i + j + (v - (t + i + j)) = v by omega] at this
+
+/-- Bounded existence `k` fails from `t` where P holds at `u 0, ..., u k` and
+fails at `v i` between `u i` and `u (i + 1)`, with no boundary up to `N`. -/
+theorem not_atMost_seq {N : Nat} (hB : ∀ x, x ≤ N → ¬ B x) :
+    ∀ (k : Nat) (u v : Nat → Nat) (t : Nat), (∀ i, i ≤ k → P (u i) ∧ u i ≤ N) →
+    (∀ i, i < k → ¬ P (v i) ∧ u i ≤ v i ∧ v i ≤ u (i + 1)) → t ≤ u 0 → ¬ atMost B P k t
+  | 0, u, _, t, hu, _, ht, h => by
+    rcases W_reach h (u 0 - t) with h1 | ⟨i, hi, h1⟩
+    · exact h1 (by rw [show t + (u 0 - t) = u 0 by omega]; exact (hu 0 (Nat.le_refl _)).1)
+    · exact hB _ (by have := (hu 0 (Nat.le_refl _)).2; omega) h1
+  | k + 1, u, v, t, hu, hv, ht, h => by
+    obtain ⟨hp, hN⟩ := hu 0 (by omega)
+    obtain ⟨hnp, h0, h1⟩ := hv 0 (by omega)
+    have hN1 := (hu 1 (by omega)).2
+    have h1' : v 0 ≤ u 1 := h1
+    exact not_atMost_seq hB k (fun i => u (i + 1)) (fun i => v (i + 1)) (v 0)
+      (fun i hi => hu (i + 1) (by omega)) (fun i hi => hv (i + 1) (by omega)) h1
+      (atMost_drop h hp ht hnp h0 (fun x _ hx => hB x (by omega)))
+
+/-- The `i`th point without P in `gapsP n m`, each `n + 1` points after the last. -/
+def gapAt (n : Nat) : Nat → Nat
+  | 0 => n + 1
+  | i + 1 => gapAt n i + n + 2
+
+theorem gapAt_lt {n : Nat} : ∀ {i j : Nat}, i < j → gapAt n i + n + 2 ≤ gapAt n j
+  | _, 0, h => absurd h (Nat.not_lt_zero _)
+  | i, j + 1, h => by
+    show gapAt n i + n + 2 ≤ gapAt n j + n + 2
+    rcases Nat.lt_or_ge i j with h' | h'
+    · have := gapAt_lt (n := n) h'; omega
+    · have : i = j := by omega
+      subst this; omega
+
+theorem gapAt_le {n i j : Nat} (h : i ≤ j) : gapAt n i ≤ gapAt n j := by
+  rcases Nat.lt_or_ge i j with h' | h'
+  · have := gapAt_lt (n := n) h'; omega
+  · have : i = j := by omega
+    subst this; exact Nat.le_refl _
+
+theorem gapAt_pos {n : Nat} : ∀ i, n + 1 ≤ gapAt n i
+  | 0 => Nat.le_refl _
+  | i + 1 => by have := gapAt_pos (n := n) i; show n + 1 ≤ gapAt n i + n + 2; omega
+
+/-- P everywhere but at the first `m` gaps: `m + 1` stretches, every one after
+the first of at least `n + 1` points. -/
+abbrev gapsP (n m : Nat) : Pred := fun t => ∀ i, i < m → t ≠ gapAt n i
+
+/-- The point just after a gap, and the `n` points after it, are not gaps. -/
+theorem gapsP_after {n m i k : Nat} (hk : k ≤ n) : gapsP n m (gapAt n i + 1 + k) := by
+  intro j _ he
+  rcases Nat.lt_or_ge i j with h | h
+  · have := gapAt_lt (n := n) h; omega
+  · have := gapAt_le (n := n) h; omega
+
+/-- On `gapsP n m`, with no boundary before the last stretch has `n + 1` points,
+minimum duration `n` holds and bounded existence `m` fails. -/
+theorem gapsP_sep {n m : Nat} {S : Pred} (hB : ∀ x, x < gapAt n m → ¬ B x) :
+    body (.mindur n) B (gapsP n m) S 0 ∧ ¬ body (.bexist m) B (gapsP n m) S 0 := by
+  refine ⟨mindur_of (fun u hu _ k hk => ?_), ?_⟩
+  · obtain ⟨i, hi, rfl⟩ : ∃ i, i < m ∧ u = gapAt n i :=
+      Classical.byContradiction fun hc => hu (fun i hi he => hc ⟨i, hi, he⟩)
+    refine ⟨gapsP_after hk, hB _ ?_⟩
+    have := gapAt_lt (n := n) hi
+    omega
+  · have hpos := gapAt_pos (n := n) m
+    refine not_atMost_seq (N := gapAt n m - 1) (fun x hx => hB x (by omega)) m
+      (fun i => match i with | 0 => 0 | i + 1 => gapAt n i + 1) (gapAt n) 0 ?_ ?_ (Nat.le_refl _)
+    · intro i hi
+      cases i with
+      | zero =>
+        refine ⟨fun j _ (he : 0 = gapAt n j) => ?_, Nat.zero_le _⟩
+        have := gapAt_pos (n := n) j; omega
+      | succ i =>
+        refine ⟨by simpa using gapsP_after (n := n) (m := m) (i := i) (Nat.zero_le n), ?_⟩
+        have := gapAt_lt (n := n) (show i < m by omega)
+        show gapAt n i + 1 ≤ gapAt n m - 1
+        omega
+    · intro i hi
+      refine ⟨fun h => h i hi rfl, ?_, ?_⟩
+      · cases i with
+        | zero => exact Nat.zero_le _
+        | succ i =>
+          have := gapAt_lt (n := n) (show i < i + 1 by omega)
+          show gapAt n i + 1 ≤ gapAt n (i + 1)
+          omega
+      · show gapAt n i ≤ gapAt n i + 1; omega
 
 /-- P at one point alone is one stretch. -/
 theorem atMost_pt (j : Nat) : atMost B (pt j) 1 0 := by
