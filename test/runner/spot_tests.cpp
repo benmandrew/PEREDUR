@@ -11,6 +11,7 @@
 #include "runner/atom_names.hpp"
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
+#include "runner/spot_internal.hpp"
 #include "runner/tool_paths.hpp"
 #include "serialisation.hpp"
 #include "test_registry.hpp"
@@ -625,12 +626,13 @@ TEST(test_controller_reuse_gate_skips_small_queries) {
            "nor try a controller");
 }
 
-// SPOT 2.15.1's ltl2tgba exits 2 with "print_hoa(): automaton is complete but
-// prop_complete()==false" on formulae that reduce to a tautology. The wrapper
-// must treat that as the trivially-true (universal) automaton rather than
-// re-raising it as a scoring error, so a genuinely-true formula never counts
-// against the run's scoring-failure tolerance.
-TEST(test_tautology_exit2_yields_universal_automaton) {
+// SPOT 2.15.1 and 2.16.1's ltl2tgba exit 2 with "print_hoa(): automaton is
+// complete but prop_complete()==false" on formulae that reduce to a tautology.
+// 2.16.3 prints the universal automaton itself. The wrapper must return that
+// automaton either way rather than re-raise the exit as a scoring error, so a
+// genuinely-true formula never counts against the run's scoring-failure
+// tolerance.
+TEST(test_tautology_yields_universal_automaton) {
     // Minimal known trigger; ltlfilt simplifies it to 1.
     const std::string tautology = "G((a & !((b & !c) -> d)) -> b)";
     const std::size_t before = Ltl2tgbaStats::n_tautology_substitutions;
@@ -639,23 +641,37 @@ TEST(test_tautology_exit2_yields_universal_automaton) {
         hoa = run_ltl2tgba_for_counting(tautology);
     } catch (const std::exception& e) {
         fail(std::string("run_ltl2tgba_for_counting threw on a tautology "
-                         "instead of substituting the universal automaton: ") +
+                         "instead of returning the universal automaton: ") +
              e.what());
         return;
     }
-    expect(
-        hoa.find("acc-name: all") != std::string::npos &&
-            hoa.find("AP: 0") != std::string::npos &&
-            hoa.find("[t] 0") != std::string::npos,
-        "spot-runner: exit-2 tautology should yield the universal automaton");
-    expect(Ltl2tgbaStats::n_tautology_substitutions == before + 1,
-           "spot-runner: a tautology substitution should be tallied");
-    // The substituted result is cached, so a second call is a hit and does not
-    // re-trigger the bug or tally again.
-    const std::string hoa2 = run_ltl2tgba_for_counting(tautology);
-    expect(
-        hoa2 == hoa && Ltl2tgbaStats::n_tautology_substitutions == before + 1,
-        "spot-runner: a substituted tautology should be memoised");
+    expect(hoa == spot_internal::k_universal_hoa,
+           "spot-runner: a tautology should yield the universal automaton");
+    expect(Ltl2tgbaStats::n_tautology_substitutions == before,
+           "spot-runner: the pinned ltl2tgba prints a tautology's automaton "
+           "itself, so nothing should be substituted");
+    expect(run_ltl2tgba_for_counting(tautology) == hoa,
+           "spot-runner: a tautology's automaton should be memoised");
+}
+
+// The exit-2 bug no longer fires on the pinned SPOT, so the matcher that
+// catches it on an older one is checked on the output it printed.
+TEST(test_tautology_print_error_is_recognised) {
+    ProcessResult bug;
+    bug.m_exit_code = 2;
+    bug.m_output =
+        "ltl2tgba: print_hoa(): automaton is complete but "
+        "prop_complete()==false\n";
+    expect(spot_internal::is_tautology_print_error(bug),
+           "spot-runner: the 2.16.1 tautology exit should be recognised");
+    ProcessResult other = bug;
+    other.m_output = "ltl2tgba: syntax error\n";
+    expect(!spot_internal::is_tautology_print_error(other),
+           "spot-runner: another exit-2 error is not the tautology bug");
+    ProcessResult clean = bug;
+    clean.m_exit_code = 0;
+    expect(!spot_internal::is_tautology_print_error(clean),
+           "spot-runner: a clean exit is not the tautology bug");
 }
 
 TEST(test_realizable_eventually) {

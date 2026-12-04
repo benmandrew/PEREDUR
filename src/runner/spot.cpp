@@ -84,10 +84,12 @@ std::string join_comma(const std::vector<std::string>& items) {
     return result;
 }
 
-// SPOT 2.15.1's ltl2tgba aborts with exit 2 and this stderr line when a formula
-// reduces to a tautology (the printed automaton is universal, hence complete,
-// but its prop_complete() flag was left unset). The signature is stable across
-// the invocation's binary-path prefix.
+// SPOT 2.15.1 and 2.16.1's ltl2tgba abort with exit 2 and this stderr line
+// when a formula reduces to a tautology (the printed automaton is universal,
+// hence complete, but its prop_complete() flag was left unset). 2.16.3 prints
+// the automaton instead; the match stays for a PEREDUR_SPOT_BIN_DIR naming an
+// older SPOT.
+// The signature is stable across the invocation's binary-path prefix.
 bool is_tautology_print_error(const ProcessResult& result) {
     return result.m_exit_code == 2 &&
            result.m_output.find("automaton is complete but prop_complete()") !=
