@@ -67,8 +67,9 @@ class Formula {
     /// Constructs a Formula by parsing a string representation.
     /// Supports operators: ! or ~ (negation), & (and), | (or), -> (implies),
     /// <-> (iff). Variables are alphanumeric identifiers (including _).
+    /// It asserts that @p formula parses and never throws on a malformed one;
+    /// a string from outside goes through try_parse.
     /// @param formula A string representation of the propositional formula
-    /// @throws std::invalid_argument if the formula is malformed or empty
     explicit Formula(const std::string& formula);
 
     /// Parses @p formula, reporting a string it cannot read rather than
