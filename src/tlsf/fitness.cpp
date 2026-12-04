@@ -150,6 +150,10 @@ std::vector<std::string> tlsf_status_components(
     // scale, which is why both route through status_score_mrs.
     std::vector<std::string> components;
     for (const Section* section : tlsf::sections_of(spec)) {
+        // REQUIRE and ASSERT hold at every step, as the lowering's `G` says,
+        // and `G psi` can be unsatisfiable where psi is not (`a & X !a`).
+        const bool invariant =
+            section == &spec.m_require || section == &spec.m_assert;
         for (const SectionEntry& entry : *section) {
             // A deleted conjunct is not a component of the specification;
             // scoring its satisfiability would charge a candidate for content
@@ -157,7 +161,11 @@ std::vector<std::string> tlsf_status_components(
             if (entry.m_removed) {
                 continue;
             }
-            components.push_back(entry.m_formula.to_string());
+            components.push_back(
+                invariant ? Formula::make_unary(Formula::Kind::Globally,
+                                                entry.m_formula)
+                                .to_string()
+                          : entry.m_formula.to_string());
         }
     }
     return components;

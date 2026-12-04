@@ -56,7 +56,8 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
                    ComponentCheck component_check = ComponentCheck::Included);
 
 /// The components @ref tlsf_status tests individually: the formula of every
-/// live entry of all six sections, in section order. Exposed so a scoring pool
+/// live entry of all six sections, in section order, with REQUIRE and ASSERT
+/// entries under the `G` the lowering gives them. Exposed so a scoring pool
 /// can run each one's `black` query concurrently rather than leaving them to
 /// the sequential fold inside the score.
 std::vector<std::string> tlsf_status_components(

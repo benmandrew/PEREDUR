@@ -1,10 +1,13 @@
 #include <cmath>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "config.hpp"
 #include "fitness/function.hpp"
 #include "fitness/status.hpp"
+#include "runner/black.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 #include "tlsf/fitness.hpp"
@@ -90,6 +93,25 @@ TEST(test_status_individually_unsatisfiable_formula_is_zero) {
     expect(tlsf_status(spec, cfg) == k_status_component_unsatisfiable,
            "status: an individually unsatisfiable section formula scores the "
            "component tier");
+}
+
+// REQUIRE and ASSERT hold at every step, so their components carry the `G` of
+// the lowering: `a & X !a` is satisfiable, and `G (a & X !a)` is not.
+TEST(test_status_components_box_the_invariants) {
+    SatisfiabilityChecker checker;
+    const tlsf::Specification spec = parse_main(
+        "INPUTS { r; } OUTPUTS { g; } REQUIRE { r & X !r; } "
+        "ASSERT { g & X !g; } GUARANTEE { g & X !g; }");
+    const std::vector<std::string> components = tlsf_status_components(spec);
+    expect(components.size() == 3, "status: one component per live entry");
+    expect(checker.check_satisfiability(components[0]) ==
+                   std::optional<bool>(false) &&
+               checker.check_satisfiability(components[1]) ==
+                   std::optional<bool>(false),
+           "status: a REQUIRE or ASSERT component holds at every step");
+    expect(checker.check_satisfiability(components[2]) ==
+               std::optional<bool>(true),
+           "status: a GUARANTEE component is taken as written");
 }
 
 TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {
