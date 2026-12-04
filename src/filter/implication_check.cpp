@@ -426,3 +426,106 @@ std::optional<bool> spec_implies(const Specification& from,
     }
     return !sat.value();
 }
+
+std::string side_conjunction(const std::vector<std::string>& conjuncts) {
+    std::string out;
+    for (const std::string& conjunct : conjuncts) {
+        if (!out.empty()) {
+            out += " & ";
+        }
+        out += "(" + conjunct + ")";
+    }
+    return out.empty() ? "true" : out;
+}
+
+std::optional<bool> sides_imply(SatisfiabilityChecker& checker,
+                                const std::vector<SideImplication>& sides) {
+    bool undecided = false;
+    for (const SideImplication& side : sides) {
+        if (side.weaker.empty()) {
+            continue;
+        }
+        const std::optional<bool> sat = implication_query(
+            checker, "(" + side.stronger + ") & !(" + side.weaker + ")");
+        if (!sat.has_value()) {
+            undecided = true;
+        } else if (*sat) {
+            return false;
+        }
+    }
+    if (undecided) {
+        ImplicationFilterStats::n_timeouts.fetch_add(1,
+                                                     std::memory_order_relaxed);
+        return std::nullopt;
+    }
+    return true;
+}
+
+namespace {
+
+// The lowerings of the live entries of @p weaker that @p stronger does not
+// cover, in slot order. Sets @p dropped where a live entry was covered.
+std::vector<std::string> uncovered(const std::vector<Requirement>& weaker,
+                                   const std::vector<Requirement>& stronger,
+                                   bool& dropped) {
+    const std::unordered_set<std::string> pool = live_lowerings(stronger);
+    std::vector<std::string> open;
+    for (std::size_t slot = 0; slot < weaker.size(); ++slot) {
+        const Requirement& req = weaker[slot];
+        if (req.m_removed) {
+            continue;
+        }
+        if (covered(req, slot, stronger, pool)) {
+            dropped = true;
+        } else {
+            open.push_back(req.m_ltl);
+        }
+    }
+    return open;
+}
+
+std::optional<bool> spec_implies_pair(const Specification& from,
+                                      const Specification& dest,
+                                      SatisfiabilityChecker& checker) {
+    bool dropped = false;
+    // The assumption side runs backwards: `dest`'s assumptions are the
+    // stronger formula, and an assumption of `from` they cover drops out.
+    const std::vector<std::string> open_assumptions =
+        uncovered(from.m_assumptions, dest.m_assumptions, dropped);
+    const std::vector<std::string> open_guarantees =
+        uncovered(dest.m_guarantees, from.m_guarantees, dropped);
+    if (open_assumptions.empty() && open_guarantees.empty()) {
+        ImplicationFilterStats::n_residual_settled.fetch_add(
+            1, std::memory_order_relaxed);
+        return true;
+    }
+    if (dropped) {
+        ImplicationFilterStats::n_residual_queries.fetch_add(
+            1, std::memory_order_relaxed);
+    }
+    std::vector<SideImplication> sides;
+    if (!open_assumptions.empty()) {
+        sides.push_back(
+            {dest.assumption_ltl(), side_conjunction(open_assumptions)});
+    }
+    if (!open_guarantees.empty()) {
+        sides.push_back(
+            {from.guarantee_ltl(), side_conjunction(open_guarantees)});
+    }
+    return sides_imply(checker, sides);
+}
+
+}  // namespace
+
+std::optional<bool> spec_implies(const Specification& from,
+                                 const Specification& dest,
+                                 SatisfiabilityChecker& checker,
+                                 ImplicationOrder order) {
+    if (order == ImplicationOrder::Pair) {
+        if (from == dest) {
+            return true;
+        }
+        return spec_implies_pair(from, dest, checker);
+    }
+    return spec_implies(from, dest, checker);
+}

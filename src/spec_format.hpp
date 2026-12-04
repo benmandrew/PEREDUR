@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <iostream>
 #include <optional>
 #include <string>
 #include <system_error>
 #include <vector>
 
+#include "config.hpp"
+#include "config/enum_names.hpp"
 #include "driver_support.hpp"
 #include "filter/implication_check.hpp"
 #include "filter/vacuity.hpp"
@@ -26,6 +29,43 @@
 // format means adding one of these.
 template <typename Spec>
 struct SpecFormat;
+
+// The `--order` value the offline drivers take, spelt as the
+// `filters.implication_order` key is, so a tool asked about a run's repairs
+// reads them under the order the run wrote them with. Nullopt for any other
+// spelling.
+inline std::optional<ImplicationOrder> parse_implication_order(
+    const std::string& name) {
+    for (const auto& [order, spelling] : EnumNames<ImplicationOrder>::k_names) {
+        if (name == spelling) {
+            return order;
+        }
+    }
+    return std::nullopt;
+}
+
+// Reads the value of the `--order` flag at `argv[idx]` into `order` and moves
+// `idx` past it. A missing or unknown value prints the error and returns false.
+inline bool read_order_flag(int argc, const char* const* argv, int& idx,
+                            ImplicationOrder& order) {
+    const std::optional<ImplicationOrder> parsed =
+        idx + 1 < argc && argv[idx + 1] != nullptr
+            ? parse_implication_order(argv[idx + 1])
+            : std::nullopt;
+    ++idx;
+    if (!parsed.has_value()) {
+        std::cerr << "--order expects implication or pair\n";
+        return false;
+    }
+    order = *parsed;
+    return true;
+}
+
+// The usage line for `--order`, shared by the offline drivers.
+inline constexpr const char* k_order_usage =
+    "  --order O    What implication means: pair (default; A' -> A and\n"
+    "               G -> G') or implication ((A -> G) -> (A' -> G')), as\n"
+    "               the filters.implication_order key.\n";
 
 template <>
 struct SpecFormat<Specification> {
@@ -51,8 +91,9 @@ struct SpecFormat<Specification> {
 
     static std::optional<bool> implies(const Specification& from,
                                        const Specification& dest,
-                                       SatisfiabilityChecker& checker) {
-        return spec_implies(from, dest, checker);
+                                       SatisfiabilityChecker& checker,
+                                       ImplicationOrder order) {
+        return spec_implies(from, dest, checker, order);
     }
 
     static std::optional<bool> realisable(const Specification& spec,
@@ -88,8 +129,9 @@ struct SpecFormat<tlsf::Specification> {
 
     static std::optional<bool> implies(const tlsf::Specification& from,
                                        const tlsf::Specification& dest,
-                                       SatisfiabilityChecker& checker) {
-        return tlsf_spec_implies(from, dest, checker);
+                                       SatisfiabilityChecker& checker,
+                                       ImplicationOrder order) {
+        return tlsf_spec_implies(from, dest, checker, order);
     }
 
     static std::optional<bool> realisable(const tlsf::Specification& spec,
@@ -127,8 +169,9 @@ struct SpecFormat<psp::Specification> {
 
     static std::optional<bool> implies(const psp::Specification& from,
                                        const psp::Specification& dest,
-                                       SatisfiabilityChecker& checker) {
-        return psp::spec_implies(from, dest, checker);
+                                       SatisfiabilityChecker& checker,
+                                       ImplicationOrder order) {
+        return psp::spec_implies(from, dest, checker, order);
     }
 
     static std::optional<bool> realisable(const psp::Specification& spec,

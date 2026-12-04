@@ -483,4 +483,24 @@ std::optional<Specification> residual_destination(const Specification& from,
     return residual;
 }
 
+std::vector<std::string> uncovered_lowerings(
+    const std::vector<Requirement>& weaker,
+    const std::vector<Requirement>& stronger, bool& dropped) {
+    const std::unordered_set<std::string> pool = live_lowerings(stronger);
+    std::vector<std::string> open;
+    for (std::size_t slot = 0; slot < weaker.size(); ++slot) {
+        const Requirement& req = weaker[slot];
+        if (req.m_removed) {
+            continue;
+        }
+        if (rule_cover(req, slot, stronger, pool, requirement_implies) !=
+            Cover::None) {
+            dropped = true;
+        } else {
+            open.push_back(req.m_ltl);
+        }
+    }
+    return open;
+}
+
 }  // namespace psp

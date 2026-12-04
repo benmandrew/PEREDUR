@@ -421,7 +421,8 @@ TEST(test_implication_filter_keeps_maximal) {
     // base strictly dominates weaker (base => weaker, not conversely), so only
     // base is maximal.
     const FilterFunctionT<tlsf::Specification> filter =
-        make_implication_filter<tlsf::Specification>(checker);
+        make_implication_filter<tlsf::Specification>(
+            checker, ImplicationOrder::Implication);
     const std::vector<tlsf::Specification> maximal = filter({base, weaker});
     expect(maximal.size() == 1 && maximal.front() == base,
            "implication: only the dominating (stronger) spec is kept");
@@ -481,6 +482,121 @@ TEST(test_well_separation_keeps_input_only_assumption) {
     const std::vector<tlsf::Specification> kept = filter({spec});
     expect(kept.size() == 1 && kept.front() == spec,
            "well-separation: an input-only assumption is kept");
+}
+
+// --- pair order ---
+
+// Moving a REQUIRE conjunct into ASSUME as `G p` keeps the assumption
+// conjunction but turns the strict guard `b W !p` into `G b`, a strictly
+// stronger specification. Whole-side conjunctions would order the pair; the
+// section-by-section order must not.
+TEST(test_tlsf_pair_order_keeps_require_apart_from_assume) {
+    const tlsf::Specification required =
+        parse_main("INPUTS { p; } OUTPUTS { b; } REQUIRE { p; } ASSERT { b; }",
+                   "Mealy,Strict");
+    const tlsf::Specification assumed =
+        parse_main("INPUTS { p; } OUTPUTS { b; } ASSUME { G p; } ASSERT { b; }",
+                   "Mealy,Strict");
+    SatisfiabilityChecker checker;
+    expect(!tlsf_spec_implies(required, assumed, checker,
+                              ImplicationOrder::Implication)
+                .value_or(true),
+           "tlsf_spec_implies: b W !p is strictly weaker than G b, so the "
+           "REQUIRE form does not imply the ASSUME form");
+    expect(
+        !tlsf_spec_implies(required, assumed, checker, ImplicationOrder::Pair)
+             .value_or(true),
+        "tlsf_spec_implies: the pair order must not order the moved "
+        "conjunct");
+    expect(
+        !tlsf_spec_implies(assumed, required, checker, ImplicationOrder::Pair)
+             .value_or(true),
+        "tlsf_spec_implies: nor the converse, the sections differing");
+}
+
+// Section by section agrees with the six raw section queries, and sits inside
+// the implication order.
+TEST(test_tlsf_pair_order_is_inside_implication) {
+    const std::vector<tlsf::Specification> specs{
+        parse_main("INPUTS { a; } OUTPUTS { b; } ASSUME { G F a; } "
+                   "GUARANTEE { G (a -> b); }"),
+        parse_main("INPUTS { a; } OUTPUTS { b; } ASSUME { G F a; } "
+                   "GUARANTEE { G (a -> F b); }"),
+        parse_main("INPUTS { a; } OUTPUTS { b; } "
+                   "GUARANTEE { G (a -> b); }"),
+        parse_main("INPUTS { a; } OUTPUTS { b; } ASSUME { G a; } "
+                   "GUARANTEE { G b; }"),
+        parse_main("INPUTS { a; } OUTPUTS { b; } ASSUME { G a; } "
+                   "GUARANTEE { G (a -> b); }"),
+        parse_main("INPUTS { a; } OUTPUTS { b; } REQUIRE { a; } "
+                   "ASSERT { b; }"),
+        parse_main("INPUTS { a; } OUTPUTS { b; } ASSERT { a -> b; }"),
+    };
+    SatisfiabilityChecker checker;
+    std::size_t ordered = 0;
+    std::size_t implication_only = 0;
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        for (std::size_t j = 0; j < specs.size(); ++j) {
+            if (i == j) {
+                continue;
+            }
+            const std::optional<bool> pair = tlsf_spec_implies(
+                specs[i], specs[j], checker, ImplicationOrder::Pair);
+            const std::optional<bool> whole = tlsf_spec_implies(
+                specs[i], specs[j], checker, ImplicationOrder::Implication);
+            expect(pair.has_value() && whole.has_value(),
+                   "tlsf_spec_implies: every query should be decided");
+            expect(!pair.value_or(false) || whole.value_or(false),
+                   "tlsf_spec_implies: a pair-ordered pair must be ordered by "
+                   "implication");
+            ordered += static_cast<std::size_t>(pair.value_or(false));
+            implication_only += static_cast<std::size_t>(
+                whole.value_or(false) && !pair.value_or(false));
+        }
+    }
+    expect(ordered > 0, "tlsf_spec_implies: some pair must be pair-ordered");
+    expect(implication_only > 0,
+           "tlsf_spec_implies: some pair must be ordered by implication alone");
+}
+
+// --- assumption vacuity ---
+
+TEST(test_tlsf_guarantee_emptied_by_an_assumption_is_flagged) {
+    SatisfiabilityChecker checker;
+    const tlsf::Specification emptied = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } ASSUME { G !a; } "
+        "GUARANTEE { G (a -> b); }");
+    expect(!tlsf_is_vacuous(emptied, checker),
+           "tlsf vacuity: the plain test should pass the emptied guarantee");
+    expect(tlsf_has_guarantee_valid_under_assumptions(emptied, checker),
+           "tlsf assumption vacuity: the emptied guarantee should be flagged");
+    const tlsf::Specification kept = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } ASSUME { G F a; } "
+        "GUARANTEE { G (a -> b); }");
+    expect(!tlsf_has_guarantee_valid_under_assumptions(kept, checker),
+           "tlsf assumption vacuity: a constraining guarantee is kept");
+}
+
+// Each system section is judged in the context the lowering gives it. A
+// strict ASSERT conjunct `!a | b` under REQUIRE `!a` holds wherever REQUIRE
+// does, so its guard makes it vacuous with no INITIALLY at all; PRESET sits
+// under INITIALLY alone, so ASSUME cannot empty it.
+TEST(test_tlsf_assumption_vacuity_reads_each_section_in_context) {
+    SatisfiabilityChecker checker;
+    const tlsf::Specification strict_assert = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } REQUIRE { !a; } ASSERT { !a | b; }",
+        "Mealy,Strict");
+    expect(tlsf_has_guarantee_valid_under_assumptions(strict_assert, checker),
+           "tlsf assumption vacuity: the strict guard should empty the "
+           "ASSERT conjunct");
+    const tlsf::Specification preset = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } ASSUME { !a; } PRESET { a -> b; }");
+    expect(!tlsf_has_guarantee_valid_under_assumptions(preset, checker),
+           "tlsf assumption vacuity: ASSUME does not guard PRESET");
+    const tlsf::Specification initially = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } INITIALLY { !a; } PRESET { a -> b; }");
+    expect(tlsf_has_guarantee_valid_under_assumptions(initially, checker),
+           "tlsf assumption vacuity: INITIALLY does guard PRESET");
 }
 
 }  // namespace

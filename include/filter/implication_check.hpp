@@ -12,6 +12,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "config.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
 
@@ -27,6 +28,37 @@
 /// @return                Whether it is satisfiable, or nullopt if undecided
 std::optional<bool> implication_query(SatisfiabilityChecker& checker,
                                       const std::string& counterexample);
+
+/// One half of a pair-order check: `stronger -> weaker` must be valid. An
+/// empty @c weaker is the empty conjunction, settled with no query.
+struct SideImplication {
+    std::string stronger;
+    std::string weaker;
+};
+
+/// Whether every side implication in @p sides holds, asked in order through
+/// implication_query. False as soon as one is refuted, so a pair whose
+/// assumption side fails never pays for its guarantee side. Nullopt where none
+/// is refuted and one went unanswered. Counts a nullopt answer once in
+/// ImplicationFilterStats::n_timeouts.
+std::optional<bool> sides_imply(SatisfiabilityChecker& checker,
+                                const std::vector<SideImplication>& sides);
+
+/// The conjunction of @p conjuncts, each parenthesised, or `true` for none.
+std::string side_conjunction(const std::vector<std::string>& conjuncts);
+
+/// Whether spec `from` implies spec `dest` under @p order (see
+/// ImplicationOrder). Implication asks the one whole-lowering query described
+/// below. Pair asks `dest.assumption_ltl() -> from.assumption_ltl()` and then
+/// `from.guarantee_ltl() -> dest.guarantee_ltl()`, each side with the
+/// requirements rule_cover proves implied left out of its weaker formula: an
+/// assumption of `from` covered by `dest`'s, a guarantee of `dest` covered by
+/// `from`'s. A pair whose every requirement is covered settles true with no
+/// query, and is counted in ImplicationFilterStats::n_residual_settled.
+std::optional<bool> spec_implies(const Specification& from,
+                                 const Specification& dest,
+                                 SatisfiabilityChecker& checker,
+                                 ImplicationOrder order);
 
 /// Returns whether spec `from` logically implies spec `dest`, as one query
 /// over the two whole-specification lowerings: `from.to_ltl() & !dest.to_ltl()`

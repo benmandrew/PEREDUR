@@ -461,6 +461,38 @@ TEST(psp_spec_implies_uses_the_rule_residual) {
            "psp spec_implies: the query must leave out the covered slot");
 }
 
+// The pair order on PSP: a guarantee that holds only under the source's
+// assumption orders the pair by implication and not by pairs, and the valid-
+// under-assumptions check flags a guarantee the assumption empties.
+TEST(psp_pair_order_and_assumption_vacuity) {
+    const psp::Requirement always_a = requirement(
+        psp::pattern::Universality{}, PspScopeKind::Globally, {}, "a");
+    const psp::Requirement never_a = requirement(
+        psp::pattern::Universality{}, PspScopeKind::Globally, {}, "!a");
+    const psp::Requirement a_gives_x = requirement(
+        psp::pattern::Universality{}, PspScopeKind::Globally, {}, "a -> x");
+    const psp::Requirement always_x = requirement(
+        psp::pattern::Universality{}, PspScopeKind::Globally, {}, "x");
+    SatisfiabilityChecker checker;
+    const psp::Specification guarded = spec_of({always_a}, {a_gives_x});
+    const psp::Specification plain = spec_of({always_a}, {always_x});
+    expect(psp::spec_implies(guarded, plain, checker,
+                             ImplicationOrder::Implication) ==
+               std::optional<bool>(true),
+           "psp spec_implies: implication orders the guarded pair");
+    expect(psp::spec_implies(guarded, plain, checker, ImplicationOrder::Pair) ==
+               std::optional<bool>(false),
+           "psp spec_implies: the pair order does not");
+    expect(psp::spec_implies(plain, guarded, checker, ImplicationOrder::Pair) ==
+               std::optional<bool>(true),
+           "psp spec_implies: G x implies G (a -> x) as pairs");
+    expect(psp::has_guarantee_valid_under_assumptions(
+               spec_of({never_a}, {a_gives_x}), checker),
+           "psp assumption vacuity: G !a empties G (a -> x)");
+    expect(!psp::has_guarantee_valid_under_assumptions(guarded, checker),
+           "psp assumption vacuity: G a leaves G (a -> x) to do");
+}
+
 // --- Sampled pairs against SPOT -------------------------------------------
 
 // The value pools of a sweep. A field a pattern or scope does not read takes

@@ -589,10 +589,13 @@ std::vector<Spec> filter_population(
 ///                         outlive the returned filters
 /// @param max_failure_rate The correctness rows' failure budget (see
 ///                         make_predicate_filter)
+/// @param assumption_vacuity Whether the chain carries the
+///                         `assumption-vacuity` row
+///                         (`filters.assumption_vacuity`)
 template <typename Spec>
 std::vector<FilterFunctionT<Spec>> get_filter_functions(
     const Spec& original, SatisfiabilityChecker& checker,
-    double max_failure_rate);
+    double max_failure_rate, bool assumption_vacuity);
 
 /// Wraps each filter as a named pipeline stage, so a consumer walking the stage
 /// list sees one entry per active filter. The filters keep their own n_in/n_out

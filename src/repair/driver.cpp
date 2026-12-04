@@ -182,7 +182,8 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
     AggregateWeightedFitnessFunction fitness_function =
         get_fitness_function(original_spec, cfg);
     const std::vector<FilterFunction> filter_functions = get_filter_functions(
-        original_spec, global_sat_checker(), cfg.max_scoring_failure_rate);
+        original_spec, global_sat_checker(), cfg.max_scoring_failure_rate,
+        cfg.assumption_vacuity);
     std::vector<ScoredSpecification> population =
         cfg.spread_init ? spread_population(original_spec, fitness_function,
                                             cfg, random_source)
@@ -288,7 +289,8 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
         psp::get_fitness_function(original_spec, cfg);
     const std::vector<FilterFunctionT<psp::Specification>> filter_functions =
         get_filter_functions(original_spec, global_sat_checker(),
-                             cfg.max_scoring_failure_rate);
+                             cfg.max_scoring_failure_rate,
+                             cfg.assumption_vacuity);
     std::vector<Scored<psp::Specification>> population =
         psp::original_population(original_spec, fitness_function,
                                  cfg.population_size);

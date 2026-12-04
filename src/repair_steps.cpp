@@ -30,7 +30,8 @@ bool screen_original(const Spec& original, const std::string& input_path,
     }
     std::cerr << screen_input(
         original,
-        correctness_checks<Spec>(global_sat_checker(), global_real_checker()));
+        correctness_checks<Spec>(global_sat_checker(), global_real_checker(),
+                                 cfg.assumption_vacuity));
     std::cerr << ltlsynt_budget_screen(realizability, cfg.ltlsynt_timeout);
     return true;
 }

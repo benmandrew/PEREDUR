@@ -6,6 +6,7 @@
 
 #include <optional>
 
+#include "config.hpp"
 #include "psp/specification.hpp"
 #include "runner/black.hpp"
 
@@ -22,6 +23,22 @@ namespace psp {
 std::optional<bool> spec_implies(const Specification& from,
                                  const Specification& dest,
                                  SatisfiabilityChecker& checker);
+
+/// Whether @p from implies @p dest under @p order: the whole-lowering query
+/// above for ImplicationOrder::Implication, and for Pair the two side queries
+/// the FRETISH `spec_implies` asks, with the requirements uncovered_lowerings
+/// leaves.
+std::optional<bool> spec_implies(const Specification& from,
+                                 const Specification& dest,
+                                 SatisfiabilityChecker& checker,
+                                 ImplicationOrder order);
+
+/// Whether some live guarantee of @p spec holds on every trace the live
+/// assumptions admit: `A & !g` unsatisfiable. False where no assumption is
+/// live, which has_valid_guarantee covers. An undecided query reads as not
+/// valid.
+bool has_guarantee_valid_under_assumptions(const Specification& spec,
+                                           SatisfiabilityChecker& checker);
 
 /// Whether some live guarantee of @p spec is valid, and so demands nothing.
 /// A guarantee whose check is undecided reads as falsifiable, as on the

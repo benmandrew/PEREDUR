@@ -324,6 +324,15 @@ struct Specification {
     /// the implication check both -- so the two ask about the same formula.
     /// `tlsf::Specification::to_ltl` is the twin on the other path.
     [[nodiscard]] std::string to_ltl() const;
+
+    /// The conjunction of the live assumptions' `m_ltl`, `true` where none is
+    /// live: the antecedent of to_ltl(). The pair order and the
+    /// assumption-vacuity check ask about each side apart.
+    [[nodiscard]] std::string assumption_ltl() const;
+
+    /// The conjunction of the live guarantees' `m_ltl`, `true` where none is
+    /// live: the consequent of to_ltl().
+    [[nodiscard]] std::string guarantee_ltl() const;
 };
 
 /// The signals ltlsynt plays as the environment: the declared inputs followed
