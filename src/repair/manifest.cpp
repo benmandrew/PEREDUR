@@ -57,7 +57,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 81;
+constexpr int k_schema_version = 82;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -184,21 +184,12 @@ nlohmann::json tool_calls_json() {
                                  ControllerReuseStats::n_verdict_hits,
                                  ControllerReuseStats::n_timeouts,
                                  ControllerReuseStats::total_time_s)},
-        // "calls" is black's own exec count: one per SPOT SAT it confirms,
-        // per `ExpectSat` query SPOT left undecided, and per model probe.
+        // "calls" is black's own exec count: one per `ExpectSat` query SPOT
+        // left undecided, and one per model probe.
         {"black", row(SatisfiabilityChecker::n_black_calls,
                       SatisfiabilityChecker::n_cache_hits,
                       SatisfiabilityChecker::n_timeouts,
                       SatisfiabilityChecker::total_time_s)},
-        // The ltl2tgba and autfilt execs that confirm a SPOT SAT black left
-        // undecided; cache_hits is always 0, as nothing memoises them here.
-        {"spot_emptiness",
-         row(EmptinessStats::n_execs, 0, EmptinessStats::n_timeouts,
-             EmptinessStats::total_time_s)},
-        // The `symgame --witness` execs that read back SPOT's accepting run
-        // for each SPOT SAT before black is asked.
-        {"spot_witness", row(WitnessStats::n_execs, 0, WitnessStats::n_timeouts,
-                             WitnessStats::total_time_s)},
         // No timeouts field: ganak runs untimed, so it could only ever read 0.
         {"ganak",
          {{"calls", GanakStats::n_cache_misses},
@@ -490,12 +481,6 @@ void write_run_manifest(const std::string& output_dir,
         {"n_escalations_declined",
          SatisfiabilityChecker::n_escalations_declined.load()},
         {"n_model_probe_sat", SatisfiabilityChecker::n_model_probe_sat.load()},
-        {"n_spot_sat_refuted",
-         SatisfiabilityChecker::n_spot_sat_refuted.load()},
-        {"n_spot_sat_unconfirmed",
-         SatisfiabilityChecker::n_spot_sat_unconfirmed.load()},
-        {"n_spot_sat_witnessed",
-         SatisfiabilityChecker::n_spot_sat_witnessed.load()},
         {"n_weak_operator_unresolved",
          SatisfiabilityChecker::n_weak_operator_unresolved.load()},
         {"n_tautology_substitutions", Ltl2tgbaStats::n_tautology_substitutions},

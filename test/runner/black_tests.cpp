@@ -1,5 +1,6 @@
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -339,39 +340,37 @@ TEST(test_model_probe_refutes_but_never_establishes) {
 
 // SPOT 2.16.1's `ltlfilt --satisfiable` called this satisfiable, though `G b`
 // forces d from step 2 and so contradicts `F G !d` (Spot issue #663, fixed in
-// 2.16.2). The verdict must read UNSAT whichever of SPOT and black gives it.
-TEST(test_spot_sat_is_taken_only_with_a_model) {
-    SatisfiabilityChecker checker;
-    checker.set_timeout(k_test_black_timeout);
-    expect(checker.check_satisfiability("G(b -> X(X(d))) & G(b) & F(G(!d))",
-                                        QueryPolarity::ExpectUnsat) ==
-               std::optional<bool>(false),
-           "spot SAT: an unsatisfiable formula should read UNSAT");
+// 2.16.2). SPOT's SAT is now final on both routes, so SPOT itself must say
+// UNSAT, and the checker must read it so.
+TEST(test_spot_rejects_issue_663) {
+    const auto budget = std::chrono::milliseconds(5000);
+    const std::string formula = "G(b -> X(X(d))) & G(b) & F(G(!d))";
+    expect(spot_satisfiable(formula, budget) == std::optional<bool>(false),
+           "issue 663: SPOT calls the formula unsatisfiable");
+    for (const QueryPolarity polarity :
+         {QueryPolarity::ExpectSat, QueryPolarity::ExpectUnsat}) {
+        SatisfiabilityChecker checker;
+        checker.set_timeout(k_test_black_timeout);
+        expect(checker.check_satisfiability(formula, polarity) ==
+                   std::optional<bool>(false),
+               "issue 663: the checker reads the formula UNSAT");
+    }
 }
 
-// The accepting run SPOT's check stops at is a model, once evaluated; where
-// the check is wrong, as on the formula above, the run fails the evaluation
-// and no answer comes back.
-TEST(test_spot_witness_is_believed_only_once_evaluated) {
+// Satisfiable formulae on which the on-the-fly check behind 2.16.1's
+// `--satisfiable`, given sat.cc's simplifier, stopped at a cycle whose word is
+// no model (Spot issue #663). Found by differential fuzzing against
+// `ltl2tgba | autfilt --accept-word`. SPOT must still call each satisfiable.
+TEST(test_spot_sat_holds_near_issue_663) {
     const auto budget = std::chrono::milliseconds(5000);
     constexpr std::array<std::string_view, 5> k_satisfiable{
         "F p",
         "G(a -> X(b)) & F(a) & G(!c)",
         "G(F(a)) & G(F(!a)) & G(a -> X(!a)) & F(G(c))",
         "(a U b) & (c W d) & G(d -> X(!d)) & G(F(c)) & (e R f)",
-        // The realizability simplifier fixes q and r, which the run then
-        // leaves out; the witness must put them back.
         "G(p -> X(!p)) & G(F(p)) & G(q) & F(!r)",
     };
-    for (const std::string_view formula : k_satisfiable) {
-        expect(spot_satisfiable_by_witness(std::string(formula), budget) ==
-                   std::optional<bool>(true),
-               "witness: " + std::string(formula) + " has a checked model");
-    }
-    // Satisfiable, but with sat.cc's simplifier handed to the explorer (Spot
-    // issue #663) the first accepting cycle read back was no model. Found by
-    // differential fuzzing against `ltl2tgba | autfilt --accept-word`.
-    constexpr std::array<std::string_view, 10> k_simplifier_misled{
+    constexpr std::array<std::string_view, 10> k_issue_663_neighbours{
         "G(((p4) U (X(p1))) U ((!(p1)) & ((p4) U (X(p1)))))",
         "!(G(F(G((p2) <-> (X(F(G(F(p2)))))))))",
         "G((p3) <-> (X((F(G(F(p3)))) & (F(X(p0))))))",
@@ -386,30 +385,25 @@ TEST(test_spot_witness_is_believed_only_once_evaluated) {
         "G((F(!(G(p2)))) <-> ((F(p0)) & (G(!(F(G(!(((p0) U (p1)) <-> "
         "(X(!(F(p1))))))))))))",
     };
-    for (const std::string_view formula : k_simplifier_misled) {
-        expect(spot_satisfiable_by_witness(std::string(formula), budget) ==
+    const auto expect_sat = [&](const std::string_view formula) {
+        expect(spot_satisfiable(std::string(formula), budget) ==
                    std::optional<bool>(true),
-               "witness: " + std::string(formula) + " has a checked model");
+               "spot sat: " + std::string(formula) + " is satisfiable");
+    };
+    for (const std::string_view formula : k_satisfiable) {
+        expect_sat(formula);
     }
-    expect(!spot_satisfiable_by_witness("G(b -> X(X(d))) & G(b) & F(G(!d))",
-                                        budget)
-                .has_value(),
-           "witness: the formula SPOT 2.16.1 wrongly calls SAT (#663) has no "
-           "witness");
-    expect(!spot_satisfiable_by_witness("(G !p) & (F p)", budget).has_value(),
-           "witness: an unsatisfiable formula has no witness");
-    expect(!spot_satisfiable_by_witness("a &&& b", budget).has_value(),
-           "witness: an unparsable formula has no witness");
-
-    const std::size_t witnessed_before =
-        SatisfiabilityChecker::n_spot_sat_witnessed;
+    for (const std::string_view formula : k_issue_663_neighbours) {
+        expect_sat(formula);
+    }
+    const std::size_t decided_before = SatisfiabilityChecker::n_spot_decided;
     SatisfiabilityChecker checker;
     checker.set_timeout(k_test_black_timeout);
     expect(checker.check_satisfiability("G(a -> X(b)) & F(a) & G(!c)") ==
                std::optional<bool>(true),
-           "witness: the route reads a witnessed SAT as SAT");
-    expect(SatisfiabilityChecker::n_spot_sat_witnessed == witnessed_before + 1,
-           "witness: the confirmation is counted");
+           "spot sat: the route reads SPOT's SAT as SAT");
+    expect(SatisfiabilityChecker::n_spot_decided == decided_before + 1,
+           "spot sat: SPOT's SAT is counted as decided by SPOT");
 }
 
 // black groups `->` differently from SPOT, for which every formula here is
