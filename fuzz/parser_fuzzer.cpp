@@ -1,0 +1,150 @@
+// libFuzzer target for the parsers that read text from outside PEREDUR. The
+// first byte picks one; the rest is its input:
+//
+//   0  Formula::try_parse, the formula parser every front end shares
+//   1  tlsf::parse, basic-format TLSF
+//   2  psp::parse_specification, the `.psp` format
+//   3  parse_specification_json, the FRETISH specification format
+//
+// A parser may reject its input only with the exception its header documents.
+// Anything else, a sanitizer report included, aborts. An input that parses must
+// also survive a round trip through the matching writer: the TLSF and PSP
+// writers document `parse(write(s)) == s`, the FRETISH JSON writer is what
+// `repair_N.json` holds, and Formula's printed form must print itself.
+//
+// No outside tool runs, so this goes at in-process speed. The deep-formula
+// stack overflows of #276 are its kind of bug: run with a large -max_len,
+// since the default 4096 bytes nests a formula only about 2000 deep.
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <optional>
+#include <stdexcept>
+#include <string>
+
+#include <nlohmann/json.hpp>
+
+#include "prop_formula.hpp"
+#include "psp/specification.hpp"
+#include "requirement.hpp"
+#include "serialisation.hpp"
+#include "tlsf/parser.hpp"
+#include "tlsf/specification.hpp"
+#include "tlsf/writer.hpp"
+
+namespace {
+
+[[noreturn]] void fail(const char* what, const std::string& input,
+                       const std::string& detail) {
+    std::cerr << what << "\n  input:  " << input << "\n  detail: " << detail
+              << "\n";
+    std::abort();
+}
+
+// Formula's constructor asserts on a string it cannot read; try_parse is the
+// entry point for one from outside, and the one the loaders screen with.
+void formula_case(const std::string& text) {
+    const std::optional<Formula> parsed = Formula::try_parse(text);
+    if (!parsed) {
+        return;
+    }
+    const std::string printed = parsed->to_string();
+    const std::optional<Formula> reparsed = Formula::try_parse(printed);
+    if (!reparsed) {
+        fail("Formula rejects its own printed form", text, printed);
+    }
+    const std::string reprinted = reparsed->to_string();
+    if (reprinted != printed) {
+        fail("Formula's printed form does not print itself", text,
+             printed + " reprints as " + reprinted);
+    }
+}
+
+void tlsf_case(const std::string& text) {
+    tlsf::Specification spec;
+    try {
+        spec = tlsf::parse(text);
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    const std::string written = tlsf::write(spec);
+    try {
+        if (!(tlsf::parse(written) == spec)) {
+            fail("tlsf::parse(write(s)) != s", text, written);
+        }
+    } catch (const std::invalid_argument& exc) {
+        fail("tlsf::parse rejects tlsf::write's output", text,
+             written + "\n" + exc.what());
+    }
+}
+
+void psp_case(const std::string& text) {
+    psp::Specification spec;
+    try {
+        spec = psp::parse_specification(text);
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    const std::string written = psp::write_specification(spec);
+    try {
+        if (!(psp::parse_specification(written) == spec)) {
+            fail("psp::parse_specification(write_specification(s)) != s", text,
+                 written);
+        }
+    } catch (const std::invalid_argument& exc) {
+        fail("psp::parse_specification rejects write_specification's output",
+             text, written + "\n" + exc.what());
+    }
+}
+
+// parse_specification_json documents nlohmann::json::exception for a document
+// that validates but does not deserialise, and load_specification turns that
+// into a clean error, so it counts as a rejection here.
+void fretish_case(const std::string& text) {
+    Specification spec;
+    try {
+        spec = parse_specification_json(text);
+    } catch (const std::invalid_argument&) {
+        return;
+    } catch (const nlohmann::json::exception&) {
+        return;
+    }
+    const std::string written = nlohmann::json(strip_atom_prefix(spec)).dump();
+    try {
+        if (!(parse_specification_json(written) == spec)) {
+            fail("FRETISH JSON round trip changed the specification", text,
+                 written);
+        }
+    } catch (const std::exception& exc) {
+        fail("parse_specification_json rejects its own JSON", text,
+             written + "\n" + exc.what());
+    }
+}
+
+}  // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
+                                      std::size_t size) {
+    if (size < 1) {
+        return 0;
+    }
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    const std::string text(reinterpret_cast<const char*>(data + 1), size - 1);
+    switch (data[0] % 4) {
+        case 0:
+            formula_case(text);
+            break;
+        case 1:
+            tlsf_case(text);
+            break;
+        case 2:
+            psp_case(text);
+            break;
+        default:
+            fretish_case(text);
+            break;
+    }
+    return 0;
+}

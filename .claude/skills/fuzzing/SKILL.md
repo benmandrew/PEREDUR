@@ -1,25 +1,49 @@
 ---
 name: fuzzing
-description: Build and run the ltl_equivalence_fuzzer, which differentially tests requirement_to_ltl() against the FRET formaliser CLI. Use when fuzzing the LTL translator or replaying a libFuzzer repro.
+description: Build and run PEREDUR's libFuzzer targets (ltl_equivalence, implication, parser, symgame) and triage a crash. Use when fuzzing the FRETISH lowering, the implication rules, the input parsers or the symbolic realizability backend, or when replaying a libFuzzer repro.
 ---
 
 # Fuzzing
 
-`fuzz/ltl_equivalence_fuzzer` generates random `Requirement`s, lowers each with `requirement_to_ltl()` and with the vendored FRET formaliser, and checks the two formulae are equivalent with `ltlfilt --equivalent-to`. It aborts on a mismatch, on a sentence the CLI rejects, and on an equivalence `ltlfilt` cannot decide, so libFuzzer captures a repro for each. The formaliser is a test oracle only; `requirement_to_ltl()` stays the translator every binary uses. The design, including why `F[0,-1] φ` folds to `false`, is in "FRETISH scopes" in `docs/dev/fretish-scopes.md`.
+Four targets live in `fuzz/`. "Fuzzing" in `docs/dev/testing.md` says what each one checks and why.
 
-## Build and run
+| Target | Binary | Speed | Oracle |
+|---|---|---|---|
+| `fuzz_ltl_equivalence` | `ltl_equivalence_fuzzer` | ~70 exec/s | FRET formaliser + `ltlfilt` |
+| `fuzz_implication` | `implication_fuzzer` | ~70 exec/s | `ltlfilt` |
+| `fuzz_parser` | `parser_fuzzer` | ~9,900 exec/s | round trip through the writers |
+| `fuzz_symgame` | `symgame_fuzzer` | ~90 exec/s | Spot's `ltl_to_game` / `solve_game` |
 
-The target needs a `clang++` with libFuzzer on `PATH`; the `nix develop` shell provides one. `fuzz/CMakeLists.txt` builds it with a raw `clang++` call and links the `peredur_core`, `peredur_fitness` and `peredur_formaliser` libraries the active preset built. On Linux those libraries are GCC-built, and mixing them with the clang object works. On macOS the shell's compiler is already clang 22.
+## Build
+
+The targets need a `clang++` with libFuzzer on `PATH`; the `nix develop` shell provides one. `fuzz/CMakeLists.txt` builds each with a raw `clang++` call. The first three link the `peredur_core`, `peredur_fitness` and `peredur_formaliser` libraries the active preset built, which are GCC-built on Linux; mixing them with the clang object works. `symgame_fuzzer` compiles `tools/symgame/symgame.cpp` in with coverage and links Spot uninstrumented.
 
 ```sh
 cmake --preset debug -DPEREDUR_FUZZ=ON
-cmake --build build --target fuzz_ltl_equivalence
-./build/fuzz/ltl_equivalence_fuzzer -max_total_time=60 corpus_dir/   # fuzz for 60 s
-./build/fuzz/ltl_equivalence_fuzzer crash-<hash>                    # replay a repro
+nice cmake --build build -j 8 --target fuzz_ltl_equivalence fuzz_implication fuzz_parser fuzz_symgame
 ```
 
-Each input spawns one `ltlfilt` process, while the formaliser's `node` process is reused across inputs. This runs orders of magnitude slower than a typical libFuzzer target, which is expected for differential testing against external tools.
+`PEREDUR_FUZZ=ON` adds the four targets to `all`, so turn it off again (`cmake --preset debug -DPEREDUR_FUZZ=OFF`) when you are done, or every incremental build relinks them.
+
+## Run
+
+Run from a scratch directory: libFuzzer writes `crash-<hash>` files to the working directory. Run under `nice` on a shared machine.
+
+```sh
+nice ./build/fuzz/implication_fuzzer -max_total_time=600 corpus/
+nice ./build/fuzz/parser_fuzzer -max_len=65536 -max_total_time=600 corpus/
+./build/fuzz/implication_fuzzer crash-<hash>      # replay a repro
+```
+
+Give `parser_fuzzer` a large `-max_len`. The default 4096 bytes caps a formula at about 2,000 levels of nesting, and the stack overflows of #276 needed 105,000.
 
 ## After a crash
 
-Replay the `crash-<hash>` file: stderr shows the verdict, the requirement's parts, the FRETish sentence and both formulae. A mismatch is a bug in `requirement_to_ltl()` or in the fuzzer's folding of FRET's output; fix it, then pin the case in `test/scope_tests.cpp` so it outlives the corpus.
+Replay the `crash-<hash>` file; stderr names the check that failed and prints the case.
+
+- `ltl_equivalence_fuzzer`: a mismatch is a bug in `requirement_to_ltl()` or in the fuzzer's folding of FRET's output. Pin the case in `test/scope_tests.cpp`.
+- `implication_fuzzer`: an "unsound implication rule" names the rule and the two sides. Fix `timing_implies`, `scope_implies`, `requirement_implies` or the PSP tables (which come from `scripts/psp_field_orders.py`, so regenerate them), and pin the pair in the suite that owns the rule.
+- `parser_fuzzer`: an assertion or sanitizer report inside a parser is a missing validation; a round-trip failure is a writer bug. Pin the input in the parser's own suite.
+- `symgame_fuzzer`: see "Symbolic realizability backend" in `docs/dev/performance.md`.
+
+A repro outlives the corpus only as a unit test, so always pin it.
