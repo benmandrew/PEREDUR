@@ -21,6 +21,8 @@
 #include "requirement.hpp"
 #include "runner/spot.hpp"
 #include "thread_pool.hpp"
+#include "tlsf/ordered_language.hpp"
+#include "tlsf/specification.hpp"
 
 namespace {
 
@@ -284,3 +286,16 @@ template ClimbPredicateT<psp::Specification> climb_gate(
 template std::vector<psp::Specification> climb_repairs(
     const std::vector<psp::Specification>&, const psp::Specification&,
     const ClimbPredicateT<psp::Specification>&, std::size_t);
+template void order_steps(std::vector<tlsf::Step>&, std::size_t);
+template std::optional<tlsf::Specification> furthest_accepted(
+    const tlsf::Specification&, const tlsf::Step&,
+    const ClimbPredicateT<tlsf::Specification>&);
+template tlsf::Specification climb(const tlsf::Specification&,
+                                   const tlsf::Specification&,
+                                   const ClimbPredicateT<tlsf::Specification>&,
+                                   std::size_t);
+template ClimbPredicateT<tlsf::Specification> climb_gate(
+    const Config&, FitnessFunctionT<tlsf::Specification>);
+template std::vector<tlsf::Specification> climb_repairs(
+    const std::vector<tlsf::Specification>&, const tlsf::Specification&,
+    const ClimbPredicateT<tlsf::Specification>&, std::size_t);

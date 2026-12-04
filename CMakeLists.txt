@@ -187,6 +187,8 @@ target_sources(peredur_fitness PRIVATE
     src/fingerprint/prefilter.cpp
     src/tlsf/mucs.cpp
     src/tlsf/guarantee_parts.cpp
+    src/tlsf/implication.cpp
+    src/tlsf/order_moves.cpp
     src/tlsf/pipeline.cpp
     src/genetic/filter_report.cpp
     src/genetic/output_gate.cpp
@@ -216,6 +218,11 @@ target_compile_definitions(peredur_fitness PRIVATE
     SPOT_BIN_DIR="${SPOT_BIN_DIR}"
     BLACK_EXECUTABLE_PATH="${BLACK_EXECUTABLE}"
 )
+# Spot's syntactic implication in process, behind the TLSF implication rule
+# (src/tlsf/implication.cpp).
+add_subdirectory(tools/spot-rules)
+target_link_libraries(peredur_fitness PRIVATE peredur_spot_rules)
+
 # The symbolic realizability backend (tools/symgame), built everywhere Spot is.
 add_subdirectory(tools/symgame)
 target_compile_definitions(peredur_fitness PRIVATE

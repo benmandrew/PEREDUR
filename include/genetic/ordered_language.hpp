@@ -4,7 +4,8 @@
 /// @brief The traits through which the order-directed mechanisms read a
 ///        specification language: the output climb, two-way mutation in
 ///        exchange mode, maximality removal, novelty and blame narrowing.
-///        FRETISH and PSP are the instances.
+///        FRETISH and PSP are the instances, and TLSF for the climb, removal
+///        and novelty.
 
 #include <cstddef>
 #include <optional>
@@ -48,7 +49,10 @@
 ///   computed once per mutation), `can_rewrite`, `mutate_slot` and
 ///   `free_rewrite_rates`.
 ///
-/// FRETISH is specialised here and PSP in psp/ordered_language.hpp.
+/// FRETISH is specialised here and PSP in psp/ordered_language.hpp. TLSF, in
+/// tlsf/ordered_language.hpp, provides only what the climb, maximality removal
+/// and novelty read: slot access, the order by rule, steps and
+/// `check_realizability`.
 template <typename Spec>
 struct OrderedLanguage;
 
