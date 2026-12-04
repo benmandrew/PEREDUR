@@ -15,7 +15,7 @@ Chain patterns (Dwyer et al. 1999, web table):
   precedence-chain-21   S then T precede P         (Dwyer: S, T precedes P)
   precedence-chain-12   S precedes P then T        (Dwyer: P precedes S, T)
   response-chain-12     P is answered by S then T  (Dwyer: S, T responds to P)
-  response-chain-21     P then T is answered by S  (Dwyer: P responds to S, T)
+  response-chain-21     T then P is answered by S  (Dwyer: P responds to S, T)
   constrained-chain     P is answered by S then T, with no Z in between
 
 Duration patterns (Konrad and Cheng 2005; MTL templates from the wikidot
@@ -103,10 +103,10 @@ def body(pat: tuple, b: str | None, f: dict) -> str:
         return f"(({p} -> (!{b} U ({s} & !{b} & X(!{b} U ({t} & !{b}))))) W {b})"
     if kind == "response-chain-21":
         if b is None:
-            return f"G(({p} & X(F({t}))) -> X(F({t} & F({s}))))"
+            return f"G(({t} & X(F({p}))) -> X(F({p} & F({s}))))"
         return (
-            f"((({p} & X(!{b} U ({t} & !{b}))) -> "
-            f"X(!{b} U ({t} & !{b} & (!{b} U ({s} & !{b}))))) W {b})"
+            f"((({t} & X(!{b} U ({p} & !{b}))) -> "
+            f"X(!{b} U ({p} & !{b} & (!{b} U ({s} & !{b}))))) W {b})"
         )
     if kind == "constrained-chain":
         if b is None:
@@ -221,7 +221,7 @@ DWYER_CHAIN_F_RESTORED = {
 DWYER_RENAMING = {
     "precedence-chain-21": {"P": "p", "S": "s", "T": "t"},
     "precedence-chain-12": {"P": "s", "S": "p", "T": "t"},
-    "response-chain-21": {"S": "p", "T": "t", "P": "s"},
+    "response-chain-21": {"S": "t", "T": "p", "P": "s"},
     "response-chain-12": {"P": "p", "S": "s", "T": "t"},
     "constrained-chain": {"P": "p", "S": "s", "T": "t", "Z": "z"},
 }

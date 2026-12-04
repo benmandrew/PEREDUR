@@ -4,9 +4,9 @@ Research report, 2026-12-04, from the handoff `docs/handoffs/2026-12-04_14-32-51
 
 ## Verdict
 
-Both groups fit the body-and-wrapper lowering and its orders. Every chain pattern lowers as a body over a boundary B, inside the five wrappers the engine already uses, once each inner eventuality is cut at B. The duration patterns have published MTL templates for all five scopes, and with a constant bound they expand into `X` chains as the bounded patterns do. The lowering adopts those templates as published. Across the new patterns the three pattern-order classes keep their membership, and the scope order keeps its four cells. Of 737 implications that change both pattern and scope, 0 are joint steps.
+Both groups fit the body-and-wrapper lowering and its orders. Every chain pattern lowers as a body over a boundary B, inside the five wrappers the engine already uses, once each inner eventuality is cut at B. The duration patterns have published MTL templates for all five scopes, and with a constant bound they expand into `X` chains as the bounded patterns do. The lowering adopts those templates as published. Across the new patterns the three pattern-order classes keep their membership, and the scope order keeps its four cells. Of 779 implications that change both pattern and scope, 0 are joint steps.
 
-Response chain 2-1 needs a decision before any C++ work: it has no order edge to response in either direction, and its T field has no polarity in any scope. Under a boundary, the published minimum-duration template does not let R cut a stretch of P. That places minimum duration in the response cell of the scope order, where a right-open body would have joined absence and universality. The report keeps the published template and records the right-open body for comparison. The measurements contradict four of the six reasons that `docs/dev/psp.md:15-21` gives for the exclusion, and a fifth is now out of date ("Against the stated reasons").
+Under a boundary, the published minimum-duration template does not let R cut a stretch of P. That places minimum duration in the response cell of the scope order, where a right-open body would have joined absence and universality. The report keeps the published template and records the right-open body for comparison. The measurements contradicted four of the six reasons that `docs/dev/psp.md` gave for the exclusion, and a fifth was out of date ("Against the stated reasons"). The same change rewrites that section.
 
 ## 1. The patterns and their fields
 
@@ -17,7 +17,7 @@ The chain patterns read a third proposition T. The *constrained chain* also read
 | precedence chain 2-1 | S and then T precede P | precedence chain, 2 cause 1 effect | same |
 | precedence chain 1-2 | S precedes P followed by T | precedence chain, 1 cause 2 effect | P → s, S → p |
 | response chain 1-2 | P is answered by S and then T | response chain, 1 stimulus 2 response | same |
-| response chain 2-1 | P followed by T is answered by S | response chain, 2 stimulus 1 response | S → p, P → s |
+| response chain 2-1 | T followed by P is answered by S | response chain, 2 stimulus 1 response | S → t, T → p, P → s |
 | constrained chain | P is answered by S and then T, with no Z from S to T | constrained chain | same |
 
 The duration patterns read P alone and carry a count t. *Minimum duration* t says that once P becomes true, it holds for at least t time units. *Maximum duration* t says that once P becomes true, it holds for less than t time units. Both read P on its *rising edge*, a point where P holds after a point where it does not.
@@ -31,7 +31,7 @@ The bodies are written in the conventions of the existing lowering. With no boun
 | precedence chain 2-1 | `!P W (S & !P & X(!P W T))` | `!P W (B \| (S & !P & X(!P W (T \| B))))` |
 | precedence chain 1-2 | `!(P & X F T) W S` | `!(P & !B & X(!B U (T & !B))) W (S \| B)` |
 | response chain 1-2 | `G(P -> F(S & X F T))` | `(P -> (!B U (S & !B & X(!B U (T & !B))))) W B` |
-| response chain 2-1 | `G((P & X F T) -> X F(T & F S))` | `((P & X(!B U (T & !B))) -> X(!B U (T & !B & (!B U (S & !B))))) W B` |
+| response chain 2-1 | `G((T & X F P) -> X F(P & F S))` | `((T & X(!B U (P & !B))) -> X(!B U (P & !B & (!B U (S & !B))))) W B` |
 | constrained chain | `G(P -> F(S & !Z & X(!Z U T)))` | `(P -> (!B U (S & !B & !Z & X((!B & !Z) U (T & !B))))) W B` |
 
 The wrappers are the five of `src/psp/lowering.cpp`, unchanged. A chain therefore factors into one body over a boundary in the same way as response, and the body needs no second boundary-relative part.
@@ -52,7 +52,7 @@ So 14 of the 25 rows are equivalent. Each other row differs for one of three rea
 
 - **A missing F.** The published after-Q rows of response chain 1-2 and the constrained chain read `P -> (S & o<>T)`, which asks for S at the same point as P. The G part of their after-until rows has the same omission. With the F restored, both after-Q rows are equivalent, and both after-until rows become strictly weaker than the lowering. The word `p & q & !s; cycle{p & s & t}` separates the published after-Q row from the lowering.
 - **A chain that ends on R.** The rows write the last link as `!R U T`, so T may fall on the point where R holds, which is outside the scope. The lowering asks for `T & !R`, as the base response row asks for `S & !R`. The word `p & !r & s; cycle{r & t}` satisfies the before row of response chain 1-2 and fails the lowering. This makes the lowering strictly stronger under before and between. It also accounts for the after-until rows once their F is restored, where the row's escape `R | G(...)` lets the response run past R.
-- **Response chain 2-1 reads R twice.** The rows let the trigger's T fall on R, and they leave the final `F P` uncut, so the response may come after R. The lowering cuts both. Each change goes in the opposite direction, which leaves the rows incomparable with the lowering. The word `p & !r; !p & !r & !s & t; cycle{r & s}` satisfies the before row only, and `p & !r; cycle{r & !s & t}` satisfies the lowering only.
+- **Response chain 2-1 reads R twice.** The rows let the second stimulus fall on R, and they leave the final eventuality uncut, so the response may come after R. The lowering cuts both. Each change goes in the opposite direction, which leaves the rows incomparable with the lowering. The word `!r & t; p & !r & !s & !t; cycle{r & s}` satisfies the before row only, and `!r & t; cycle{p & r & !s}` satisfies the lowering only.
 
 Each difference is a typo or a row that breaks the right-open convention of the base rows. The two precedence chains match all ten of their rows, including after Q, where the chain rows open at the first Q (`G(!Q) | (!Q U (Q & ...))`). The published after-Q row of precedence chain 2-1 also needs parentheses to parse as intended: as printed, `Q & <>P -> ...` binds as `(Q & <>P) -> ...`.
 
@@ -85,7 +85,7 @@ The right-open stretch is the one bounded invariance uses ("Lowering" in `docs/d
 
 The measured set has 38 patterns: the 5 unbounded base patterns, the 4 bounded base patterns at counts 1 to 4, the 5 chain patterns, and the 3 duration bodies at counts 1 to 4. Under 5 scopes that makes 190 nodes. The orders below use the published minimum duration, and the right-open body appears only where it is compared.
 
-**Pattern order.** The three classes are unchanged: {globally, after}, {between, after-until} and {before}. The classes have 140, 118 and 117 edges, against the 99, 81 and 80 of the base patterns alone in `docs/dev/psp.md`. The covering edges that touch a new pattern are the same in all three classes, except for one edge into response chain 2-1.
+**Pattern order.** The three classes are unchanged: {globally, after}, {between, after-until} and {before}. The classes have 151, 129 and 128 edges, against the 99, 81 and 80 of the base patterns alone in `docs/dev/psp.md`. The covering edges that touch a new pattern are the same in all three classes.
 
 | Covering edge | Classes |
 |---|---|
@@ -93,14 +93,13 @@ The measured set has 38 patterns: the 5 unbounded base patterns, the 4 bounded b
 | precedence ⇒ precedence chain 1-2 | all |
 | response chain 1-2 ⇒ response | all |
 | constrained chain ⇒ response chain 1-2 | all |
-| absence ⇒ precedence chain 2-1, constrained chain, response chain 2-1 | all |
+| response ⇒ response chain 2-1 | all |
+| absence ⇒ precedence chain 2-1, constrained chain | all |
 | absence ⇒ minimum duration 4 (the highest count measured), maximum duration 1 | all |
 | minimum duration t+1 ⇒ minimum duration t | all |
 | maximum duration t ⇒ maximum duration t+1 | all |
-| bounded recurrence 4 (the highest count measured) ⇒ response chain 2-1 | globally, after |
-| universality ⇒ response chain 2-1 | before, between, after-until |
 
-Response chain 2-1 is the only new pattern with no edge to or from the pattern it is named after. Response ⇒ response chain 2-1 and its converse both fail in every scope. Under Dwyer's reading, P followed by T asks for *some* later T followed by S. Response guarantees an S after P, but not one after any T. Each duration count chain is strict in every scope: minimum duration strengthens as t grows, and maximum duration weakens.
+Each chain is ordered against the base pattern it refines. Response chain 2-1 sits below response because its second stimulus is P, the field response triggers on. T followed by P asks for *some* later P followed by S, and response gives an S after every P. The converse fails in every scope. An earlier version of the script put the first stimulus in P and the second in T. With those roles, response ⇒ response chain 2-1 and its converse both failed in every scope, so the pattern had no edge to response. Each duration count chain is strict in every scope: minimum duration strengthens as t grows, and maximum duration weakens.
 
 **Scope order.** The four cells keep their edges, and the new patterns join them as follows.
 
@@ -118,15 +117,15 @@ Response chain 2-1 is the only new pattern with no edge to or from the pattern i
 | precedence chain 2-1 | P− S+ T+ | P− S+ T+ R· | P− S+ T+ Q· | P− S+ T+ Q− R· | P− S+ T+ Q− R+ |
 | precedence chain 1-2 | P− S+ T− | P− S+ T− R· | P− S+ T− Q· | P− S+ T− Q− R· | P− S+ T− Q− R+ |
 | response chain 1-2 | P− S+ T+ | P− S+ T+ R· | P− S+ T+ Q− | P− S+ T+ Q− R· | P− S+ T+ Q− R· |
-| response chain 2-1 | P− S+ T· | P− S+ T· R· | P− S+ T· Q− | P− S+ T· Q− R· | P− S+ T· Q− R· |
+| response chain 2-1 | P· S+ T− | P· S+ T− R· | P· S+ T− Q− | P· S+ T− Q− R· | P· S+ T− Q− R· |
 | constrained chain | P− S+ T+ Z− | P− S+ T+ Z− R· | P− S+ T+ Z− Q− | P− S+ T+ Z− Q− R· | P− S+ T+ Z− Q− R· |
 | minimum duration | P· | P· R· | P· Q− | P· Q− R· | P· Q− R· |
 | maximum duration | P· | P· R· | P· Q− | P· Q− R· | P· Q− R+ |
 | minimum duration, right-open (not adopted) | P· | P· R· | P· Q− | P· Q− R· | P· Q− R+ |
 
-The chains' Q and R columns copy those of the base pattern each refines. T is antitone in precedence chain 1-2, where it sits in the forbidden antecedent, and has no polarity in response chain 2-1, where it sits on both sides of the implication. P has no polarity in either duration pattern, as in bounded existence: a stronger P can create a rising edge or split a stretch.
+The chains' Q and R columns copy those of the base pattern each refines. T is antitone in precedence chain 1-2 and response chain 2-1, where it sits only in an antecedent. P has no polarity in response chain 2-1, where it sits on both sides of the implication. P has no polarity in either duration pattern, as in bounded existence: a stronger P can create a rising edge or split a stretch.
 
-**Joint steps.** 737 implications change both the pattern and the scope. Each is reached through a single intermediate node, so there are 0 joint steps. With the right-open minimum duration in its place there are 767, again with 0 joint steps. As in `docs/dev/psp.md`, this covers the pattern and scope fields. For the nine current patterns, the `psp_requirement_implies_sweep` suite also checks steps that move a formula field, and finds no missed pair. For the new patterns that check was not run.
+**Joint steps.** 779 implications change both the pattern and the scope. Each is reached through a single intermediate node, so there are 0 joint steps. With the right-open minimum duration in its place there are 809, again with 0 joint steps. As in `docs/dev/psp.md`, this covers the pattern and scope fields. For the nine current patterns, the `psp_requirement_implies_sweep` suite also checks steps that move a formula field, and finds no missed pair. For the new patterns that check was not run.
 
 ## 5. Cost
 
@@ -138,11 +137,11 @@ The engine's PSP code is 5,145 lines (`src/psp/`, `include/psp/`), and the Lean 
 
 **Duration patterns.** These are the cheaper group. They read one existing field, P, and carry a count, as bounded existence does, so the field set, the mutation arms and crossover need no change. Each duration body is linear in its count, so the count cap of 64 applies unchanged. The Lean exactness proofs at every count need an induction on t for each count chain, as the four bounded patterns have.
 
-**Chain patterns.** These cost more, because T (and Z for the constrained chain) is a new formula field. `psp::RequirementField` grows from 6 fields to 7, or 8 with Z, and the one-field search in `src/psp/implication.cpp` grows from 2^6 = 64 visited-field states to 128 or 256. Every place that iterates over the fields needs the new ones: the `[psp]` mutation arms, which need `p_t` and `p_z` keys in `k_config_keys`, a regenerated config schema and pins in `golden_config()`; crossover; the syntactic similarity; seeding; and the file format. In the Lean model, `lower`, `body` and `Implies` quantify over P, S, Q and R, and each would gain T and Z. Response chain 2-1 adds a pattern with no polarity in T and no order edge to its base pattern, so it costs the same and gives the search less to work with than the other four.
+**Chain patterns.** These cost more, because T (and Z for the constrained chain) is a new formula field. `psp::RequirementField` grows from 6 fields to 7, or 8 with Z, and the one-field search in `src/psp/implication.cpp` grows from 2^6 = 64 visited-field states to 128 or 256. Every place that iterates over the fields needs the new ones: the `[psp]` mutation arms, which need `p_t` and `p_z` keys in `k_config_keys`, a regenerated config schema and pins in `golden_config()`; crossover; the syntactic similarity; seeding; and the file format. In the Lean model, `lower`, `body` and `Implies` quantify over P, S, Q and R, and each would gain T and Z. Response chain 2-1 has no polarity in P, so the mutator would rewrite its P freely, as it already does for bounded existence.
 
 ## Against the stated reasons
 
-`docs/dev/psp.md:15-21` gives these reasons for leaving the two groups out. The user may want to correct the ones the measurements contradict.
+Before this change, `docs/dev/psp.md` ("What the language leaves out") gave these reasons for leaving the two groups out. The same change rewrites that section to match the findings.
 
 | Stated reason | Finding |
 |---|---|
@@ -151,7 +150,7 @@ The engine's PSP code is 5,145 lines (`src/psp/`, `include/psp/`), and the Lean 
 | The duration patterns "exist only in metric temporal logic" | Contradicted as a limit. The MTL templates use discrete time and constant bounds, and their `X`-chain expansions are equivalent to the wikidot rows in all 40 cases. |
 | "They read P on its rising edge" | True. The templates define the edge, and it costs P its polarity, as in bounded existence. |
 | "No order was measured for them" | Now measured: strict count chains, absence ⇒ each, maximum duration in the invariant cell and minimum duration in the response cell. |
-| They "could bring joint steps" | Contradicted for the pattern and scope fields: 0 of 737. |
+| They "could bring joint steps" | Contradicted for the pattern and scope fields: 0 of 779. |
 | The probabilistic patterns need probabilistic model checking | Unchanged, and not examined. |
 
 ## Limits of these measurements
@@ -159,7 +158,7 @@ The engine's PSP code is 5,145 lines (`src/psp/`, `include/psp/`), and the Lean 
 - Counts run from 1 to 4, as in the checked-in fixture. The Lean proofs of the current patterns cover every count, and no proof covers the new ones.
 - `ltlfilt` decided every query alone. black, the second solver of `scripts/psp_field_orders.py`, was not run, because the worktree has no build that configures it.
 - Polarity is measured by uniform substitution (`f & fx` against `f`), as `scripts/psp_field_orders.py` does, so a missing polarity is measured at these counts and not proved.
-- The field roles are a choice. They put each chain beside the base pattern it refines. Under Dwyer's letters, precedence chain 1-2 and response chain 2-1 would compare with precedence and response over swapped fields, and the measured edges to them would not apply.
+- The field roles are a choice. They put each chain beside the base pattern it refines, and for response chain 2-1 the choice decides whether it has an edge to response at all. Under Dwyer's letters, precedence chain 1-2 and response chain 2-1 would compare with precedence and response over swapped fields, and the measured edges to them would not apply.
 - No public corpus uses either group (`psp-corpora.md:33` in the paper repository), so an evaluation would rely on hand-written or seeded subjects.
 
 What kept the chain patterns out was a set of published rows that break their own scope convention. The duration templates need no such repair, and following them costs minimum duration a smaller scope order.
