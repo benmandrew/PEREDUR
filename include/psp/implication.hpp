@@ -38,16 +38,17 @@ ScopeClass scope_class(PspScopeKind scope);
 /// The patterns that share one scope order (`scope_order_cells` in
 /// `docs/dev/psp-orders.json`).
 enum class PatternCell : std::uint8_t {
-    /// Absence, universality, bounded invariance, bounded existence and
-    /// bounded recurrence: globally above after above after-until above
+    /// Absence, universality, bounded existence, bounded recurrence and
+    /// maximum duration: globally above after above after-until above
     /// between, and globally above before.
     Invariant,
     /// Existence: after-until above between only.
     Existence,
     /// Precedence: after-until above between, and globally above before.
     Precedence,
-    /// Response and bounded response: after-until above between, and
-    /// globally above after.
+    /// Response, bounded response, bounded invariance, minimum duration and
+    /// the response chains: after-until above between, and globally above
+    /// after.
     Response,
 };
 
@@ -92,7 +93,7 @@ enum class Polarity : std::uint8_t {
 /// is antitone except under after for the existence and precedence cells. R has
 /// no polarity under before and between, except that it is antitone in
 /// existence before R, and it is monotone under after-until except for
-/// existence, response and bounded response.
+/// the existence and response cells.
 std::optional<Polarity> field_polarity(FormulaField field,
                                        const Pattern& pattern,
                                        PspScopeKind scope);
@@ -106,11 +107,16 @@ std::optional<Polarity> field_polarity(FormulaField field,
 /// pattern_implies under the current scope's class, the scope along
 /// scope_implies in the current pattern's cell, and each formula along its
 /// field_polarity in the current cell. Every order of the steps is tried,
-/// since a step can hold only after another one. One step moves two fields:
-/// the pattern and T together, where a chain implies another chain through
-/// precedence or response, which read no T, so the two T values are
-/// unrelated. P0 found no other implication that needs two fields moved at
-/// once.
+/// since a step can hold only after another one. Three steps move two fields.
+/// One moves the pattern and T together, where a chain implies another chain
+/// through precedence or response, which read no T, so the two T values are
+/// unrelated. The second moves the pattern and the scope together, from
+/// bounded invariance under globally or after to a pattern it implies under a
+/// scope with a boundary. The third moves the pattern and R together under
+/// after-until, from bounded invariance to a pattern it implies there, with R
+/// weakened. Both pass through the right-open bounded invariance, which the
+/// boundary may cut short. The measurement found no other implication that
+/// needs two fields moved at once.
 ///
 /// A field that one side does not read takes the other side's value, so it
 /// never needs a step of its own. The propositional steps are decided by

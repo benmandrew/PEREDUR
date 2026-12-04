@@ -200,6 +200,18 @@ REPORT_CELLS = {
     },
 }
 REPORT_EDGES = {"globally": 41, "between": 36, "before": 35}  # counts 1 to 3
+# The lowering's cells on the report's patterns. Bounded invariance leaves
+# the invariant cell: B may not cut its stretch, as for minimum duration.
+LOWERED_CELLS = {
+    ("absence", "universality"): REPORT_CELLS[
+        ("absence", "universality", "bounded-invariance")
+    ],
+    ("existence",): REPORT_CELLS[("existence",)],
+    ("precedence",): REPORT_CELLS[("precedence",)],
+    ("response", "bounded-response", "bounded-invariance"): REPORT_CELLS[
+        ("response", "bounded-response")
+    ],
+}
 
 
 def report_polarity(kind: str, scope: str, field: str) -> str:
@@ -309,11 +321,9 @@ def body(
     if kind == "bounded-invariance":
         if b is None:
             return f"G({p} -> {throughout(n, s)})"
-        # s at each of the next n points, up to and excluding the first b.
-        held = conj(
-            [disj([x(j, s)] + [x(i, b) for i in range(j + 1)]) for j in range(n + 1)]
-        )
-        return f"(({p} -> {held}) W {b})"
+        # Konrad's thesis (2006, appendix A.5): b cannot cut the invariance
+        # short, so s holds and b does not at each of the next n + 1 points.
+        return f"(({p} -> {throughout(n, f'{s} & !{b}')}) W {b})"
     if kind == "bounded-existence":
         # At most n stretches of p, alternating with stretches of !p.
         if b is None:
@@ -618,6 +628,26 @@ def main() -> int:
             polarity[cell] = set()
             queries.append(("polarity+", cell, lo, hi))
             queries.append(("polarity-", cell, hi, lo))
+    # Bounded invariance under after-until against each other pattern with R
+    # weakened: the joint step of the pattern and R, through the right-open
+    # bounded invariance, in which R is monotone there.
+    open_r_pairs = [
+        (pat, other)
+        for pat in pats
+        if pat[0] == "bounded-invariance"
+        for other in pats
+        if other[0] != "bounded-invariance"
+    ]
+    for pat, other in open_r_pairs:
+        weak_r = {"r": f"({ATOMS['R']} | {ATOMS['R']}x)"}
+        queries.append(
+            (
+                "open-r",
+                (pat, other),
+                lower("afteruntil", pat),
+                lower("afteruntil", other, **weak_r),
+            )
+        )
 
     print(f"{len(nodes)} requirements, {len(queries)} implications, {version}")
     pairs = [(lhs, rhs) for _, _, lhs, rhs in queries]
@@ -655,6 +685,9 @@ def main() -> int:
                 imp[family].add(cell)
         elif family.startswith(("dwyer", "ours")):
             dwyer[cell][family] = ok
+        elif family == "open-r":
+            if ok:
+                imp[family].add(cell)
         elif ok:
             polarity[cell].add(family[-1])
 
@@ -758,8 +791,10 @@ def main() -> int:
             is_partial_order(found.scope[pat]), f"{name(pat)}: a partial order"
         )
     report.check(
-        cell_kinds(d3_found) == expected_cells,
-        f"the report's patterns: its {len(REPORT_CELLS)} scope-order cells",
+        cell_kinds(d3_found)
+        == {frozenset(e): set(k) for k, e in LOWERED_CELLS.items()},
+        f"the report's patterns: its {len(REPORT_CELLS)} scope-order cells, with "
+        "bounded invariance in the response cell",
         f"found {[(sorted(v), sorted(k)) for k, v in cell_kinds(d3_found).items()]}",
     )
     for stronger, weaker in CHAIN_EDGES:
@@ -821,10 +856,47 @@ def main() -> int:
         f"{found.one_intermediate} through one intermediate node, "
         f"{len(found.joint)} reached by no one-field chain"
     )
+    # Bounded invariance with no boundary is also the right-open body that B
+    # cuts short, which sits in the invariant cell and implies what bounded
+    # invariance implies under each class. Through it, bounded invariance
+    # under globally or after implies those patterns under every scope with a
+    # boundary that the invariant cell reaches.
+    invariant = found.scope[("universality",)]
+    through_open = {
+        ((pat, a), (other, b))
+        for pat in pats
+        if pat[0] == "bounded-invariance"
+        for a in ("globally", "after")
+        for b in ("before", "between", "afteruntil")
+        if (a, b) in invariant
+        for other in pats
+        if other[0] != "bounded-invariance" and (pat, other) in found.pattern[b]
+    }
     report.check(
-        not d3_found.joint,
-        f"the report's patterns at counts 1 to {args.max_count}: no joint step",
-        "; ".join(f"{node_name(a)} => {node_name(b)}" for a, b in d3_found.joint[:10]),
+        through_open <= set(found.cross),
+        f"bounded invariance: all {len(through_open)} steps through the "
+        "right-open body hold",
+        "; ".join(f"{node_name(a)} => {node_name(b)}" for a, b in
+                  sorted(through_open - set(found.cross))[:10]),
+    )
+    open_r = {
+        (pat, other)
+        for pat, other in open_r_pairs
+        if (pat, other) in found.pattern["afteruntil"]
+    }
+    report.check(
+        imp["open-r"] == open_r,
+        f"after-until: bounded invariance implies the {len(open_r)} patterns it "
+        "implies with R weakened, and no others",
+        "; ".join(
+            f"{name(a)} => {name(b)}" for a, b in sorted(imp["open-r"] ^ open_r)[:10]
+        ),
+    )
+    report.check(
+        set(found.joint) <= through_open,
+        f"every joint step passes through the right-open bounded invariance",
+        "; ".join(f"{node_name(a)} => {node_name(b)}" for a, b in
+                  sorted(set(found.joint) - through_open)[:10]),
     )
     for a, b in found.joint[:20]:
         print(f"    {node_name(a)} => {node_name(b)}")
@@ -884,12 +956,20 @@ def main() -> int:
                 f"steps {steps}, reverse {back}",
             )
             # Bounded recurrence need not imply existence: a boundary may
-            # close the scope before S.
+            # close the scope before S. B may not cut a bounded invariance,
+            # so universality implies it only where no boundary closes.
             required = {
                 k: v
                 for k, v in others.items()
-                if kind != "bounded-recurrence" or k.startswith("universality")
+                if (kind != "bounded-recurrence" or k.startswith("universality"))
+                and (kind != "bounded-invariance" or scope in ("globally", "after"))
             }
+            if kind == "bounded-invariance" and scope not in ("globally", "after"):
+                report.check(
+                    not any(others.values()),
+                    f"{scope}: universality implies no {kind}",
+                    str(others),
+                )
             report.check(
                 all(required.values()),
                 f"{scope}: {kind} is ordered against its unbounded pattern",
@@ -976,6 +1056,8 @@ def main() -> int:
                         "cross_implications": len(found.cross),
                         "through_one_intermediate": found.one_intermediate,
                         "joint": [[node_name(a), node_name(b)] for a, b in found.joint],
+                        "through_open_invariance": len(through_open),
+                        "open_invariance_r": len(open_r),
                     },
                     "count_chains": chains,
                     "report_prototype": {

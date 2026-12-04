@@ -25,7 +25,7 @@ catalogue of Autili et al., ps-patterns.wikidot.com/minimum-duration and
                       rising edge of P inside the scope starts a stretch of
                       at least t+1 points, and B may not cut it
   min-duration-cut t  a right-open body, for comparison: B cuts the
-                      stretch, as it cuts bounded invariance
+                      stretch, as a right-open bounded invariance would
   max-duration t      the wikidot body: every rising edge of P starts a
                       stretch of at most t points, and B may cut it
 

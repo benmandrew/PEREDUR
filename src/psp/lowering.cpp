@@ -123,21 +123,6 @@ std::string within_before(std::size_t count, const std::string& target,
     return disj(options);
 }
 
-// s at each of the next n points, up to and excluding the first b.
-std::string held_until(std::size_t count, const std::string& target,
-                       const std::string& boundary) {
-    std::vector<std::string> points;
-    points.reserve(count + 1);
-    for (std::size_t j = 0; j <= count; ++j) {
-        std::vector<std::string> parts = {next(j, target)};
-        for (std::size_t i = 0; i <= j; ++i) {
-            parts.push_back(next(i, boundary));
-        }
-        points.push_back(disj(parts));
-    }
-    return conj(points);
-}
-
 // At most n stretches of p, alternating with stretches of !p, before b when
 // there is a boundary.
 std::string at_most(std::size_t count, const std::string& field_p,
@@ -293,9 +278,12 @@ std::string bounded_body(const Pattern& pattern, const Fields& fields,
                             within_before(pat.m_count, field_s, bound), ") W ",
                             bound, ")"});
             } else if constexpr (std::is_same_v<T, BoundedInvariance>) {
-                return cat({"((", field_p, " -> ",
-                            held_until(pat.m_count, field_s, bound), ") W ",
-                            bound, ")"});
+                // Konrad's thesis (2006, appendix A.5): B may not cut the
+                // invariance short.
+                return cat(
+                    {"((", field_p, " -> ",
+                     throughout(pat.m_count, cat({field_s, " & !", bound})),
+                     ") W ", bound, ")"});
             } else if constexpr (std::is_same_v<T, BoundedRecurrence>) {
                 return cat({"(",
                             within(pat.m_count, cat({field_s, " | ", bound})),
