@@ -84,10 +84,27 @@ struct OrderedLanguage<tlsf::Specification> {
         return tlsf::classify_move(parent, child);
     }
 
+    /// The name `run.json` gives @p field in the climb's per-step counts.
+    static const char* field_name(Field field) {
+        switch (field) {
+            case Field::Formula:
+                return "formula";
+        }
+        return "unknown";
+    }
+
     static std::vector<Step> steps_towards(
         const tlsf::Specification& current,
         const tlsf::Specification& original) {
         return tlsf::steps_towards(current, original);
+    }
+
+    /// None: Site steps (`[filters] climb_formula_sites`) are FRETISH and PSP
+    /// only, and the TLSF path never reads the key.
+    static std::vector<Step> site_steps(
+        const tlsf::Specification& /*current*/,
+        const tlsf::Specification& /*original*/) {
+        return {};
     }
 
     static std::vector<ChainValue> step_chain(

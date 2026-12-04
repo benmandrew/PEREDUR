@@ -173,6 +173,28 @@ struct OrderedLanguage<Specification> {
         return ::steps_towards(current, original);
     }
 
+    /// The name `run.json` gives @p field in the climb's per-step counts.
+    static const char* field_name(Field field) {
+        switch (field) {
+            case Field::Condition:
+                return "condition";
+            case Field::Response:
+                return "response";
+            case Field::Timing:
+                return "timing";
+            case Field::ConditionType:
+                return "condition_type";
+            case Field::Scope:
+                return "scope";
+        }
+        return "unknown";
+    }
+
+    static std::vector<Step> site_steps(const Specification& current,
+                                        const Specification& original) {
+        return ::site_steps(current, original);
+    }
+
     /// The chain a step crosses, its destination last: the timing chain of a
     /// timing step, and nothing for any other step.
     static std::vector<ChainValue> step_chain(const Specification& current,

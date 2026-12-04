@@ -9,7 +9,10 @@
 #include <atomic>
 #include <cstddef>
 #include <functional>
+#include <map>
+#include <mutex>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "config.hpp"
@@ -48,6 +51,27 @@ struct ClimbStats {
     /// Wall-clock seconds spent in climb_repairs, from the distinct repairs in
     /// to the distinct results out. Written by the calling thread alone.
     inline static double wall_s{0.0};
+
+    /// One kind of step's share of the counts above.
+    struct StepCounts {
+        std::size_t tried = 0;
+        std::size_t accepted = 0;
+        std::size_t queries = 0;
+    };
+
+    /// Adds one step tried to the counts of @p label, with the @p queries it
+    /// put to the gate and whether the climb took it.
+    static void record_step(const std::string& label, bool accepted,
+                            std::size_t queries);
+
+    /// The counts by step label: `field/<field>` and `site/<field>` for Field
+    /// and Site steps, `restore` and `drop` for the rest. Field names are the
+    /// language's own (OrderedLanguage::field_name).
+    static std::map<std::string, StepCounts> by_step();
+
+   private:
+    inline static std::mutex m_mutex;
+    inline static std::map<std::string, StepCounts> m_by_step;
 };
 
 /// Whether a candidate the climb reached is still a repair.
@@ -95,6 +119,11 @@ std::optional<Spec> furthest_accepted(
 /// then the appended assumptions), the first one with an accepted result is
 /// taken, and the climb stops in the first round where none is.
 ///
+/// With @p formula_sites, a round in which no step is accepted goes on to
+/// the round's site_steps, in order_steps' order for @p permutation, and takes
+/// the first of those accepted: a refused Field step on a formula field then
+/// gets to move the field part of the way.
+///
 /// The result implies @p start by rule, @p accepts holds of it wherever it
 /// held of @p start, and no step from it has an accepted result. A result
 /// already visited is never taken again, so the climb ends even where two
@@ -102,7 +131,7 @@ std::optional<Spec> furthest_accepted(
 template <typename Spec>
 Spec climb(const Spec& start, const Spec& original,
            const typename ClimbNonDeduced<ClimbPredicateT<Spec>>::type& accepts,
-           std::size_t permutation = 0);
+           std::size_t permutation = 0, bool formula_sites = false);
 
 /// The predicate the output gate applies, passes_output_gate on @p cfg with the
 /// run's @p status objective, behind a whole-specification realizability
@@ -115,13 +144,13 @@ ClimbPredicateT<Spec> climb_gate(
     typename ClimbNonDeduced<FitnessFunctionT<Spec>>::type status);
 
 /// Every distinct climb result of @p repairs, in order: @p n_orders climbs of
-/// each distinct repair, under permutations 0 to @p n_orders - 1, in input
-/// order. The repairs are climbed concurrently and the results collected by
-/// index, so the answer does not depend on how the gate's queries interleave.
-/// Results of different orders can be comparable; the final implication
-/// filter keeps the maximal ones.
+/// each distinct repair, under permutations 0 to @p n_orders - 1 and with
+/// @p formula_sites, in input order. The repairs are climbed concurrently and
+/// the results collected by index, so the answer does not depend on how the
+/// gate's queries interleave. Results of different orders can be comparable;
+/// the final implication filter keeps the maximal ones.
 template <typename Spec>
 std::vector<Spec> climb_repairs(
     const std::vector<Spec>& repairs, const Spec& original,
     const typename ClimbNonDeduced<ClimbPredicateT<Spec>>::type& accepts,
-    std::size_t n_orders = 1);
+    std::size_t n_orders = 1, bool formula_sites = false);

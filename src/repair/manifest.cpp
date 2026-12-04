@@ -57,7 +57,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 85;
+constexpr int k_schema_version = 86;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -74,6 +74,17 @@ bool unread_on(const ConfigKey& entry, RepairInput input) {
             return input == RepairInput::Tlsf;
     }
     return false;
+}
+
+// The climb's counts by step label, each as tried, accepted and queries.
+nlohmann::json climb_by_step() {
+    nlohmann::json by_step = nlohmann::json::object();
+    for (const auto& [label, counts] : ClimbStats::by_step()) {
+        by_step[label] = {{"tried", counts.tried},
+                          {"accepted", counts.accepted},
+                          {"queries", counts.queries}};
+    }
+    return by_step;
 }
 
 std::string utc_timestamp() {
@@ -603,7 +614,8 @@ void write_run_manifest(const std::string& output_dir,
           {"satisfiability_routed", ClimbStats::n_satisfiability_routed.load()},
           {"controller_hits", ClimbStats::n_controller_hits.load()},
           {"gate_errors", ClimbStats::n_gate_errors.load()},
-          {"wall_s", ClimbStats::wall_s}}},
+          {"wall_s", ClimbStats::wall_s},
+          {"by_step", climb_by_step()}}},
         // What direction_gated did: free rewrites returned as the parent for
         // moving the forbidden way, and steps a realizable parent took back
         // towards the original. Zero whenever the key is off.

@@ -47,6 +47,7 @@ void print_usage(const char* prog) {
     std::cout
         << "Usage: " << prog
         << " --run <run-dir> --orders <k> --out <dir> [--spec <spec.json>]\n"
+           "          [--formula-sites]\n"
            "\n"
            "Replays the output climb of the finished FRETISH run in <run-dir>\n"
            "with filters.climb_orders = <k>, and writes the maximal results "
@@ -57,7 +58,10 @@ void print_usage(const char* prog) {
            "                 run.json names, or the file of the same name "
            "under\n"
            "                 this checkout's examples/ when that path is "
-           "gone\n";
+           "gone\n"
+           "  --formula-sites  set filters.climb_formula_sites, so a round\n"
+           "                 with no step accepted tries the finer formula\n"
+           "                 steps\n";
 }
 
 nlohmann::json read_json(const fs::path& path) {
@@ -132,7 +136,9 @@ std::vector<std::string> config_differences(const nlohmann::json& replay,
     const nlohmann::json flat_replay = replay.flatten();
     const nlohmann::json flat_recorded = recorded.flatten();
     const auto set_here = [](const std::string& key) {
-        return key == "/filters/climb_orders" || key == "/filters/climb_output";
+        return key == "/filters/climb_orders" ||
+               key == "/filters/climb_output" ||
+               key == "/filters/climb_formula_sites";
     };
     for (const auto& [key, value] : flat_replay.items()) {
         const auto found = flat_recorded.find(key);
@@ -156,13 +162,14 @@ std::vector<std::string> config_differences(const nlohmann::json& replay,
     return keys;
 }
 
-int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
-           const std::optional<std::string>& spec_arg) {
+int replay(const fs::path& run_dir, std::size_t orders, bool formula_sites,
+           const fs::path& out, const std::optional<std::string>& spec_arg) {
     const auto started = std::chrono::steady_clock::now();
     const nlohmann::json manifest = read_json(run_dir / k_run_manifest_name);
     Config cfg = config_from_toml(run_dir / "config.toml");
     cfg.climb_output = true;
     cfg.climb_orders = orders;
+    cfg.climb_formula_sites = formula_sites;
     apply_tool_timeouts(cfg);
     set_thread_pool_size(cfg.parallel);
 
@@ -209,10 +216,11 @@ int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
     }
 
     const RepairTransform<Specification> climb =
-        [&original, orders,
+        [&original, orders, formula_sites,
          accepts = climb_gate(cfg, status_objective_of(fitness))](
             const std::vector<Specification>& repairs) {
-            return climb_repairs(repairs, original, accepts, orders);
+            return climb_repairs(repairs, original, accepts, orders,
+                                 formula_sites);
         };
     const SearchOutput<Specification> output =
         finish_gated<Specification>(cfg, members, {}, members, fitness, nullptr,
@@ -237,10 +245,17 @@ int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
     const double wall_s = std::chrono::duration<double>(
                               std::chrono::steady_clock::now() - started)
                               .count();
+    nlohmann::json by_step = nlohmann::json::object();
+    for (const auto& [label, counts] : ClimbStats::by_step()) {
+        by_step[label] = {{"tried", counts.tried},
+                          {"accepted", counts.accepted},
+                          {"queries", counts.queries}};
+    }
     const nlohmann::json summary = {
         {"run_dir", fs::absolute(run_dir).string()},
         {"spec", spec_path.string()},
         {"orders", orders},
+        {"formula_sites", formula_sites},
         {"members_in", members.size()},
         {"members_realigned", n_realigned},
         {"climb_files_skipped", n_climb_files},
@@ -254,7 +269,8 @@ int replay(const fs::path& run_dir, std::size_t orders, const fs::path& out,
           {"steps_accepted", ClimbStats::n_steps_accepted.load()},
           {"ltlsynt_execs", ClimbStats::n_ltlsynt_execs.load()},
           {"gate_errors", ClimbStats::n_gate_errors.load()},
-          {"wall_s", ClimbStats::wall_s}}},
+          {"wall_s", ClimbStats::wall_s},
+          {"by_step", by_step}}},
         {"wall_s", wall_s},
         {"config_differences",
          config_differences(
@@ -281,7 +297,7 @@ int main(int argc, const char* const argv[]) {
     }
     const std::optional<std::string> unknown =
         find_unknown_arg(argc, argv, {"--run", "--orders", "--out", "--spec"},
-                         {"--version", "-h", "--help"});
+                         {"--version", "-h", "--help", "--formula-sites"});
     if (unknown.has_value()) {
         std::cerr << "Unknown argument: '" << *unknown << "'\n";
         return 1;
@@ -304,7 +320,8 @@ int main(int argc, const char* const argv[]) {
     }
     try {
         fs::create_directories(*out);
-        return replay(*run_dir, *orders, *out,
+        return replay(*run_dir, *orders,
+                      has_flag(argc, argv, "--formula-sites"), *out,
                       parse_string_arg(argc, argv, "--spec"));
     } catch (const std::exception& exc) {
         std::cerr << "fatal: " << exc.what() << "\n";

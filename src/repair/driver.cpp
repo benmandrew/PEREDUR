@@ -234,8 +234,9 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
                      accepts = climb_gate(
                          cfg, status_objective_of(fitness_function))](
                         const std::vector<Specification>& repairs) {
-                std::vector<Specification> climbed = climb_repairs(
-                    repairs, original_spec, accepts, cfg.climb_orders);
+                std::vector<Specification> climbed =
+                    climb_repairs(repairs, original_spec, accepts,
+                                  cfg.climb_orders, cfg.climb_formula_sites);
                 const std::size_t generation = budget.generations() + 1;
                 for (const Specification& spec : climbed) {
                     accumulator.insert(spec, generation);
@@ -322,8 +323,9 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
                      accepts = climb_gate<psp::Specification>(
                          cfg, status_objective_of(fitness_function))](
                         const std::vector<psp::Specification>& repairs) {
-                std::vector<psp::Specification> climbed = climb_repairs(
-                    repairs, original_spec, accepts, cfg.climb_orders);
+                std::vector<psp::Specification> climbed =
+                    climb_repairs(repairs, original_spec, accepts,
+                                  cfg.climb_orders, cfg.climb_formula_sites);
                 const std::size_t generation = budget.generations() + 1;
                 for (const psp::Specification& spec : climbed) {
                     accumulator.insert(spec, generation);

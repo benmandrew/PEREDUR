@@ -33,6 +33,10 @@ enum class StepKind : std::uint8_t {
     Restore,
     /// An appended assumption is dropped.
     DropAssumption,
+    /// One formula field of one slot moves part of the way to its target's
+    /// value, at a subformula (genetic/formula_sites.hpp). Listed only under
+    /// `[filters] climb_formula_sites`.
+    Site,
 };
 
 /// One proved strengthening of a specification of type @p Spec, whose

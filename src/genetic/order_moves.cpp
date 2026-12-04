@@ -14,6 +14,8 @@
 #include <vector>
 
 #include "filter/implication_check.hpp"
+#include "genetic/formula_sites.hpp"
+#include "genetic/monotone.hpp"
 #include "prop_formula.hpp"
 #include "requirement.hpp"
 
@@ -404,8 +406,11 @@ constexpr std::array<RequirementField, 5> k_fields = {
 
 class StepCollector {
    public:
-    StepCollector(const Specification& current, const Specification& original)
-        : m_current(current), m_original(original) {}
+    // With @p sites, the collector lists the Site steps alone: no Field,
+    // Restore or DropAssumption step.
+    StepCollector(const Specification& current, const Specification& original,
+                  bool sites = false)
+        : m_current(current), m_original(original), m_sites(sites) {}
 
     std::vector<Step> collect() {
         const std::size_t n_original = m_original.m_assumptions.size();
@@ -424,17 +429,21 @@ class StepCollector {
                 continue;
             }
             if (current.m_removed) {
-                Requirement restored = current;
-                restored.m_removed = false;
-                try_step(StepKind::Restore, StepSide::Guarantee, slot,
-                         std::nullopt, restored);
+                if (!m_sites) {
+                    Requirement restored = current;
+                    restored.m_removed = false;
+                    try_step(StepKind::Restore, StepSide::Guarantee, slot,
+                             std::nullopt, restored);
+                }
                 continue;
             }
             move_slot(StepSide::Guarantee, slot, original);
         }
-        for (std::size_t slot = n_original;
-             slot < m_current.m_assumptions.size(); ++slot) {
-            drop_assumption(slot);
+        if (!m_sites) {
+            for (std::size_t slot = n_original;
+                 slot < m_current.m_assumptions.size(); ++slot) {
+                drop_assumption(slot);
+            }
         }
         return std::move(m_steps);
     }
@@ -463,8 +472,57 @@ class StepCollector {
                 continue;
             }
             const Requirement stepped = with_field(current, *target, field);
-            if (stepped.m_ltl != current.m_ltl) {
+            if (stepped.m_ltl == current.m_ltl) {
+                continue;
+            }
+            if (m_sites) {
+                site_slot(which, slot, field, original, *target);
+            } else {
                 try_step(StepKind::Field, which, slot, field, stepped);
+            }
+        }
+    }
+
+    // The Site steps of one field whose Field step moves it to @p target's.
+    void site_slot(StepSide which, std::size_t slot, RequirementField field,
+                   const Requirement& original, const Requirement& target) {
+        if (field != RequirementField::Condition &&
+            field != RequirementField::Response) {
+            return;
+        }
+        const Requirement& current = side(which)[slot];
+        const bool condition = field == RequirementField::Condition;
+        const Formula& from =
+            condition ? current.m_condition : current.m_response;
+        const Formula& towards =
+            condition ? original.m_condition : original.m_response;
+        const FormulaImplication implies = [](const Formula& stronger,
+                                              const Formula& weaker) {
+            return std::optional<bool>(formula_implies(stronger, weaker));
+        };
+        std::unordered_set<std::string> seen;
+        for (const MonotoneDirection direction :
+             {MonotoneDirection::Strengthen, MonotoneDirection::Weaken}) {
+            for (const Formula& candidate :
+                 formula_site_candidates(from, towards, direction, implies)) {
+                Requirement stepped(condition ? candidate : current.m_condition,
+                                    condition ? current.m_response : candidate,
+                                    current.m_timing, current.m_condition_type,
+                                    current.m_weakenable, current.m_removed,
+                                    current.m_scope);
+                if (stepped.m_ltl == current.m_ltl ||
+                    stepped.m_ltl == target.m_ltl ||
+                    !seen.insert(stepped.m_ltl).second) {
+                    continue;
+                }
+                // Short of the Field step's target: a guarantee's target
+                // implies it, and it implies an assumption's.
+                const bool bounded = which == StepSide::Guarantee
+                                         ? requirement_implies(target, stepped)
+                                         : requirement_implies(stepped, target);
+                if (bounded) {
+                    try_step(StepKind::Site, which, slot, field, stepped);
+                }
             }
         }
     }
@@ -510,6 +568,7 @@ class StepCollector {
 
     const Specification& m_current;
     const Specification& m_original;
+    bool m_sites;
     std::vector<Step> m_steps;
 };
 
@@ -602,6 +661,11 @@ std::optional<Specification> assemble(const SlotwiseBound& bound,
 std::vector<Step> steps_towards(const Specification& current,
                                 const Specification& original) {
     return StepCollector(current, original).collect();
+}
+
+std::vector<Step> site_steps(const Specification& current,
+                             const Specification& original) {
+    return StepCollector(current, original, true).collect();
 }
 
 std::vector<Timing> timing_chain(const Timing& from, const Timing& dest,

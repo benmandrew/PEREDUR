@@ -172,6 +172,7 @@ target_sources(peredur_fitness PRIVATE
     src/genetic/demotion.cpp
     src/genetic/diversity.cpp
     src/genetic/generation.cpp
+    src/genetic/formula_sites.cpp
     src/genetic/monotone.cpp
     src/genetic/mutation.cpp
     src/genetic/nsga2.cpp
