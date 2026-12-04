@@ -363,6 +363,9 @@ std::string to_string(const Timing& timing);
 /// Renders a scope as its FRETish clause ("in m", "except in m", "only before
 /// m", ...), or the empty string for `Global`. The `except in` spelling is the
 /// one the FRET grammar accepts for `NotIn`; "not in" is a parse error there.
+/// FRET takes only a name after `in`, so a formula mode under `In`, `NotIn`
+/// and `OnlyIn` prints as `while (a) | (b)`, `except while ...` and
+/// `only while ...`, which FRET lowers as the `in` forms.
 std::string to_string(const Scope& scope);
 
 /// Converts a Requirement to an LTL formula string in SPOT syntax. For

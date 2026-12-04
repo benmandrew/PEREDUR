@@ -916,22 +916,27 @@ std::string to_string(ConditionType condition_type) {
 
 std::string to_string(const Scope& scope) {
     const std::string mode = mode_operand(scope.m_mode);
+    // FRET's grammar takes only a mode name after `in` (`scope_mode` is an
+    // ID), and spells the same scope over a condition with `while`, which it
+    // lowers as `in` with the condition for the mode. A formula mode prints
+    // that way; a bare mode keeps `in`, so its text is unchanged.
+    const char* inside = is_bare_mode(scope.m_mode) ? "in " : "while ";
     switch (scope.m_kind) {
         case ScopeKind::Global:
             return "";
         case ScopeKind::In:
-            return "in " + mode;
+            return inside + mode;
         // FRET's grammar spells this one "except in" (or "unless in", or "when
         // not in"). A bare "not in" is a parse error there, so the internal
         // NotIn name and the FRETish text deliberately differ.
         case ScopeKind::NotIn:
-            return "except in " + mode;
+            return "except " + (inside + mode);
         case ScopeKind::Before:
             return "before " + mode;
         case ScopeKind::After:
             return "after " + mode;
         case ScopeKind::OnlyIn:
-            return "only in " + mode;
+            return "only " + (inside + mode);
         case ScopeKind::OnlyBefore:
             return "only before " + mode;
         case ScopeKind::OnlyAfter:
