@@ -129,7 +129,7 @@ std::optional<bool> spot_satisfiable_by_emptiness(
 /// @p formula holds on, and nullopt otherwise: never false. The lasso is the
 /// accepting run of the on-the-fly check `ltlfilt --satisfiable` runs, and it
 /// is evaluated here against @p formula itself, so the check's own errors
-/// (SPOT 2.16.1 calls some unsatisfiable formulae satisfiable) fail the
+/// (SPOT 2.16.1 called some unsatisfiable formulae satisfiable) fail the
 /// evaluation instead of passing as a model. Nullopt also where this
 /// codebase's parser cannot read @p formula back.
 std::optional<bool> spot_satisfiable_by_witness(
