@@ -81,7 +81,7 @@ inline void record_origin(std::vector<OffspringOrigin>* origins,
 
 /// What mutation is told about the parent @p parent.
 template <typename Spec>
-ParentContextT<Spec> parent_context(const Scored<Spec>& parent, bool crossed,
+ParentContextT<Spec> parent_context(const Scored<Spec>& parent,
                                     const Spec* original,
                                     std::optional<std::size_t> status_objective,
                                     const SlotCoverage* coverage,
@@ -94,7 +94,6 @@ ParentContextT<Spec> parent_context(const Scored<Spec>& parent, bool crossed,
         context.realizable = *context.status >= k_status_realizable;
     }
     context.refused_guarantees = parent.refused_guarantees;
-    context.crossed = crossed;
     context.original = original;
     context.coverage = coverage;
     if (cfg.flip_tabu > 0 && diversity != nullptr) {
@@ -120,16 +119,19 @@ bool probability_check(double rate, const RandomSource& random_source) {
 /// the arm did not fire or produced no child, leaving @p offspring alone.
 ///
 /// The verdicts are read before the probability, and neither draws, so the
-/// arm costs no draw at `p_order_crossover = 0` or on a pair whose verdicts
-/// leave the operator unknown. The original's assumption count is not known
-/// here, so it is taken as the fewest any parent carries: every candidate
-/// keeps the original's slots, and pairing an appended assumption by index as
-/// well is still sound, since each slot's bound is proved.
+/// arm costs no draw at `p_order_crossover = 0`, on a pair whose verdicts
+/// leave the operator unknown, or on an @p offspring that mutation changed,
+/// since the verdicts prove the parents and not the mutant. The original's
+/// assumption count is not known here, so it is taken as the fewest any parent
+/// carries: every candidate keeps the original's slots, and pairing an appended
+/// assumption by index as well is still sound, since each slot's bound is
+/// proved.
 inline std::optional<OrderCrossoverKind> order_crossover_arm(
     const Config& cfg, const std::vector<Scored<Specification>>& sorted_pop,
     std::size_t first, std::size_t partner, const RandomSource& random_source,
     Specification& offspring) {
-    if (cfg.p_order_crossover <= 0.0) {
+    if (cfg.p_order_crossover <= 0.0 ||
+        !(offspring == sorted_pop[first].specification)) {
         return std::nullopt;
     }
     const std::optional<std::size_t> status_index = status_objective_index(cfg);
@@ -177,6 +179,15 @@ inline std::optional<OrderCrossoverKind> fretish_crossover(
             offspring, sorted_pop[partner].specification, random_source);
     }
     return kind;
+}
+
+std::size_t draw_partner(std::size_t first, std::size_t top_n,
+                         const RandomSource& random_source) {
+    assert(first < top_n && top_n > 1);
+    const std::size_t n_others = top_n - 1;
+    const std::size_t drawn =
+        n_others == 1 ? 0 : random_source.next_index(n_others);
+    return drawn < first ? drawn : drawn + 1;
 }
 
 /// What breeding needs to know about one slot to cross, mutate and push its
@@ -242,8 +253,8 @@ inline void mutate_offspring(BreedSlot<tlsf::Specification>& slot,
 template <typename Spec>
 void mutate_offspring(BreedSlot<Spec>& slot, Spec& offspring) {
     const ParentContextT<Spec> parent = parent_context(
-        slot.sorted_pop[slot.index], slot.crossed, slot.original,
-        slot.status_objective, slot.coverage, slot.diversity, slot.cfg);
+        slot.sorted_pop[slot.index], slot.original, slot.status_objective,
+        slot.coverage, slot.diversity, slot.cfg);
     offspring = mutate_specification(offspring, slot.random_source, slot.cfg,
                                      &parent, &slot.stepped);
 }
@@ -324,12 +335,14 @@ std::vector<Spec> breed_offspring(const Config& cfg,
         BreedSlot<Spec> slot(cfg, sorted_pop, i, random_source, original,
                              status_objective, coverage, diversity, origins);
         Spec offspring = sorted_pop[i].specification;
-        if (probability_check(cfg.crossover_rate, random_source)) {
-            slot.crossed = true;
-            cross_offspring(slot, random_source.next_index(top_n), offspring);
-        }
         if (probability_check(cfg.mutation_rate, random_source)) {
             mutate_offspring(slot, offspring);
+        }
+        // A lone parent has no partner, so its slot is never crossed.
+        if (top_n > 1 && probability_check(cfg.crossover_rate, random_source)) {
+            slot.crossed = true;
+            const std::size_t partner = draw_partner(i, top_n, random_source);
+            cross_offspring(slot, partner, offspring);
         }
         // Counted before simplification, and only when the slot actually
         // produced something new: AuRUS increments on `!chromosome.equals(

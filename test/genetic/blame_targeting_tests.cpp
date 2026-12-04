@@ -237,21 +237,18 @@ TEST(test_targeted_slots_follow_the_parent_status) {
         "targeted slots: a refused guarantee that is not weakenable should "
         "not be drawn");
 
-    ParentContext crossed = unrealizable;
-    crossed.crossed = true;
     ParentContext unscored;
     unscored.refused_guarantees = {1};
     ParentContext ungraded = unrealizable;
     ungraded.refused_guarantees.clear();
     ParentContext no_original = realizable;
     no_original.original = nullptr;
-    for (const ParentContext& context :
-         {crossed, unscored, ungraded, no_original}) {
+    for (const ParentContext& context : {unscored, ungraded, no_original}) {
         expect(
             targeted_mutation_slots(fixture.candidate, weakenable, context, cfg)
                 .empty(),
-            "targeted slots: a crossover offspring, a parent without a "
-            "status, one the walk never graded, or a realizable one "
+            "targeted slots: a parent without a status, one the walk never "
+            "graded, or a realizable one "
             "without an original should leave the list alone");
     }
 }
