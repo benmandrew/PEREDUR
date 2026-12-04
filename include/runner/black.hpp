@@ -73,6 +73,10 @@ class SatisfiabilityChecker {
     /// SPOT SAT answers neither black nor automaton emptiness settled in
     /// budget, which are reported undecided.
     inline static std::atomic<std::size_t> n_spot_sat_unconfirmed{0};
+    /// SPOT SAT answers confirmed by the accepting run of SPOT's own check,
+    /// evaluated against the formula (spot_satisfiable_by_witness), before
+    /// black was asked. Counted in n_spot_decided too.
+    inline static std::atomic<std::size_t> n_spot_sat_witnessed{0};
     /// black subprocesses actually launched: one per SPOT SAT it confirms,
     /// per `ExpectSat` query SPOT left undecided, and per model probe.
     /// black_model's probes count here too, as they do in the time and

@@ -6,8 +6,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "prop_formula.hpp"
@@ -62,7 +64,17 @@ std::vector<bool> fingerprint_of(const Formula& formula,
 std::vector<bool> fingerprint_of(const std::string& ltl,
                                  const std::vector<LassoWord>& words);
 
-/// A fingerprint packed for the pairwise test, 64 words to an element.
+/// Whether @p ltl, in SPOT syntax, holds at position 0 of the lasso whose
+/// positions are @p letters and whose last position is followed by
+/// @p loop_start. Each letter names the atoms true there; every other atom is
+/// false, and `true` is recognised by name as in fingerprint_of. Any length,
+/// in time linear in it, unlike a LassoWord. Nullopt where @p ltl is not a
+/// string this codebase's own parser reads back, or the lasso is malformed.
+std::optional<bool> holds_on_lasso(
+    const std::string& ltl,
+    const std::vector<std::unordered_set<std::string>>& letters,
+    std::size_t loop_start);
+
 using PackedFingerprint = std::vector<std::uint64_t>;
 
 /// @p bits packed low word first.

@@ -45,6 +45,14 @@ struct EmptinessStats {
     inline static std::size_t n_timeouts = 0;
 };
 
+/// spot_satisfiable_by_witness's `symgame --witness` execs.
+struct WitnessStats {
+    inline static std::size_t n_execs = 0;
+    inline static double total_time_s = 0.0;
+    inline static double total_cpu_s = 0.0;
+    inline static std::size_t n_timeouts = 0;
+};
+
 /// Returns the full filesystem path to the ltlfilt binary.
 std::string ltlfilt_path();
 
@@ -115,6 +123,16 @@ std::optional<bool> spot_satisfiable(const std::string& formula,
 /// queries where `--satisfiable` takes 6ms. Returns nullopt on a timeout or
 /// any other failure.
 std::optional<bool> spot_satisfiable_by_emptiness(
+    const std::string& formula, std::chrono::milliseconds timeout);
+
+/// True when `symgame --witness` returns, within @p timeout, a lasso that
+/// @p formula holds on, and nullopt otherwise: never false. The lasso is the
+/// accepting run of the on-the-fly check `ltlfilt --satisfiable` runs, and it
+/// is evaluated here against @p formula itself, so the check's own errors
+/// (SPOT 2.16.1 calls some unsatisfiable formulae satisfiable) fail the
+/// evaluation instead of passing as a model. Nullopt also where this
+/// codebase's parser cannot read @p formula back.
+std::optional<bool> spot_satisfiable_by_witness(
     const std::string& formula, std::chrono::milliseconds timeout);
 
 /// Returns true if `lhs` and `rhs` are logically equivalent LTL formulae,

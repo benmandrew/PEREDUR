@@ -57,7 +57,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 80;
+constexpr int k_schema_version = 81;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -195,6 +195,10 @@ nlohmann::json tool_calls_json() {
         {"spot_emptiness",
          row(EmptinessStats::n_execs, 0, EmptinessStats::n_timeouts,
              EmptinessStats::total_time_s)},
+        // The `symgame --witness` execs that read back SPOT's accepting run
+        // for each SPOT SAT before black is asked.
+        {"spot_witness", row(WitnessStats::n_execs, 0, WitnessStats::n_timeouts,
+                             WitnessStats::total_time_s)},
         // No timeouts field: ganak runs untimed, so it could only ever read 0.
         {"ganak",
          {{"calls", GanakStats::n_cache_misses},
@@ -490,6 +494,8 @@ void write_run_manifest(const std::string& output_dir,
          SatisfiabilityChecker::n_spot_sat_refuted.load()},
         {"n_spot_sat_unconfirmed",
          SatisfiabilityChecker::n_spot_sat_unconfirmed.load()},
+        {"n_spot_sat_witnessed",
+         SatisfiabilityChecker::n_spot_sat_witnessed.load()},
         {"n_weak_operator_unresolved",
          SatisfiabilityChecker::n_weak_operator_unresolved.load()},
         {"n_tautology_substitutions", Ltl2tgbaStats::n_tautology_substitutions},
