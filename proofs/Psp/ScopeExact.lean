@@ -10,8 +10,9 @@ relates them. This holds for every count.
 Most non-edges are refuted by one pattern-independent recipe: Q or R chosen
 so that the stronger scope never opens (`vacuous_*`), and a trace on which the
 pattern's body fails at the point where the weaker scope reads it
-(`falsifier`). The rest are refuted by four small traces: `wx` for existence
-and the responses, `wp` for precedence, and `ga_*` for globally into after.
+(`falsifier`). The rest are refuted by five small traces: `wx` for existence
+and the responses, `wd` for minimum duration, `wp` for precedence, and `ga_*`
+for globally into after.
 -/
 
 namespace Psp
@@ -23,8 +24,9 @@ set_option linter.unusedSimpArgs false
 variable {a : Pat} {P S Q R : Pred}
 
 /-- Every pattern's body fails at point `o` on some trace, whatever the
-boundary does outside `[o, o + L]`. -/
-theorem falsifier (a : Pat) (o : Nat) :
+boundary does outside `[o, o + L]`. Minimum duration needs its count of at
+least 1. -/
+theorem falsifier (a : Pat) (ha : a.Valid) (o : Nat) :
     ∃ P S : Pred, ∃ L : Nat, ∀ B : Pred, (∀ u, o ≤ u → u ≤ o + L → ¬ B u) →
       ¬ body a B P S o := by
   cases a with
@@ -48,6 +50,32 @@ theorem falsifier (a : Pat) (o : Nat) :
   | brec c => exact ⟨tt, ff, c, fun B hB => not_W 0
       (fun ⟨i, hi, h⟩ => h.elim id (hB _ (by omega) (by omega)))
       (fun j hj => hB _ (by omega) (by omega))⟩
+  | mindur n =>
+    have hn : 0 < n := ha
+    refine ⟨pt (o + 1), ff, 1, fun B hB => not_W 0 (fun h => ?_)
+      (fun j hj => hB _ (by omega) (by omega))⟩
+    rcases h with h | h
+    · ar
+    · refine not_W 1 (fun h => h (by ar)) (fun j hj h => ?_) h
+      rcases h with h | hs
+      · exact hB _ (by omega) (by omega) h
+      · have h0 := (hs 0 (Nat.zero_le _)).1
+        have h1 := (hs n (Nat.le_refl _)).1
+        ar
+  | maxdur n =>
+    refine ⟨fun t => o + 1 ≤ t, ff, n + 1, fun B hB => not_W 0 (fun h => ?_)
+      (fun j hj => hB _ (by omega) (by omega))⟩
+    rcases h with h | h
+    · exact absurd h (by show ¬ (_ ≤ _); omega)
+    · refine not_W 1 (fun h => h (by show _ ≤ _; omega)) (fun j hj h => ?_) h
+      rcases h with h | ⟨hp, k, hk, h⟩
+      · exact hB _ (by omega) (by omega) h
+      · by_cases hj0 : j = 0
+        · subst hj0
+          exact absurd hp (by show ¬ (_ ≤ _); omega)
+        · rcases h with h | h
+          · exact h (by show _ ≤ _; omega)
+          · exact hB _ (by omega) (by omega) h
 
 /-! ## Scopes that never open -/
 
@@ -71,8 +99,8 @@ def Ref (k k' : Scope) (a : Pat) : Prop :=
 
 /-! ## The pattern-independent refutations -/
 
-theorem ref_globally {k : Scope} (hk : k ≠ .globally) : Ref k .globally a := by
-  obtain ⟨P, S, L, h⟩ := falsifier a 0
+theorem ref_globally (ha : a.Valid) {k : Scope} (hk : k ≠ .globally) : Ref k .globally a := by
+  obtain ⟨P, S, L, h⟩ := falsifier a ha 0
   refine ⟨P, S, ff, ff, ?_, h ff (fun _ _ _ h => h)⟩
   cases k with
   | globally => exact absurd rfl hk
@@ -81,9 +109,9 @@ theorem ref_globally {k : Scope} (hk : k ≠ .globally) : Ref k .globally a := b
   | between => exact vacuous_Qff (.inr (.inl rfl))
   | afterUntil => exact vacuous_Qff (.inr (.inr rfl))
 
-theorem ref_after {k : Scope} (hk : k = .before ∨ k = .between ∨ k = .afterUntil) :
+theorem ref_after (ha : a.Valid) {k : Scope} (hk : k = .before ∨ k = .between ∨ k = .afterUntil) :
     Ref k .after a := by
-  obtain ⟨P, S, L, h⟩ := falsifier a 0
+  obtain ⟨P, S, L, h⟩ := falsifier a ha 0
   have hn : ∀ R, ¬ lower .after a P S (pt 0) R 0 :=
     fun _ hl => h ff (fun _ _ _ h => h) (lower_after_pt0.mp hl)
   rcases hk with rfl | rfl | rfl
@@ -91,21 +119,21 @@ theorem ref_after {k : Scope} (hk : k = .before ∨ k = .between ∨ k = .afterU
   · exact ⟨P, S, pt 0, ff, vacuous_Rff (.inr rfl), hn _⟩
   · exact ⟨P, S, pt 0, tt, vacuous_Rtt, hn _⟩
 
-theorem ref_before {k : Scope} (hk : k = .after ∨ k = .between ∨ k = .afterUntil) :
+theorem ref_before (ha : a.Valid) {k : Scope} (hk : k = .after ∨ k = .between ∨ k = .afterUntil) :
     Ref k .before a := by
-  obtain ⟨P, S, L, h⟩ := falsifier a 0
+  obtain ⟨P, S, L, h⟩ := falsifier a ha 0
   exact ⟨P, S, ff, pt (L + 1), vacuous_Qff hk,
     fun hl => h _ (fun _ _ _ => by ar) (hl ⟨L + 1, by ar⟩)⟩
 
-theorem ref_afterUntil {k : Scope} (hk : k = .before ∨ k = .between) : Ref k .afterUntil a := by
-  obtain ⟨P, S, L, h⟩ := falsifier a 0
+theorem ref_afterUntil (ha : a.Valid) {k : Scope} (hk : k = .before ∨ k = .between) : Ref k .afterUntil a := by
+  obtain ⟨P, S, L, h⟩ := falsifier a ha 0
   exact ⟨P, S, pt 0, ff, vacuous_Rff hk,
     fun hl => h ff (fun _ _ _ h => h) (lower_afterUntil_pt0.mp hl id)⟩
 
 /-- Before reads its body with R at 0, where every body but existence holds;
 between reads it again at 1. -/
-theorem ref_before_between (ha : a ≠ .existence) : Ref .before .between a := by
-  obtain ⟨P, S, L, h⟩ := falsifier a 1
+theorem ref_before_between (hv : a.Valid) (ha : a ≠ .existence) : Ref .before .between a := by
+  obtain ⟨P, S, L, h⟩ := falsifier a hv 1
   let R : Pred := fun t => t = 0 ∨ t = L + 2
   refine ⟨P, S, pt 1, R, fun _ => body_now (Or.inl rfl) ha, fun hl => ?_⟩
   exact h R (fun u _ _ => by simp only [R]; omega) (hl 1 ⟨rfl, by simp only [R]; omega,
@@ -143,6 +171,30 @@ theorem ref_wx (ha : a = .existence ∨ a = .response ∨ ∃ n, a = .bresp n �
     · exact fun hl => h1 (lower_between_pt0.mp hl (by ar) ⟨1, rfl⟩)
     · exact fun hl => h1 (lower_afterUntil_pt0.mp hl (by ar))
 
+/-- `wd`: P from 1 on, Q at 0, R at 2. Minimum duration holds with no
+boundary, and fails where R cuts the stretch. -/
+theorem ref_wd {n : Nat} (hn : 0 < n) {k k' : Scope} (hk : k = .globally ∨ k = .after)
+    (hk' : k' = .before ∨ k' = .between ∨ k' = .afterUntil) : Ref k k' (.mindur n) := by
+  have h0 : body (.mindur n) ff from1 ff 0 := mindur_of (fun u hu hp k hk => ⟨by ar, id⟩)
+  have h1 : ¬ body (.mindur n) (pt 2) from1 ff 0 := by
+    refine not_W 0 (fun h => ?_) (fun _ _ => by ar)
+    rcases h with h | h
+    · ar
+    · refine not_W 1 (fun h => h (by ar)) (fun j hj h => ?_) h
+      rcases h with h | hs
+      · ar
+      · have h2 := hs 0 (Nat.zero_le _)
+        have h3 := hs 1 hn
+        ar
+  refine ⟨from1, ff, pt 0, pt 2, ?_, ?_⟩
+  · rcases hk with rfl | rfl
+    · exact h0
+    · exact lower_after_pt0.mpr h0
+  · rcases hk' with rfl | rfl | rfl
+    · exact fun hl => h1 (hl ⟨2, rfl⟩)
+    · exact fun hl => h1 (lower_between_pt0.mp hl (by ar) ⟨2, rfl⟩)
+    · exact fun hl => h1 (lower_afterUntil_pt0.mp hl (by ar))
+
 /-- `wp`: Q at 0 and 2, S at 1, P at 3, R at 4. Precedence holds from the
 first Q, and fails from the second, where P comes before S or R. -/
 theorem ref_wp {k k' : Scope} (hk : k = .globally ∨ k = .after)
@@ -175,14 +227,16 @@ theorem ref_globally_after (ha : a = .existence ∨ a = .precedence) : Ref .glob
 
 /-- Every non-edge of a cell has a refutation. -/
 theorem refute {k k' : Scope} (ha : a.Valid) (hn : ¬ scopeLe a.cell k k') : Ref k k' a := by
+  have hv := ha
   cases a <;> cases k <;> cases k' <;> simp [scopeLe, Pat.cell, Pat.Valid] at hn ha <;>
   first
-  | (refine ref_globally ?_; decide)
-  | (refine ref_after ?_; decide)
-  | (refine ref_before ?_; decide)
-  | (refine ref_afterUntil ?_; decide)
+  | (refine ref_globally hv ?_; decide)
+  | (refine ref_after hv ?_; decide)
+  | (refine ref_before hv ?_; decide)
+  | (refine ref_afterUntil hv ?_; decide)
   | exact ref_before_between_existence
-  | (refine ref_before_between ?_; intro h; cases h; done)
+  | (refine ref_before_between hv ?_; intro h; cases h; done)
+  | (refine ref_wd ha ?_ ?_ <;> decide)
   | (refine ref_globally_after ?_; decide)
   | (refine ref_wp ?_ ?_ <;> decide)
   | (refine ref_wx (.inl rfl) ?_ ?_ <;> decide)

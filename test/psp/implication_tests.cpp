@@ -158,6 +158,8 @@ TEST(psp_pattern_order_extends_to_larger_counts) {
         patterns.emplace_back(psp::pattern::BoundedInvariance{count});
         patterns.emplace_back(psp::pattern::BoundedExistence{count});
         patterns.emplace_back(psp::pattern::BoundedRecurrence{count});
+        patterns.emplace_back(psp::pattern::MinDuration{count});
+        patterns.emplace_back(psp::pattern::MaxDuration{count});
     }
     std::vector<Claim> claims;
     for (const PspScopeKind scope :
@@ -603,8 +605,9 @@ SweepPools base_pools() {
          psp::pattern::Response{}, psp::pattern::BoundedResponse{1},
          psp::pattern::BoundedResponse{2}, psp::pattern::BoundedInvariance{1},
          psp::pattern::BoundedInvariance{2}, psp::pattern::BoundedExistence{1},
-         psp::pattern::BoundedRecurrence{1},
-         psp::pattern::BoundedRecurrence{2}},
+         psp::pattern::BoundedRecurrence{1}, psp::pattern::BoundedRecurrence{2},
+         psp::pattern::MinDuration{1}, psp::pattern::MinDuration{2},
+         psp::pattern::MaxDuration{1}, psp::pattern::MaxDuration{2}},
         {k_scopes.begin(), k_scopes.end()},
         {{{"a", "a & b", "a | b"},
           {"x", "x | y", "x & y"},
@@ -633,10 +636,10 @@ TEST(psp_requirement_implies_is_sound) {
 // Opt-in, since it takes minutes: `peredur_tests
 // psp_requirement_implies_sweep`. Wider pools than the test above, with an
 // unrelated atom in each formula field (a different one for Q and for R, so no
-// scope is empty) and every bounded pattern at counts 1 to 3, and pairs up to
-// three fields apart. PEREDUR_PSP_SWEEP_STRIDE overrides the stride of 41. It
-// prints the recall at each distance; docs/dev/psp.md ("Implication rule")
-// records it.
+// scope is empty), every bounded and duration pattern at counts 1 to 3, and
+// pairs up to three fields apart. PEREDUR_PSP_SWEEP_STRIDE overrides the stride
+// of 41. It prints the recall at each distance; docs/dev/psp.md ("Implication
+// rule") records it.
 TEST_IN("psp_requirement_implies_sweep", psp_requirement_implies_wide_sweep) {
     SweepPools pools = {{psp::pattern::Absence{}, psp::pattern::Universality{},
                          psp::pattern::Existence{}, psp::pattern::Precedence{},
@@ -651,6 +654,8 @@ TEST_IN("psp_requirement_implies_sweep", psp_requirement_implies_wide_sweep) {
         pools.m_patterns.emplace_back(psp::pattern::BoundedInvariance{count});
         pools.m_patterns.emplace_back(psp::pattern::BoundedExistence{count});
         pools.m_patterns.emplace_back(psp::pattern::BoundedRecurrence{count});
+        pools.m_patterns.emplace_back(psp::pattern::MinDuration{count});
+        pools.m_patterns.emplace_back(psp::pattern::MaxDuration{count});
     }
     std::size_t stride = 41;
     if (const char* text = std::getenv("PEREDUR_PSP_SWEEP_STRIDE")) {

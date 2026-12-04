@@ -58,6 +58,20 @@ struct BoundedRecurrence {
     std::size_t m_count;
 };
 
+/// "once P becomes satisfied, it remains so for at least c time units": each
+/// rising edge of P starts a stretch of at least c + 1 points of P. P at the
+/// scope's first point is not a rising edge.
+struct MinDuration {
+    std::size_t m_count;
+};
+
+/// "once P becomes satisfied, it remains so for less than c time units": each
+/// rising edge of P starts a stretch of at most c points of P. P at the
+/// scope's first point is not a rising edge.
+struct MaxDuration {
+    std::size_t m_count;
+};
+
 // Each alternative compares by its count, and a base pattern equals itself, so
 // std::variant's own comparisons order a Pattern by alternative and then by
 // count. They live here rather than on Pattern because argument-dependent
@@ -133,15 +147,31 @@ inline bool operator<(const BoundedRecurrence& lhs,
     return lhs.m_count < rhs.m_count;
 }
 
+inline bool operator==(const MinDuration& lhs, const MinDuration& rhs) {
+    return lhs.m_count == rhs.m_count;
+}
+inline bool operator<(const MinDuration& lhs, const MinDuration& rhs) {
+    return lhs.m_count < rhs.m_count;
+}
+
+inline bool operator==(const MaxDuration& lhs, const MaxDuration& rhs) {
+    return lhs.m_count == rhs.m_count;
+}
+inline bool operator<(const MaxDuration& lhs, const MaxDuration& rhs) {
+    return lhs.m_count < rhs.m_count;
+}
+
 }  // namespace pattern
 
 /// The PSP patterns PLAN.md D3 admits, as an algebraic data type like
-/// `timing::Timing`. The four bounded patterns carry their count.
+/// `timing::Timing`. The four bounded patterns and the two duration patterns
+/// carry their count.
 using Pattern =
     std::variant<pattern::Absence, pattern::Universality, pattern::Existence,
                  pattern::Precedence, pattern::Response,
                  pattern::BoundedResponse, pattern::BoundedInvariance,
-                 pattern::BoundedExistence, pattern::BoundedRecurrence>;
+                 pattern::BoundedExistence, pattern::BoundedRecurrence,
+                 pattern::MinDuration, pattern::MaxDuration>;
 
 /// True for the alternatives carrying a count.
 template <typename T>
@@ -149,7 +179,9 @@ inline constexpr bool k_bounded_pattern =
     std::is_same_v<T, pattern::BoundedResponse> ||
     std::is_same_v<T, pattern::BoundedInvariance> ||
     std::is_same_v<T, pattern::BoundedExistence> ||
-    std::is_same_v<T, pattern::BoundedRecurrence>;
+    std::is_same_v<T, pattern::BoundedRecurrence> ||
+    std::is_same_v<T, pattern::MinDuration> ||
+    std::is_same_v<T, pattern::MaxDuration>;
 
 /// Always false, but dependent on `T`, for the final `else` of an
 /// `if constexpr` chain over the pattern alternatives.
@@ -164,11 +196,12 @@ std::optional<std::size_t> pattern_count(const Pattern& pattern);
 const char* pattern_name(const Pattern& pattern);
 
 /// Whether the pattern reads P: absence, precedence, response, bounded
-/// response, bounded invariance and bounded existence.
+/// response, bounded invariance, bounded existence and the two duration
+/// patterns.
 bool pattern_uses_p(const Pattern& pattern);
 
-/// Whether the pattern reads S: every pattern but absence and bounded
-/// existence.
+/// Whether the pattern reads S: every pattern but absence, bounded existence
+/// and the two duration patterns.
 bool pattern_uses_s(const Pattern& pattern);
 
 /// The PSP scopes. Each is closed on the left and open on the right, and

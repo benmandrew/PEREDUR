@@ -57,14 +57,14 @@ Further: `reach_sound` (`Psp/Chain.lean`) proves the six-field chain search soun
 
 | Script | Checks |
 |---|---|
-| `scripts/check_lean_psp_lowering.py` | `lowerSyn` against the C++ `ltl` driver on `.psp` files, through SPOT, for 21 patterns (the bounded ones at counts 1 to 4) under 5 scopes. |
+| `scripts/check_lean_psp_lowering.py` | `lowerSyn` against the C++ `ltl` driver on `.psp` files, through SPOT, for 29 patterns (the bounded and duration ones at counts 1 to 4) under 5 scopes. |
 | `scripts/check_lean_psp_orders.py` | The transcriptions `patternImplies`, `scopeImplies` and `fieldPolarity` against `psp_pattern_order_table`, `psp_scope_order_table` and the SPOT measurements in `docs/dev/psp-orders.json`. |
 
 Both need `cmake --build build --target ltl psp_pattern_order_table psp_scope_order_table`.
 
 What is not proved for PSP:
 
-- No joint step. The search moves one field at a time because SPOT found that each of the 534 implications that change both pattern and scope, at counts 1 to 4, passes through one of its two middle requirements (`joint_steps` in `docs/dev/psp-orders.json`). A joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
+- No joint step. The search moves one field at a time because SPOT found that each of the 644 implications that change both pattern and scope, at counts 1 to 4, passes through one of its two middle requirements (`joint_steps` in `docs/dev/psp-orders.json`). A joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
 - `field_polarity` is sound, not exact: where it answers that a field has no polarity, the proofs do not show it.
 - `Search.reach` is tied to `RuleSearch` by reading only, and `reach_sound` assumes `formula_implies` answers correctly.
 - `lowerSyn` matches the C++ by the differential check at counts 1 to 4, and above that by reading.

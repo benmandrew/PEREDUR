@@ -54,6 +54,7 @@ from field_orders import (  # noqa: E402
     covers,
     cross_check,
     decide,
+    decide_black,
     default_black,
     default_spot_bin_dir,
 )
@@ -67,6 +68,8 @@ BOUNDED = (
     "bounded-invariance",
     "bounded-existence",
     "bounded-recurrence",
+    "min-duration",
+    "max-duration",
 )
 # The fields each pattern and scope reads.
 PATTERN_FIELDS = {
@@ -79,6 +82,8 @@ PATTERN_FIELDS = {
     "bounded-invariance": "PS",
     "bounded-existence": "P",
     "bounded-recurrence": "S",
+    "min-duration": "P",
+    "max-duration": "P",
 }
 SCOPE_FIELDS = {
     "globally": "",
@@ -269,6 +274,20 @@ def body(pat: tuple, b: str | None, p: str = "p", s: str = "s") -> str:
         if b is None:
             return f"G{within(n, s)}"
         return f"({within(n, f'{s} | {b}')} W {b})"
+    # The duration patterns follow the MTL templates of the wikidot catalogue
+    # (ps-patterns.wikidot.com/minimum-duration and /maximum-duration). A
+    # rising edge of p starts a stretch of at least n+1 points, which b may
+    # not cut, or of at most n points, which b may cut.
+    # docs/research/psp-chain-duration.md measured both.
+    if kind == "min-duration":
+        if b is None:
+            return f"G({p} | (!{p} W {throughout(n, p)}))"
+        return f"(({p} | (!{p} W ({b} | {throughout(n, f'{p} & !{b}')}))) W {b})"
+    if kind == "max-duration":
+        if b is None:
+            return f"G({p} | (!{p} W ({p} & {within(n, '!' + p)})))"
+        ends = within(n, f"!{p} | {b}")
+        return f"(({p} | (!{p} W ({b} | ({p} & {ends})))) W {b})"
     # Bodies measured for comparison only, never lowered by the engine.
     if b is None and kind in ALTERNATIVE:
         return body((ALTERNATIVE[kind], n), b, p, s)
@@ -472,6 +491,22 @@ def main() -> int:
         default=10,
         help="the longest counter-model black searches for (its -k)",
     )
+    parser.add_argument(
+        "--black-retry-bound",
+        type=int,
+        # Minimum duration 4 against bounded existence 4 needs five stretches
+        # of five points with a gap after each, and Q and R around them.
+        default=34,
+        help="the bound for a second search, on each implication ltlfilt "
+        "refutes and black found no counter-model for at --black-bound",
+    )
+    parser.add_argument(
+        "--black-retry-timeout",
+        type=int,
+        # At k = 34 the between queries take about 140 s.
+        default=600,
+        help="seconds black may spend on one query of the second search",
+    )
     args = parser.parse_args()
     if args.max_count < 3:
         parser.error("--max-count must be at least 3, the report's counts")
@@ -531,6 +566,29 @@ def main() -> int:
     pairs = [(lhs, rhs) for _, _, lhs, rhs in queries]
     holds = decide(ltlfilt, pairs, args.jobs)
     verdicts = black_verdicts(args, ltlfilt, pairs)
+    if verdicts is not None:
+        # A refuted implication needs black's counter-model, and some of
+        # them are longer than --black-bound.
+        retry = [
+            i
+            for i, (spot, v) in enumerate(zip(holds, verdicts))
+            if not spot and v.holds is None and v.reason == "bound"
+        ]
+        if retry:
+            again = decide_black(
+                args.black,
+                ltlfilt,
+                [pairs[i] for i in retry],
+                args.jobs,
+                args.black_retry_timeout,
+                args.black_retry_bound,
+            )
+            for i, v in zip(retry, again):
+                verdicts[i] = v
+            print(
+                f"  black: {len(retry)} refuted implication(s) asked again "
+                f"up to k = {args.black_retry_bound}"
+            )
 
     imp: dict[str, set] = defaultdict(set)
     dwyer: dict[tuple, dict] = defaultdict(dict)
@@ -713,6 +771,8 @@ def main() -> int:
         "bounded-invariance": [(("universality",), "-")],
         "bounded-existence": [(("absence",), "-")],
         "bounded-recurrence": [(("universality",), "-"), (("existence",), "+")],
+        "min-duration": [(("absence",), "-")],
+        "max-duration": [(("absence",), "-")],
     }
     # '+' when the pattern weakens as its count grows.
     direction = {
@@ -720,6 +780,8 @@ def main() -> int:
         "bounded-invariance": "-",
         "bounded-existence": "+",
         "bounded-recurrence": "+",
+        "min-duration": "-",
+        "max-duration": "+",
     }
     holds_in = imp["node"]
     chains: dict[str, dict] = {}

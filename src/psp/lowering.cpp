@@ -29,6 +29,8 @@ using pattern::BoundedInvariance;
 using pattern::BoundedRecurrence;
 using pattern::BoundedResponse;
 using pattern::Existence;
+using pattern::MaxDuration;
+using pattern::MinDuration;
 using pattern::Precedence;
 using pattern::Response;
 using pattern::Universality;
@@ -184,6 +186,13 @@ std::string unbounded_body(const Pattern& pattern, const Fields& fields) {
                 return cat({"G", within(pat.m_count, field_s)});
             } else if constexpr (std::is_same_v<T, BoundedExistence>) {
                 return at_most(pat.m_count, field_p, std::nullopt);
+            } else if constexpr (std::is_same_v<T, MinDuration>) {
+                return cat({"G(", field_p, " | (!", field_p, " W ",
+                            throughout(pat.m_count, field_p), "))"});
+            } else if constexpr (std::is_same_v<T, MaxDuration>) {
+                return cat({"G(", field_p, " | (!", field_p, " W (", field_p,
+                            " & ", within(pat.m_count, cat({"!", field_p})),
+                            ")))"});
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
@@ -225,6 +234,18 @@ std::string bounded_body(const Pattern& pattern, const Fields& fields,
                             " W ", bound, ")"});
             } else if constexpr (std::is_same_v<T, BoundedExistence>) {
                 return at_most(pat.m_count, field_p, bound);
+            } else if constexpr (std::is_same_v<T, MinDuration>) {
+                // The published template: B may not cut the stretch.
+                return cat(
+                    {"((", field_p, " | (!", field_p, " W (", bound, " | ",
+                     throughout(pat.m_count, cat({field_p, " & !", bound})),
+                     "))) W ", bound, ")"});
+            } else if constexpr (std::is_same_v<T, MaxDuration>) {
+                return cat(
+                    {"((", field_p, " | (!", field_p, " W (", bound, " | (",
+                     field_p, " & ",
+                     within(pat.m_count, cat({"!", field_p, " | ", bound})),
+                     ")))) W ", bound, ")"});
             } else {
                 static_assert(k_unhandled_pattern<T>);
             }
