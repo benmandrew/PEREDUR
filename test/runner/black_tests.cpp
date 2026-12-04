@@ -368,10 +368,34 @@ TEST(test_spot_witness_is_believed_only_once_evaluated) {
                    std::optional<bool>(true),
                "witness: " + std::string(formula) + " has a checked model");
     }
+    // Satisfiable, but with sat.cc's simplifier handed to the explorer (Spot
+    // issue #663) the first accepting cycle read back was no model. Found by
+    // differential fuzzing against `ltl2tgba | autfilt --accept-word`.
+    constexpr std::array<std::string_view, 10> k_simplifier_misled{
+        "G(((p4) U (X(p1))) U ((!(p1)) & ((p4) U (X(p1)))))",
+        "!(G(F(G((p2) <-> (X(F(G(F(p2)))))))))",
+        "G((p3) <-> (X((F(G(F(p3)))) & (F(X(p0))))))",
+        "G(F((F(G(F(p2)))) U (!((X(p3)) <-> (G(F(p3)))))))",
+        "X(X((!((p3) <-> (X(p1)))) R (X((p4) U (p3)))))",
+        "G(!((p4) <-> (G((X(!(X(F(p3))))) | (X(!((p0) <-> (p4))))))))",
+        "G((p2) <-> (X((G(F((p1) <-> (G(!(p1)))))) & (X(p4)))))",
+        "X(G(X(F(G(!((p4) <-> (G((!((p4) <-> (G(p2)))) -> "
+        "(F(G(p4)))))))))))",
+        "X(G(X(F((G(F(G(!(G((F(p1)) <-> (!(G(F(G(!(F(G(p1)))))))))))))) <-> "
+        "(X(X(X(p1))))))))",
+        "G((F(!(G(p2)))) <-> ((F(p0)) & (G(!(F(G(!(((p0) U (p1)) <-> "
+        "(X(!(F(p1))))))))))))",
+    };
+    for (const std::string_view formula : k_simplifier_misled) {
+        expect(spot_satisfiable_by_witness(std::string(formula), budget) ==
+                   std::optional<bool>(true),
+               "witness: " + std::string(formula) + " has a checked model");
+    }
     expect(!spot_satisfiable_by_witness("G(b -> X(X(d))) & G(b) & F(G(!d))",
                                         budget)
                 .has_value(),
-           "witness: the run SPOT 2.16.1 wrongly accepts is no model");
+           "witness: the formula SPOT 2.16.1 wrongly calls SAT (#663) has no "
+           "witness");
     expect(!spot_satisfiable_by_witness("(G !p) & (F p)", budget).has_value(),
            "witness: an unsatisfiable formula has no witness");
     expect(!spot_satisfiable_by_witness("a &&& b", budget).has_value(),

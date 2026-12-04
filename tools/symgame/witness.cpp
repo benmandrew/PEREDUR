@@ -9,9 +9,20 @@
 // that lacks every colour at least once is the loop. Each step's letter comes
 // from the explorer's labelled successors.
 //
-// Nothing here is trusted. The check accepts some unsatisfiable formulae (Spot
-// issue #626), and the read-back can go wrong in ways of its own; PEREDUR
-// evaluates every word against the formula it sent before it believes one.
+// One step differs: sat.cc hands the explorer a tl_simplifier, and this file
+// does not. With one, the explorer rewrites a successor into an equivalent
+// formula that can fold a pending eventuality under X: from
+// `!p3 & G(Fp3 & F(...))` the successor becomes `XX(!p3 & G(Fp3 & F(...)))`,
+// whose edges carry no mark for `Fp3`, so a cycle that puts the promise off
+// forever counts as accepting. That is how sat.cc calls
+// `G(b -> XXd) & Gb & FG!d` satisfiable, and how it finds a wrong cycle on
+// formulae that are satisfiable for other reasons. Without the simplifier the
+// explorer finds no cycle on the first and a real model on the second. Spot
+// issue #663 is this bug; 2.16.2 fixes it the same way, by having the argument
+// simplify only the input formula.
+//
+// Nothing here is trusted all the same: PEREDUR evaluates every word against
+// the formula it sent before it believes one.
 #include "witness.hpp"
 
 #include <bddx.h>
@@ -69,17 +80,16 @@ std::optional<std::set<std::string>> letter_of(const bdd& cond,
     return letter;
 }
 
-// spot/tl/sat.cc's otf_satisfiable, with the stacks kept as vectors so the
-// accepting run can be read off them. The acceptance is Inf(!0)&...&Inf(!N-1):
-// an SCC accepts when no colour sits on all of its edges.
+// spot/tl/sat.cc's otf_satisfiable without its simplifier, with the stacks
+// kept as vectors so the accepting run can be read off them. The acceptance is
+// Inf(!0)&...&Inf(!N-1): an SCC accepts when no colour sits on all of its
+// edges.
 class Explorer {
    public:
     explicit Explorer(const spot::formula& formula)
         : m_dict(spot::make_bdd_dict()),
           m_aut(spot::make_twa_graph(m_dict)),
-          m_simplifier(m_dict),
-          m_explorer(formula, m_aut, spot::ltl_to_tgba_fm_otf::options(),
-                     &m_simplifier) {}
+          m_explorer(formula, m_aut, spot::ltl_to_tgba_fm_otf::options()) {}
 
     std::optional<Lasso> run() {
         if (!find_accepting_scc()) {
@@ -303,7 +313,6 @@ class Explorer {
 
     spot::bdd_dict_ptr m_dict;
     spot::twa_graph_ptr m_aut;
-    spot::tl_simplifier m_simplifier;
     spot::ltl_to_tgba_fm_otf m_explorer;
     std::unordered_map<spot::formula, std::vector<spot::fm_simple_edge>>
         m_edges;
