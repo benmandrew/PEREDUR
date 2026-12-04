@@ -4,7 +4,7 @@ Each subject is an unrealisable PSP specification made from a realisable base by
 
 `bases.tsv` names the 31 bases: the fixes of the 5 hand-written subjects, and 26 realisable SYNTECH17 imports from `examples/psp-syntech/`. On a SYNTECH17 base, 40 candidates are drawn and the rest are not checked.
 
-A candidate is kept when compare finds it strictly stronger than its base or incomparable with it, it is unrealisable, each of its live guarantees is realisable alone, and its requirements are satisfiable together. `mutants.csv` records each candidate and the stage that dropped it.
+A candidate is kept when compare finds it strictly stronger than its base or incomparable with it under the pair order, it is unrealisable, each of its live guarantees is realisable alone, and its requirements are satisfiable together. `mutants.csv` records each candidate and the stage that dropped it.
 
 | | Candidates | Kept | In `selected.txt` |
 |---|---|---|---|
@@ -12,7 +12,9 @@ A candidate is kept when compare finds it strictly stronger than its base or inc
 | SYNTECH17 bases | 1040 | 199 | 55 |
 | All | 1372 | 320 | 94 |
 
-Of the 320 kept, compare finds 117 strictly stronger than their base and 203 incomparable with it. The kept subjects come from 20 of the 31 bases.
+Of the 320 kept, compare finds 97 strictly stronger than their base and 223 incomparable with it, and decides both directions on all 320. Of the 94 in `selected.txt`, 28 are strictly stronger and 66 incomparable. The kept subjects come from 20 of the 31 bases.
+
+The corpus was seeded under the implication order and relabelled under the pair order on 2026-12-04 with `scripts/seed_psp.py --relabel`, which kept the same 320 subjects. 298 of the 1,372 relations moved. 20 kept subjects went from strictly stronger to incomparable: 17 `ParkingModule_ParkingSpec_168` scope swaps, whose Between-scoped guarantee implies the base's Globally one only under the assumptions, and 3 `roboticarm_Robot_87` signal swaps. 243 candidates the relation had dropped became stronger or incomparable: 159 the implication order found equivalent to their base, 65 weaker, and 19 on which compare had failed. `realize` found all 243 realisable and dropped them. Three rows labelled strictly weaker under the implication order rested on a timed-out direction, which compare reads as no implication; SPOT proves that direction on the one checked, and the pair order decides it.
 
 Each kept subject has a directory under `subjects/` with `spec.psp`, `fixes/base.psp` and `seed.json`, which records the edit. `selected.txt` names at most 8 kept subjects for each hand-written base and at most 4 for each SYNTECH17 base, drawn with a fixed seed, and `scripts/run_experiments.py` registers those as `PSP_SEEDED_SPECS`.
 
