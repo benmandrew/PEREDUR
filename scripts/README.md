@@ -42,6 +42,12 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `import_fret.py` | Converts FRET project exports into a FRETISH `spec.json` for `examples/`. Its docstring lists every conversion rule, and its stderr summary names each requirement a lossy rule touched. Comparisons over several variables or arithmetic need z3's Python bindings, which `nix develop` provides. |
 | `import_spectra.py` | Converts Spectra specifications from a checkout of SpectraSynthesizer/spectra-specs (SYNTECH17) into PSP `.psp` files for `examples/psp-syntech/`, with a manifest of each import's verdict and the reason any was excluded. Its docstring lists the Spectra subset it reads and how each construct maps to PSP. `--check` asks ltlsynt for each import's verdict. |
 | `seed_psp.py` | Writes the PSP seeded corpus in `examples/psp-seeded/`: runs `sample-mutants --psp-seeded` on each base in `bases.tsv` and keeps the candidates that pass the filters in its docstring. Every filter runs `realize` or `compare`, so run it on a host built for solving. |
+| `syntcomp_fret_check.py` | Checks the FRETISH translations in `examples/syntcomp-unreal-fret/` against their TLSF sources: `lower` writes the equivalence queries (whole, lift, by-parts and drop), `solve` answers them with black and SPOT, and `report` classes each source. Solve only on a lab host. `examples/syntcomp-unreal-fret/TRANSLATING.md` is the method. |
+| `syntcomp_fret_remote.sh` | Runs `syntcomp_fret_check.py solve` on a lab host, in the foreground or the background, and copies the results back. |
+| `syntcomp_fret_split.py` | Splits a large queries file across lab hosts, reusing every decisive verdict and 900 s timeout already beside it. |
+| `syntcomp_fret_arbiters.py` | Writes the translations of the simple, round-robin, full and prioritized arbiter instances by template. |
+| `syntcomp_fret_parts.py` | Writes `parts.json` for the arbiter instances, for the by-parts check. |
+| `test_syntcomp_fret.py` | Covers the `syntcomp_fret_*` scripts: the by-parts soundness rules, the report classes, and the generators against the tracked translations. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
 | `test_score_campaign.py` | Covers `score_campaign.py` against a fake results tree and stub binaries. |
