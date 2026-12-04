@@ -159,29 +159,6 @@ TEST(test_move_off_always_follows_the_distance) {
            "far from realizable, Always should move into the donated timing");
 }
 
-// A crossover offspring is unscaled.
-TEST(test_crossover_offspring_is_unscaled) {
-    const Specification spec({},
-                             {make_req("a", "x", timing::for_ticks(8)),
-                              make_req("b", "y", timing::within_ticks(4))},
-                             inputs(), outputs());
-    ParentContext crossed = context_at(0.0);
-    crossed.crossed = true;
-    Config off = timing_only_config();
-    off.step_scaling = 0.0;
-    for (std::size_t seed = 0; seed < k_seeds; ++seed) {
-        const RandomSource scaled_source = make_random_source_from_seed(seed);
-        const RandomSource plain_source = make_random_source_from_seed(seed);
-        const Specification scaled = mutate_specification(
-            spec, scaled_source, timing_only_config(), &crossed);
-        const Specification plain =
-            mutate_specification(spec, plain_source, off, nullptr);
-        expect(scaled == plain,
-               "a crossover offspring should mutate unscaled, seed " +
-                   std::to_string(seed));
-    }
-}
-
 // Under the gate a realizable parent at `within 8`, whose original says
 // `within 2`, steps to `within 2`; with bisection it steps to the midpoint of
 // the chain `within 7` .. `within 2`, which is `within 5`.
@@ -224,7 +201,7 @@ TEST(test_bisected_step_lands_on_the_midpoint) {
 
 // With the key at 0, a mutation a scale would have applied to tallies the
 // moves it takes, off the draws it takes anyway, so the baseline has a
-// large-move rate to compare with. A crossover offspring and a scaled
+// large-move rate to compare with. A parent without a status and a scaled
 // mutation tally nothing.
 TEST(test_unscaled_moves_are_tallied_at_zero) {
     const Specification spec({},
@@ -234,8 +211,8 @@ TEST(test_unscaled_moves_are_tallied_at_zero) {
     Config off = timing_only_config();
     off.step_scaling = 0.0;
     const ParentContext context = context_at(0.0);
-    ParentContext crossed = context;
-    crossed.crossed = true;
+    ParentContext unscored = context;
+    unscored.status.reset();
 
     const auto counts = [] {
         return std::array<std::size_t, 3>{
@@ -258,15 +235,16 @@ TEST(test_unscaled_moves_are_tallied_at_zero) {
            "single edge, and both should turn up");
 
     for (std::size_t seed = 0; seed < k_seeds; ++seed) {
-        const RandomSource crossed_source = make_random_source_from_seed(seed);
+        const RandomSource unscored_source = make_random_source_from_seed(seed);
         static_cast<void>(
-            mutate_specification(spec, crossed_source, off, &crossed));
+            mutate_specification(spec, unscored_source, off, &unscored));
         const RandomSource scaled_source = make_random_source_from_seed(seed);
         static_cast<void>(mutate_specification(spec, scaled_source,
                                                timing_only_config(), &context));
     }
     expect(counts() == after,
-           "a crossover offspring or a scaled mutation should tally nothing");
+           "a parent without a status or a scaled mutation should tally "
+           "nothing");
 }
 
 }  // namespace

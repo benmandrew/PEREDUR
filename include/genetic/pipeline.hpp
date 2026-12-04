@@ -250,10 +250,19 @@ void remove_flagged(std::vector<T>& pool, std::vector<bool>& flags) {
 /// and 1.
 bool probability_check(double rate, const RandomSource& random_source);
 
-/// Breeds @p offspring_n new specifications from the fittest parents. Each slot
-/// starts as parent i, is crossed with a random parent drawn from the top
-/// @p top_n with probability crossover_rate, mutated with probability
-/// mutation_rate, then simplified. The operators are the FRETISH ones or the
+/// The crossover partner of parent @p first: one of the other parents in the
+/// top @p top_n, drawn uniformly. Draws nothing where there is one other
+/// parent. Requires `first < top_n` and `top_n > 1`.
+std::size_t draw_partner(std::size_t first, std::size_t top_n,
+                         const RandomSource& random_source);
+
+/// Breeds @p offspring_n new specifications from the fittest parents, so
+/// @p offspring_n is at most @p top_n. Each slot starts as parent i, is
+/// mutated with probability mutation_rate, then crossed with probability
+/// crossover_rate with a partner drawn uniformly from the other parents in the
+/// top @p top_n, then simplified. A partner is never the parent itself, so a
+/// lone parent is never crossed, and with two parents the partner costs no
+/// draw. The operators are the FRETISH ones or the
 /// TLSF ones, chosen by @p Spec at compile time.
 ///
 /// The per-slot draw sequence is fixed so a seed reproduces the generation, and

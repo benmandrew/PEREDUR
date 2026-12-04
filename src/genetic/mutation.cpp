@@ -1036,8 +1036,7 @@ std::optional<Spec> structural_action(const Spec& specification,
 // Which way Config::direction_gated_mutation lets a mutation move the whole
 // specification, read from what breeding knows about the parent.
 enum class Gate : std::uint8_t {
-    // No gate: the key is off, there is no context or status, or crossover
-    // fired and the first parent's status says little about the offspring.
+    // No gate: the key is off, or there is no context or status.
     None,
     // An unrealizable parent: weaker, equal or sideways.
     Weaken,
@@ -1047,7 +1046,7 @@ enum class Gate : std::uint8_t {
 
 template <typename Spec>
 Gate gate_of(const Config& cfg, const ParentContextT<Spec>* parent) {
-    if (!cfg.direction_gated_mutation || parent == nullptr || parent->crossed ||
+    if (!cfg.direction_gated_mutation || parent == nullptr ||
         !parent->status.has_value()) {
         return Gate::None;
     }
@@ -1071,13 +1070,12 @@ bool admitted_by_gate(Gate gate, const Spec& parent, const Spec& child) {
 
 // The step scale Config::step_scaling sets from @p parent's status:
 // `1 + k * (1 - 2 * status)`, above 1 for a parent more than half way from
-// realizable and below it nearer. A crossover offspring, whose first parent's
-// status is only an estimate of it, is unscaled like a parent without a
-// status. With the key at 0 a mutation it would otherwise scale is tallied
-// instead. Nothing here draws, so at 0 the stream is the unscaled one.
+// realizable and below it nearer. A parent without a status is unscaled. With
+// the key at 0 a mutation it would otherwise scale is tallied instead. Nothing
+// here draws, so at 0 the stream is the unscaled one.
 template <typename Spec>
 StepScale step_scale(const Config& cfg, const ParentContextT<Spec>* parent) {
-    if (parent == nullptr || parent->crossed || !parent->status.has_value()) {
+    if (parent == nullptr || !parent->status.has_value()) {
         return {};
     }
     if (cfg.step_scaling <= 0.0) {
@@ -1343,7 +1341,7 @@ std::vector<std::size_t> targeted_mutation_slots(
     const ParentContextT<Spec>& parent, const Config& cfg) {
     using Language = OrderedLanguage<Spec>;
     using Req = typename Language::Requirement;
-    if (!parent.status.has_value() || parent.crossed) {
+    if (!parent.status.has_value()) {
         return {};
     }
     const std::size_t n_assumptions =

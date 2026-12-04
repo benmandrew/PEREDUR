@@ -71,12 +71,14 @@ inline constexpr std::array<ConfigKey, 70> k_config_keys{{
      "Probability of crossover between parents.", ""},
     {"genetic", "p_order_crossover", &Config::p_order_crossover,
      KeyCheck::Probability, KeyReader::Fretish,
-     "FRETISH only: of the crossovers whose parents both carry a "
-     "realizability verdict, the fraction that take the order crossover: a "
+     "FRETISH only: of the crossovers on an offspring mutation left "
+     "unchanged whose parents both carry a realizability verdict, the fraction "
+     "that take the order crossover: a "
      "join of two realizable parents, a meet of two unrealizable ones, or path "
      "relinking between one of each. 0 draws nothing.",
-     "FRETISH only: the share of crossovers between parents with known\n"
-     "realizability that join, meet or relink them along the implication "
+     "FRETISH only: the share of crossovers of an unmutated offspring\n"
+     "between parents with known realizability that join, meet or relink them "
+     "along the implication "
      "order\n"
      "instead of grafting subformulae. 0 draws nothing.\n"},
     {"genetic", "mutation_rate", &Config::mutation_rate, KeyCheck::Probability,

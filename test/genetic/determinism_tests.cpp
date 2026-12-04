@@ -9,10 +9,11 @@
 // change to the order or count of draws fails loudly.
 //
 // Randomness is consumed only while breeding (the two probability_check calls
-// in breed_offspring, plus crossover and mutation); filtering, scoring,
-// padding, ordering and NSGA-II selection draw nothing. Evolution is therefore
-// driven here without filters, which keeps the test hermetic -- the production
-// filters need black/ltlsynt -- without narrowing what the draw golden covers.
+// in breed_offspring, the partner draw, plus crossover and mutation);
+// filtering, scoring, padding, ordering and NSGA-II selection draw nothing.
+// Evolution is therefore driven here without filters, which keeps the test
+// hermetic -- the production filters need black/ltlsynt -- without narrowing
+// what the draw golden covers.
 //
 // The pinned values are recorded from current behaviour rather than derived
 // independently; their purpose is to detect change, not to be correct in their
@@ -363,11 +364,13 @@ TEST(test_trace_hash_distinguishes_order_and_bounds) {
 }
 
 TEST(test_generation_draw_sequence_is_pinned) {
-    constexpr std::size_t k_expected_draws = 161;
+    constexpr std::size_t k_expected_draws = 179;
     // Re-pinned, with the population golden below, when golden_config() moved
     // from Nsga2Truncate to Nsga2Apportion: selection draws nothing, but it
     // picks the parents later generations breed from, so the stream moves.
-    constexpr std::uint64_t k_expected_hash = 13845064172576639202ULL;
+    // Re-pinned with both population goldens when breeding moved mutation
+    // before crossover and stopped drawing the parent as its own partner.
+    constexpr std::uint64_t k_expected_hash = 14663891274758330562ULL;
 
     const GoldenRun run = run_golden_evolution();
     const std::uint64_t hash = fnv1a(render_trace(*run.trace));
@@ -697,7 +700,7 @@ TEST(test_step_scaling_costs_no_draw_when_off) {
 }
 
 TEST(test_evolved_population_is_pinned) {
-    constexpr std::uint64_t k_expected_hash = 13850672673615569937ULL;
+    constexpr std::uint64_t k_expected_hash = 150710506225633149ULL;
 
     const GoldenRun run = run_golden_evolution();
     const std::uint64_t hash = fnv1a(render_population(run.population));
@@ -718,7 +721,7 @@ TEST(test_evolved_population_is_pinned) {
 // from the build before maximality_removal existed, so it pins that the key,
 // off, changes neither.
 TEST(test_demotion_run_is_pinned_with_removal_off) {
-    constexpr std::uint64_t k_expected_hash = 4787815568288516762ULL;
+    constexpr std::uint64_t k_expected_hash = 14105344584807068880ULL;
 
     Config cfg = golden_config();
     cfg.maximality_demotion = true;
