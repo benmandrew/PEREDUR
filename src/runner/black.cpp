@@ -248,8 +248,9 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
     // at an X-chain depth of 640 it answers in 30ms where black exceeds 60s,
     // and asking black first timed out on 189 of 518 lift queries and 51 of
     // 385 pcar-v2-888 ones, all of which SPOT then proved UNSAT. SPOT 2.16.1's
-    // `ltlfilt --satisfiable` calls some unsatisfiable formulae satisfiable,
-    // so only its UNSAT is final and its SAT goes to confirm_spot_sat.
+    // `ltlfilt --satisfiable` called some unsatisfiable formulae satisfiable
+    // (Spot issue #663, fixed in 2.16.2), so only its UNSAT is final and its
+    // SAT still goes to confirm_spot_sat as a second check.
     std::optional<bool> answer = spot_satisfiable(ltl_formula, spot_budget);
     if (answer == std::optional<bool>{false}) {
         n_spot_decided++;

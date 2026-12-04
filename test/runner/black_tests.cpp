@@ -337,9 +337,9 @@ TEST(test_model_probe_refutes_but_never_establishes) {
            "model probe: an unsatisfiable query is not counted as refuted");
 }
 
-// SPOT 2.16.1's `ltlfilt --satisfiable` calls this satisfiable, though `G b`
-// forces d from step 2 and so contradicts `F G !d`. SPOT's first look on the
-// implication route answers it, so the answer read must be black's.
+// SPOT 2.16.1's `ltlfilt --satisfiable` called this satisfiable, though `G b`
+// forces d from step 2 and so contradicts `F G !d` (Spot issue #663, fixed in
+// 2.16.2). The verdict must read UNSAT whichever of SPOT and black gives it.
 TEST(test_spot_sat_is_taken_only_with_a_model) {
     SatisfiabilityChecker checker;
     checker.set_timeout(k_test_black_timeout);

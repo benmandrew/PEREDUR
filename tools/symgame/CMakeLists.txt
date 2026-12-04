@@ -11,7 +11,7 @@ set(CMAKE_CXX_FLAGS "")
 set(CMAKE_EXE_LINKER_FLAGS "")
 
 add_executable(symgame main.cpp symgame.cpp witness.cpp)
-# Spot 2.16.1's headers need C++20; nothing of PEREDUR's is compiled here.
+# Spot 2.16.3's headers need C++20; nothing of PEREDUR's is compiled here.
 set_target_properties(symgame PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON

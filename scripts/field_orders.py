@@ -362,8 +362,8 @@ def cross_check(
     no counter-model. black proves too few of these to demand a proof, and the
     bounded search is still the check that matters, since a wrong UNSAT has a
     counter-model. An implication ltlfilt refutes needs black's model, since
-    SPOT 2.16.1's `--satisfiable` calls some unsatisfiable formulae
-    satisfiable.
+    SPOT 2.16.1's `--satisfiable` called some unsatisfiable formulae
+    satisfiable (fixed in 2.16.2).
     """
     if verdicts is None:
         return

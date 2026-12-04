@@ -5,8 +5,8 @@
 include("${CMAKE_CURRENT_LIST_DIR}/third_party.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/spot_forkserver_objects.cmake")
 
-set(SPOT_VERSION "2.16.1")
-set(SPOT_SHA256 "182f4180da851588886a2e5f1540c3e2bb5cfddd228fd20689fa7ce498f57733")
+set(SPOT_VERSION "2.16.3")
+set(SPOT_SHA256 "c17eb7f3d7634c8b4e1587ab37303a118805bbf5740bdd28e90589db3c7d2034")
 set(SPOT_DOWNLOAD_URL
     "https://www.lre.epita.fr/dload/spot/spot-${SPOT_VERSION}.tar.gz")
 # One directory per version, as for Ganak, so build trees on different commits
@@ -31,8 +31,8 @@ else()
     set(PEREDUR_SPOT_FORKSERVER OFF)
 endif()
 set(_spot_check "${SPOT_BIN_DIR}/ltlsynt" --version)
-# ltlsynt prints `ltlsynt (spot) <version>`. The newline stops 2.16.1 from
-# matching 2.16.10.
+# ltlsynt prints `ltlsynt (spot) <version>`. The newline stops 2.16.3 from
+# matching 2.16.30.
 set(_spot_reports "(spot) ${SPOT_VERSION}\n")
 
 # Before 2026-11-05 this cache entry held the make program, found by name

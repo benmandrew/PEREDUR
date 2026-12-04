@@ -304,7 +304,7 @@ const ToolPath& spot_bin_dir_source() {
 std::string spot_bin_dir() { return spot_bin_dir_source().m_path; }
 
 const ToolVersion& spot_version() {
-    // The first line reads `<path> (spot) 2.16.1`; the path is recorded apart.
+    // The first line reads `<path> (spot) 2.16.3`; the path is recorded apart.
     static const ToolVersion k_version =
         probe_tool_version({ltlsynt_path(), "--version"}, "(spot)");
     return k_version;

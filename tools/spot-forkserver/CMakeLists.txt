@@ -13,7 +13,7 @@ set(CMAKE_EXE_LINKER_FLAGS "")
 find_package(Threads REQUIRED)
 
 add_executable(spot-forkserver spot_forkserver.cpp)
-# Spot 2.16.1's headers need C++20; nothing of PEREDUR's is compiled here.
+# Spot 2.16.3's headers need C++20; nothing of PEREDUR's is compiled here.
 set_target_properties(spot-forkserver PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
