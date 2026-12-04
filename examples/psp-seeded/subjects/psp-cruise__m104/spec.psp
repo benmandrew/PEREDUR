@@ -32,7 +32,7 @@
       "pattern": "bounded-response",
       "q": "set",
       "r": "brake",
-      "s": "(throttle) & (cruise)",
+      "s": "(throttle) & (!(cruise))",
       "scope": "between"
     }
   ],

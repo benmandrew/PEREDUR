@@ -6,7 +6,7 @@
   "rule": "stronger",
   "relation": "strictly stronger than",
   "before": "After start until stop, it is always the case that if req holds, then grant holds after at most 1 time units.",
-  "after": "After start until stop, it is always the case that if req holds, then grant holds for at least 1 time units.",
+  "after": "After start until stop, it is always the case that grant holds.",
   "slot": 0,
   "base_path": "examples/psp-arbiter/fixes/grant-follows-request.psp"
 }
