@@ -83,7 +83,7 @@ full-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
 full-arbiter-unreal2-pb-4-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
 intenddemo-42dc4fff,unrepresentable,,,,,"Every other conjunct now has a form (G(c -> X(r W s)) and the assumption G(start -> X F timeout) by the After-scope construction). For this one, the release window after blackout at t ends at the first tick j > t with !blackout | timeout, so only j matters and the release equals G(blackout -> X(time"
 jarvis-gideon-a02758ea,equivalent,equivalent,,,,
-jarvis-philippe-484face8,timed-out,different,"equivalent/equivalent/undecided(black=timeout,spot=timeout)",True,"1 combo(s), drops: guarantees_48=different,guarantees_49=different,guarantees_50=different",
+jarvis-philippe-484face8,equivalent-by-parts,different,"equivalent/equivalent/undecided(black=timeout,spot=timeout)",True,"1 combo(s), drops: guarantees_48=different,guarantees_49=different,guarantees_50=different",lift_guarantee by parts
 light-a50cadd7,unrepresentable,,,,,"G(c -> X F(x R on)) == F G on | G(c -> X F(x & on)), since F(x R y) == F(x & y) | F G y and F G y is prefix-independent. FRETISH has no F G, no disjunction between requirements, and no strict-future eventually (X F); its Eventually starts at the condition's own tick. Second pass (scopes and combinat"
 light-aeb1d897,unrepresentable,,,,,"G(c -> X F(x R on)) == F G on | G(c -> X F(x & on)), since F(x R y) == F(x & y) | F G y and F G y is prefix-independent. FRETISH has no F G, no disjunction between requirements, and no strict-future eventually (X F); its Eventually starts at the condition's own tick. It sits in the antecedent of the"
 lights2-f1477cc5,unrepresentable,,,,,"Nesting G > X > F > R. F(q R p) is FG p | F(p & q), so the conjunct demands, one tick after its condition, a disjunction of a persistence (FG p) and a response. FRETISH has no FG, no disjunction between temporal formulas, and no timing due one tick after the condition apart from a propositional X, a"
@@ -188,37 +188,7 @@ ltl2dba-theta-pb-6-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a F
 ltl2dba-theta-pb-7-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! ((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F (p"
 ltl2dba-theta-pb-8-pe,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((! (((((((((G (F (p_0))) && (G (F (p_1)))) && (G (F (p_2)))) && (G (F ("
 ltl2dba27,unrepresentable,,,,,"phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas. | GUARANTEE ((F (G (! (p)))) <-> (G (F (acc))));"
-moddifiedledmatrix4x,timed-out,different,"equivalent/equivalent/undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
-
-If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
-See the --enable-max-accsets=N configure option.
-
-If you b)",True,"3 combo(s), drops: guarantees_16=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
-
-If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
-See the --enable-max-accsets=N configure option.
-
-If you b),guarantees_17=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
-
-If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
-See the --enable-max-accsets=N configure option.
-
-If you b),guarantees_25=different,guarantees_26=different,guarantees_30=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
-
-If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
-See the --enable-max-accsets=N configure option.
-
-If you b),guarantees_31=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
-
-If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
-See the --enable-max-accsets=N configure option.
-
-If you b),guarantees_32=undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
-
-If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
-See the --enable-max-accsets=N configure option.
-
-If you b)",
+moddifiedledmatrix4x,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"1 combo(s), drops: guarantees_23=different,guarantees_24=different",
 morning-14a3b3a2,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
 morning-4b5e6eaa,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
 morning-c92eb242,unrepresentable,,,,,"The consequent nests F inside F under G: G(c -> (make_coffee & F(ready & ... & F(timeout & ...)))), with c = wakeup & between(am5, am23:59). Every FRETISH requirement body is G(C -> B(r)) (or a tick-0 B(r)) with C and r propositional and B one timing operator, so no requirement can demand that a tim"
@@ -463,7 +433,7 @@ test9-dd3a27e1,equivalent-after-lift,different,equivalent/equivalent/equivalent,
 time-a50cadd7,equivalent,equivalent,,,,
 twocounters,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
 twocounters2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
-twocounters5,timed-out,different,"equivalent/undecided(black=timeout,spot=timeout)/equivalent",True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
+twocounters5,equivalent-by-parts,different,"equivalent/undecided(black=timeout,spot=timeout)/equivalent",True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",lift_assume by parts
 twocountersdisbuta0,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
 twocountersdisbuta1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
 twocountersdisbuta2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",

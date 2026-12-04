@@ -139,6 +139,90 @@ def part_queries(secs: dict[str, list[str]], combined: str, parts: list[dict],
     return out
 
 
+def _close(f: str, i: int) -> int:
+    depth = 0
+    for j in range(i, len(f)):
+        depth += (f[j] == "(") - (f[j] == ")")
+        if depth == 0:
+            return j
+    raise ValueError(f"unbalanced parentheses: {f}")
+
+
+def _strip(f: str) -> str:
+    f = f.strip()
+    while f.startswith("(") and _close(f, 0) == len(f) - 1:
+        f = f[1:-1].strip()
+    return f
+
+
+def _top_and(f: str) -> list[str]:
+    parts, depth, start, i = [], 0, 0, 0
+    while i < len(f):
+        c = f[i]
+        if c in "()":
+            depth += 1 if c == "(" else -1
+        elif depth == 0 and c == "&":
+            parts.append(f[start:i])
+            i += 2 if f.startswith("&&", i) else 1
+            start = i
+            continue
+        i += 1
+    parts.append(f[start:])
+    return [_strip(x) for x in parts]
+
+
+def split_conjuncts(f: str) -> list[str]:
+    """The conjuncts of f, flattening & and && and distributing G over a
+    conjunction: G(a & b) is G a & G b. Both steps are identities, so the
+    conjunction of the result is equivalent to f."""
+    f = _strip(f)
+    ps = _top_and(f)
+    if len(ps) > 1:
+        return [c for x in ps for c in split_conjuncts(x)]
+    if f[:1] == "G" and f[1:2] in (" ", "("):
+        body = _strip(f[1:])
+        if len(_top_and(body)) > 1:
+            return [f"G({c})" for c in split_conjuncts(body)]
+    return [f]
+
+
+def lift_part_queries(side: str, target: str, reqs: list[str], sec: str,
+                      parts: list[dict]) -> dict[str, list[str]]:
+    """By-parts check of one lift query, conj(reqs) == target, which has no
+    implication: both sides are conjunctions. A part pairs source conjuncts
+    (indices into split_conjuncts(target)) with requirements of section sec,
+    checked as (ctx -> conj(source)) == (ctx -> conj(fret)), where ctx is
+    source conjuncts of earlier parts. Every conjunct and requirement must
+    be in exactly one part."""
+    src = split_conjuncts(target)
+    seen_s: list[int] = []
+    seen_f: list[int] = []
+    out = {}
+    for k, p in enumerate(parts):
+        for c in p["context"]:
+            if c not in seen_s:
+                raise ValueError(f"lift part {k}: context {c} is not an earlier part")
+        fs = []
+        for ref in p["fret"]:
+            rsec, i = ref.split()
+            if rsec != sec:
+                raise ValueError(f"lift part {k}: {ref} is not in {sec}")
+            fs.append(int(i))
+        seen_s += p["source"]
+        seen_f += fs
+        lhs = conj([src[i] for i in p["source"]])
+        rhs = conj([reqs[i] for i in fs])
+        if p["context"]:
+            c = conj([src[i] for i in p["context"]])
+            lhs, rhs = f"({c}) -> ({lhs})", f"({c}) -> ({rhs})"
+        out[f"liftpart_{side}_{k}"] = [lhs, rhs]
+    if sorted(seen_s) != list(range(len(src))):
+        raise ValueError(f"lift parts do not cover each {side} conjunct exactly once")
+    if sorted(seen_f) != list(range(len(reqs))):
+        raise ValueError(f"lift parts do not cover each {sec} requirement exactly once")
+    return out
+
+
 def fret_lowering(ltl_bin: str, path: Path) -> tuple[list[str], list[str]]:
     lines = run([ltl_bin, str(path)]).splitlines()
     assumptions: list[str] = []
@@ -207,12 +291,23 @@ def lower(args: argparse.Namespace) -> None:
                     conj(fg), f"({lj['g0']}) & ({lj['g1']})"]
                 entry["g0_output_only"] = atoms_of(lj["g0"]) <= set(outs)
             pj = d / "parts.json"
-            if pj.is_file():
+            pjs = json.loads(pj.read_text()) if pj.is_file() else {}
+            if "parts" in pjs:
                 secs, combined = tlsf_sections(args.ltl, corpus / d.name / "spec.tlsf")
                 if combined != orig:
                     raise ValueError("ltl printed two different lowerings")
                 entry["queries"].update(part_queries(
-                    secs, combined, json.loads(pj.read_text())["parts"], fa, fg))
+                    secs, combined, pjs["parts"], fa, fg))
+            for side, sec in (("assume", "assumptions"), ("guarantee", "guarantees")):
+                if f"lift_{side}" not in pjs:
+                    continue
+                if not lj:
+                    raise ValueError(f"parts.json has lift_{side} but no lift.json")
+                target = lj["assume"] if side == "assume" else \
+                    f"({lj['g0']}) & ({lj['g1']})"
+                entry["queries"].update(lift_part_queries(
+                    side, target, fa if side == "assume" else fg, sec,
+                    pjs[f"lift_{side}"]))
             # A combination replaces one source conjunct with several
             # requirements. It must be minimal in context: dropping any one
             # member has to change the meaning, so each drop query must come
@@ -358,8 +453,21 @@ def report(args: argparse.Namespace) -> None:
                 lv = [v(k) for k in ("lift_orig", "lift_assume", "lift_guarantee")]
                 row["lift"] = "/".join(lv)
                 row["g0_output_only"] = e.get("g0_output_only", "")
+                # A lift query that times out may be settled by its parts.
+                by_parts = []
+                for n, side in ((1, "assume"), (2, "guarantee")):
+                    ks = [k for k in e["queries"]
+                          if k.startswith(f"liftpart_{side}_")]
+                    if ks and lv[n] not in ("different", "DISAGREE") and \
+                            all(v(k) == "equivalent" for k in ks):
+                        if lv[n] != "equivalent":
+                            by_parts.append(f"lift_{side}")
+                        lv[n] = "equivalent"
+                if by_parts:
+                    row["detail"] = f"{', '.join(by_parts)} by parts"
                 if all(x == "equivalent" for x in lv):
-                    row["class"] = "equivalent-after-lift"
+                    row["class"] = ("equivalent-by-parts" if by_parts
+                                    else "equivalent-after-lift")
                 elif any(x in ("different", "DISAGREE") for x in lv):
                     row["class"] = "failed"
                 else:

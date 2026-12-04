@@ -1,0 +1,13 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [
+    23,
+    24
+   ],
+   "source": "(G ((u0coordx0f1dinc2x0coordx1b) -> (X ((u0extclock0f1dhigh1b) R (! (u0coordx0f1dinc2x0coordx1b))))))",
+   "justification": "G(d -> X(high R !d)) with d = inc_x, the onecounterguia1 construction. If d holds at t and t+1, the obligation at t needs !d at t+1, which requirement 25 (whenever inc_x, next !inc_x) forbids, so d never holds twice in a row. At the tick after each d, d falls, and requirement 26 (after inc_x, upon !inc_x, high before inc_x) imposes high R !inc_x there. The After scope opens at the first falling edge of d, so its tick-0 clause lands on a falling edge and imposes nothing before any d."
+  }
+ ]
+}

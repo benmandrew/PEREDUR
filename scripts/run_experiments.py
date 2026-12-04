@@ -272,7 +272,7 @@ SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
 } if SYNTCOMP_UNREAL_DIR.is_dir() else {}
 
 # The FRETISH translations of those specs (examples/syntcomp-unreal-fret,
-# README.md there): 276 of the 413, each named as its TLSF source with the
+# README.md there): 279 of the 413, each named as its TLSF source with the
 # prefix "scf-". A directory holding only unrepresentable.json has no
 # translation and is left out. The 47 equivalent-after-lift translations state
 # A -> (g0 & g1), which is weaker than the source's g0 & (A -> g1), so they

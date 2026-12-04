@@ -1,0 +1,4 @@
+G(inc_x -> X X X X inc_x) is written as `after inc_x, upon !inc_x, after 2 ticks inc_x`: in this formula inc_x never holds twice in a row, and SPOT confirms the formula is unchanged when the conjunct is replaced by G(inc_x -> X(!inc_x & X(!inc_x & X(!inc_x & X inc_x)))) (work/rb-mod.json, x4_is_after3_in_context).
+G(X c -> r) is written as its contrapositive, whenever !r, next !c.
+
+The conjuncts G(clock_high -> (clock_high U clock_low)) and two of the three cases of G(buffer_high <-> (X inc_x & eq_x_dec_size_x)), buffer_high -> eq_x_dec_size_x and the right-to-left direction, have no requirement of their own: the rest of the formula implies them. black proves the guarantees equivalent to g0 & g1 with both left out (work/lp-dropset.json, dropset_16_17_31_32), so the earlier members 16, 17, 31 and 32 failed the minimality check. What remains of the biconditional is `whenever buffer_high, at the next timepoint inc_x`.
