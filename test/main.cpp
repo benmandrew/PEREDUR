@@ -86,6 +86,7 @@ const std::vector<Suite>& suites() {
         suite_named("tlsf_genetic"),
         suite_named("tlsf_monotone"),
         suite_named("tlsf_pipeline"),
+        suite_named("tlsf_implication"),
         suite_named("psp_lowering"),
         suite_named("psp_implication"),
         suite_named("psp_operators"),
