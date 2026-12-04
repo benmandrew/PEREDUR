@@ -539,6 +539,9 @@ TEST(test_psp_format_rejects_malformed_documents) {
     };
     const std::vector<std::pair<std::string, std::string>> cases = {
         {"{", "JSON parse error"},
+        // Overflows a double, which nlohmann reports as out_of_range rather
+        // than parse_error; parser_fuzzer found it escaping.
+        {"777e308777e30", "JSON parse error"},
         {R"({"assumptions": [], "guarantees": []})", "in_atoms"},
         {guarantee(R"({"pattern": "chain", "p": "a", "s": "b"})"),
          "guarantees[0].pattern: unknown value"},

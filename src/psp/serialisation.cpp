@@ -358,7 +358,9 @@ std::pair<std::optional<Specification>, std::string> read(
     json jobj;
     try {
         jobj = json::parse(text);
-    } catch (const json::parse_error& exc) {
+        // Not only parse_error: a number too large for a double raises
+        // out_of_range (406) from the parser.
+    } catch (const json::exception& exc) {
         return {std::nullopt, std::string("JSON parse error: ") + exc.what()};
     }
     if (const std::optional<std::string> err = document_error(jobj)) {

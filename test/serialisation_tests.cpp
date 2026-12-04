@@ -1,3 +1,4 @@
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -395,6 +396,18 @@ TEST(test_load_serialise_preserves_original_atom_names) {
            "atom-prefix: response 'GF' should round-trip to original name");
 }
 
+// nlohmann reports a number too large for a double as out_of_range, which the
+// loader once let escape past its parse_error handler.
+TEST(test_load_reports_an_overflowing_number) {
+    const TempDir dir("serialisation");
+    const std::string path =
+        write_text(dir.path() / "spec.json", "777e308777e30").string();
+    expect_throws<std::runtime_error>(
+        [&path] { load_specification(path); },
+        "load_specification: an overflowing number is a clean error",
+        "JSON parse error");
+}
+
 TEST(test_load_tags_atoms_internally) {
     const TempDir dir("serialisation");
     const Specification spec = load_specification(
@@ -506,6 +519,43 @@ TEST(test_stop_timing_without_stop_is_rejected) {
         expect(validate_specification_json(jobj).has_value(),
                std::string("validate_specification_json: ") + type +
                    " with no stop must be rejected");
+    }
+}
+
+// Formula's constructor asserts on a string it cannot read, so the loader
+// screens every formula field. parser_fuzzer found the condition and response
+// unscreened, the mode alone being checked.
+TEST(test_malformed_formula_fields_are_rejected) {
+    const auto spec = [](const std::string& condition,
+                         const std::string& response, const std::string& stop) {
+        return nlohmann::json{
+            {"assumptions", nlohmann::json::array()},
+            {"guarantees",
+             {{{"condition", condition},
+               {"condition-type", "continual"},
+               {"response", response},
+               {"timing", {{"type", "Until"}, {"stop", stop}}}}}},
+            {"in_atoms", {"a", "c"}},
+            {"out_atoms", {"b"}}};
+    };
+    expect(!validate_specification_json(spec("a", "b", "c")).has_value(),
+           "validate_specification_json: well-formed formula fields must be "
+           "accepted");
+    for (const auto& [condition, response, stop, field] :
+         std::vector<std::array<std::string, 4>>{{"a &", "b", "c", "condition"},
+                                                 {std::string("\0"
+                                                              "2$",
+                                                              3),
+                                                  "b", "c", "condition"},
+                                                 {"a", "(b", "c", "response"},
+                                                 {"a", "b", "c |", "stop"}}) {
+        const auto err =
+            validate_specification_json(spec(condition, response, stop));
+        expect(err.has_value() && err->find("." + field + ": not a formula") !=
+                                      std::string::npos,
+               "validate_specification_json: a malformed " + field +
+                   " must be rejected naming the field, got " +
+                   err.value_or("no error"));
     }
 }
 
