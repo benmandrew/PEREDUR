@@ -14,10 +14,10 @@ A requirement can instead be a `fixed` raw-LTL formula (`m_fixed`). A fixed requ
 
 ### What the language leaves out
 
-Three groups of patterns are left out.
+Three groups of patterns are left out. The first two would fit the lowering and its orders, and are not implemented. `docs/research/psp-chain-duration.md` gives the measurements, and `scripts/psp_chain_duration.py` makes them.
 
-- **The chain patterns** (chain precedence and chain response). They have three or four propositions and nested eventualities, which do not factor into one body over a boundary, so the body-and-wrapper lowering and its orders do not apply to them.
-- **Minimum and maximum duration.** They exist only in metric temporal logic (MTL), they read P on its rising edge, and no order was measured for them. The research report notes that they could bring joint steps (implications that need two fields to move at once), which the one-field search cannot reach.
+- **The chain patterns** (chain precedence and chain response, in their 1-2 and 2-1 forms, and the constrained chain). Each lowers as one body over a boundary, inside the existing wrappers, once its inner eventualities are cut at B. 14 of the 25 Dwyer web rows are equivalent to that lowering, and the other 11 differ by a typo or by letting a proposition fall on R. Each chain is ordered against the base pattern it refines. They read a third formula field T, and the constrained chain a fourth, Z, so supporting them grows `psp::RequirementField` from 6 fields to 7 or 8.
+- **Minimum and maximum duration.** Konrad and Cheng give them in metric temporal logic (MTL), over discrete time and with constant bounds, so their published templates expand into `X` chains as the bounded patterns do. They read P on its rising edge, which leaves P with no polarity, as in bounded existence. Their count chains are strict, and they bring no joint step.
 - **The probabilistic patterns** of the Autili et al. catalogue. Their semantics needs probabilistic model checking, which no tool in the pipeline does.
 
 ## Lowering
