@@ -68,7 +68,8 @@ class SatisfiabilityChecker {
     /// SPOT SAT answers black or automaton emptiness proved UNSAT. Each is
     /// SPOT calling an
     /// unsatisfiable formula satisfiable, as SPOT 2.16.1's
-    /// `ltlfilt --satisfiable` does on `G(b -> XXd) & Gb & FG!d`.
+    /// `ltlfilt --satisfiable` did on `G(b -> XXd) & Gb & FG!d` (fixed in
+    /// 2.16.2).
     inline static std::atomic<std::size_t> n_spot_sat_refuted{0};
     /// SPOT SAT answers neither black nor automaton emptiness settled in
     /// budget, which are reported undecided.
