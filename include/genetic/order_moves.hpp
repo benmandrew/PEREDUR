@@ -140,6 +140,17 @@ using Step = OrderStep<Specification, RequirementField>;
 std::vector<Step> steps_towards(const Specification& current,
                                 const Specification& original);
 
+/// The Site steps of @p current towards @p original: for each slot and
+/// propositional field (Condition, Response) in which steps_towards has a
+/// Field step, the formula_site_candidates between the slot's field and the
+/// original's, in both directions, kept where the requirement they give is
+/// implied by the Field step's target (a guarantee) or implies it (an
+/// assumption), differs from it, and classify_move proves the result
+/// Stronger. Field steps the gate refused leave these to try, each moving the
+/// field part of the way.
+std::vector<Step> site_steps(const Specification& current,
+                             const Specification& original);
+
 /// The timings on the chain of the order under @p scope from @p from towards
 /// @p dest: those strictly between the two, in order from @p from, followed by
 /// @p dest. A climb bisects this list for the furthest realisable entry.

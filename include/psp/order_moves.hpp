@@ -46,6 +46,11 @@ std::optional<Requirement> requirement_meet(const Requirement& lhs,
 std::vector<Step> steps_towards(const Specification& current,
                                 const Specification& original);
 
+/// The Site steps of @p current towards @p original, as the FRETISH
+/// site_steps, over the formula fields P, S, Q, R, T and Z.
+std::vector<Step> site_steps(const Specification& current,
+                             const Specification& original);
+
 /// The counts strictly between @p from and @p dest, ordered from @p from,
 /// with @p dest last; nothing where the two are equal.
 std::vector<std::size_t> count_chain(std::size_t from, std::size_t dest);

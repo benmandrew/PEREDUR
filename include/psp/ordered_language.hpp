@@ -152,6 +152,11 @@ struct OrderedLanguage<psp::Specification> {
         return "unknown";
     }
 
+    static std::vector<Step> site_steps(const psp::Specification& current,
+                                        const psp::Specification& original) {
+        return psp::site_steps(current, original);
+    }
+
     /// The count chain of a pattern step within one bounded pattern, and
     /// nothing for any other step.
     static std::vector<ChainValue> step_chain(const psp::Specification& current,

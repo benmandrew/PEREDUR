@@ -70,10 +70,13 @@ template <typename Spec>
 std::string step_label(const typename OrderedLanguage<Spec>::Step& step) {
     switch (step.m_kind) {
         case StepKind::Field:
+        case StepKind::Site: {
+            const std::string kind =
+                step.m_kind == StepKind::Field ? "field/" : "site/";
             return step.m_field.has_value()
-                       ? std::string("field/") +
-                             OrderedLanguage<Spec>::field_name(*step.m_field)
-                       : "field/unknown";
+                       ? kind + OrderedLanguage<Spec>::field_name(*step.m_field)
+                       : kind + "unknown";
+        }
         case StepKind::Restore:
             return "restore";
         case StepKind::DropAssumption:
@@ -159,7 +162,7 @@ std::map<std::string, ClimbStats::StepCounts> ClimbStats::by_step() {
 template <typename Spec>
 Spec climb(const Spec& start, const Spec& original,
            const typename ClimbNonDeduced<ClimbPredicateT<Spec>>::type& accepts,
-           std::size_t permutation) {
+           std::size_t permutation, bool formula_sites) {
     using Language = OrderedLanguage<Spec>;
     Spec current = start;
     std::unordered_set<Spec> visited{start};
@@ -195,6 +198,12 @@ Spec climb(const Spec& start, const Spec& original,
             Language::steps_towards(current, original);
         order_steps(steps, permutation);
         std::optional<Spec> next = first_accepted(steps);
+        if (!next.has_value() && formula_sites) {
+            std::vector<typename Language::Step> sites =
+                Language::site_steps(current, original);
+            order_steps(sites, permutation);
+            next = first_accepted(sites);
+        }
         if (!next.has_value()) {
             return current;
         }
@@ -235,7 +244,7 @@ template <typename Spec>
 std::vector<Spec> climb_repairs(
     const std::vector<Spec>& repairs, const Spec& original,
     const typename ClimbNonDeduced<ClimbPredicateT<Spec>>::type& accepts,
-    std::size_t n_orders) {
+    std::size_t n_orders, bool formula_sites) {
     const auto started = std::chrono::steady_clock::now();
     std::vector<Spec> starts;
     std::unordered_set<Spec> seen;
@@ -259,12 +268,13 @@ std::vector<Spec> climb_repairs(
     const std::array<std::size_t, 6> before = checker_counts();
 
     n_orders = std::max<std::size_t>(n_orders, 1);
-    const auto climb_one = [&starts, &original, &accepts,
-                            n_orders](std::size_t idx) {
+    const auto climb_one = [&starts, &original, &accepts, n_orders,
+                            formula_sites](std::size_t idx) {
         std::vector<Spec> climbed;
         climbed.reserve(n_orders);
         for (std::size_t order = 0; order < n_orders; ++order) {
-            climbed.push_back(climb(starts[idx], original, accepts, order));
+            climbed.push_back(
+                climb(starts[idx], original, accepts, order, formula_sites));
         }
         return climbed;
     };
@@ -315,11 +325,11 @@ template std::optional<Specification> furthest_accepted(const Specification&,
                                                         const Step&,
                                                         const ClimbPredicate&);
 template Specification climb(const Specification&, const Specification&,
-                             const ClimbPredicate&, std::size_t);
+                             const ClimbPredicate&, std::size_t, bool);
 template ClimbPredicate climb_gate(const Config&, FitnessFunction);
 template std::vector<Specification> climb_repairs(
     const std::vector<Specification>&, const Specification&,
-    const ClimbPredicate&, std::size_t);
+    const ClimbPredicate&, std::size_t, bool);
 template void order_steps(std::vector<psp::Step>&, std::size_t);
 template std::optional<psp::Specification> furthest_accepted(
     const psp::Specification&, const psp::Step&,
@@ -327,12 +337,12 @@ template std::optional<psp::Specification> furthest_accepted(
 template psp::Specification climb(const psp::Specification&,
                                   const psp::Specification&,
                                   const ClimbPredicateT<psp::Specification>&,
-                                  std::size_t);
+                                  std::size_t, bool);
 template ClimbPredicateT<psp::Specification> climb_gate(
     const Config&, FitnessFunctionT<psp::Specification>);
 template std::vector<psp::Specification> climb_repairs(
     const std::vector<psp::Specification>&, const psp::Specification&,
-    const ClimbPredicateT<psp::Specification>&, std::size_t);
+    const ClimbPredicateT<psp::Specification>&, std::size_t, bool);
 template void order_steps(std::vector<tlsf::Step>&, std::size_t);
 template std::optional<tlsf::Specification> furthest_accepted(
     const tlsf::Specification&, const tlsf::Step&,
@@ -340,9 +350,9 @@ template std::optional<tlsf::Specification> furthest_accepted(
 template tlsf::Specification climb(const tlsf::Specification&,
                                    const tlsf::Specification&,
                                    const ClimbPredicateT<tlsf::Specification>&,
-                                   std::size_t);
+                                   std::size_t, bool);
 template ClimbPredicateT<tlsf::Specification> climb_gate(
     const Config&, FitnessFunctionT<tlsf::Specification>);
 template std::vector<tlsf::Specification> climb_repairs(
     const std::vector<tlsf::Specification>&, const tlsf::Specification&,
-    const ClimbPredicateT<tlsf::Specification>&, std::size_t);
+    const ClimbPredicateT<tlsf::Specification>&, std::size_t, bool);

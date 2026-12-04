@@ -190,6 +190,11 @@ struct OrderedLanguage<Specification> {
         return "unknown";
     }
 
+    static std::vector<Step> site_steps(const Specification& current,
+                                        const Specification& original) {
+        return ::site_steps(current, original);
+    }
+
     /// The chain a step crosses, its destination last: the timing chain of a
     /// timing step, and nothing for any other step.
     static std::vector<ChainValue> step_chain(const Specification& current,

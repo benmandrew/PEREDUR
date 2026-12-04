@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -8,8 +9,11 @@
 
 #include "climb_replay_slots.hpp"
 #include "config.hpp"
+#include "filter/implication_check.hpp"
 #include "fixtures.hpp"
 #include "genetic/climb.hpp"
+#include "genetic/formula_sites.hpp"
+#include "genetic/monotone.hpp"
 #include "genetic/order_moves.hpp"
 #include "genetic/output_gate.hpp"
 #include "prop_formula.hpp"
@@ -312,6 +316,113 @@ TEST(test_climb_counts_steps_by_field) {
            "step counts: one field/response step is accepted");
     expect(after.queries == before.queries + 1,
            "step counts: the step puts one query to the gate");
+}
+
+// --- formula sites -----------------------------------------------------------
+
+std::optional<bool> prop_implies(const Formula& stronger,
+                                 const Formula& weaker) {
+    return formula_implies(stronger, weaker);
+}
+
+bool equivalent(const Formula& lhs, const Formula& rhs) {
+    return formula_implies(lhs, rhs) && formula_implies(rhs, lhs);
+}
+
+bool has_equivalent(const std::vector<Formula>& formulae,
+                    const Formula& wanted) {
+    return std::any_of(formulae.begin(), formulae.end(),
+                       [&wanted](const Formula& formula) {
+                           return equivalent(formula, wanted);
+                       });
+}
+
+// Every candidate lies strictly between the field and its combination with
+// the original's, and the steps a monotone rewrite would undo are among them.
+TEST(test_formula_sites_stay_strictly_between) {
+    struct Case {
+        const char* current = nullptr;
+        const char* original = nullptr;
+        MonotoneDirection direction;
+        std::vector<const char*> wanted;
+    };
+    const std::vector<Case> cases = {
+        {"a", "a & b & c", MonotoneDirection::Strengthen, {"a & b", "a & c"}},
+        {"(a | x | z) & y",
+         "a & y",
+         MonotoneDirection::Strengthen,
+         {"(a | x) & y", "(a | z) & y"}},
+        {"a & b & c", "a", MonotoneDirection::Weaken, {"a & b", "a & c"}},
+        {"!(a & b & c)",
+         "!a",
+         MonotoneDirection::Strengthen,
+         {"!(a & b)", "!(a & c)"}},
+    };
+    for (const Case& test : cases) {
+        const Formula current(test.current);
+        const Formula original(test.original);
+        const bool strengthen = test.direction == MonotoneDirection::Strengthen;
+        const std::vector<Formula> candidates = formula_site_candidates(
+            current, original, test.direction, prop_implies);
+        const std::string label = std::string("formula sites: ") +
+                                  test.current + " towards " + test.original;
+        for (const Formula& candidate : candidates) {
+            const std::string each =
+                label + ", candidate " + candidate.to_string();
+            const Formula& lower = strengthen ? candidate : current;
+            const Formula& upper = strengthen ? current : candidate;
+            expect(formula_implies(lower, upper), each + " moves the field");
+            expect(!formula_implies(upper, lower), each + " moves it strictly");
+            expect(strengthen ? !formula_implies(candidate, original)
+                              : !formula_implies(original, candidate),
+                   each + " stops short of the whole-field step");
+            const Formula join = Formula::make_binary(
+                strengthen ? Formula::Kind::And : Formula::Kind::Or, current,
+                original);
+            expect(strengthen ? formula_implies(join, candidate)
+                              : formula_implies(candidate, join),
+                   each + " stays within the whole-field step");
+        }
+        for (const char* wanted : test.wanted) {
+            expect(has_equivalent(candidates, Formula(wanted)),
+                   label + " offers " + wanted);
+        }
+    }
+    expect(formula_site_candidates(Formula("a & b"), Formula("a & b"),
+                                   MonotoneDirection::Strengthen, prop_implies)
+               .empty(),
+           "formula sites: a field equal to the original's has none");
+}
+
+// A gate that refuses the response step all the way to `a & b & c` still lets
+// the climb reach `a & b` through a Site step, and only with the key on.
+TEST(test_site_steps_move_a_refused_field_part_of_the_way) {
+    const Specification original(
+        {}, {make_req("true", "a & b & c", timing::always())}, {"i"},
+        {"a", "b", "c"});
+    const Specification start({}, {make_req("true", "a", timing::always())},
+                              {"i"}, {"a", "b", "c"});
+    const ClimbPredicate without_c = [](const Specification& candidate) {
+        return !formula_implies(candidate.m_guarantees[0].m_response,
+                                Formula("c"));
+    };
+    expect(climb(start, original, without_c) == start,
+           "site steps: off, the refused Field step leaves the start");
+    const ClimbStats::StepCounts before =
+        ClimbStats::by_step()["site/response"];
+    const Specification climbed = climb(start, original, without_c, 0, true);
+    expect(equivalent(climbed.m_guarantees[0].m_response, Formula("a & b")),
+           "site steps: on, the response climbs to a & b, got " +
+               climbed.m_guarantees[0].to_string());
+    expect(specification_implies_by_rule(climbed, start),
+           "site steps: the result implies the start by rule");
+    const ClimbStats::StepCounts after = ClimbStats::by_step()["site/response"];
+    expect(after.accepted == before.accepted + 1,
+           "site steps: one site/response step is counted accepted");
+    for (const Step& step : site_steps(climbed, original)) {
+        expect(!without_c(step.m_result),
+               "site steps: no Site step from the result passes");
+    }
 }
 
 }  // namespace

@@ -8,11 +8,14 @@
 #include <optional>
 #include <string>
 #include <type_traits>
+#include <unordered_set>
 #include <utility>
 #include <variant>
 #include <vector>
 
 #include "filter/implication_check.hpp"
+#include "genetic/formula_sites.hpp"
+#include "genetic/monotone.hpp"
 #include "genetic/order_step.hpp"
 #include "prop_formula.hpp"
 #include "psp/implication.hpp"
@@ -334,8 +337,10 @@ std::optional<Specification> proved_stronger(
 // As the FRETISH StepCollector in src/genetic/order_moves.cpp.
 class StepCollector {
    public:
-    StepCollector(const Specification& current, const Specification& original)
-        : m_current(current), m_original(original) {}
+    // With @p sites, the collector lists the Site steps alone.
+    StepCollector(const Specification& current, const Specification& original,
+                  bool sites = false)
+        : m_current(current), m_original(original), m_sites(sites) {}
 
     std::vector<Step> collect() {
         const std::size_t n_original = m_original.m_assumptions.size();
@@ -354,17 +359,21 @@ class StepCollector {
                 continue;
             }
             if (current.m_removed) {
-                Requirement restored = current;
-                restored.m_removed = false;
-                try_step(StepKind::Restore, StepSide::Guarantee, slot,
-                         std::nullopt, restored);
+                if (!m_sites) {
+                    Requirement restored = current;
+                    restored.m_removed = false;
+                    try_step(StepKind::Restore, StepSide::Guarantee, slot,
+                             std::nullopt, restored);
+                }
                 continue;
             }
             move_slot(StepSide::Guarantee, slot, original);
         }
-        for (std::size_t slot = n_original;
-             slot < m_current.m_assumptions.size(); ++slot) {
-            drop_assumption(slot);
+        if (!m_sites) {
+            for (std::size_t slot = n_original;
+                 slot < m_current.m_assumptions.size(); ++slot) {
+                drop_assumption(slot);
+            }
         }
         return std::move(m_steps);
     }
@@ -395,8 +404,61 @@ class StepCollector {
             }
             const std::optional<Requirement> stepped =
                 with_field(current, *target, field);
-            if (stepped.has_value() && stepped->m_ltl != current.m_ltl) {
+            if (!stepped.has_value() || stepped->m_ltl == current.m_ltl) {
+                continue;
+            }
+            if (m_sites) {
+                site_slot(which, slot, field, original, *target);
+            } else {
                 try_step(StepKind::Field, which, slot, field, *stepped);
+            }
+        }
+    }
+
+    // The Site steps of one formula field whose Field step moves it to
+    // @p target's, as the FRETISH collector's.
+    void site_slot(StepSide which, std::size_t slot, RequirementField field,
+                   const Requirement& original, const Requirement& target) {
+        if (field == RequirementField::Pattern ||
+            field == RequirementField::Scope) {
+            return;
+        }
+        const auto idx = static_cast<std::size_t>(field) -
+                         static_cast<std::size_t>(RequirementField::P);
+        const FormulaField formula_field = k_formula_fields[idx];
+        const Requirement& current = side(which)[slot];
+        const std::optional<Formula>& from = current.*member_of(formula_field);
+        const std::optional<Formula>& towards =
+            original.*member_of(formula_field);
+        if (!from.has_value() || !towards.has_value()) {
+            return;
+        }
+        const FormulaImplication implies = [](const Formula& stronger,
+                                              const Formula& weaker) {
+            return std::optional<bool>(formula_implies(stronger, weaker));
+        };
+        std::unordered_set<std::string> seen;
+        for (const MonotoneDirection direction :
+             {MonotoneDirection::Strengthen, MonotoneDirection::Weaken}) {
+            for (const Formula& candidate :
+                 formula_site_candidates(*from, *towards, direction, implies)) {
+                FormulaValues values = {current.m_p, current.m_s, current.m_q,
+                                        current.m_r, current.m_t, current.m_z};
+                values[idx] = candidate;
+                const Requirement stepped =
+                    from_values(current.m_pattern, current.m_scope, values,
+                                current.m_weakenable, current.m_removed);
+                if (stepped.m_ltl == current.m_ltl ||
+                    stepped.m_ltl == target.m_ltl ||
+                    !seen.insert(stepped.m_ltl).second) {
+                    continue;
+                }
+                const bool bounded = which == StepSide::Guarantee
+                                         ? requirement_implies(target, stepped)
+                                         : requirement_implies(stepped, target);
+                if (bounded) {
+                    try_step(StepKind::Site, which, slot, field, stepped);
+                }
             }
         }
     }
@@ -437,6 +499,7 @@ class StepCollector {
 
     const Specification& m_current;
     const Specification& m_original;
+    bool m_sites;
     std::vector<Step> m_steps;
 };
 
@@ -526,6 +589,11 @@ std::optional<Requirement> requirement_meet(const Requirement& lhs,
 std::vector<Step> steps_towards(const Specification& current,
                                 const Specification& original) {
     return StepCollector(current, original).collect();
+}
+
+std::vector<Step> site_steps(const Specification& current,
+                             const Specification& original) {
+    return StepCollector(current, original, true).collect();
 }
 
 std::vector<std::size_t> count_chain(std::size_t from, std::size_t dest) {

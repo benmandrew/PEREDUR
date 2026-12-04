@@ -47,7 +47,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 75> k_config_keys{{
+inline constexpr std::array<ConfigKey, 76> k_config_keys{{
     {"genetic", "generations", &Config::generations, KeyCheck::Positive,
      KeyReader::Both, "Number of evolution rounds.", ""},
     {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
@@ -503,6 +503,17 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "order and each later one under a fixed pseudo-random step priority of "
      "its own; every distinct result goes on to the final filters. Draws no "
      "random number. Read only when climb_output is true.",
+     ""},
+    {"filters", "climb_formula_sites", &Config::climb_formula_sites,
+     KeyCheck::None, KeyReader::Ordered,
+     "Under climb_output, a round in which no step passes goes on to finer "
+     "steps on the formula fields (FRETISH condition and response, PSP P to "
+     "Z): at each subformula where the field differs from "
+     "the original's, the subformula reverted or combined with the "
+     "original's, and the field combined with each top-level operand of the "
+     "original's. Each is proved strictly between the field and its "
+     "whole-field target. Draws no random number. Read only when "
+     "climb_output is true.",
      ""},
     {"filters", "parent_verdict", &Config::parent_verdict_filter,
      KeyCheck::None, KeyReader::Fretish,
