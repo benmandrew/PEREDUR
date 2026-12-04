@@ -77,6 +77,52 @@ TEST(test_similarity_counts_an_added_assumption_as_a_slot) {
     expect(found, "semantic: default weights include the semantic objective");
 }
 
+// The semantic objective of @p original, scored on @p spec.
+double semantic_score(const tlsf::Specification& spec,
+                      const tlsf::Specification& original, const Config& cfg) {
+    for (const WeightedFitnessFunctionT<tlsf::Specification>& objective :
+         tlsf_get_fitness_function(original, cfg)) {
+        if (objective.name == "semantic") {
+            return objective(spec);
+        }
+    }
+    fail("semantic: default weights include the semantic objective");
+    return 0.0;
+}
+
+// An ASSERT slot counts the traces of `G psi`, as the lowering states it, so
+// it scores as the boxed pair does in GUARANTEE. `a & X !a` shares traces with
+// `a`, and `G (a & X !a)` has none, so the two scores differ.
+TEST(test_semantic_similarity_boxes_the_invariants) {
+    Config cfg;
+    cfg.default_model_counting_bound = 4;
+    const std::string atoms = "INPUTS { r; } OUTPUTS { a; } ";
+    const auto score = [&](const std::string& section,
+                           const std::string& original,
+                           const std::string& repair) {
+        return semantic_score(
+            parse_main(atoms + section + " { " + repair + "; }"),
+            parse_main(atoms + section + " { " + original + "; }"), cfg);
+    };
+    const double asserted = score("ASSERT", "a", "a & X !a");
+    const double required = score("REQUIRE", "a", "a & X !a");
+    const double boxed = score("GUARANTEE", "G a", "G (a & X !a)");
+    const double unboxed = score("GUARANTEE", "a", "a & X !a");
+    expect(asserted == boxed && required == boxed,
+           "semantic: a REQUIRE or ASSERT slot scores its formula under G");
+    expect(boxed != unboxed,
+           "semantic: the boxed and unboxed pairs score differently");
+    const tlsf::Specification original =
+        parse_main(atoms + "ASSERT { a; } GUARANTEE { a; }");
+    const tlsf::Specification repair =
+        parse_main(atoms + "ASSERT { a; } GUARANTEE { a & X !a; }");
+    expect(tlsf_syntactic_similarity(repair, original, cfg) ==
+               tlsf_syntactic_similarity(
+                   parse_main(atoms + "ASSERT { a & X !a; } GUARANTEE { a; }"),
+                   original, cfg),
+           "syntactic: an ASSERT slot compares entries as written");
+}
+
 TEST(test_status_realizable_is_one) {
     const Config cfg;
     const tlsf::Specification spec =

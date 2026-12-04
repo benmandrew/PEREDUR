@@ -114,6 +114,11 @@ SemanticTerms tlsf_semantic_similarity_terms(
     for (std::size_t section = 0; section < k_n_sections; ++section) {
         const Section& lhs = *spec_sections[section];
         const Section& rhs = *original_sections[section];
+        // REQUIRE and ASSERT hold at every step, as the lowering's `G` says,
+        // so their slots count the traces of `G psi`: `a & X !a` and `a`
+        // share traces, and `G (a & X !a)` has none.
+        const bool invariant =
+            &lhs == &spec.m_require || &lhs == &spec.m_assert;
         // Eq. 8 of the paper: every slot of either side counts once, and a
         // conjunct present on one side only scores 0.
         terms.m_n_slots += std::max(lhs.size(), rhs.size());
@@ -130,6 +135,18 @@ SemanticTerms tlsf_semantic_similarity_terms(
             // counting the survivor against nothing would spend a model count
             // on an answer already known.
             if (lhs[i].m_removed || rhs[i].m_removed) {
+                continue;
+            }
+            if (invariant) {
+                terms.m_counted.emplace_back(
+                    [first = Formula::make_unary(Formula::Kind::Globally,
+                                                 lhs[i].m_formula),
+                     second = Formula::make_unary(Formula::Kind::Globally,
+                                                  rhs[i].m_formula),
+                     bound] {
+                        return formula_pair_semantic_similarity(first, second,
+                                                                bound);
+                    });
                 continue;
             }
             terms.m_counted.emplace_back([&first = lhs[i].m_formula,
