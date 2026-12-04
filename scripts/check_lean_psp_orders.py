@@ -138,7 +138,7 @@ def main() -> int:
         if polarity.get(cell) != spot_polarity.get(cell)
     )
     # Control: the polarity table with P and S swapped must disagree.
-    swap = {"P": "S", "S": "P", "Q": "Q", "R": "R"}
+    swap = {"P": "S", "S": "P", "Q": "Q", "R": "R", "T": "T", "Z": "Z"}
     swapped_polarity = sum(
         1 for cell, fields in polarity.items()
         if {swap[f]: v for f, v in fields.items()} != spot_polarity.get(cell)

@@ -29,15 +29,17 @@ constexpr std::array<PspScopeKind, 5> k_scopes = {
     PspScopeKind::Globally, PspScopeKind::Before, PspScopeKind::After,
     PspScopeKind::Between, PspScopeKind::AfterUntil};
 
-constexpr std::array<FormulaField, 4> k_fields = {
-    FormulaField::P, FormulaField::S, FormulaField::Q, FormulaField::R};
+constexpr std::array<FormulaField, 6> k_fields = {
+    FormulaField::P, FormulaField::S, FormulaField::Q,
+    FormulaField::R, FormulaField::T, FormulaField::Z};
 
-constexpr std::array<const char*, 4> k_field_names = {"p", "s", "q", "r"};
+constexpr std::array<const char*, 6> k_field_names = {"p", "s", "q",
+                                                      "r", "t", "z"};
 
-using Fields = std::array<std::optional<Formula>, 4>;
+using Fields = std::array<std::optional<Formula>, 6>;
 
 Fields fields_of(const Requirement& req) {
-    return {req.m_p, req.m_s, req.m_q, req.m_r};
+    return {req.m_p, req.m_s, req.m_q, req.m_r, req.m_t, req.m_z};
 }
 
 bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
@@ -50,6 +52,10 @@ bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
             return scope_uses_q(scope);
         case FormulaField::R:
             return scope_uses_r(scope);
+        case FormulaField::T:
+            return pattern_uses_t(pattern);
+        case FormulaField::Z:
+            return pattern_uses_z(pattern);
     }
     assert(false);
     __builtin_unreachable();
@@ -57,8 +63,8 @@ bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
 
 Requirement build(const Pattern& pattern, PspScopeKind scope,
                   const Fields& values) {
-    return {pattern,   scope,     values[0], values[1],
-            values[2], values[3], true,      false};
+    return {pattern,   scope, values[0], values[1], values[2],
+            values[3], true,  false,     values[4], values[5]};
 }
 
 Pattern with_count(const Pattern& pattern, std::size_t count) {
@@ -330,13 +336,17 @@ Formula at_occurrence(const Formula& formula, std::size_t target,
 
 // The atoms a field's literals draw from: a trigger and the delimiters are
 // read at the current point, so the inputs (where there are any); a body
-// every atom.
+// every atom. T is a trigger where it is antitone, in precedence chain 1-2
+// and response chain 2-1.
 std::vector<std::string> literal_atoms(FormulaField field,
                                        const Pattern& pattern,
                                        const Pools& pools) {
     const bool condition =
         field == FormulaField::Q || field == FormulaField::R ||
-        (field == FormulaField::P && pattern_uses_s(pattern));
+        (field == FormulaField::P && pattern_uses_s(pattern)) ||
+        (field == FormulaField::T &&
+         (std::holds_alternative<pattern::PrecedenceChain12>(pattern) ||
+          std::holds_alternative<pattern::ResponseChain21>(pattern)));
     std::vector<std::string> atoms = pools.inputs;
     if (!condition || atoms.empty()) {
         atoms.insert(atoms.end(), pools.outputs.begin(), pools.outputs.end());
@@ -370,7 +380,9 @@ void pattern_edits(const Requirement& req, const Pools& pools,
          incomparable(req.m_pattern, universe, implies)) {
         if (moved.index() == req.m_pattern.index() ||
             pattern_uses_p(moved) != pattern_uses_p(req.m_pattern) ||
-            pattern_uses_s(moved) != pattern_uses_s(req.m_pattern)) {
+            pattern_uses_s(moved) != pattern_uses_s(req.m_pattern) ||
+            pattern_uses_t(moved) != pattern_uses_t(req.m_pattern) ||
+            pattern_uses_z(moved) != pattern_uses_z(req.m_pattern)) {
             continue;
         }
         out.push_back({"pattern-swap", "pattern",

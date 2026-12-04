@@ -25,7 +25,8 @@ inline constexpr std::array<psp::PspScopeKind, 5> k_scopes = {
     psp::PspScopeKind::AfterUntil};
 
 // Every pattern the script measures, in its order: the five base patterns,
-// then each bounded and duration one at counts 1 to @p max_count.
+// then each bounded and duration one at counts 1 to @p max_count, then the
+// five chains.
 inline std::vector<psp::Pattern> measured_patterns(std::size_t max_count = 4) {
     std::vector<psp::Pattern> out = {
         psp::pattern::Absence{}, psp::pattern::Universality{},
@@ -49,17 +50,21 @@ inline std::vector<psp::Pattern> measured_patterns(std::size_t max_count = 4) {
     for (std::size_t count = 1; count <= max_count; ++count) {
         out.emplace_back(psp::pattern::MaxDuration{count});
     }
+    out.emplace_back(psp::pattern::PrecedenceChain21{});
+    out.emplace_back(psp::pattern::PrecedenceChain12{});
+    out.emplace_back(psp::pattern::ResponseChain12{});
+    out.emplace_back(psp::pattern::ResponseChain21{});
+    out.emplace_back(psp::pattern::ConstrainedChain{});
     return out;
 }
 
 // The requirement over the given field formulas, each present where the
 // pattern or scope reads it.
-inline psp::Requirement over(const psp::Pattern& pattern,
-                             psp::PspScopeKind scope,
-                             const std::string& field_p = "p",
-                             const std::string& field_s = "s",
-                             const std::string& field_q = "q",
-                             const std::string& field_r = "r") {
+inline psp::Requirement over(
+    const psp::Pattern& pattern, psp::PspScopeKind scope,
+    const std::string& field_p = "p", const std::string& field_s = "s",
+    const std::string& field_q = "q", const std::string& field_r = "r",
+    const std::string& field_t = "t", const std::string& field_z = "z") {
     const auto field = [](bool used, const std::string& text) {
         return used ? std::optional<Formula>(Formula(text)) : std::nullopt;
     };
@@ -68,7 +73,11 @@ inline psp::Requirement over(const psp::Pattern& pattern,
             field(psp::pattern_uses_p(pattern), field_p),
             field(psp::pattern_uses_s(pattern), field_s),
             field(psp::scope_uses_q(scope), field_q),
-            field(psp::scope_uses_r(scope), field_r)};
+            field(psp::scope_uses_r(scope), field_r),
+            true,
+            false,
+            field(psp::pattern_uses_t(pattern), field_t),
+            field(psp::pattern_uses_z(pattern), field_z)};
 }
 
 // The pattern's name as docs/dev/psp-orders.json spells it: "bounded-response

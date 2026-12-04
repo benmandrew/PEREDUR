@@ -128,7 +128,9 @@
         "p_p": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "description": "Per-requirement probability of rewriting P." },
         "p_s": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "description": "Per-requirement probability of rewriting S." },
         "p_q": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.15, "description": "Per-requirement probability of rewriting Q, the scope's opening." },
-        "p_r": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.15, "description": "Per-requirement probability of rewriting R, the scope's closing." }
+        "p_r": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.15, "description": "Per-requirement probability of rewriting R, the scope's closing." },
+        "p_t": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "description": "Per-requirement probability of rewriting T, a chain's second element." },
+        "p_z": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "description": "Per-requirement probability of rewriting Z, the constrained chain's forbidden proposition." }
       }
     }
   }

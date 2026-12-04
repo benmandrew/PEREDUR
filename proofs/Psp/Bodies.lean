@@ -7,8 +7,9 @@ The model of `bounded_body` and `unbounded_body` in `src/psp/lowering.cpp`.
 Each pattern has a body over an optional boundary `b`, the point where the
 scope closes, which is outside the scope. The body with no boundary is the
 body at `b = ff`: `Psp.Syntax` proves that the C++ formula for each meets it.
-The propositions P and S are arbitrary predicates on positions, and the
-counts are natural numbers.
+The propositions P, S, T and Z are arbitrary predicates on positions, and the
+counts are natural numbers. Only the five chain patterns read T, and only the
+constrained chain reads Z.
 
 The lemmas at the end are about weak until, which every body but existence
 is built from. `W_suffix` and `W_strict` say what holds at each point before
@@ -20,8 +21,9 @@ namespace Psp
 
 open Fretish
 
-/-- The eleven PSP patterns (see `docs/dev/psp.md`). The four bounded patterns and the two
-duration patterns carry their count. -/
+/-- The sixteen PSP patterns (see `docs/dev/psp.md`). The four bounded patterns and the two
+duration patterns carry their count. The last five are the chains, in the C++ variant's
+order: precedence chain 2-1 and 1-2, response chain 1-2 and 2-1, and the constrained chain. -/
 inductive Pat where
   | absence
   | universality
@@ -34,6 +36,11 @@ inductive Pat where
   | brec (n : Nat)
   | mindur (n : Nat)
   | maxdur (n : Nat)
+  | pc21
+  | pc12
+  | rc12
+  | rc21
+  | cc
   deriving DecidableEq, Repr
 
 /-- What the C++ accepts: every count is at least 1 (`src/psp/serialisation.cpp`). -/
@@ -55,13 +62,16 @@ abbrev stretchB (n : Nat) (b p : Pred) : Pred := Gle n (fun u => p u ∧ ¬ b u)
 /-- `p & within(n, !p | b)`: `p` now, and `!p` or `b` within `n` points. -/
 abbrev endsB (n : Nat) (b p : Pred) : Pred := fun t => p t ∧ Fle n (fun u => ¬ p u ∨ b u) t
 
+/-- `!b U (p & !b)`: `p` at some point before the first `b`. -/
+abbrev evB (b p : Pred) : Pred := U (neg b) (fun u => p u ∧ ¬ b u)
+
 /-- `at_most`: at most `k` stretches of `p` before `b`. -/
 def atMost (b p : Pred) : Nat → Pred
   | 0 => W (neg p) b
   | k + 1 => W (neg p) (fun t => b t ∨ W p (fun u => b u ∨ atMost b p k u) t)
 
 /-- `bounded_body`, and `unbounded_body` at `b = ff`. -/
-def body (a : Pat) (b P S : Pred) : Pred :=
+def body (a : Pat) (b P S T Z : Pred) : Pred :=
   match a with
   | .absence => W (neg P) b
   | .universality => W S b
@@ -74,6 +84,13 @@ def body (a : Pat) (b P S : Pred) : Pred :=
   | .brec c => W (Fle c (fun t => S t ∨ b t)) b
   | .mindur n => W (fun t => P t ∨ W (neg P) (fun u => b u ∨ stretchB n b P u) t) b
   | .maxdur n => W (fun t => P t ∨ W (neg P) (fun u => b u ∨ endsB n b P u) t) b
+  | .pc21 => W (neg P) (fun t => b t ∨ (S t ∧ ¬ P t ∧ X (W (neg P) (fun u => T u ∨ b u)) t))
+  | .pc12 => W (fun t => ¬ (P t ∧ ¬ b t ∧ X (evB b T) t)) (fun t => S t ∨ b t)
+  | .rc12 => W (fun t => P t → U (neg b) (fun u => S u ∧ ¬ b u ∧ X (evB b T) u) t) b
+  | .rc21 =>
+    W (fun t => T t ∧ X (evB b P) t → X (U (neg b) (fun u => P u ∧ ¬ b u ∧ evB b S u)) t) b
+  | .cc => W (fun t => P t → U (neg b) (fun u => S u ∧ ¬ b u ∧ ¬ Z u ∧
+      X (U (fun v => ¬ b v ∧ ¬ Z v) (fun v => T v ∧ ¬ b v)) u) t) b
 
 /-! ## Weak until -/
 
@@ -123,6 +140,10 @@ theorem W_reach (h : W p b t) (j : Nat) : p (t + j) ∨ ∃ i, i ≤ j ∧ b (t 
     · exact Or.inl (hi j hj)
     · exact Or.inr ⟨m, by omega, hm⟩
   · exact Or.inl (h j)
+
+/-- `p W b` holds at every point that no boundary precedes. -/
+theorem W_clear {j : Nat} (h : W p b t) (hb : ∀ i, i ≤ j → ¬ b (t + i)) : p (t + j) :=
+  (W_reach h j).resolve_right (fun ⟨i, hi, h⟩ => hb i hi h)
 
 /-- `p W b` holds again at every point before the boundary. -/
 theorem W_suffix (h : W p b t) : W (fun u => W p b u) b t := by

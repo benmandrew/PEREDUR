@@ -44,7 +44,7 @@ The last three need `cmake --build build --target ltl timing_order_table scope_o
 
 ## PSP results
 
-The PSP rule (`psp::requirement_implies`, described in `docs/dev/psp.md`) has three tables: `pattern_implies`, `scope_implies` and `field_polarity`. The model lowers a requirement as a body per pattern over an optional boundary, inside a wrapper per scope (`Psp/Bodies.lean`, `Psp/Scopes.lean`). P, S, Q and R are arbitrary predicates on positions, and counts are natural numbers.
+The PSP rule (`psp::requirement_implies`, described in `docs/dev/psp.md`) has three tables: `pattern_implies`, `scope_implies` and `field_polarity`. The model lowers a requirement as a body per pattern over an optional boundary, inside a wrapper per scope (`Psp/Bodies.lean`, `Psp/Scopes.lean`). P, S, T, Z, Q and R are arbitrary predicates on positions, and counts are natural numbers. The five chain patterns read T, and the constrained chain also reads Z; `Psp/ChainSep.lean` holds the traces that separate them from the other patterns.
 
 | Theorem | Table |
 |---|---|
@@ -53,18 +53,18 @@ The PSP rule (`psp::requirement_implies`, described in `docs/dev/psp.md`) has th
 | `pattern_implies_exact`, `scope_implies_exact` (`Psp/Cpp.lean`) | The transcribed C++ `pattern_implies` and `scope_implies` equal the exact orders, at every count the C++ accepts |
 | `polarity_sound` (`Psp/Polarity.lean`) | `field_polarity`, sound only |
 
-Further: `reach_sound` (`Psp/Chain.lean`) proves the six-field chain search sound, and `eval_lowerSyn` (`Psp/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says. Exactness needs counts of at least 1, since at count 0 distinct patterns coincide; the C++ loader rejects count 0. Because the exactness theorems hold at every count, the rule's extension from the measured counts 1 to 4 to every count is proved.
+Further: `reach_sound` (`Psp/Chain.lean`) proves the eight-field chain search sound, with its one joint step, and `eval_lowerSyn` (`Psp/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says. Exactness needs counts of at least 1, since at count 0 distinct patterns coincide; the C++ loader rejects count 0. Because the exactness theorems hold at every count, the rule's extension from the measured counts 1 to 4 to every count is proved.
 
 | Script | Checks |
 |---|---|
-| `scripts/check_lean_psp_lowering.py` | `lowerSyn` against the C++ `ltl` driver on `.psp` files, through SPOT, for 29 patterns (the bounded and duration ones at counts 1 to 4) under 5 scopes. |
+| `scripts/check_lean_psp_lowering.py` | `lowerSyn` against the C++ `ltl` driver on `.psp` files, through SPOT, for 34 patterns (the bounded and duration ones at counts 1 to 4) under 5 scopes. |
 | `scripts/check_lean_psp_orders.py` | The transcriptions `patternImplies`, `scopeImplies` and `fieldPolarity` against `psp_pattern_order_table`, `psp_scope_order_table` and the SPOT measurements in `docs/dev/psp-orders.json`. |
 
 Both need `cmake --build build --target ltl psp_pattern_order_table psp_scope_order_table`.
 
 What is not proved for PSP:
 
-- No joint step. The search moves one field at a time because SPOT found that each of the 644 implications that change both pattern and scope, at counts 1 to 4, passes through one of its two middle requirements (`joint_steps` in `docs/dev/psp-orders.json`). A joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
+- One joint step only. The search moves one field at a time because SPOT found that each of the 779 implications that change both pattern and scope, at counts 1 to 4, passes through one of its two middle requirements (`joint_steps` in `docs/dev/psp-orders.json`). The exception moves the pattern and T together where the pattern edge passes through precedence or response, which read no T (`without_t_sound`). Another missing joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
 - `field_polarity` is sound, not exact: where it answers that a field has no polarity, the proofs do not show it.
 - `Search.reach` is tied to `RuleSearch` by reading only, and `reach_sound` assumes `formula_implies` answers correctly.
 - `lowerSyn` matches the C++ by the differential check at counts 1 to 4, and above that by reading.

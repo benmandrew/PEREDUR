@@ -71,6 +71,25 @@ BOUNDED = (
     "min-duration",
     "max-duration",
 )
+# The chain patterns. Field roles follow the base pattern each refines: S is
+# the cause in precedence and P the trigger in response, T is the chain's
+# second element, and Z the constrained chain's forbidden proposition
+# (docs/research/psp-chain-duration.md, section 1).
+CHAINS = (
+    "precedence-chain-21",
+    "precedence-chain-12",
+    "response-chain-12",
+    "response-chain-21",
+    "constrained-chain",
+)
+# Each chain's edge to the base pattern it refines, under every scope.
+CHAIN_EDGES = (
+    ("precedence-chain-21", "precedence"),
+    ("precedence", "precedence-chain-12"),
+    ("response-chain-12", "response"),
+    ("constrained-chain", "response-chain-12"),
+    ("response", "response-chain-21"),
+)
 # The fields each pattern and scope reads.
 PATTERN_FIELDS = {
     "absence": "P",
@@ -84,6 +103,11 @@ PATTERN_FIELDS = {
     "bounded-recurrence": "S",
     "min-duration": "P",
     "max-duration": "P",
+    "precedence-chain-21": "PST",
+    "precedence-chain-12": "PST",
+    "response-chain-12": "PST",
+    "response-chain-21": "PST",
+    "constrained-chain": "PSTZ",
 }
 SCOPE_FIELDS = {
     "globally": "",
@@ -92,7 +116,7 @@ SCOPE_FIELDS = {
     "between": "QR",
     "afteruntil": "QR",
 }
-ATOMS = {"P": "p", "S": "s", "Q": "q", "R": "r"}
+ATOMS = {"P": "p", "S": "s", "Q": "q", "R": "r", "T": "t", "Z": "z"}
 # Alternative boundary bodies, each the same as the named pattern with no
 # boundary: the prototype's bounded response and invariance, which the
 # report's section 4 measured, and a strict bounded recurrence.
@@ -221,12 +245,43 @@ def throughout(n: int, f: str) -> str:
     return conj([x(j, f) for j in range(n + 1)])
 
 
-def body(pat: tuple, b: str | None, p: str = "p", s: str = "s") -> str:
+def body(
+    pat: tuple, b: str | None, p: str = "p", s: str = "s", t: str = "t", z: str = "z"
+) -> str:
     """The pattern's body at the scope's first point, with boundary b or none.
 
     Under a boundary, the point where b holds is outside the scope.
     """
     kind = pat[0]
+    # The chains: Dwyer's rows with each inner eventuality cut at b, so that
+    # no element of a chain falls on or after the boundary.
+    # docs/research/psp-chain-duration.md measured them against the rows.
+    if kind == "precedence-chain-21":
+        if b is None:
+            return f"(!{p} W ({s} & !{p} & X(!{p} W {t})))"
+        return f"(!{p} W ({b} | ({s} & !{p} & X(!{p} W ({t} | {b})))))"
+    if kind == "precedence-chain-12":
+        if b is None:
+            return f"(!({p} & X(F({t}))) W {s})"
+        return f"(!({p} & !{b} & X(!{b} U ({t} & !{b}))) W ({s} | {b}))"
+    if kind == "response-chain-12":
+        if b is None:
+            return f"G({p} -> F({s} & X(F({t}))))"
+        return f"(({p} -> (!{b} U ({s} & !{b} & X(!{b} U ({t} & !{b}))))) W {b})"
+    if kind == "response-chain-21":
+        if b is None:
+            return f"G(({t} & X(F({p}))) -> X(F({p} & F({s}))))"
+        return (
+            f"((({t} & X(!{b} U ({p} & !{b}))) -> "
+            f"X(!{b} U ({p} & !{b} & (!{b} U ({s} & !{b}))))) W {b})"
+        )
+    if kind == "constrained-chain":
+        if b is None:
+            return f"G({p} -> F({s} & !{z} & X(!{z} U {t})))"
+        return (
+            f"(({p} -> (!{b} U ({s} & !{b} & !{z} & "
+            f"X((!{b} & !{z}) U ({t} & !{b}))))) W {b})"
+        )
     if kind == "absence":
         return f"G(!{p})" if b is None else f"(!{p} W {b})"
     if kind == "universality":
@@ -306,18 +361,20 @@ def body(pat: tuple, b: str | None, p: str = "p", s: str = "s") -> str:
     raise ValueError(pat)
 
 
-def lower(scope: str, pat: tuple, q="q", r="r", p="p", s="s") -> str:
+def lower(
+    scope: str, pat: tuple, q="q", r="r", p="p", s="s", t="t", z="z"
+) -> str:
     """The scope's wrapper around the pattern's body."""
     if scope == "globally":
-        return body(pat, None, p, s)
+        return body(pat, None, p, s, t, z)
     if scope == "before":
-        return f"(F({r}) -> {body(pat, r, p, s)})"
+        return f"(F({r}) -> {body(pat, r, p, s, t, z)})"
     if scope == "after":
-        return f"(!{q} W ({q} & {body(pat, None, p, s)}))"
+        return f"(!{q} W ({q} & {body(pat, None, p, s, t, z)}))"
     if scope == "between":
-        return f"G(({q} & !{r} & F({r})) -> {body(pat, r, p, s)})"
+        return f"G(({q} & !{r} & F({r})) -> {body(pat, r, p, s, t, z)})"
     if scope == "afteruntil":
-        return f"G(({q} & !{r}) -> {body(pat, r, p, s)})"
+        return f"G(({q} & !{r}) -> {body(pat, r, p, s, t, z)})"
     raise ValueError(scope)
 
 
@@ -325,7 +382,7 @@ def patterns(max_count: int) -> list[tuple]:
     out: list[tuple] = [(kind,) for kind in BASE]
     for kind in BOUNDED:
         out += [(kind, n) for n in range(1, max_count + 1)]
-    return out
+    return out + [(kind,) for kind in CHAINS]
 
 
 def name(pat: tuple) -> str:
@@ -705,6 +762,15 @@ def main() -> int:
         f"the report's patterns: its {len(REPORT_CELLS)} scope-order cells",
         f"found {[(sorted(v), sorted(k)) for k, v in cell_kinds(d3_found).items()]}",
     )
+    for stronger, weaker in CHAIN_EDGES:
+        report.check(
+            all(
+                ((stronger,), (weaker,)) in found.pattern[scope]
+                and ((weaker,), (stronger,)) not in found.pattern[scope]
+                for scope in SCOPES
+            ),
+            f"{stronger} => {weaker} strictly, under every scope",
+        )
     for cell in found.cells:
         print(f"  {', '.join(name(p) for p in cell)}:")
         edges_ = covers(list(SCOPES), found.scope[cell[0]])
@@ -721,7 +787,7 @@ def main() -> int:
     print(f"  {len(differ)} differences from the report on its patterns")
     for line in differ:
         print(f"    {line}")
-    for field in "PSQR":
+    for field in "PSQRTZ":
         summary: dict[str, int] = defaultdict(int)
         for (_, _, fld), value in pol.items():
             if fld == field:

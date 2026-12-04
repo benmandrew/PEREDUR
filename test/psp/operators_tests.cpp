@@ -88,6 +88,8 @@ Config psp_arms_off() {
     cfg.psp_p_s = 0.0;
     cfg.psp_p_q = 0.0;
     cfg.psp_p_r = 0.0;
+    cfg.psp_p_t = 0.0;
+    cfg.psp_p_z = 0.0;
     return cfg;
 }
 

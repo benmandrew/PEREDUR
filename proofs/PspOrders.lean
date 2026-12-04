@@ -20,7 +20,8 @@ open Psp
 def pats : List Pat :=
   [.absence, .universality, .existence, .precedence, .response] ++
     (List.range 4).flatMap (fun i => [.bresp (i + 1), .binv (i + 1), .bexist (i + 1), .brec (i + 1),
-      .mindur (i + 1), .maxdur (i + 1)])
+      .mindur (i + 1), .maxdur (i + 1)]) ++
+    [.pc21, .pc12, .rc12, .rc21, .cc]
 
 def Psp.Pat.label (a : Pat) : String :=
   let name := match a with
@@ -35,6 +36,11 @@ def Psp.Pat.label (a : Pat) : String :=
     | .brec _ => "bounded-recurrence"
     | .mindur _ => "min-duration"
     | .maxdur _ => "max-duration"
+    | .pc21 => "precedence-chain-21"
+    | .pc12 => "precedence-chain-12"
+    | .rc12 => "response-chain-12"
+    | .rc21 => "response-chain-21"
+    | .cc => "constrained-chain"
   match a.count with
   | some n => s!"{name} {n}"
   | none => name
@@ -61,7 +67,8 @@ def main : IO Unit := do
         IO.println s!"scope\t{a.label}\t{kname}\t{kname'}\t{bit (scopeImplies k k' a.cell')}"
   for a in pats do
     for (k, kname) in scopes do
-      for (f, fname) in [(FField.P, "P"), (.S, "S"), (.Q, "Q"), (.R, "R")] do
+      for (f, fname) in [(FField.P, "P"), (.S, "S"), (.Q, "Q"), (.R, "R"), (.T, "T"),
+          (.Z, "Z")] do
         match fieldPolarity f a k with
         | some p => IO.println s!"polarity\t{a.label}/{kname}\t{fname}\t{p.sign}"
         | none => pure ()

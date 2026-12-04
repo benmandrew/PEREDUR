@@ -161,6 +161,11 @@ TEST(psp_pattern_order_extends_to_larger_counts) {
         patterns.emplace_back(psp::pattern::MinDuration{count});
         patterns.emplace_back(psp::pattern::MaxDuration{count});
     }
+    patterns.emplace_back(psp::pattern::PrecedenceChain21{});
+    patterns.emplace_back(psp::pattern::PrecedenceChain12{});
+    patterns.emplace_back(psp::pattern::ResponseChain12{});
+    patterns.emplace_back(psp::pattern::ResponseChain21{});
+    patterns.emplace_back(psp::pattern::ConstrainedChain{});
     std::vector<Claim> claims;
     for (const PspScopeKind scope :
          {PspScopeKind::Globally, PspScopeKind::Before,
@@ -204,6 +209,10 @@ const char* field_name(FormulaField field) {
             return "Q";
         case FormulaField::R:
             return "R";
+        case FormulaField::T:
+            return "T";
+        case FormulaField::Z:
+            return "Z";
     }
     return "?";
 }
@@ -224,13 +233,14 @@ const char* polarity_name(Polarity polarity) {
 // at their atoms.
 psp::Requirement with_field(const psp::Pattern& pattern, PspScopeKind scope,
                             FormulaField field, const std::string& value) {
-    std::array<std::string, 4> fields = {"p", "s", "q", "r"};
+    std::array<std::string, 6> fields = {"p", "s", "q", "r", "t", "z"};
     fields.at(static_cast<std::size_t>(field)) = value;
-    return over(pattern, scope, fields[0], fields[1], fields[2], fields[3]);
+    return over(pattern, scope, fields[0], fields[1], fields[2], fields[3],
+                fields[4], fields[5]);
 }
 
 // Each field's polarity in each cell at counts 1 to 4, from the two
-// implications between the field at `f` and at the weaker `f | t`: monotone
+// implications between the field at `f` and at the weaker `f | h`: monotone
 // where only the first holds, antitone where only the second does, and none
 // where neither does. Both holding would mean the field is not read. The
 // polarities must also be those docs/dev/psp-orders.json records.
@@ -248,7 +258,7 @@ TEST(psp_polarity_is_pinned) {
                 measured.at(node_name(pattern, scope));
             for (const FormulaField field :
                  {FormulaField::P, FormulaField::S, FormulaField::Q,
-                  FormulaField::R}) {
+                  FormulaField::R, FormulaField::T, FormulaField::Z}) {
                 const std::optional<Polarity> polarity =
                     psp::field_polarity(field, pattern, scope);
                 const std::string where = std::string(field_name(field)) +
@@ -267,7 +277,7 @@ TEST(psp_polarity_is_pinned) {
                 const std::string narrow =
                     with_field(pattern, scope, field, "f").m_ltl;
                 const std::string wide =
-                    with_field(pattern, scope, field, "f | t").m_ltl;
+                    with_field(pattern, scope, field, "f | h").m_ltl;
                 queries.push_back({narrow, wide});
                 queries.push_back({wide, narrow});
                 cells.push_back({*polarity, where});
@@ -294,14 +304,23 @@ psp::Requirement requirement(const psp::Pattern& pattern, PspScopeKind scope,
                              const std::optional<std::string>& field_p,
                              const std::optional<std::string>& field_s,
                              const std::optional<std::string>& field_q = {},
-                             const std::optional<std::string>& field_r = {}) {
+                             const std::optional<std::string>& field_r = {},
+                             const std::optional<std::string>& field_t = {},
+                             const std::optional<std::string>& field_z = {}) {
     const auto formula = [](const std::optional<std::string>& text) {
         return text.has_value() ? std::optional<Formula>(Formula(*text))
                                 : std::nullopt;
     };
-    return {pattern,          scope,
-            formula(field_p), formula(field_s),
-            formula(field_q), formula(field_r)};
+    return {pattern,
+            scope,
+            formula(field_p),
+            formula(field_s),
+            formula(field_q),
+            formula(field_r),
+            true,
+            false,
+            formula(field_t),
+            formula(field_z)};
 }
 
 bool spot_implies(const psp::Requirement& stronger,
@@ -502,7 +521,7 @@ TEST(psp_pair_order_and_assumption_vacuity) {
 struct SweepPools {
     std::vector<psp::Pattern> m_patterns;
     std::vector<PspScopeKind> m_scopes;
-    std::array<std::vector<std::string>, 4> m_formulas;
+    std::array<std::vector<std::string>, 6> m_formulas;
 };
 
 struct SweepResult {
@@ -514,7 +533,7 @@ struct SweepResult {
     std::vector<std::string> m_missed;
 };
 
-using SweepIndex = std::array<std::size_t, 6>;
+using SweepIndex = std::array<std::size_t, 8>;
 
 // Every requirement of the pools' product, with its index tuple.
 void enumerate_requirements(const SweepPools& pools,
@@ -524,21 +543,22 @@ void enumerate_requirements(const SweepPools& pools,
         const psp::Pattern& pattern = pools.m_patterns[pat];
         for (std::size_t sc = 0; sc < pools.m_scopes.size(); ++sc) {
             const PspScopeKind scope = pools.m_scopes[sc];
-            const std::array<bool, 4> reads = {
+            const std::array<bool, 6> reads = {
                 psp::pattern_uses_p(pattern), psp::pattern_uses_s(pattern),
-                psp::scope_uses_q(scope), psp::scope_uses_r(scope)};
-            std::array<std::size_t, 4> radix{};
+                psp::scope_uses_q(scope),     psp::scope_uses_r(scope),
+                psp::pattern_uses_t(pattern), psp::pattern_uses_z(pattern)};
+            std::array<std::size_t, 6> radix{};
             std::size_t combinations = 1;
-            for (std::size_t field = 0; field < 4; ++field) {
+            for (std::size_t field = 0; field < 6; ++field) {
                 radix.at(field) =
                     reads.at(field) ? pools.m_formulas.at(field).size() : 1;
                 combinations *= radix.at(field);
             }
             for (std::size_t code = 0; code < combinations; ++code) {
-                SweepIndex idx = {pat, sc, 0, 0, 0, 0};
-                std::array<std::optional<std::string>, 4> text;
+                SweepIndex idx = {pat, sc, 0, 0, 0, 0, 0, 0};
+                std::array<std::optional<std::string>, 6> text;
                 std::size_t rest = code;
-                for (std::size_t field = 0; field < 4; ++field) {
+                for (std::size_t field = 0; field < 6; ++field) {
                     idx.at(field + 2) = rest % radix.at(field);
                     rest /= radix.at(field);
                     if (reads.at(field)) {
@@ -548,7 +568,7 @@ void enumerate_requirements(const SweepPools& pools,
                 }
                 all.push_back(idx);
                 reqs.push_back(requirement(pattern, scope, text[0], text[1],
-                                           text[2], text[3]));
+                                           text[2], text[3], text[4], text[5]));
             }
         }
     }
@@ -567,7 +587,7 @@ SweepResult sweep_requirement_implies(const SweepPools& pools,
     for (std::size_t i = 0; i < all.size(); i += stride) {
         for (std::size_t j = 0; j < all.size(); ++j) {
             std::size_t apart = 0;
-            for (std::size_t field = 0; field < 6; ++field) {
+            for (std::size_t field = 0; field < all[i].size(); ++field) {
                 apart += static_cast<std::size_t>(all[i].at(field) !=
                                                   all[j].at(field));
             }
@@ -631,20 +651,34 @@ void report(const char* name, const SweepResult& result,
 }
 
 SweepPools base_pools() {
-    return {
-        {psp::pattern::Absence{}, psp::pattern::Universality{},
-         psp::pattern::Existence{}, psp::pattern::Precedence{},
-         psp::pattern::Response{}, psp::pattern::BoundedResponse{1},
-         psp::pattern::BoundedResponse{2}, psp::pattern::BoundedInvariance{1},
-         psp::pattern::BoundedInvariance{2}, psp::pattern::BoundedExistence{1},
-         psp::pattern::BoundedRecurrence{1}, psp::pattern::BoundedRecurrence{2},
-         psp::pattern::MinDuration{1}, psp::pattern::MinDuration{2},
-         psp::pattern::MaxDuration{1}, psp::pattern::MaxDuration{2}},
-        {k_scopes.begin(), k_scopes.end()},
-        {{{"a", "a & b", "a | b"},
-          {"x", "x | y", "x & y"},
-          {"q", "q & u"},
-          {"r", "r | v"}}}};
+    return {{psp::pattern::Absence{},
+             psp::pattern::Universality{},
+             psp::pattern::Existence{},
+             psp::pattern::Precedence{},
+             psp::pattern::Response{},
+             psp::pattern::BoundedResponse{1},
+             psp::pattern::BoundedResponse{2},
+             psp::pattern::BoundedInvariance{1},
+             psp::pattern::BoundedInvariance{2},
+             psp::pattern::BoundedExistence{1},
+             psp::pattern::BoundedRecurrence{1},
+             psp::pattern::BoundedRecurrence{2},
+             psp::pattern::MinDuration{1},
+             psp::pattern::MinDuration{2},
+             psp::pattern::MaxDuration{1},
+             psp::pattern::MaxDuration{2},
+             psp::pattern::PrecedenceChain21{},
+             psp::pattern::PrecedenceChain12{},
+             psp::pattern::ResponseChain12{},
+             psp::pattern::ResponseChain21{},
+             psp::pattern::ConstrainedChain{}},
+            {k_scopes.begin(), k_scopes.end()},
+            {{{"a", "a & b", "a | b"},
+              {"x", "x | y", "x & y"},
+              {"q", "q & u"},
+              {"r", "r | v"},
+              {"t", "t | n", "j"},
+              {"e", "e & f"}}}};
 }
 
 // A sample of requirements against every requirement one or two fields away,
@@ -668,19 +702,24 @@ TEST(psp_requirement_implies_is_sound) {
 // Opt-in, since it takes minutes: `peredur_tests
 // psp_requirement_implies_sweep`. Wider pools than the test above, with an
 // unrelated atom in each formula field (a different one for Q and for R, so no
-// scope is empty), every bounded and duration pattern at counts 1 to 3, and
-// pairs up to three fields apart. PEREDUR_PSP_SWEEP_STRIDE overrides the stride
-// of 41. It prints the recall at each distance; docs/dev/psp.md ("Implication
-// rule") records it.
+// scope is empty), every bounded and duration pattern at counts 1 to 3, the
+// five chains, and pairs up to three fields apart. PEREDUR_PSP_SWEEP_STRIDE
+// overrides the stride of 41. It prints the recall at each distance;
+// docs/dev/psp.md ("Implication rule") records it.
 TEST_IN("psp_requirement_implies_sweep", psp_requirement_implies_wide_sweep) {
-    SweepPools pools = {{psp::pattern::Absence{}, psp::pattern::Universality{},
-                         psp::pattern::Existence{}, psp::pattern::Precedence{},
-                         psp::pattern::Response{}},
-                        {k_scopes.begin(), k_scopes.end()},
-                        {{{"a", "a & b", "a | b", "c"},
-                          {"x", "x | y", "x & y", "z"},
-                          {"q", "q & u", "q | u", "w"},
-                          {"r", "r | v", "r & v", "o"}}}};
+    SweepPools pools = {
+        {psp::pattern::Absence{}, psp::pattern::Universality{},
+         psp::pattern::Existence{}, psp::pattern::Precedence{},
+         psp::pattern::Response{}, psp::pattern::PrecedenceChain21{},
+         psp::pattern::PrecedenceChain12{}, psp::pattern::ResponseChain12{},
+         psp::pattern::ResponseChain21{}, psp::pattern::ConstrainedChain{}},
+        {k_scopes.begin(), k_scopes.end()},
+        {{{"a", "a & b", "a | b", "c"},
+          {"x", "x | y", "x & y", "z"},
+          {"q", "q & u", "q | u", "w"},
+          {"r", "r | v", "r & v", "o"},
+          {"t", "t | n", "t & n", "j"},
+          {"e", "e & f", "e | f", "k"}}}};
     for (std::size_t count = 1; count <= 3; ++count) {
         pools.m_patterns.emplace_back(psp::pattern::BoundedResponse{count});
         pools.m_patterns.emplace_back(psp::pattern::BoundedInvariance{count});

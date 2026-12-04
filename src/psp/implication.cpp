@@ -1,5 +1,6 @@
 #include "psp/implication.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -25,11 +26,16 @@ using pattern::BoundedExistence;
 using pattern::BoundedInvariance;
 using pattern::BoundedRecurrence;
 using pattern::BoundedResponse;
+using pattern::ConstrainedChain;
 using pattern::Existence;
 using pattern::MaxDuration;
 using pattern::MinDuration;
 using pattern::Precedence;
+using pattern::PrecedenceChain12;
+using pattern::PrecedenceChain21;
 using pattern::Response;
+using pattern::ResponseChain12;
+using pattern::ResponseChain21;
 using pattern::Universality;
 
 template <typename T>
@@ -48,6 +54,40 @@ bool count_implies(const Pattern& stronger, const Pattern& weaker) {
                : lhs <= rhs;
 }
 
+// The edges out of a chain pattern: each refines the base pattern it extends,
+// and the constrained chain refines the response chain it constrains
+// (docs/research/psp-chain-duration.md).
+bool chain_implies(const Pattern& stronger, const Pattern& weaker) {
+    if (holds<PrecedenceChain21>(stronger)) {
+        return holds<Precedence>(weaker) || holds<PrecedenceChain12>(weaker);
+    }
+    const bool weaker_is_response =
+        holds<Response>(weaker) || holds<ResponseChain21>(weaker);
+    if (holds<ResponseChain12>(stronger)) {
+        return weaker_is_response;
+    }
+    if (holds<ConstrainedChain>(stronger)) {
+        return weaker_is_response || holds<ResponseChain12>(weaker);
+    }
+    return false;
+}
+
+// Whether @p stronger implies @p weaker, both chains that read T, through a
+// pattern that reads no T: precedence chain 2-1 implies precedence chain 1-2
+// through precedence, and response chain 1-2 and the constrained chain imply
+// response chain 2-1 through response. The two T values are then unrelated.
+bool implies_without_t(const Pattern& stronger, const Pattern& weaker,
+                       ScopeClass in_class) {
+    if (!pattern_uses_t(stronger) || !pattern_uses_t(weaker)) {
+        return false;
+    }
+    const std::array<Pattern, 2> bases = {Precedence{}, Response{}};
+    return std::any_of(bases.begin(), bases.end(), [&](const Pattern& base) {
+        return pattern_implies(stronger, base, in_class) &&
+               pattern_implies(base, weaker, in_class);
+    });
+}
+
 // Whether @p stronger implies @p weaker where the two are different
 // alternatives. The edges are those of `pattern_order` in
 // docs/dev/psp-orders.json, which the psp_implication suite re-derives.
@@ -58,13 +98,18 @@ bool cross_pattern_implies(const Pattern& stronger, const Pattern& weaker,
     // the trigger point.
     const bool weaker_is_triggered =
         holds<BoundedResponse>(weaker) || holds<BoundedInvariance>(weaker) ||
-        holds<Precedence>(weaker) || holds<Response>(weaker);
+        holds<Precedence>(weaker) || holds<Response>(weaker) ||
+        holds<PrecedenceChain12>(weaker) || holds<ResponseChain21>(weaker);
     return std::visit(
         [&](const auto& from) {
             using T = std::decay_t<decltype(from)>;
             if constexpr (std::is_same_v<T, Absence>) {
                 return weaker_is_triggered || holds<BoundedExistence>(weaker) ||
-                       holds<MinDuration>(weaker) || holds<MaxDuration>(weaker);
+                       holds<MinDuration>(weaker) ||
+                       holds<MaxDuration>(weaker) ||
+                       holds<PrecedenceChain21>(weaker) ||
+                       holds<ResponseChain12>(weaker) ||
+                       holds<ConstrainedChain>(weaker);
             } else if constexpr (std::is_same_v<T, Universality>) {
                 // Before R leaves the scope empty where R holds at once, and
                 // an empty scope has no S.
@@ -74,9 +119,12 @@ bool cross_pattern_implies(const Pattern& stronger, const Pattern& weaker,
                         in_class != ScopeClass::Before);
             } else if constexpr (std::is_same_v<T, BoundedInvariance>) {
                 return holds<BoundedResponse>(weaker) ||
-                       holds<Precedence>(weaker) || holds<Response>(weaker);
+                       holds<Precedence>(weaker) || holds<Response>(weaker) ||
+                       holds<PrecedenceChain12>(weaker) ||
+                       holds<ResponseChain21>(weaker);
             } else if constexpr (std::is_same_v<T, BoundedResponse>) {
-                return holds<Response>(weaker);
+                return holds<Response>(weaker) ||
+                       holds<ResponseChain21>(weaker);
             } else if constexpr (std::is_same_v<T, BoundedRecurrence>) {
                 // A boundary discharges the recurrence, so only a scope that
                 // never closes keeps these edges.
@@ -87,7 +135,14 @@ bool cross_pattern_implies(const Pattern& stronger, const Pattern& weaker,
                         std::get_if<BoundedResponse>(&weaker)) {
                     return response->m_count >= from.m_count;
                 }
-                return holds<Existence>(weaker) || holds<Response>(weaker);
+                return holds<Existence>(weaker) || holds<Response>(weaker) ||
+                       holds<ResponseChain21>(weaker);
+            } else if constexpr (std::is_same_v<T, Precedence>) {
+                return holds<PrecedenceChain12>(weaker);
+            } else if constexpr (std::is_same_v<T, Response>) {
+                return holds<ResponseChain21>(weaker);
+            } else if constexpr (k_chain_pattern<T>) {
+                return chain_implies(stronger, weaker);
             } else {
                 return false;
             }
@@ -102,11 +157,13 @@ enum Field : std::uint8_t {
     k_s,
     k_q,
     k_r,
+    k_t,
+    k_z,
     k_field_count
 };
 
 constexpr unsigned k_all_moved = (1U << k_field_count) - 1;
-constexpr std::size_t k_formula_fields = 4;
+constexpr std::size_t k_formula_fields = 6;
 
 // A field neither side reads takes this value, which no state reads either.
 const Formula& unread() {
@@ -121,15 +178,18 @@ const Formula& unread() {
 // each formula field holds a value on both sides: where one side does not read
 // a field, it takes the other side's value, which leaves its lowering as it
 // was. Every step is then one measured fact under a substitution of formulas
-// for the atoms p, s, q and r, and the measured facts hold over free atoms.
+// for the atoms p, s, q, r, t and z, and the measured facts hold over free
+// atoms.
 class RuleSearch {
    public:
     RuleSearch(const Requirement& from, const Requirement& dest)
         : m_from(from), m_dest(dest) {
         const std::array<const std::optional<Formula>*, k_formula_fields>
-            from_fields = {&from.m_p, &from.m_s, &from.m_q, &from.m_r};
+            from_fields = {&from.m_p, &from.m_s, &from.m_q,
+                           &from.m_r, &from.m_t, &from.m_z};
         const std::array<const std::optional<Formula>*, k_formula_fields>
-            dest_fields = {&dest.m_p, &dest.m_s, &dest.m_q, &dest.m_r};
+            dest_fields = {&dest.m_p, &dest.m_s, &dest.m_q,
+                           &dest.m_r, &dest.m_t, &dest.m_z};
         for (std::size_t idx = 0; idx < k_formula_fields; ++idx) {
             const std::optional<Formula>& lhs = *from_fields[idx];
             const std::optional<Formula>& rhs = *dest_fields[idx];
@@ -191,7 +251,13 @@ class RuleSearch {
                 return true;
             }
         }
-        return false;
+        // The one joint step: the pattern and T together, where the pattern
+        // edge passes through a pattern that reads no T.
+        const unsigned joint = (1U << k_pattern) | (1U << k_t);
+        return (moved & joint) == 0 &&
+               implies_without_t(m_from.m_pattern, m_dest.m_pattern,
+                                 scope_class(scope_at(moved))) &&
+               reach(moved | joint);
     }
 
     // Whether the state @p moved implies itself with @p field moved too.
@@ -209,6 +275,8 @@ class RuleSearch {
             case k_s:
             case k_q:
             case k_r:
+            case k_t:
+            case k_z:
                 return formula_step(static_cast<std::size_t>(field - k_p),
                                     pattern, scope);
             case k_field_count:
@@ -284,11 +352,30 @@ Cover rule_cover(const Requirement& req, std::size_t slot,
     return Cover::None;
 }
 
-// Whether the pattern counts or times stretches of P. The count and length of
-// P stretches are not monotone in P, so P has no polarity there.
-bool times_p_stretches(const Pattern& pattern) {
+// Whether P has no polarity in the pattern. The count and length of P
+// stretches are not monotone in P, and response chain 2-1 reads P both as its
+// second stimulus and as the point its response follows.
+bool p_has_no_polarity(const Pattern& pattern) {
     return holds<BoundedExistence>(pattern) || holds<MinDuration>(pattern) ||
-           holds<MaxDuration>(pattern);
+           holds<MaxDuration>(pattern) || holds<ResponseChain21>(pattern);
+}
+
+// The polarity of T or Z in a chain, or nothing where the pattern does not
+// read the field. T is a response or a cause where weakening it weakens the
+// chain, and a trigger element in precedence chain 1-2 and response chain
+// 2-1, where weakening it strengthens the chain. Z only forbids.
+std::optional<Polarity> chain_field_polarity(FormulaField field,
+                                             const Pattern& pattern) {
+    if (field == FormulaField::Z) {
+        return pattern_uses_z(pattern) ? std::optional(Polarity::Antitone)
+                                       : std::nullopt;
+    }
+    if (!pattern_uses_t(pattern)) {
+        return std::nullopt;
+    }
+    return holds<PrecedenceChain12>(pattern) || holds<ResponseChain21>(pattern)
+               ? Polarity::Antitone
+               : Polarity::Monotone;
 }
 
 }  // namespace
@@ -316,10 +403,17 @@ PatternCell pattern_cell(const Pattern& pattern) {
             // pattern in the response cell (docs/dev/psp.md).
             constexpr bool k_response = std::is_same_v<T, Response> ||
                                         std::is_same_v<T, BoundedResponse> ||
-                                        std::is_same_v<T, MinDuration>;
+                                        std::is_same_v<T, MinDuration> ||
+                                        std::is_same_v<T, ResponseChain12> ||
+                                        std::is_same_v<T, ResponseChain21> ||
+                                        std::is_same_v<T, ConstrainedChain>;
+            constexpr bool k_precedence =
+                std::is_same_v<T, Precedence> ||
+                std::is_same_v<T, PrecedenceChain21> ||
+                std::is_same_v<T, PrecedenceChain12>;
             if constexpr (std::is_same_v<T, Existence>) {
                 return PatternCell::Existence;
-            } else if constexpr (std::is_same_v<T, Precedence>) {
+            } else if constexpr (k_precedence) {
                 return PatternCell::Precedence;
             } else if constexpr (k_response) {
                 return PatternCell::Response;
@@ -378,7 +472,7 @@ std::optional<Polarity> field_polarity(FormulaField field,
             if (!pattern_uses_p(pattern)) {
                 return std::nullopt;
             }
-            return times_p_stretches(pattern) ? Polarity::None
+            return p_has_no_polarity(pattern) ? Polarity::None
                                               : Polarity::Antitone;
         case FormulaField::S:
             if (!pattern_uses_s(pattern)) {
@@ -391,8 +485,9 @@ std::optional<Polarity> field_polarity(FormulaField field,
             }
             // After opens at the first Q, so a body read from there on is
             // antitone in Q only where it holds on every suffix.
-            return scope == PspScopeKind::After && (holds<Existence>(pattern) ||
-                                                    holds<Precedence>(pattern))
+            return scope == PspScopeKind::After &&
+                           (pattern_cell(pattern) == PatternCell::Existence ||
+                            pattern_cell(pattern) == PatternCell::Precedence)
                        ? Polarity::None
                        : Polarity::Antitone;
         case FormulaField::R:
@@ -408,6 +503,9 @@ std::optional<Polarity> field_polarity(FormulaField field,
             return scope == PspScopeKind::Before && holds<Existence>(pattern)
                        ? Polarity::Antitone
                        : Polarity::None;
+        case FormulaField::T:
+        case FormulaField::Z:
+            return chain_field_polarity(field, pattern);
     }
     assert(false);
     __builtin_unreachable();
