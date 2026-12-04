@@ -122,9 +122,8 @@ struct SlotCoverage;
 /// mutate_specification so that it can aim its move. Built per offspring by
 /// breed_offspring from the parent's Scored entry, on the FRETISH path only.
 ///
-/// After a crossover the offspring is no longer the parent it was copied from,
-/// so every field but @c original describes the first parent and is only an
-/// estimate of the offspring.
+/// Breeding mutates before it crosses over, so the offspring mutation sees is
+/// still a copy of this parent.
 template <typename Spec>
 struct ParentContextT {
     /// The parent's status objective, or nothing when the run scores none.
@@ -135,8 +134,6 @@ struct ParentContextT {
     /// The guarantee slots the parent's MRS walk refused (see
     /// ObjectiveRecord::refused). Empty when the walk did not grade it.
     std::vector<std::size_t> refused_guarantees;
-    /// Crossover fired on this offspring before mutation.
-    bool crossed = false;
     /// The specification the run repairs, which every slot descends from.
     /// Borrowed for the generation, never copied; null when the caller has
     /// none to give.
@@ -239,7 +236,7 @@ struct DirectionGateStats {
 /// and in run.json.
 struct StepScalingStats {
     /// Mutations run under a step scale: the key on and the parent carrying a
-    /// status, crossover not having fired.
+    /// status.
     inline static std::atomic<std::size_t> n_scaled{0};
     /// Large moves taken under a scale: a removed guarantee, a timing moved off
     /// Always or Eventually, or a tick-count step's jump.
@@ -247,8 +244,8 @@ struct StepScalingStats {
     /// Tick-count steps under a scale that took their single edge.
     inline static std::atomic<std::size_t> n_small{0};
     /// Mutations a scale would have applied to had the key been above 0: the
-    /// key at 0, and the parent carrying a status, crossover not having
-    /// fired. Zero whenever the key is on.
+    /// key at 0, and the parent carrying a status. Zero whenever the key is
+    /// on.
     inline static std::atomic<std::size_t> n_unscaled{0};
     /// The large moves those unscaled mutations took, counted as n_large
     /// counts them, so that the two rates compare.
@@ -302,9 +299,8 @@ Requirement mutate_requirement_tracked(
 
 /// The slots Config::blame_targeted_slots narrows a rewrite to, as global
 /// indices (assumptions first, then guarantees) drawn from @p weakenable, in
-/// its order. Empty means no narrowing: no context, no status, a crossover
-/// offspring, a realizable parent with Config::blame_realizable off, or a list
-/// that would be empty.
+/// its order. Empty means no narrowing: no context, no status, a realizable
+/// parent with Config::blame_realizable off, or a list that would be empty.
 ///
 /// An unrealizable parent keeps the refused guarantees and every assumption,
 /// since a guarantee outside every unrealizable core cannot make the
@@ -333,7 +329,7 @@ std::vector<std::size_t> targeted_mutation_slots(
 /// which slot the draw lands on.
 ///
 /// Under Config::direction_gated_mutation, and only where @p parent carries a
-/// status and crossover did not fire, the move follows the parent's status. An
+/// status, the move follows the parent's status. An
 /// unrealizable parent moves as without the gate. A realizable one skips the
 /// two structural actions without drawing for them and computes
 /// steps_towards its original; one `next_index` then picks among those steps
@@ -346,15 +342,14 @@ std::vector<std::size_t> targeted_mutation_slots(
 /// step on a `within n` or `for n` chain moves to the chain's midpoint instead
 /// of the original's value, at no cost in draws.
 ///
-/// Under Config::step_scaling, where @p parent carries a status and crossover
-/// did not fire, each large move's probability is multiplied by
-/// `1 + step_scaling * (1 - 2 * status)`, capped at 1: removing a guarantee,
-/// moving a timing off Always or Eventually (the timing arm's rate scales,
-/// since neither has a single edge to take instead), and the jumps of a
-/// tick-count step (halving or doubling a count, or leaving the chain), which
-/// then share one `next_real` with the single edge. At a factor of 1 every
-/// share is the unscaled one, though the tick-count steps draw differently.
-/// At 0 the key costs no draw.
+/// Under Config::step_scaling, where @p parent carries a status, each large
+/// move's probability is multiplied by `1 + step_scaling * (1 - 2 * status)`,
+/// capped at 1: removing a guarantee, moving a timing off Always or Eventually
+/// (the timing arm's rate scales, since neither has a single edge to take
+/// instead), and the jumps of a tick-count step (halving or doubling a count,
+/// or leaving the chain), which then share one `next_real` with the single
+/// edge. At a factor of 1 every share is the unscaled one, though the
+/// tick-count steps draw differently. At 0 the key costs no draw.
 ///
 /// @param specification The specification to mutate (must be non-empty)
 /// @param random_source Random source for index and mutation choices
