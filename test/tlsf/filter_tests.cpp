@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "correctness_filter.hpp"
@@ -557,6 +558,80 @@ TEST(test_tlsf_pair_order_is_inside_implication) {
     expect(ordered > 0, "tlsf_spec_implies: some pair must be pair-ordered");
     expect(implication_only > 0,
            "tlsf_spec_implies: some pair must be ordered by implication alone");
+}
+
+// `ASSUME p; GUARANTEE q` and `GUARANTEE p -> q` lower to equivalent
+// formulae, but neither relates to the other section by section: the first
+// has the stronger environment and the second the weaker guarantee.
+TEST(test_tlsf_pair_order_keeps_equivalent_lowerings_apart) {
+    const tlsf::Specification assumed = parse_main(
+        "INPUTS { p; } OUTPUTS { q; } ASSUME { p; } GUARANTEE { q; }");
+    const tlsf::Specification guarded =
+        parse_main("INPUTS { p; } OUTPUTS { q; } GUARANTEE { p -> q; }");
+    SatisfiabilityChecker checker;
+    for (const auto& [lhs, rhs] :
+         {std::pair{&assumed, &guarded}, std::pair{&guarded, &assumed}}) {
+        expect(tlsf_spec_implies(*lhs, *rhs, checker,
+                                 ImplicationOrder::Implication) ==
+                   std::optional<bool>(true),
+               "tlsf_spec_implies: the two lowerings are equivalent");
+        expect(tlsf_spec_implies(*lhs, *rhs, checker, ImplicationOrder::Pair) ==
+                   std::optional<bool>(false),
+               "tlsf_spec_implies: specifications related only as whole "
+               "formulae are not related in the pair order");
+    }
+}
+
+// Strengthening an environment section of the destination and weakening a
+// system section are each a step down the pair order, and together they are
+// one. The converse fails on either step.
+TEST(test_tlsf_pair_order_holds_section_by_section) {
+    const std::string signals = "INPUTS { a; c; } OUTPUTS { b; d; } ";
+    const tlsf::Specification stronger = parse_main(
+        signals + "ASSUME { G F a; } GUARANTEE { G (a -> F b); G F d; }");
+    const tlsf::Specification weaker = parse_main(
+        signals + "ASSUME { G F a; G F c; } GUARANTEE { G (a -> F (b | d)); }");
+    SatisfiabilityChecker checker;
+    expect(
+        tlsf_spec_implies(stronger, weaker, checker, ImplicationOrder::Pair) ==
+            std::optional<bool>(true),
+        "tlsf_spec_implies: a stronger environment and weaker guarantee in "
+        "the destination are implied");
+    expect(
+        tlsf_spec_implies(weaker, stronger, checker, ImplicationOrder::Pair) ==
+            std::optional<bool>(false),
+        "tlsf_spec_implies: the converse of a strict step is not implied");
+}
+
+// Under strict semantics REQUIRE and ASSERT are compared as written, though
+// the lowering puts them either side of a `W`. Specifications with different
+// semantics are not comparable, even where the sections are the same.
+TEST(test_tlsf_pair_order_under_strict_semantics) {
+    const std::string signals = "INPUTS { a; c; } OUTPUTS { b; d; } ";
+    const tlsf::Specification stronger = parse_main(
+        signals + "REQUIRE { a; } ASSERT { b & d; }", "Mealy,Strict");
+    const tlsf::Specification weaker =
+        parse_main(signals + "REQUIRE { a; c; } ASSERT { b; }", "Mealy,Strict");
+    SatisfiabilityChecker checker;
+    expect(
+        tlsf_spec_implies(stronger, weaker, checker, ImplicationOrder::Pair) ==
+            std::optional<bool>(true),
+        "tlsf_spec_implies: a stronger REQUIRE and weaker ASSERT in the "
+        "destination are implied under strict semantics");
+    expect(
+        tlsf_spec_implies(weaker, stronger, checker, ImplicationOrder::Pair) ==
+            std::optional<bool>(false),
+        "tlsf_spec_implies: the converse is not implied under strict "
+        "semantics");
+    const tlsf::Specification standard =
+        parse_main(signals + "REQUIRE { a; } ASSERT { b & d; }", "Mealy");
+    expect(tlsf_spec_implies(standard, stronger, checker,
+                             ImplicationOrder::Pair) ==
+                   std::optional<bool>(false) &&
+               tlsf_spec_implies(stronger, standard, checker,
+                                 ImplicationOrder::Pair) ==
+                   std::optional<bool>(false),
+           "tlsf_spec_implies: different semantics are not comparable");
 }
 
 // --- assumption vacuity ---

@@ -20,8 +20,7 @@
 
 namespace {
 
-// The per-front-end halves of the templates below. The FRETISH check counts
-// its timeouts in ImplicationFilterStats and the TLSF one does not.
+// The per-front-end halves of the templates below.
 std::optional<bool> implies(const Specification& from,
                             const Specification& dest,
                             SatisfiabilityChecker& checker,

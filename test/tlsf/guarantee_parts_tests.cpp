@@ -147,6 +147,25 @@ TEST(test_full_subset_reproduces_the_specification) {
            "guarantee parts: the full subset should lower to the original LTL");
 }
 
+// Strict semantics lowers ASSERT under `W` rather than `G`, so a subset that
+// lost the semantics would lower as standard and the walk would grade the
+// wrong specification.
+TEST(test_full_subset_keeps_strict_semantics) {
+    const tlsf::Specification spec =
+        tlsf::parse(std::string("INFO { SEMANTICS: Mealy,Strict; }\n"
+                                "MAIN { INPUTS { r; } OUTPUTS { g; }\n"
+                                "REQUIRE { r; } ASSERT { X r; }\n"
+                                "GUARANTEE { G (g <-> r); }\n"
+                                "}\n"));
+    const auto parts = tlsf::split_guarantee_parts(spec);
+    const tlsf::Specification subset =
+        tlsf::build_part_subset(spec, parts, {0, 1});
+    expect(subset.m_semantics == spec.m_semantics &&
+               subset.to_ltl() == spec.to_ltl(),
+           "guarantee parts: the full subset of a strict specification should "
+           "lower to the original strict LTL");
+}
+
 // A guarantee is commonly one G over a wide conjunction, and that conjunction
 // is a chain as deep as it is wide, which the recursive split overflowed.
 TEST(test_splits_a_wide_conjunction_without_recursing) {

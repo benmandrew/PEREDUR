@@ -1,10 +1,13 @@
 #include <cmath>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "config.hpp"
 #include "fitness/function.hpp"
 #include "fitness/status.hpp"
+#include "runner/black.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 #include "tlsf/fitness.hpp"
@@ -74,6 +77,52 @@ TEST(test_similarity_counts_an_added_assumption_as_a_slot) {
     expect(found, "semantic: default weights include the semantic objective");
 }
 
+// The semantic objective of @p original, scored on @p spec.
+double semantic_score(const tlsf::Specification& spec,
+                      const tlsf::Specification& original, const Config& cfg) {
+    for (const WeightedFitnessFunctionT<tlsf::Specification>& objective :
+         tlsf_get_fitness_function(original, cfg)) {
+        if (objective.name == "semantic") {
+            return objective(spec);
+        }
+    }
+    fail("semantic: default weights include the semantic objective");
+    return 0.0;
+}
+
+// An ASSERT slot counts the traces of `G psi`, as the lowering states it, so
+// it scores as the boxed pair does in GUARANTEE. `a & X !a` shares traces with
+// `a`, and `G (a & X !a)` has none, so the two scores differ.
+TEST(test_semantic_similarity_boxes_the_invariants) {
+    Config cfg;
+    cfg.default_model_counting_bound = 4;
+    const std::string atoms = "INPUTS { r; } OUTPUTS { a; } ";
+    const auto score = [&](const std::string& section,
+                           const std::string& original,
+                           const std::string& repair) {
+        return semantic_score(
+            parse_main(atoms + section + " { " + repair + "; }"),
+            parse_main(atoms + section + " { " + original + "; }"), cfg);
+    };
+    const double asserted = score("ASSERT", "a", "a & X !a");
+    const double required = score("REQUIRE", "a", "a & X !a");
+    const double boxed = score("GUARANTEE", "G a", "G (a & X !a)");
+    const double unboxed = score("GUARANTEE", "a", "a & X !a");
+    expect(asserted == boxed && required == boxed,
+           "semantic: a REQUIRE or ASSERT slot scores its formula under G");
+    expect(boxed != unboxed,
+           "semantic: the boxed and unboxed pairs score differently");
+    const tlsf::Specification original =
+        parse_main(atoms + "ASSERT { a; } GUARANTEE { a; }");
+    const tlsf::Specification repair =
+        parse_main(atoms + "ASSERT { a; } GUARANTEE { a & X !a; }");
+    expect(tlsf_syntactic_similarity(repair, original, cfg) ==
+               tlsf_syntactic_similarity(
+                   parse_main(atoms + "ASSERT { a & X !a; } GUARANTEE { a; }"),
+                   original, cfg),
+           "syntactic: an ASSERT slot compares entries as written");
+}
+
 TEST(test_status_realizable_is_one) {
     const Config cfg;
     const tlsf::Specification spec =
@@ -90,6 +139,46 @@ TEST(test_status_individually_unsatisfiable_formula_is_zero) {
     expect(tlsf_status(spec, cfg) == k_status_component_unsatisfiable,
            "status: an individually unsatisfiable section formula scores the "
            "component tier");
+}
+
+// REQUIRE and ASSERT hold at every step, so their components carry the `G` of
+// the lowering: `a & X !a` is satisfiable, and `G (a & X !a)` is not.
+TEST(test_status_components_box_the_invariants) {
+    SatisfiabilityChecker checker;
+    const tlsf::Specification spec = parse_main(
+        "INPUTS { r; } OUTPUTS { g; } REQUIRE { r & X !r; } "
+        "ASSERT { g & X !g; } GUARANTEE { g & X !g; }");
+    const std::vector<std::string> components = tlsf_status_components(spec);
+    expect(components.size() == 3, "status: one component per live entry");
+    expect(checker.check_satisfiability(components[0]) ==
+                   std::optional<bool>(false) &&
+               checker.check_satisfiability(components[1]) ==
+                   std::optional<bool>(false),
+           "status: a REQUIRE or ASSERT component holds at every step");
+    expect(checker.check_satisfiability(components[2]) ==
+               std::optional<bool>(true),
+           "status: a GUARANTEE component is taken as written");
+}
+
+// `X r` in ASSERT holds while REQUIRE's `r` does under strict semantics, which
+// the environment can break by dropping `r` one step after it, and only on
+// traces where `G r` holds under standard semantics, which it cannot. The walk
+// must therefore refuse the ASSERT part of the strict specification alone.
+TEST(test_status_mrs_walks_under_strict_semantics) {
+    Config cfg;
+    cfg.status_grading = StatusGrading::Mrs;
+    const std::string body =
+        "INPUTS { r; } OUTPUTS { g; } REQUIRE { r; } ASSERT { X r; } "
+        "GUARANTEE { G (g <-> r); }";
+    const auto with_semantics = [&body](const std::string& semantics) {
+        return tlsf::parse("INFO { SEMANTICS: " + semantics + "; }\nMAIN {\n" +
+                           body + "\n}\n");
+    };
+    expect(tlsf_status(with_semantics("Mealy"), cfg) == k_status_realizable,
+           "status: the standard specification is realizable");
+    expect(tlsf_status(with_semantics("Mealy,Strict"), cfg) == 0.5,
+           "status: the strict walk keeps the guarantee and refuses the "
+           "assertion");
 }
 
 TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {

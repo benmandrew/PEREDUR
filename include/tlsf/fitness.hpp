@@ -56,7 +56,8 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
                    ComponentCheck component_check = ComponentCheck::Included);
 
 /// The components @ref tlsf_status tests individually: the formula of every
-/// live entry of all six sections, in section order. Exposed so a scoring pool
+/// live entry of all six sections, in section order, with REQUIRE and ASSERT
+/// entries under the `G` the lowering gives them. Exposed so a scoring pool
 /// can run each one's `black` query concurrently rather than leaving them to
 /// the sequential fold inside the score.
 std::vector<std::string> tlsf_status_components(
@@ -71,7 +72,9 @@ std::vector<std::string> tlsf_status_components(
 /// either side (Eq. 8 of the paper). An identical pair scores 1, and a conjunct
 /// present or deleted on one side only scores 0. Each other pair contributes
 /// the harmonic mean of its two bounded-model-counting containment ratios at
-/// bound `cfg.default_model_counting_bound`. The score is in [0, 1].
+/// bound `cfg.default_model_counting_bound`. A REQUIRE or ASSERT pair counts
+/// `G psi` for both entries, as the lowering states them; the syntactic
+/// component still compares them as written. The score is in [0, 1].
 AggregateWeightedFitnessFunctionT<tlsf::Specification>
 tlsf_get_fitness_function(const tlsf::Specification& original,
                           const Config& cfg);
