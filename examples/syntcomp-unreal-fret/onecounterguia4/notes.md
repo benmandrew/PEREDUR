@@ -1,0 +1,1 @@
+G(dis -> X(en R !p)) is split: continual dis, next (dis -> !p) covers a run of dis; after the first falling edge of dis (scope `after dis`), a trigger on each rising edge of !dis gives en R !p (`before p`). The first falling edge is the scope start, where the trigger's tick-0 clause fires.

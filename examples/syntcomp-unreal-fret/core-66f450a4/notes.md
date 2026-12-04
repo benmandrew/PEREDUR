@@ -1,0 +1,2 @@
+Lift class: GUARANTEE is g0 & (A -> G1).
+G(time_am6323 & !(time_saturday | time_sunday) & bed_occupied -> X(((roomlight_intend_off <-> bright_outside_brightness)) & ((bright_outside_brightness -> shades_intend_open)) & ((!bright_outside_brightness -> shades_intend_closed)) W room_somebody_leaves & room_empty)): continual time_am6323 & !(time_saturday | time_sunday) & bed_occupied, next (time_am6323 & !(time_saturday | time_sunday) & bed_occupied -> r | s) covers a run of the condition; after its first falling edge, a trigger on each rising edge of its negation gives r W s.

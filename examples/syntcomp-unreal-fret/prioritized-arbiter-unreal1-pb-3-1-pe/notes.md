@@ -1,0 +1,1 @@
+G(request_m -> X(none U grant_m)) is X(none W grant_m) & X F grant_m. The weak part is the After-scope pair; X F grant_m holds at each falling edge of request_m (after scope, trigger on !request_m, eventually), and a run of request_m that never ends is excluded by the assumption G F !request_m.

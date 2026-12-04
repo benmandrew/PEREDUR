@@ -1,0 +1,10 @@
+{
+ "cond": "p0b0cond",
+ "lamp_on": "p0b02lamp29on",
+ "plug_on": "p0b02plug29on",
+ "lamp_intent_off": "u02lamp29intent0f1doff1b",
+ "lamp_intent_on": "u02lamp29intent0f1don1b",
+ "lamp_intent_keep": "u02lamp29intent02lamp29intent",
+ "plug_intent_on": "u02plug29intent0f1don1b",
+ "plug_intent_keep": "u02plug29intent02plug29intent"
+}

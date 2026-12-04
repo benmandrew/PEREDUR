@@ -1,0 +1,265 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_first_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_second_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!button_pressed_up",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!button_pressed_down",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_selected & second_selected)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(button_pressed_up & button_pressed_down)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(button_pressed_up & button_pressed_switch)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(button_pressed_down & button_pressed_switch)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "button_up_disable",
+      "condition-type": "continual",
+      "response": "button_up_disable -> !button_pressed_up",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!button_up_disable",
+      "condition-type": "trigger",
+      "response": "button_up_enable",
+      "timing": {
+        "type": "Before",
+        "stop": "button_pressed_up"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "button_up_disable"
+      }
+    },
+    {
+      "condition": "button_down_disable",
+      "condition-type": "continual",
+      "response": "button_down_disable -> !button_pressed_down",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!button_down_disable",
+      "condition-type": "trigger",
+      "response": "button_down_enable",
+      "timing": {
+        "type": "Before",
+        "stop": "button_pressed_down"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "button_down_disable"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(selected_toggle | selected_keep) & !(selected_toggle & selected_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(second_counter_inc | second_counter_dec | second_counter_keep) & !(second_counter_inc & second_counter_dec) & !(second_counter_inc & second_counter_keep) & !(second_counter_dec & second_counter_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(first_counter_inc | first_counter_dec | first_counter_keep) & !(first_counter_inc & first_counter_dec) & !(first_counter_inc & first_counter_keep) & !(first_counter_dec & first_counter_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(button_up_enable | button_up_disable | button_up_keep) & !(button_up_enable & button_up_disable) & !(button_up_enable & button_up_keep) & !(button_up_disable & button_up_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(button_down_enable | button_down_disable | button_down_keep) & !(button_down_enable & button_down_disable) & !(button_down_enable & button_down_keep) & !(button_down_disable & button_down_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "((in_range_inc_inc_first_counter & in_range_dec_inc_first_counter & in_range_inc_first_counter & first_selected)) -> button_up_enable",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "((in_range_inc_dec_first_counter & in_range_dec_dec_first_counter & in_range_dec_first_counter & first_selected)) -> button_down_enable",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "((in_range_inc_inc_second_counter & in_range_dec_inc_second_counter & in_range_inc_second_counter & second_selected)) -> button_up_enable",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "((in_range_inc_dec_second_counter & in_range_dec_dec_second_counter & in_range_dec_second_counter & second_selected)) -> button_down_enable",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "first_selected -> ((((button_pressed_up <-> first_counter_inc)) & ((button_pressed_down <-> first_counter_dec))))",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "second_selected -> ((((button_pressed_up <-> second_counter_inc)) & ((button_pressed_down <-> second_counter_dec))))",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "button_pressed_switch <-> selected_toggle",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_first_counter",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_second_counter",
+      "timing": {
+        "type": "Always"
+      }
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "in_range_inc_inc_second_counter",
+    "in_range_inc_inc_first_counter",
+    "in_range_inc_dec_second_counter",
+    "in_range_inc_dec_first_counter",
+    "in_range_inc_second_counter",
+    "in_range_inc_first_counter",
+    "in_range_dec_inc_second_counter",
+    "in_range_dec_inc_first_counter",
+    "in_range_dec_dec_second_counter",
+    "in_range_dec_dec_first_counter",
+    "in_range_dec_second_counter",
+    "in_range_dec_first_counter",
+    "in_range_second_counter",
+    "in_range_first_counter",
+    "first_selected",
+    "button_pressed_up",
+    "button_pressed_switch",
+    "button_pressed_down"
+  ],
+  "out_atoms": [
+    "selected_toggle",
+    "selected_keep",
+    "second_counter_inc",
+    "second_counter_dec",
+    "second_counter_keep",
+    "first_counter_inc",
+    "first_counter_dec",
+    "first_counter_keep",
+    "button_up_enable",
+    "button_up_disable",
+    "button_up_keep",
+    "button_down_enable",
+    "button_down_disable",
+    "button_down_keep"
+  ],
+  "modes": [
+    "button_up_disable",
+    "button_down_disable"
+  ]
+}

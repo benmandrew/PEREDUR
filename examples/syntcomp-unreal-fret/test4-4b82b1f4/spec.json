@@ -1,0 +1,91 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(b_fun_a | b_keep) & !(b_fun_a & b_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(c_c25 | c_c3 | c_keep) & !(c_c25 & c_c3) & !(c_c25 & c_keep) & !(c_c3 & c_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(a_c4 | a_c24 | a_keep) & !(a_c4 & a_c24) & !(a_c4 & a_keep) & !(a_c24 & a_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(in24 -> a_c24) | in3",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "in3",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "a_c4",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "in24 <-> c_c3",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "c_c3 | c_c25",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "in3 <-> b_fun_a",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "in3",
+  "in24"
+ ],
+ "out_atoms": [
+  "b_fun_a",
+  "b_keep",
+  "c_c25",
+  "c_c3",
+  "c_keep",
+  "a_c4",
+  "a_c24",
+  "a_keep"
+ ]
+}

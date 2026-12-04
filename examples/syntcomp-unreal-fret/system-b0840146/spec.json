@@ -1,0 +1,82 @@
+{
+ "assumptions": [
+  {
+   "condition": "plug_intent_on",
+   "condition-type": "continual",
+   "response": "plug_on",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "lamp_intent_on",
+   "condition-type": "continual",
+   "response": "lamp_on",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(lamp_intent_off | lamp_intent_on | lamp_intent_keep) & !(lamp_intent_off & lamp_intent_on) & !(lamp_intent_off & lamp_intent_keep) & !(lamp_intent_on & lamp_intent_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(plug_intent_on | plug_intent_keep) & !(plug_intent_on & plug_intent_keep)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "cond",
+   "condition-type": "continual",
+   "response": "lamp_intent_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "!cond",
+   "condition-type": "continual",
+   "response": "lamp_intent_off",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "lamp_on",
+   "condition-type": "continual",
+   "response": "plug_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "lamp_intent_on",
+   "condition-type": "continual",
+   "response": "plug_intent_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "cond",
+  "lamp_on",
+  "plug_on"
+ ],
+ "out_atoms": [
+  "lamp_intent_off",
+  "lamp_intent_on",
+  "lamp_intent_keep",
+  "plug_intent_on",
+  "plug_intent_keep"
+ ]
+}

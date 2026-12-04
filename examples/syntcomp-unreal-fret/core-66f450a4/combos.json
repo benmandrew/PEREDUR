@@ -1,0 +1,13 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [
+    3,
+    4
+   ],
+   "source": "(G ((((p0b02time29am6323) && (! ((p0b02time29saturday) || (p0b02time29sunday)))) && (p0b0bed29occupied)) -> (X (((((u02roomlight29intend0f1doff1b) <-> (p0p0bright0outside29brightness)) && ((p0p0bright0outside29brightness) -> (u02shades29intend0f1dopen1b))) && ((! (p0p0bright0outside29brightness)) -> (u02shades29intend0f1dclosed1b))) W ((p0b02room29somebody2leaves) && (p0b02room29empty))))))",
+   "justification": "G(c -> X(r W s)), c = time_am6323 & !(time_saturday | time_sunday) & bed_occupied. Inside a run of c, the obligation of each c tick follows from the next c tick's obligation plus r | s at that next tick, which guarantees[3] gives (continual c, next (c -> r | s)). At the tick after a run's last c, c falls, and guarantees[4] (after c, trigger !c, r until s) imposes r W s there. The After scope opens at the first falling edge of c, so its tick-0 clause lands on a falling edge and never imposes r W s before a c. A run of c that never ends needs only r | s at every later tick, which guarantees[3] gives, since W is weak."
+  }
+ ]
+}

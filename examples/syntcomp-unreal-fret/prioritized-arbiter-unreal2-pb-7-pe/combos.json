@@ -1,0 +1,14 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [
+    36,
+    37,
+    38
+   ],
+   "source": "(G ((r_m) -> (X ((((((((! (g_0)) && (! (g_1))) && (! (g_2))) && (! (g_3))) && (! (g_4))) && (! (g_5))) && (! (g_6))) U (g_m)))))",
+   "justification": "G(c -> X(r U s)), c = request_m, is G(c -> X(r W s)) & G(c -> X F s). Weak part: inside a run of c, the first member (continual c, next (c -> r | s)) gives the one-step part, and at the tick after a run's last c, the second member (after c, trigger !c, r until s) gives r W s; the After scope's tick-0 clause lands on the first falling edge of c, never before a c. Eventuality: within a run of c, X F s at one tick follows from X F s at the next; after a run's last c, the third member (after c, trigger !c, eventually s) gives F s; a run of c that never ends falsifies the assumption G F !c, so no requirement is needed for it."
+  }
+ ]
+}

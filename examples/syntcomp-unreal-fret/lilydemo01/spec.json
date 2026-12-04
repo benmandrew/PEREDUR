@@ -1,0 +1,73 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!req",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "grant",
+      "condition-type": "continual",
+      "response": "!grant",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "cancel",
+      "condition-type": "continual",
+      "response": "cancel -> ((!grant | go))",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!cancel",
+      "condition-type": "trigger",
+      "response": "!grant",
+      "timing": {
+        "type": "Until",
+        "stop": "go"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "cancel"
+      }
+    },
+    {
+      "condition": "!cancel",
+      "condition-type": "trigger",
+      "response": "go",
+      "timing": {
+        "type": "Eventually"
+      },
+      "scope": {
+        "type": "After",
+        "mode": "cancel"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!cancel | go",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "in_atoms": [
+    "go",
+    "cancel",
+    "req"
+  ],
+  "out_atoms": [
+    "grant"
+  ],
+  "modes": [
+    "cancel"
+  ]
+}

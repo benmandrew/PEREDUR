@@ -1,0 +1,4 @@
+{
+ "conjunct": "ASSERT ((req) -> (X ((grant) || (X ((grant) || (X (grant)))))));",
+ "reason": "G(req -> X F[0,2] grant): a bounded window [1,3] after its condition. The cancel conjunct G(cancel -> X(!grant U go)) now has a form (X(p U q) == X(p W q) & X F q, each by the After-scope construction), but that construction needs B(t+1) to follow from a one-step part plus B(t+2) inside a run of the condition, which holds for W, R, U and F bodies and fails for a bounded window: req at t and t+1 need grant in [t+1,t+3] and [t+2,t+4], and the first does not follow from the second. The window applies at every tick after a req tick, a set no FRETISH condition, rising edge or scope selects (it is the req ticks that are not run starts, plus one tick after each falling edge). within 3 ticks from req itself also admits a grant at the req tick, which grant -> X !grant does not exclude."
+}

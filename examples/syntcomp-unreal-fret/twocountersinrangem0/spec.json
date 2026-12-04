@@ -1,0 +1,141 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "in_range_first & in_range_second",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!(first_selected & second_selected)",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!(button_up & button_down)",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "in_range_second & second_keep",
+   "condition-type": "continual",
+   "response": "in_range_second",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "in_range_inc_first & first_inc",
+   "condition-type": "continual",
+   "response": "in_range_first",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "in_range_dec_first & first_dec",
+   "condition-type": "continual",
+   "response": "in_range_first",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "in_range_inc_second & second_inc",
+   "condition-type": "continual",
+   "response": "in_range_second",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "in_range_dec_second & second_dec",
+   "condition-type": "continual",
+   "response": "in_range_second",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "((first_dec | first_inc | first_keep) & !(first_dec & first_inc) & !(first_dec & first_keep) & !(first_inc & first_keep)) & ((second_dec | second_inc | second_keep) & !(second_dec & second_inc) & !(second_dec & second_keep) & !(second_inc & second_keep)) & (selected_keep <-> !selected_toggle)",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "first_selected",
+   "condition-type": "continual",
+   "response": "((button_up & in_range_inc_first) <-> first_inc) & ((button_down & in_range_dec_first) <-> first_dec)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "second_selected",
+   "condition-type": "continual",
+   "response": "((button_up & in_range_inc_second) <-> second_inc) & ((button_down & in_range_dec_second) <-> second_dec)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "button_switch <-> selected_toggle",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "in_range_first",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "in_range_second",
+   "timing": {
+    "type": "Always"
+   }
+  }
+ ],
+ "in_atoms": [
+  "second_selected",
+  "in_range_inc_second",
+  "in_range_inc_first",
+  "in_range_dec_second",
+  "in_range_dec_first",
+  "in_range_second",
+  "in_range_first",
+  "first_selected",
+  "button_up",
+  "button_switch",
+  "button_down"
+ ],
+ "out_atoms": [
+  "selected_toggle",
+  "selected_keep",
+  "second_inc",
+  "second_dec",
+  "second_keep",
+  "first_inc",
+  "first_dec",
+  "first_keep"
+ ]
+}

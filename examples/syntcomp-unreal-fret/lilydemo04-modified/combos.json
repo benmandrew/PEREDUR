@@ -1,0 +1,8 @@
+{"combos": [
+ {"section": "assumptions", "indices": [0, 1],
+  "source": "(G ((cancel) -> (X ((go) || (X (go))))));",
+  "justification": "G(cancel -> X(go | X go)) puts go in [t+1, t+2]. Case !go at t: [t+1, t+2] and [t, t+2] coincide, so requirement 0 (whenever cancel, within 2 ticks go) discharges it. Case go at t (d = cancel & go holds): if d also holds at t+1 then go holds at t+1 and the obligation is met; if d falls at t+1, requirement 1 (after d, upon !d, within 1 tick go) demands go in [t+1, t+2]. The After scope opens at the first falling edge of d, so its tick-0 clause lands on a falling edge, and every later rising edge of !d follows a d. Requirement 0 alone misses the case go at t, then !go at t+1 and t+2; requirement 1 alone misses cancel & !go at t with no later go."},
+ {"section": "guarantees", "indices": [0, 1],
+  "source": "((req) -> (X ((grant) || (X ((grant) || (X (grant)))))));",
+  "justification": "G(req -> X(grant | X(grant | X grant))) puts grant in [t+1, t+3]. Case !grant at t: [t+1, t+3] and [t, t+3] coincide, so requirement 0 (whenever req, within 3 ticks grant) discharges it. Case grant at t (d = req & grant holds): if d also holds at t+1 then grant holds at t+1; if d falls at t+1, requirement 1 (after d, upon !d, within 2 ticks grant) demands grant in [t+1, t+3]. As for the assumption, the After scope opens at the first falling edge of d, so no obligation is imposed before a d."}
+]}

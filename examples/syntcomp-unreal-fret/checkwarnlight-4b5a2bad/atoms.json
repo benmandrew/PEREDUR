@@ -1,0 +1,7 @@
+{
+ "device_on": "p0b02device29on",
+ "device_off": "p0b02device29off",
+ "control_turn_off": "u02device29control0f1d2device29turn2off1b",
+ "control_turn_on": "u02device29control0f1d2device29turn2on1b",
+ "control_keep": "u02device29control02device29control"
+}

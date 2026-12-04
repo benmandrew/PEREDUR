@@ -1,0 +1,14 @@
+{
+  "assumptions": [
+    {"condition": "true", "condition-type": "trigger", "response": "in_range_counter", "timing": {"type": "Immediately"}},
+    {"condition": "true", "condition-type": "trigger", "response": "!(button_pressed_up & button_pressed_down)", "timing": {"type": "Always"}}
+  ],
+  "guarantees": [
+    {"condition": "true", "condition-type": "trigger", "response": "(counter_inc | counter_dec | counter_keep) & !(counter_inc & counter_dec) & !(counter_inc & counter_keep) & !(counter_dec & counter_keep)", "timing": {"type": "Always"}},
+    {"condition": "true", "condition-type": "trigger", "response": "(button_pressed_up & in_range_inc_counter) <-> counter_inc", "timing": {"type": "Always"}},
+    {"condition": "true", "condition-type": "trigger", "response": "(button_pressed_down & in_range_dec_counter) <-> counter_dec", "timing": {"type": "Always"}},
+    {"condition": "true", "condition-type": "trigger", "response": "in_range_counter", "timing": {"type": "Always"}}
+  ],
+  "in_atoms": ["in_range_inc_counter", "in_range_dec_counter", "in_range_counter", "button_pressed_up", "button_pressed_down"],
+  "out_atoms": ["counter_inc", "counter_dec", "counter_keep"]
+}

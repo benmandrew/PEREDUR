@@ -1,0 +1,122 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_selected & second_selected)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(pressed_up & pressed_down)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "first_selected & selected_keep",
+      "condition-type": "continual",
+      "response": "first_selected",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!(first_selected & selected_keep)",
+      "condition-type": "continual",
+      "response": "!first_selected",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(first_inc | first_dec | first_keep) & !(first_inc & first_dec) & !(first_inc & first_keep) & !(first_dec & first_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(second_inc | second_dec | second_keep) & !(second_inc & second_dec) & !(second_inc & second_keep) & !(second_dec & second_keep)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "(selected_keep | selected_toggle) & !(selected_keep & selected_toggle)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "first_selected",
+      "condition-type": "continual",
+      "response": "(pressed_up <-> first_inc) & (pressed_down <-> first_dec)",
+      "timing": {
+        "type": "Until",
+        "stop": "botton_pressed_switch"
+      }
+    },
+    {
+      "condition": "second_selected",
+      "condition-type": "continual",
+      "response": "(pressed_up <-> second_inc) & (pressed_down <-> second_dec)",
+      "timing": {
+        "type": "Until",
+        "stop": "pressed_switch"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "pressed_switch <-> selected_toggle",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_inc & second_inc)",
+      "timing": {
+        "type": "Always"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(first_dec & second_dec)",
+      "timing": {
+        "type": "Always"
+      }
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "first_selected",
+    "pressed_up",
+    "pressed_switch",
+    "pressed_down",
+    "botton_pressed_switch"
+  ],
+  "out_atoms": [
+    "selected_toggle",
+    "selected_keep",
+    "second_inc",
+    "second_dec",
+    "second_keep",
+    "first_inc",
+    "first_dec",
+    "first_keep"
+  ]
+}

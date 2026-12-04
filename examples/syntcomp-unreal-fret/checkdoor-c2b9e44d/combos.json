@@ -1,0 +1,22 @@
+{
+ "combos": [
+  {
+   "section": "assumptions",
+   "indices": [
+    1,
+    2
+   ],
+   "source": "G ((u02device29door0f1d2device29lock1b) -> (X ((p0b02device29locked) W (u02device29door0f1d2device29unlock1b))))",
+   "justification": "G(lock -> X(locked W unlock)). Inside a run of lock, the obligation from each lock is implied by the next lock's obligation plus (locked | unlock) at the next tick, which requirement 1 gives (continual lock, next (lock -> locked | unlock)). At the tick after a run's last lock, lock falls, and requirement 2 (after lock, trigger !lock, locked until unlock) imposes locked W unlock there. The After scope opens at the first falling edge of lock, so requirement 2 binds no tick before any lock. Requirement 1 alone leaves the tick after a run's end unconstrained beyond one step; requirement 2 alone misses the one-step obligation inside a run."
+  },
+  {
+   "section": "assumptions",
+   "indices": [
+    3,
+    4
+   ],
+   "source": "G ((u02device29door0f1d2device29unlock1b) -> (X ((p0b02device29unlocked) W (u02device29door0f1d2device29lock1b))))",
+   "justification": "As for the lock pair, with the roles of lock and unlock, and of locked and unlocked, swapped."
+  }
+ ]
+}
