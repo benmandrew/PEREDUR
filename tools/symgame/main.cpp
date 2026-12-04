@@ -7,26 +7,16 @@
 // a BuDDy error exits 3, each with the reason on stderr. The client reads any
 // other outcome, a crash included, as no answer.
 //
-// `symgame --witness` reads one LTL formula instead and answers
-// "SAT <loop> <positions>" with exit 0, followed by one line per position
-// naming the atoms true there, or UNKNOWN with exit 2 (witness.hpp).
-//
 // Every exit is std::_Exit: the work is done, and tearing Spot down costs time.
 #include <bddx.h>
 
 #include <cstdlib>
 #include <exception>
 #include <iostream>
-#include <iterator>
-#include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 
-#include <spot/tl/parse.hh>
-
 #include "symgame.hpp"
-#include "witness.hpp"
 
 namespace {
 
@@ -42,25 +32,16 @@ void on_bdd_error(int code) {
     std::_Exit(k_exit_bdd_error);
 }
 
-struct Mode {
-    symgame::Options m_options;
-    bool m_witness = false;
-};
-
-Mode parse_options(std::span<const char* const> args) {
-    Mode mode;
-    symgame::Options& options = mode.m_options;
+symgame::Options parse_options(std::span<const char* const> args) {
+    symgame::Options options;
     for (const std::string_view arg : args.subspan(1)) {
-        if (arg == "--witness") {
-            mode.m_witness = true;
-        } else if (arg == "--no-simplify") {
+        if (arg == "--no-simplify") {
             options.m_simplify = false;
         } else if (arg == "--verbose") {
             options.m_verbose = true;
         } else if (arg == "--help") {
             std::cout
                 << "usage: symgame [--no-simplify] [--verbose] < query\n"
-                   "       symgame --witness < formula\n"
                    "See tools/symgame/symgame.cpp for the query format.\n";
             std::_Exit(0);
         } else {
@@ -68,47 +49,17 @@ Mode parse_options(std::span<const char* const> args) {
             std::_Exit(k_exit_malformed);
         }
     }
-    return mode;
-}
-
-[[noreturn]] void print_witness() {
-    const std::string text{std::istreambuf_iterator<char>(std::cin), {}};
-    const spot::parsed_formula parsed = spot::parse_infix_psl(text);
-    if (!parsed.errors.empty()) {
-        std::cerr << "symgame: cannot parse the formula\n";
-        std::_Exit(k_exit_malformed);
-    }
-    const std::optional<symgame::Lasso> word = symgame::witness(parsed.f);
-    if (!word) {
-        std::cout << "UNKNOWN\n" << std::flush;
-        std::_Exit(k_exit_unsupported);
-    }
-    std::cout << "SAT " << word->m_loop << " " << word->m_letters.size()
-              << "\n";
-    for (const auto& letter : word->m_letters) {
-        const char* separator = "";
-        for (const std::string& atom : letter) {
-            std::cout << separator << atom;
-            separator = " ";
-        }
-        std::cout << "\n";
-    }
-    std::cout << std::flush;
-    std::_Exit(0);
+    return options;
 }
 
 }  // namespace
 
 int main(int argc, const char* const argv[]) {
-    const Mode mode =
+    const symgame::Options options =
         parse_options(std::span(argv, static_cast<std::size_t>(argc)));
     bdd_error_hook(on_bdd_error);
     try {
-        if (mode.m_witness) {
-            print_witness();
-        }
-        const symgame::Answer answer =
-            symgame::decide(std::cin, mode.m_options);
+        const symgame::Answer answer = symgame::decide(std::cin, options);
         switch (answer.m_verdict) {
             case symgame::Verdict::Realizable:
                 std::cout << "REALIZABLE\n" << std::flush;

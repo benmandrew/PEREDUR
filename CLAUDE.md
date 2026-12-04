@@ -20,7 +20,7 @@ Detail lives in `docs/dev/`. Read the file covering an area before changing it. 
 | `docs/dev/testing.md` | Tests, Python tests, Fuzzing, Coverage |
 | `docs/dev/tooling.md` | Build, Lint & Format, Docs |
 | `docs/dev/packaging.md` | External tools, Packaging |
-| `docs/dev/history.md` | Dated evidence moved out of the notes above: Order crossover default, Grammar fixes, Assumption reach, Measured feature interactions, Scoring phases, Ubuntu mirror, VM testing, Run manifest schema versions (2 to 62), Config vintage (rows before 2026-10-29) |
+| `docs/dev/history.md` | Dated evidence moved out of the notes above: Order crossover default, Grammar fixes, Assumption reach, Measured feature interactions, Scoring phases, Ubuntu mirror, VM testing, SPOT SAT confirmation, Run manifest schema versions (2 to 62), Config vintage (rows before 2026-10-29) |
 
 ## Build, test, lint
 

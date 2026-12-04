@@ -2,10 +2,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <vector>
 
 #include "fingerprint/lasso.hpp"
@@ -161,36 +159,11 @@ TEST(test_sampling_is_a_function_of_its_arguments) {
     expect(any_difference, "a different seed drew the same words");
 }
 
-/// The positions of @p word as letters, with the loop unrolled @p copies
-/// times: the same infinite word, spelt longer.
-std::vector<std::unordered_set<std::string>> letters_of(const LassoWord& word,
-                                                        std::size_t copies) {
-    std::vector<std::unordered_set<std::string>> letters;
-    letters.reserve(word.m_loop_start +
-                    (copies * (word.m_n_positions - word.m_loop_start)));
-    const auto letter_at = [&](std::size_t pos) {
-        std::unordered_set<std::string> letter;
-        for (const auto& [name, mask] : word.m_signal_masks) {
-            if (((mask >> pos) & std::uint64_t{1}) != 0) {
-                letter.insert(name);
-            }
-        }
-        return letter;
-    };
-    for (std::size_t pos = 0; pos < word.m_loop_start; ++pos) {
-        letters.push_back(letter_at(pos));
-    }
-    for (std::size_t copy = 0; copy < copies; ++copy) {
-        for (std::size_t pos = word.m_loop_start; pos < word.m_n_positions;
-             ++pos) {
-            letters.push_back(letter_at(pos));
-        }
-    }
-    return letters;
-}
-
-const std::vector<std::string>& differential_formulae() {
-    static const std::vector<std::string> k_formulae{
+/// The differential the rest of this suite rests on: every row is checked
+/// against SPOT rather than against the table above, because a hand-written
+/// expectation and a hand-written evaluator can be wrong in the same way.
+TEST(test_agrees_with_ltlfilt) {
+    const std::vector<std::string> formulae{
         "a",
         "!a",
         "a & b",
@@ -212,14 +185,6 @@ const std::vector<std::string>& differential_formulae() {
         "G((a) U (b))",
         "((a) U (b)) | (G(!(b)))",
     };
-    return k_formulae;
-}
-
-/// The differential the rest of this suite rests on: every row is checked
-/// against SPOT rather than against the table above, because a hand-written
-/// expectation and a hand-written evaluator can be wrong in the same way.
-TEST(test_agrees_with_ltlfilt) {
-    const std::vector<std::string>& formulae = differential_formulae();
     const std::vector<LassoWord> words =
         fingerprint::sample_words({"a", "b"}, 24, 3, 2, 3);
 
@@ -253,40 +218,6 @@ TEST(test_agrees_with_ltlfilt) {
     }
     expect(checked == formulae.size() * words.size(),
            "not every row was checked");
-}
-
-// holds_on_lasso, which checks SPOT's witnesses, against fingerprint_of, which
-// the test below checks against SPOT. Each word is also spelt with its loop
-// unrolled 30 times, past the 64 positions a LassoWord can hold.
-TEST(test_holds_on_lasso_agrees_with_fingerprint) {
-    const std::vector<LassoWord> words =
-        fingerprint::sample_words({"a", "b"}, 64, 5, 2, 3);
-    for (const std::string& text : differential_formulae()) {
-        for (const LassoWord& word : words) {
-            const bool expected = accepts(text, word);
-            for (const std::size_t copies : {std::size_t{1}, std::size_t{30}}) {
-                const std::optional<bool> held = fingerprint::holds_on_lasso(
-                    text, letters_of(word, copies), word.m_loop_start);
-                expect(held == std::optional<bool>{expected},
-                       "holds_on_lasso disagreed with fingerprint_of on " +
-                           text + " / " + spot_word(word) + " unrolled " +
-                           std::to_string(copies) + " times");
-            }
-        }
-    }
-}
-
-TEST(test_holds_on_lasso_refuses_what_it_cannot_read) {
-    const std::vector<std::unordered_set<std::string>> one{{"a"}};
-    expect(!fingerprint::holds_on_lasso("a &&& b", one, 0).has_value(),
-           "holds_on_lasso: an unparsable formula has no answer");
-    expect(!fingerprint::holds_on_lasso("a", one, 1).has_value(),
-           "holds_on_lasso: a loop past the last position has no answer");
-    expect(!fingerprint::holds_on_lasso("a", {}, 0).has_value(),
-           "holds_on_lasso: an empty lasso has no answer");
-    expect(fingerprint::holds_on_lasso("true & a", one, 0) ==
-               std::optional<bool>{true},
-           "holds_on_lasso: `true` holds everywhere");
 }
 
 }  // namespace

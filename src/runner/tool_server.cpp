@@ -484,7 +484,8 @@ std::optional<ProcessResult> run_on_server(
     }
     const Clock::time_point start = Clock::now();
     charged_from = start;
-    const std::optional<Clock::time_point> deadline = deadline_after(timeout);
+    const std::optional<Clock::time_point> deadline =
+        deadline_after(timeout, start);
     const WriteOutcome written = write_request(server.get()->m_child.m_write_fd,
                                                server_request(arguments, input),
                                                deadline, start, t_exec_cancel);

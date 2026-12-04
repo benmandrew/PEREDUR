@@ -35,7 +35,7 @@ bool wait_readable(int read_fd,
                    Clock::time_point start);
 void kill_process_tree(pid_t pid);
 std::optional<Clock::time_point> deadline_after(
-    std::chrono::milliseconds timeout);
+    std::chrono::milliseconds timeout, Clock::time_point from);
 
 // tool_server.cpp
 

@@ -247,15 +247,12 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
     // in tens of milliseconds the unsatisfiable queries black cannot finish:
     // at an X-chain depth of 640 it answers in 30ms where black exceeds 60s,
     // and asking black first timed out on 189 of 518 lift queries and 51 of
-    // 385 pcar-v2-888 ones, all of which SPOT then proved UNSAT. SPOT 2.16.1's
-    // `ltlfilt --satisfiable` called some unsatisfiable formulae satisfiable
-    // (Spot issue #663, fixed in 2.16.2), so only its UNSAT is final and its
-    // SAT still goes to confirm_spot_sat as a second check.
+    // 385 pcar-v2-888 ones, all of which SPOT then proved UNSAT. Its SAT is
+    // final too: see "Satisfiability route" in docs/dev/performance.md for why
+    // no second check follows it.
     std::optional<bool> answer = spot_satisfiable(ltl_formula, spot_budget);
-    if (answer == std::optional<bool>{false}) {
+    if (answer.has_value()) {
         n_spot_decided++;
-    } else if (answer.has_value()) {
-        answer = confirm_spot_sat(ltl_formula, spot_budget);
     } else {
         answer = black_answer(ltl_formula, m_timeout);
     }
@@ -305,9 +302,7 @@ std::optional<bool> SatisfiabilityChecker::implication_answer(
     // specifications, and then black is asked for a model. Only the probe's
     // SAT answer is taken: on a valid implication black runs out its bound,
     // so the probe's UNSAT is discarded and the query goes back to SPOT with
-    // its full budget. SPOT's own SAT goes to black for a model, as on the
-    // `ExpectSat` route, so an implication is established by SPOT's UNSAT or
-    // by black overruling a SAT SPOT got wrong.
+    // its full budget. An implication is established only by SPOT's UNSAT.
     //
     // A formula as long as a whole large specification skips the first look:
     // SPOT's automaton there takes longer than any first look, and the time
@@ -319,12 +314,9 @@ std::optional<bool> SatisfiabilityChecker::implication_answer(
     if (first_look.count() > 0) {
         const std::optional<bool> decided =
             spot_satisfiable(ltl_formula, first_look);
-        if (decided == std::optional<bool>{false}) {
+        if (decided.has_value()) {
             n_spot_decided++;
             return decided;
-        }
-        if (decided.has_value()) {
-            return confirm_spot_sat(ltl_formula, spot_budget);
         }
     }
     const std::chrono::milliseconds probe_budget =
@@ -337,12 +329,9 @@ std::optional<bool> SatisfiabilityChecker::implication_answer(
     if (spot_budget > first_look) {
         const std::optional<bool> decided =
             spot_satisfiable(ltl_formula, spot_budget);
-        if (decided == std::optional<bool>{false}) {
+        if (decided.has_value()) {
             n_spot_decided++;
             return decided;
-        }
-        if (decided.has_value()) {
-            return confirm_spot_sat(ltl_formula, spot_budget);
         }
     }
     // An unsatisfiable query is one black proves only by exhausting a
@@ -350,37 +339,6 @@ std::optional<bool> SatisfiabilityChecker::implication_answer(
     // second subprocess and the same non-answer.
     n_escalations_declined++;
     return std::nullopt;
-}
-
-std::optional<bool> SatisfiabilityChecker::confirm_spot_sat(
-    const std::string& ltl_formula, std::chrono::milliseconds spot_budget) {
-    // The run SPOT's own check accepted, read back and evaluated against the
-    // formula, is a model whenever SPOT was right, and costs one more pass of
-    // the exploration that just answered.
-    if (spot_satisfiable_by_witness(ltl_formula, spot_budget) ==
-        std::optional<bool>{true}) {
-        n_spot_sat_witnessed++;
-        return count_spot_sat_check(true);
-    }
-    std::optional<bool> answer = black_answer(ltl_formula, m_timeout);
-    // black cannot prove a valid implication in time, which is exactly the
-    // case where SPOT's SAT is wrong, so emptiness gets the last word.
-    if (!answer.has_value()) {
-        answer = spot_satisfiable_by_emptiness(ltl_formula, spot_budget);
-    }
-    return count_spot_sat_check(answer);
-}
-
-std::optional<bool> SatisfiabilityChecker::count_spot_sat_check(
-    std::optional<bool> answer) {
-    if (answer == std::optional<bool>{true}) {
-        n_spot_decided++;
-    } else if (answer.has_value()) {
-        n_spot_sat_refuted++;
-    } else {
-        n_spot_sat_unconfirmed++;
-    }
-    return answer;
 }
 
 std::optional<bool> SatisfiabilityChecker::black_answer(

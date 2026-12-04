@@ -8,21 +8,17 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
-#include "fingerprint/lasso.hpp"
 #include "formula_key.hpp"
 #include "profile.hpp"
 #include "prop_formula/identifier.hpp"
 #include "runner/formula_input.hpp"
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
-#include "runner/tool_paths.hpp"
 #include "runner/tool_stats.hpp"
 
 namespace {
@@ -176,91 +172,6 @@ std::optional<bool> spot_satisfiable(const std::string& formula,
     }
     if (result.m_exit_code == 1) {
         return false;
-    }
-    return std::nullopt;
-}
-
-std::optional<bool> spot_satisfiable_by_emptiness(
-    const std::string& formula, std::chrono::milliseconds timeout) {
-    PEREDUR_PROFILE_SCOPE("ltlfilt/spot_satisfiable_by_emptiness");
-    const ProcessResult automaton = execute_and_capture_with_input(
-        {ltl2tgba_path(), "--low", "--any", "-H", "-F", "-"},
-        spot_formula_line(formula), timeout);
-    {
-        std::scoped_lock lock(g_ltlfilt_mutex);
-        EmptinessStats::n_execs++;
-        record_exec<EmptinessStats>(automaton);
-    }
-    if (automaton.m_timed_out || automaton.m_exit_code != 0 ||
-        automaton.m_output.rfind("HOA:", 0) != 0) {
-        return std::nullopt;
-    }
-    // -c prints how many automata passed the filter, so "1" is an empty
-    // automaton and "0" one that accepts a word.
-    const ProcessResult empty = execute_and_capture_with_input(
-        {autfilt_path(), "--is-empty", "-c", "-"}, automaton.m_output, timeout);
-    {
-        std::scoped_lock lock(g_ltlfilt_mutex);
-        EmptinessStats::n_execs++;
-        record_exec<EmptinessStats>(empty);
-    }
-    if (empty.m_timed_out) {
-        return std::nullopt;
-    }
-    if (empty.m_output == "1\n") {
-        return false;
-    }
-    if (empty.m_output == "0\n") {
-        return true;
-    }
-    return std::nullopt;
-}
-
-std::optional<bool> spot_satisfiable_by_witness(
-    const std::string& formula, std::chrono::milliseconds timeout) {
-    PEREDUR_PROFILE_SCOPE("ltlfilt/spot_satisfiable_by_witness");
-    const std::string& symgame = symgame_path_source().m_path;
-    if (symgame.empty() || access(symgame.c_str(), X_OK) != 0) {
-        return std::nullopt;
-    }
-    const ProcessResult result = execute_and_capture_with_input(
-        {symgame, "--witness"}, spot_formula_line(formula), timeout);
-    {
-        std::scoped_lock lock(g_ltlfilt_mutex);
-        WitnessStats::n_execs++;
-        record_exec<WitnessStats>(result);
-    }
-    if (result.m_timed_out || result.m_exit_code != 0) {
-        return std::nullopt;
-    }
-    // "SAT <loop> <positions>", then one line per position naming the atoms
-    // true there.
-    std::istringstream lines(result.m_output);
-    std::string header;
-    std::size_t loop_start = 0;
-    std::size_t positions = 0;
-    if (!(lines >> header >> loop_start >> positions) || header != "SAT" ||
-        positions == 0 || loop_start >= positions) {
-        return std::nullopt;
-    }
-    std::string line;
-    std::getline(lines, line);
-    std::vector<std::unordered_set<std::string>> letters;
-    letters.reserve(positions);
-    while (letters.size() < positions && std::getline(lines, line)) {
-        std::istringstream atoms(line);
-        std::unordered_set<std::string> letter;
-        for (std::string atom; atoms >> atom;) {
-            letter.insert(atom);
-        }
-        letters.push_back(std::move(letter));
-    }
-    if (letters.size() != positions) {
-        return std::nullopt;
-    }
-    if (fingerprint::holds_on_lasso(formula, letters, loop_start) ==
-        std::optional<bool>{true}) {
-        return true;
     }
     return std::nullopt;
 }

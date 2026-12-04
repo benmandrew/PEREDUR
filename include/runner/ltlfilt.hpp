@@ -36,23 +36,6 @@ struct LtlfiltStats {
     inline static std::size_t n_timeouts = 0;
 };
 
-/// spot_satisfiable_by_emptiness's ltl2tgba and autfilt execs, kept apart from
-/// ltlfilt's so that each row's seconds stay over its own tool.
-struct EmptinessStats {
-    inline static std::size_t n_execs = 0;
-    inline static double total_time_s = 0.0;
-    inline static double total_cpu_s = 0.0;
-    inline static std::size_t n_timeouts = 0;
-};
-
-/// spot_satisfiable_by_witness's `symgame --witness` execs.
-struct WitnessStats {
-    inline static std::size_t n_execs = 0;
-    inline static double total_time_s = 0.0;
-    inline static double total_cpu_s = 0.0;
-    inline static std::size_t n_timeouts = 0;
-};
-
 /// Returns the full filesystem path to the ltlfilt binary.
 std::string ltlfilt_path();
 
@@ -114,26 +97,6 @@ std::optional<std::string> rewrite_weak_operators(const std::string& formula);
 /// one -- SPOT emits `W` and `M` itself and reads back what it writes.
 std::optional<bool> spot_satisfiable(const std::string& formula,
                                      std::chrono::milliseconds timeout);
-
-/// Satisfiability by `ltl2tgba --low --any` and `autfilt --is-empty`, each
-/// exec within @p timeout. SPOT 2.16.1's `ltlfilt --satisfiable` called some
-/// unsatisfiable formulae satisfiable (fixed in 2.16.2), and this path did
-/// not: it agreed with black on every one of 1,238 replayed queries both
-/// decided, and with 2.15.1. Two execs and a translation, so it costs 34ms at
-/// the median on liquid-mixer queries where `--satisfiable` takes 6ms. Returns
-/// nullopt on a timeout or any other failure.
-std::optional<bool> spot_satisfiable_by_emptiness(
-    const std::string& formula, std::chrono::milliseconds timeout);
-
-/// True when `symgame --witness` returns, within @p timeout, a lasso that
-/// @p formula holds on, and nullopt otherwise: never false. The lasso is the
-/// accepting run of the on-the-fly check `ltlfilt --satisfiable` runs, and it
-/// is evaluated here against @p formula itself, so the check's own errors
-/// (SPOT 2.16.1 called some unsatisfiable formulae satisfiable) fail the
-/// evaluation instead of passing as a model. Nullopt also where this
-/// codebase's parser cannot read @p formula back.
-std::optional<bool> spot_satisfiable_by_witness(
-    const std::string& formula, std::chrono::milliseconds timeout);
 
 /// Returns true if `lhs` and `rhs` are logically equivalent LTL formulae,
 /// checked via `ltlfilt --equivalent-to`. This is a best-effort
