@@ -1,5 +1,5 @@
 # The libFuzzer runtime (-fsanitize=fuzzer) is a clang/compiler-rt feature
-# with no GCC equivalent, so this target is built with its own clang++
+# with no GCC equivalent, so these targets are built with their own clang++
 # invocation via add_custom_command rather than add_executable — the rest of
 # the project keeps building with whichever compiler the active preset uses
 # (GCC in the debug preset). Linking a clang+libFuzzer-compiled object
@@ -15,29 +15,36 @@ if(NOT PEREDUR_FUZZ_CLANGXX)
         "with -DPEREDUR_FUZZ=OFF.")
 endif()
 
-set(PEREDUR_FUZZ_BINARY "${CMAKE_CURRENT_BINARY_DIR}/ltl_equivalence_fuzzer")
-set(PEREDUR_FUZZ_SOURCE
-    "${CMAKE_CURRENT_SOURCE_DIR}/ltl_equivalence_fuzzer.cpp")
+# A fuzzer over PEREDUR's own code, linked against the libraries the active
+# preset built. The target is named fuzz_<name>, apart from the binary
+# <name>_fuzzer: Ninja would otherwise emit a phony fuzz/<name>_fuzzer that
+# collides with the output file.
+function(peredur_add_fuzzer name)
+    set(_binary "${CMAKE_CURRENT_BINARY_DIR}/${name}_fuzzer")
+    set(_source "${CMAKE_CURRENT_SOURCE_DIR}/${name}_fuzzer.cpp")
+    add_custom_command(
+        OUTPUT "${_binary}"
+        COMMAND "${PEREDUR_FUZZ_CLANGXX}"
+                -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror
+                -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all
+                "-I${CMAKE_SOURCE_DIR}/include"
+                -isystem "${nlohmann_json_SOURCE_DIR}/include"
+                "${_source}"
+                "$<TARGET_FILE:peredur_formaliser>"
+                "$<TARGET_FILE:peredur_fitness>"
+                "$<TARGET_FILE:peredur_core>"
+                -o "${_binary}"
+        DEPENDS "${_source}" "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_support.hpp"
+                peredur_formaliser peredur_fitness peredur_core
+        COMMENT "Building ${name}_fuzzer with ${PEREDUR_FUZZ_CLANGXX} (libFuzzer)"
+        VERBATIM
+    )
+    add_custom_target(fuzz_${name} ALL DEPENDS "${_binary}")
+endfunction()
 
-add_custom_command(
-    OUTPUT "${PEREDUR_FUZZ_BINARY}"
-    COMMAND "${PEREDUR_FUZZ_CLANGXX}"
-            -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror
-            -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all
-            "-I${CMAKE_SOURCE_DIR}/include"
-            "${PEREDUR_FUZZ_SOURCE}"
-            "$<TARGET_FILE:peredur_formaliser>"
-            "$<TARGET_FILE:peredur_fitness>"
-            "$<TARGET_FILE:peredur_core>"
-            -o "${PEREDUR_FUZZ_BINARY}"
-    DEPENDS "${PEREDUR_FUZZ_SOURCE}" peredur_formaliser peredur_fitness
-            peredur_core
-    COMMENT "Building ltl_equivalence_fuzzer with ${PEREDUR_FUZZ_CLANGXX} (libFuzzer)"
-    VERBATIM
-)
-# Named apart from the binary: Ninja would otherwise emit a phony
-# fuzz/ltl_equivalence_fuzzer that collides with the output file.
-add_custom_target(fuzz_ltl_equivalence ALL DEPENDS "${PEREDUR_FUZZ_BINARY}")
+peredur_add_fuzzer(ltl_equivalence)
+peredur_add_fuzzer(implication)
+peredur_add_fuzzer(parser)
 
 # The differential fuzzer for the symbolic realizability backend. The game's
 # source is compiled in with coverage, so libFuzzer steers towards its rarer

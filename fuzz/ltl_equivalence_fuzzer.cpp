@@ -1,18 +1,15 @@
-/// @file ltl_equivalence_fuzzer.cpp
-/// @brief libFuzzer differential-testing target: for a randomly generated
-///        Requirement, checks that the hand-rolled requirement_to_ltl()
-///        translation is logically equivalent (via ltlfilt) to the LTL the
-///        real FRET formaliser CLI derives from the same requirement's
-///        FRETish text. A mismatch means the hand-rolled translator has
-///        drifted from FRET's own semantics for some input shape, so it
-///        aborts to let libFuzzer capture and minimise the repro.
-///
-/// Build: requires a clang++ with libFuzzer support on PATH (see
-/// fuzz/CMakeLists.txt, gated behind -DPEREDUR_FUZZ=ON). Each input spawns a
-/// ltlfilt subprocess (the formaliser CLI process is reused across inputs
-/// via global_formaliser()), so this runs orders of magnitude slower than a
-/// typical libFuzzer target — that's expected for differential testing
-/// against external tools, not a bug.
+// libFuzzer differential target for requirement_to_ltl(). For a generated
+// Requirement it checks that the lowering PEREDUR uses is equivalent, under
+// ltlfilt, to the LTL the vendored FRET formaliser derives from the same
+// requirement's FRETish text. A mismatch means the lowering has drifted from
+// FRET's semantics for some input shape, so it aborts and libFuzzer keeps the
+// input.
+//
+// Build: needs a clang++ with libFuzzer support on PATH (see
+// fuzz/CMakeLists.txt, gated behind -DPEREDUR_FUZZ=ON). Each input spawns an
+// ltlfilt process, and the formaliser's node process is reused across inputs
+// through global_formaliser(), so this runs orders of magnitude slower than a
+// typical libFuzzer target.
 
 #include <array>
 #include <cctype>
@@ -23,71 +20,22 @@
 #include <string>
 #include <utility>
 
+#include "fuzz_support.hpp"
 #include "requirement.hpp"
 #include "runner/formaliser.hpp"
-#include "runner/ltlfilt.hpp"
-#include "runner/process.hpp"
 
 namespace {
 
-// Turns fuzzer-provided bytes into bounded choices. Never fails: reading
-// past the end of the input just yields 0, so every byte sequence (however
-// short) produces some well-formed Requirement.
-class ByteConsumer {
-   public:
-    ByteConsumer(const uint8_t* data, std::size_t size)
-        : m_data(data), m_size(size) {}
+using fuzz::ByteConsumer;
+using fuzz::generate_formula;
 
-    // Returns a value in [0, bound). bound must be > 0.
-    std::uint32_t next(std::uint32_t bound) {
-        const std::uint8_t byte = m_pos < m_size ? m_data[m_pos++] : 0;
-        return static_cast<std::uint32_t>(byte) % bound;
-    }
-
-   private:
-    const uint8_t* m_data;
-    std::size_t m_size;
-    std::size_t m_pos = 0;
-};
-
-// Generates a small propositional formula string over a 3-atom alphabet,
-// bounded to `depth` levels of nesting so the resulting LTL (and the
-// automata ltlfilt/ltl2tgba build from it) stays cheap to check.
-std::string generate_formula(ByteConsumer& bytes, int depth) {
-    static const std::array<const char*, 3> atoms = {"p", "q", "r"};
-    if (depth <= 0 || bytes.next(3) == 0) {
-        const std::uint32_t choice = bytes.next(5);
-        if (choice == 3) {
-            return "true";
-        }
-        if (choice == 4) {
-            return "false";
-        }
-        return atoms[bytes.next(3)];
-    }
-    const std::string lhs = generate_formula(bytes, depth - 1);
-    switch (bytes.next(5)) {
-        case 0:
-            return "!(" + lhs + ")";
-        case 1:
-            return "(" + lhs + ") & (" + generate_formula(bytes, depth - 1) +
-                   ")";
-        case 2:
-            return "(" + lhs + ") | (" + generate_formula(bytes, depth - 1) +
-                   ")";
-        case 3:
-            return "(" + lhs + ") -> (" + generate_formula(bytes, depth - 1) +
-                   ")";
-        default:
-            return "(" + lhs + ") <-> (" + generate_formula(bytes, depth - 1) +
-                   ")";
-    }
-}
-
-// Bounds tick counts to keep the bounded-operator expansions (both the
-// hand-rolled X-chains and the CLI's F[a,b]/G[a,b] forms) small.
+// Bounds tick counts to keep the bounded-operator expansions (both
+// requirement_to_ltl's X-chains and the CLI's F[a,b]/G[a,b] forms) small.
 constexpr std::size_t kMaxTicks = 5;
 constexpr int kMaxFormulaDepth = 2;
+
+// The bare mode no generated formula mentions.
+constexpr const char* kFreshMode = "m";
 
 Timing generate_timing(ByteConsumer& bytes) {
     switch (bytes.next(9)) {
@@ -114,12 +62,29 @@ Timing generate_timing(ByteConsumer& bytes) {
     }
 }
 
-// The mode is either a fresh atom or one the condition, response and stop also
-// draw from, so a lowering that confused the mode with the formulae around it
-// would show. Neither name may be a FRET keyword: a mode called `mode` makes
-// every scoped sentence a parse error.
+// The mode is a fresh atom, one the condition, response and stop also draw
+// from, or a formula over those atoms (#271), so a lowering that confused the
+// mode with the formulae around it would show. A formula that canonicalises to
+// a bare name or a constant falls back to the fresh atom: `true` is a bare
+// name to is_bare_mode, and no FRET mode is called that. Neither bare name may
+// be a FRET keyword: a mode called `mode` makes every scoped sentence a parse
+// error.
+std::string generate_mode(ByteConsumer& bytes) {
+    switch (bytes.next(3)) {
+        case 0:
+            return kFreshMode;
+        case 1:
+            return "p";
+        default: {
+            const std::string mode =
+                canonical_mode(generate_formula(bytes, kMaxFormulaDepth));
+            return is_bare_mode(mode) ? kFreshMode : mode;
+        }
+    }
+}
+
 Scope generate_scope(ByteConsumer& bytes) {
-    const std::string mode = bytes.next(2) == 0 ? "m" : "p";
+    const std::string mode = generate_mode(bytes);
     switch (bytes.next(8)) {
         case 0:
             return Scope{};
@@ -140,7 +105,16 @@ Scope generate_scope(ByteConsumer& bytes) {
     }
 }
 
-enum class Verdict { Equivalent, Mismatch, Rejected, Inconclusive };
+bool is_identifier_char(char chr) {
+    return std::isalnum(static_cast<unsigned char>(chr)) != 0 || chr == '_';
+}
+
+enum class Verdict : std::uint8_t {
+    Equivalent,
+    Mismatch,
+    Rejected,
+    Inconclusive
+};
 
 const char* verdict_name(Verdict verdict) {
     switch (verdict) {
@@ -157,19 +131,14 @@ const char* verdict_name(Verdict verdict) {
 
 // ltl_equivalent() folds an undecided call into "equivalent", which suits a
 // caller that must not stall on a false mismatch. Here that fold would be a
-// silent skip, so ltlfilt runs directly and without a budget: formulae this
-// small decide in milliseconds.
+// silent skip, so the check reports an undecided call as such.
 Verdict compare_ltl(const std::string& lhs, const std::string& rhs) {
-    const ProcessResult result = execute_and_capture(
-        {ltlfilt_path(), "--equivalent-to=" + rhs, "-f", lhs});
-    switch (result.m_exit_code) {
-        case 0:
+    switch (fuzz::decide_valid("(" + lhs + ") <-> (" + rhs + ")")) {
+        case fuzz::Decision::Valid:
             return Verdict::Equivalent;
-        case 1:
+        case fuzz::Decision::Invalid:
             return Verdict::Mismatch;
         default:
-            std::cerr << "ltlfilt exit " << result.m_exit_code << ": "
-                      << result.m_output << "\n";
             return Verdict::Inconclusive;
     }
 }
@@ -197,9 +166,7 @@ std::size_t operand_end(const std::string& ltl, std::size_t pos) {
         } while (pos < ltl.size() && nesting > 0);
         return pos;
     }
-    while (pos < ltl.size() &&
-           (std::isalnum(static_cast<unsigned char>(ltl[pos])) != 0 ||
-            ltl[pos] == '_')) {
+    while (pos < ltl.size() && is_identifier_char(ltl[pos])) {
         ++pos;
     }
     return pos;
@@ -208,10 +175,10 @@ std::size_t operand_end(const std::string& ltl, std::size_t pos) {
 std::string fold_empty_ranges(std::string ltl) {
     const std::array<std::pair<std::string, std::string>, 2> folds = {
         {{"F[0,-1]", "(false)"}, {"G[0,-1]", "(true)"}}};
-    for (const auto& [op, value] : folds) {
+    for (const auto& [range, value] : folds) {
         std::size_t start = 0;
-        while ((start = ltl.find(op, start)) != std::string::npos) {
-            const std::size_t end = operand_end(ltl, start + op.size());
+        while ((start = ltl.find(range, start)) != std::string::npos) {
+            const std::size_t end = operand_end(ltl, start + range.size());
             ltl.replace(start, end - start, value);
         }
     }
@@ -239,7 +206,6 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     const Requirement req(Formula(condition_str), Formula(response_str), tim,
                           condition_type, /*weakenable=*/true,
                           /*removed=*/false, scope);
-    const std::string hand_rolled_ltl = req.m_ltl;
     const std::string fretish = req.to_string();
     const std::string cli_ltl = global_formaliser().formalise(fretish);
     // Every generated sentence is one PEREDUR itself would emit, so a CLI
@@ -247,9 +213,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     // comparison that never happened. Both abort: skipping them once hid every
     // scoped requirement from this target.
     const Verdict verdict =
-        cli_ltl.empty()
-            ? Verdict::Rejected
-            : compare_ltl(hand_rolled_ltl, fold_empty_ranges(cli_ltl));
+        cli_ltl.empty() ? Verdict::Rejected
+                        : compare_ltl(req.m_ltl, fold_empty_ranges(cli_ltl));
     if (verdict != Verdict::Equivalent) {
         std::cerr << verdict_name(verdict) << ":\n"
                   << "  condition:       " << condition_str << "\n"
@@ -260,7 +225,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                                                                : "Continual")
                   << "\n"
                   << "  FRETish:         " << fretish << "\n"
-                  << "  hand-rolled LTL: " << hand_rolled_ltl << "\n"
+                  << "  PEREDUR LTL:     " << req.m_ltl << "\n"
                   << "  CLI LTL:         " << cli_ltl << "\n";
         std::abort();
     }

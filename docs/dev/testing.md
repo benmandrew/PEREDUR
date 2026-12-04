@@ -20,6 +20,17 @@ Test binaries land at `build/test/peredur_tests`. Tests use `expect(bool, messag
 
 `scripts/test_*.py` are plain scripts with no pytest, each exiting non-zero on a failure. The `python-tests` job in `.github/workflows/ci.yml` runs them once on a pull request or push that touches `scripts/` or `.github/`, under Python 3.12 with `z3-solver` as the only installed package. It sits outside the compiler matrix because the tests import the scripts and run no binary, so each leg would re-derive the same answer. 3.12 is the interpreter the campaign hosts run (av1 to av3), and `campaign.py` needs its `tomllib`.
 
+## Fuzzing
+
+`fuzz/` holds four libFuzzer targets, built with `-DPEREDUR_FUZZ=ON`. The `fuzzing` skill (`.claude/skills/fuzzing/SKILL.md`) has the commands. CI's debug leg compiles all four and runs none, so fuzzing is a local job.
+
+- **`ltl_equivalence_fuzzer`.** It checks `requirement_to_ltl()` against the vendored FRET formaliser over every scope, timing and condition type, as "FRETISH scopes" in `docs/dev/fretish-scopes.md` describes. It also draws formula modes (#271), which `Requirement::to_string` prints with `while` under the in kinds, so FRET reads every sentence the target sends.
+- **`implication_fuzzer`.** The rules that settle an implication without a solver drop a repair silently when wrong. The target derives a weaker candidate from a stronger one field by field, then puts every claim of `requirement_implies`, `spec_implies_by_rule` and `residual_destination` to `ltlfilt`, for FRETISH and for PSP. A refuted or undecided claim aborts. A rule that proves nothing is never wrong, so the target does not report incompleteness.
+- **`parser_fuzzer`.** The first byte picks `Formula::try_parse`, `tlsf::parse`, `psp::parse_specification` or `parse_specification_json`. A parser may reject its input only with the exception its header documents, and an input it accepts must survive the round trip through the matching writer. It runs in-process and needs a large `-max_len` to reach the nesting depth of the #276 stack overflows. Its first run found `parse_specification_json` passing an unparsable `condition`, `response` or `stop` to `Formula`'s asserting constructor; `test_malformed_formula_fields_are_rejected` pins the fix.
+- **`symgame_fuzzer`.** It checks the symbolic realizability backend against Spot's own synthesis, as "Symbolic realizability backend" in `docs/dev/performance.md` describes.
+
+`ltl_equivalence_fuzzer` and `implication_fuzzer` pass every formula to `ltlfilt` on stdin and ask whether its negation is satisfiable, with no time budget. `ltl_equivalent()` folds an undecided call into "equivalent", which suits the search, but here it would hide a case.
+
 ## Coverage
 
 "Coverage" in [`docs/building.md`](../building.md) describes `scripts/coverage_badge.py`, the `coverage` preset, the LLVM version match and how CI keeps the badge current. For a change:
