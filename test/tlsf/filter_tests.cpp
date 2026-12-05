@@ -222,6 +222,117 @@ TEST(test_tlsf_residual_declines_a_different_environment) {
            "tlsf-filter: a residual that drops nothing must be declined");
 }
 
+// The raw conjunction of @p section's live conjuncts, `true` where none.
+std::string raw_conjunction(const tlsf::Section& section) {
+    std::string out;
+    for (const Formula& formula : tlsf::live_formulae(section)) {
+        out += (out.empty() ? "(" : " & (") + formula.to_string() + ")";
+    }
+    return out.empty() ? "true" : out;
+}
+
+// Whether the six section queries of the pair order all hold, each asked
+// whole on @p checker: @p dest's environment sections implying @p from's and
+// @p from's system sections implying @p dest's. Nullopt where one is
+// undecided.
+std::optional<bool> six_section_queries(const tlsf::Specification& from,
+                                        const tlsf::Specification& dest,
+                                        SatisfiabilityChecker& checker) {
+    std::vector<std::pair<const tlsf::Section*, const tlsf::Section*>> sides;
+    const auto from_env = tlsf::assumption_sections_of(from);
+    const auto dest_env = tlsf::assumption_sections_of(dest);
+    const auto from_sys = tlsf::guarantee_sections_of(from);
+    const auto dest_sys = tlsf::guarantee_sections_of(dest);
+    for (std::size_t idx = 0; idx < from_env.size(); ++idx) {
+        sides.emplace_back(dest_env[idx], from_env[idx]);
+        sides.emplace_back(from_sys[idx], dest_sys[idx]);
+    }
+    for (const auto& [stronger, weaker] : sides) {
+        const std::optional<bool> cex = checker.check_satisfiability(
+            "(" + raw_conjunction(*stronger) + ") & !(" +
+                raw_conjunction(*weaker) + ")",
+            QueryPolarity::ExpectUnsat);
+        if (!cex.has_value()) {
+            return std::nullopt;
+        }
+        if (*cex) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// A conjunct dropped because the rule proves one conjunct of the other side
+// implies it must never change a verdict, and a wrong one is silent. The
+// family is built so that the rule fires in system and environment sections:
+// `b & d` over `b`, `a -> X b` over `a -> F b`, `!b & !d` over `!b`, `a` over
+// `a | c`, `G a` over `G F a`, `!a & !c` over `!c`. Every ordered pair is
+// checked under both semantics, the implication order against the
+// whole-formula query and the pair order against the six raw section
+// queries, each on a checker that shares no memo.
+TEST(test_tlsf_rule_cover_agrees_with_whole_queries) {
+    const std::string signals = "INPUTS { a; c; } OUTPUTS { b; d; } ";
+    const std::vector<std::string> bodies = {
+        "REQUIRE { a; } ASSERT { b & d; } GUARANTEE { G (a -> X b); G F d; }",
+        "REQUIRE { a; } ASSERT { b; } GUARANTEE { G (a -> F b); G F d; }",
+        "REQUIRE { a; } PRESET { !b & !d; } ASSERT { b; } GUARANTEE { G F d; }",
+        "REQUIRE { a; } PRESET { !b; } ASSERT { d -> b; } GUARANTEE { G F d; }",
+        "REQUIRE { a | c; } ASSERT { b; } GUARANTEE { G (a -> F b); }",
+        "INITIALLY { !c; } ASSUME { G a; } GUARANTEE { G (a -> X b); }",
+        "INITIALLY { !a & !c; } ASSUME { G F a; } GUARANTEE { G (a -> F b); }",
+        "INITIALLY { !c; } ASSUME { G F a; } GUARANTEE { G F (a | d); }",
+    };
+    const std::size_t covered_before =
+        ImplicationFilterStats::n_rule_covered.load();
+    std::size_t ordered = 0;
+    std::size_t pair_ordered = 0;
+    for (const std::string_view semantics : {"Mealy", "Mealy,Strict"}) {
+        std::vector<tlsf::Specification> specs;
+        specs.reserve(bodies.size());
+        for (const std::string& body : bodies) {
+            specs.push_back(parse_main(signals + body, std::string(semantics)));
+        }
+        SatisfiabilityChecker checker;
+        for (std::size_t i = 0; i < specs.size(); ++i) {
+            for (std::size_t j = 0; j < specs.size(); ++j) {
+                if (i == j) {
+                    continue;
+                }
+                SatisfiabilityChecker fresh;
+                const std::optional<bool> whole = fresh.check_satisfiability(
+                    "(" + specs[i].to_ltl() + ") & !(" + specs[j].to_ltl() +
+                        ")",
+                    QueryPolarity::ExpectUnsat);
+                const std::optional<bool> sections =
+                    six_section_queries(specs[i], specs[j], fresh);
+                const std::optional<bool> implied = tlsf_spec_implies(
+                    specs[i], specs[j], checker, ImplicationOrder::Implication);
+                const std::optional<bool> pair = tlsf_spec_implies(
+                    specs[i], specs[j], checker, ImplicationOrder::Pair);
+                std::string label = " under ";
+                label += semantics;
+                label += " on " + bodies[i] + " => " + bodies[j];
+                expect(whole.has_value() && implied.has_value() &&
+                           *implied == !*whole,
+                       "tlsf-filter: the rule-shortened implication query "
+                       "disagreed with the whole one" +
+                           label);
+                expect(sections.has_value() && pair.has_value() &&
+                           *pair == *sections,
+                       "tlsf-filter: the rule-shortened pair query disagreed "
+                       "with the six section queries" +
+                           label);
+                ordered += static_cast<std::size_t>(implied.value_or(false));
+                pair_ordered += static_cast<std::size_t>(pair.value_or(false));
+            }
+        }
+    }
+    expect(ImplicationFilterStats::n_rule_covered.load() > covered_before,
+           "tlsf-filter: the rule must have covered some conjunct");
+    expect(ordered > 0 && pair_ordered > 0,
+           "tlsf-filter: some pair must be ordered under each order");
+}
+
 // --- assumption satisfiability ---
 
 // The predicate behind both the per-generation vacuity filter and the

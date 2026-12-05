@@ -62,7 +62,9 @@ struct ImplicationFilterStats {
     /// Requirements a rule proved implied while `spec_implies` built a
     /// residual: an assumption of the source implied by the destination's in
     /// its slot, or a guarantee of the destination implied by the source's.
-    /// Identical lowerings are not counted. FRETISH only.
+    /// Identical lowerings are not counted. On TLSF, the conjuncts a rule
+    /// proved implied by one conjunct of the same section, under either
+    /// order (`tlsf_spec_implies`).
     inline static std::atomic<std::size_t> n_rule_covered{0};
 };
 
