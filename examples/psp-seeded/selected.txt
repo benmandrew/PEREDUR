@@ -1,11 +1,11 @@
 # Written by scripts/seed_psp.py: at most --cap kept mutants per base.
 psp-arbiter__m0
-psp-arbiter__m18
-psp-arbiter__m24
-psp-arbiter__m25
+psp-arbiter__m19
 psp-arbiter__m26
-psp-arbiter__m6
+psp-arbiter__m27
+psp-arbiter__m28
 psp-arbiter__m7
+psp-arbiter__m8
 psp-cruise__m11
 psp-cruise__m13
 psp-cruise__m14

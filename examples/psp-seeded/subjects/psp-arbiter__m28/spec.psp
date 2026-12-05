@@ -18,7 +18,7 @@
     },
     {
       "count": 1,
-      "p": "req",
+      "p": "!(stop)",
       "pattern": "bounded-response",
       "q": "start",
       "r": "stop",

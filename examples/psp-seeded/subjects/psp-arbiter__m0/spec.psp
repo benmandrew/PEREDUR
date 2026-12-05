@@ -8,9 +8,7 @@
   ],
   "guarantees": [
     {
-      "count": 1,
-      "p": "req",
-      "pattern": "bounded-invariance",
+      "pattern": "universality",
       "q": "start",
       "r": "stop",
       "s": "grant",

@@ -65,8 +65,7 @@ theorem sepU_dur (hd : a.dur = true) (hb : b = .absence ∨ b = .precedence ∨ 
     · exact not_W 0 (fun h => h trivial) (fun _ _ h => h.elim id id)
     · exact not_W 0 (fun h => let ⟨_, ⟨h, _⟩, _⟩ := h trivial; h) (fun _ _ h => h)
     · exact not_W 0 (fun h => let ⟨_, _, ⟨h, _⟩, _⟩ := h trivial; h) (fun _ _ h => h)
-    · exact not_W 0 (fun h => (h trivial 0 (Nat.zero_le _)).elim id (fun ⟨_, _, h⟩ => h))
-        (fun _ _ h => h)
+    · exact not_W 0 (fun h => (h trivial 0 (Nat.zero_le _)).1) (fun _ _ h => h)
 
 /-- Each duration pattern against bounded existence: `m + 1` stretches long
 enough for minimum duration, or of one point each for maximum duration. -/
@@ -129,8 +128,7 @@ theorem sepB_dur (hd : a.dur = true) (hb : b = .absence ∨ b = .precedence ∨ 
     · exact not_W 0 (fun h => h trivial) (fun _ _ h => h.elim id (by ar))
     · exact not_W 0 (fun h => let ⟨_, ⟨h, _⟩, _⟩ := h trivial; h) (fun _ _ h => by ar)
     · exact not_W 0 (fun h => let ⟨_, _, ⟨h, _⟩, _⟩ := h trivial; h) (fun _ _ h => by ar)
-    · exact not_W 0 (fun h => (h trivial 0 (Nat.zero_le _)).elim id (fun ⟨_, _, h⟩ => by ar))
-        (fun _ _ h => by ar)
+    · exact not_W 0 (fun h => (h trivial 0 (Nat.zero_le _)).1) (fun _ _ h => by ar)
 
 theorem sepB_dur_bexist {m : Nat} (hd : a.dur = true) (ha : a.Valid) : SepB a (.bexist m) := by
   cases a <;> simp [Pat.dur] at hd
@@ -149,6 +147,10 @@ theorem sepB_dur_bexist {m : Nat} (hd : a.dur = true) (ha : a.Valid) : SepB a (.
 
 theorem sepB_mindur {m : Nat} (hm : 0 < m) (ha : a.Valid) (hch : a.chain = false)
     (hna : ¬ patLe .bounded a (.mindur m)) : SepB a (.mindur m) := by
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    exact ⟨pt (n + 3), pt 1, tt, ff, ff, by ar, ⟨n + 3, by ar⟩,
+      W_all (fun u hP k hk => ⟨trivial, by ar⟩), not_mindur (by ar) rfl (by ar) (fun _ _ h => by ar)⟩
   by_cases hx : ∃ n, a = .maxdur n
   · obtain ⟨n, rfl⟩ := hx
     have hn : 0 < n := ha
@@ -166,11 +168,16 @@ theorem sepB_mindur {m : Nat} (hm : 0 < m) (ha : a.Valid) (hch : a.chain = false
       not_mindur (by ar) (by ar) (by ar) (fun _ _ h => by ar)⟩
     cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
       first | srcB hB0 hU | srcB hB0 hE | (refine hD _ ?_; omega) | exact absurd ⟨_, rfl⟩ hx |
-        exact absurd hch (by decide)
+        exact absurd ⟨_, rfl⟩ hv | exact absurd hch (by decide)
 
 theorem sepB_maxdur {m : Nat} (ha : a.Valid) (hch : a.chain = false)
     (hna : ¬ patLe .bounded a (.maxdur m)) :
     SepB a (.maxdur m) := by
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    exact ⟨pt (m + n + 3), blk (m + 1), tt, ff, ff, by ar, ⟨m + n + 3, by ar⟩,
+      W_all (fun u hP k hk => ⟨trivial, by ar⟩),
+      not_maxdur (by ar) (fun k _ _ => by ar) (fun _ _ h => by ar)⟩
   by_cases hx : ∃ n, a = .maxdur n
   · obtain ⟨n, rfl⟩ := hx
     have hn : m < n := by simp [patLe] at hna; omega
@@ -190,7 +197,7 @@ theorem sepB_maxdur {m : Nat} (ha : a.Valid) (hch : a.chain = false)
         not_maxdur (by ar) (fun k _ _ => by ar) (fun _ _ h => by ar)⟩
       cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
         first | srcB hB0 hU | srcB hB0 hE | exact absurd ⟨_, rfl⟩ hx | exact absurd ⟨_, rfl⟩ hy |
-        exact absurd hch (by decide)
+        exact absurd ⟨_, rfl⟩ hv | exact absurd hch (by decide)
 
 
 /-! ## No boundary -/
@@ -256,7 +263,7 @@ theorem sepU_binv {m : Nat} (hm : 0 < m) (ha : a.Valid) (hd : a.dur = false)
     (hch : a.chain = false) (hna : ¬ patLe .unbounded a (.binv m)) :
     SepU a (.binv m) := by
   have hI : ∀ n, n < m → body (.binv n) ff (pt 0) (skip m) ff ff 0 :=
-    fun n hn => W_all (fun u hP j hj => Or.inl (by ar))
+    fun n hn => W_all (fun u hP j hj => ⟨by ar, id⟩)
   have hR : body (.brec 1) ff (pt 0) (skip m) ff ff 0 := W_all (fun j => by
     by_cases hj : j = m
     · exact ⟨1, Nat.le_refl _, Or.inl (by ar)⟩
@@ -267,9 +274,7 @@ theorem sepU_binv {m : Nat} (hm : 0 < m) (ha : a.Valid) (hd : a.dur = false)
   · cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
       first | srcU hR | srcU hP | srcU hB | (refine hI _ ?_; omega) | exact absurd hch (by decide)
             | simp [Pat.dur] at hd
-  · rcases h rfl m (Nat.le_refl _) with h | ⟨_, _, h⟩
-    · ar
-    · exact h
+  · exact absurd (h rfl m (Nat.le_refl _)).1 (by ar)
 
 theorem sepU_bexist {m : Nat} (ha : a.Valid) (hd : a.dur = false) (hch : a.chain = false)
     (hna : ¬ patLe .unbounded a (.bexist m)) :
@@ -355,21 +360,26 @@ theorem sepU (ha : a.Valid) (hb : b.Valid) (hna : ¬ patLe .unbounded a b) : Sep
     · exact sepU_of ⟨_, sepG_chain_maxdur hch⟩
   | pc21 => exact sepU_of (sepG_pc21 ha hnb)
   | pc12 => exact sepU_of ⟨_, sepG_pc12 ha hnb⟩
-  | rc12 => exact sepU_of ⟨_, sepG_rc12 ha hnb⟩
+  | rc12 => exact sepU_of (sepG_rc12 ha hnb)
   | rc21 => exact sepU_of (sepG_rc21 ha hnb (fun c h => hna (by subst h; simp [patLe])))
-  | cc => exact sepU_of ⟨_, sepG_cc ha hnb⟩
+  | cc => exact sepU_of (sepG_cc ha hnb)
 
 /-! ## Under a boundary -/
 
 theorem sepB_absence (ha : a.Valid) (hd : a.dur = false) (hch : a.chain = false)
     (hna : ¬ patLe .bounded a .absence) : SepB a .absence := by
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    exact ⟨pt (n + 2), pt 0, tt, ff, ff, by ar, ⟨n + 2, by ar⟩,
+      W_all (fun u hP k hk => ⟨trivial, by ar⟩), not_W 0 (fun h => h rfl) (fun _ _ h => by ar)⟩
   have hB0 : ¬ pt 1 0 := by ar
   have hU : body .universality (pt 1) tt tt ff ff 0 := W_all (fun _ => trivial)
   have hE : body (.bexist 1) (pt 1) tt tt ff ff 0 := W_of_now (Or.inr (W_all (fun _ => trivial)))
   refine ⟨pt 1, tt, tt, ff, ff, hB0, ⟨1, rfl⟩, ?_,
       not_W 0 (fun h => h trivial) (fun _ _ h => by ar)⟩
   cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
-    first | srcB hB0 hU | srcB hB0 hE | exact absurd hch (by decide) | simp [Pat.dur] at hd
+    first | srcB hB0 hU | srcB hB0 hE | exact absurd ⟨_, rfl⟩ hv | exact absurd hch (by decide)
+          | simp [Pat.dur] at hd
 
 theorem sepB_universality (ha : a.Valid) (hna : ¬ patLe .bounded a .universality) :
     SepB a .universality := by
@@ -455,12 +465,20 @@ theorem sepB_bresp {m : Nat} (ha : a.Valid) (hd : a.dur = false) (hch : a.chain 
     · obtain ⟨k, hk, ⟨hs, _⟩, _⟩ := h rfl
       ar
 
+/-- Under a boundary universality does not imply bounded invariance: the
+boundary one point after P cuts the invariance short. -/
+theorem sepB_universality_binv {m : Nat} (hm : 0 < m) : SepB .universality (.binv m) :=
+  ⟨pt 1, pt 0, tt, ff, ff, by ar, ⟨1, rfl⟩, W_all (fun _ => trivial),
+    not_W 0 (fun h => (h rfl 1 hm).2 rfl) (fun _ _ h => by ar)⟩
+
 theorem sepB_binv {m : Nat} (hm : 0 < m) (ha : a.Valid) (hd : a.dur = false)
     (hch : a.chain = false) (hna : ¬ patLe .bounded a (.binv m)) :
     SepB a (.binv m) := by
+  by_cases hu : a = .universality
+  · subst hu; exact sepB_universality_binv hm
   have hB0 : ¬ pt (m + 1) 0 := by ar
   have hI : ∀ n, n < m → body (.binv n) (pt (m + 1)) (pt 0) (skip m) ff ff 0 :=
-    fun n hn => W_all (fun u hP j hj => Or.inl (by ar))
+    fun n hn => W_all (fun u hP j hj => ⟨by ar, by ar⟩)
   have hR : body (.brec 1) (pt (m + 1)) (pt 0) (skip m) ff ff 0 := W_all (fun j => by
     by_cases hj : j = m
     · exact ⟨1, Nat.le_refl _, Or.inl (by ar)⟩
@@ -475,12 +493,20 @@ theorem sepB_binv {m : Nat} (hm : 0 < m) (ha : a.Valid) (hd : a.dur = false)
     not_W 0 (fun h => ?_) (fun _ _ h => by ar)⟩
   · cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
       first | exact hE | srcB hB0 hR | srcB hB0 hP | srcB hB0 hB | srcB hB0 hS
-            | (refine hI _ ?_; omega) | exact absurd hch (by decide) | simp [Pat.dur] at hd
-  · rcases h rfl m (Nat.le_refl _) with h | ⟨_, _, h⟩ <;> ar
+            | (refine hI _ ?_; omega) | exact absurd rfl hu | exact absurd hch (by decide)
+            | simp [Pat.dur] at hd
+  · exact absurd (h rfl m (Nat.le_refl _)).1 (by ar)
 
 theorem sepB_bexist {m : Nat} (ha : a.Valid) (hd : a.dur = false) (hch : a.chain = false)
     (hna : ¬ patLe .bounded a (.bexist m)) :
     SepB a (.bexist m) := by
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    refine ⟨pt (2 * m + n + 3), alt 0 (m + 1), tt, ff, ff, by ar, ⟨2 * m + n + 3, by ar⟩,
+      W_all (fun u hP k hk => ⟨trivial, by ar⟩), ?_⟩
+    have := not_atMost_alt (B := pt (2 * m + n + 3)) (o := 0) (N := m + 1)
+      (fun _ _ _ h => by ar) m 0 (by omega)
+    rwa [Nat.mul_zero, Nat.add_zero] at this
   have hB0 : ¬ pt (2 * m + 3) 0 := by ar
   have hU : body .universality (pt (2 * m + 3)) (alt 0 (m + 1)) tt ff ff 0 :=
     W_all (fun _ => trivial)
@@ -491,8 +517,8 @@ theorem sepB_bexist {m : Nat} (ha : a.Valid) (hd : a.dur = false) (hch : a.chain
     rwa [Nat.mul_zero, Nat.add_zero] at this
   refine ⟨pt (2 * m + 3), alt 0 (m + 1), tt, ff, ff, hB0, ⟨2 * m + 3, by ar⟩, ?_, ?_⟩
   · cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
-      first | exact hE | srcB hB0 hU | srcB hB0 hB | exact absurd hch (by decide)
-            | simp [Pat.dur] at hd
+      first | exact hE | srcB hB0 hU | srcB hB0 hB | exact absurd ⟨_, rfl⟩ hv
+            | exact absurd hch (by decide) | simp [Pat.dur] at hd
   · have := not_atMost_alt (B := pt (2 * m + 3)) (o := 0) (N := m + 1) (fun _ _ _ h => by ar) m 0
       (by omega)
     rwa [Nat.mul_zero, Nat.add_zero] at this
@@ -563,13 +589,13 @@ theorem sepB (ha : a.Valid) (hb : b.Valid) (hna : ¬ patLe .bounded a b) : SepB 
     · exact sepB_of ⟨_, sepG_chain_maxdur hch⟩
   | pc21 => exact sepB_of (sepG_pc21 ha hna)
   | pc12 => exact sepB_of ⟨_, sepG_pc12 ha hna⟩
-  | rc12 => exact sepB_of ⟨_, sepG_rc12 ha hna⟩
+  | rc12 => exact sepB_of (sepG_rc12 ha hna)
   | rc21 =>
     by_cases hr : ∃ c, a = .brec c
     · obtain ⟨c, rfl⟩ := hr
       exact sepG_brec_rc21 ha
     · exact sepB_of (sepG_rc21 ha hna (fun c h => hr ⟨c, h⟩))
-  | cc => exact sepB_of ⟨_, sepG_cc ha hna⟩
+  | cc => exact sepB_of (sepG_cc ha hna)
 
 /-- Under before, R at the first point empties the scope: universality holds
 and existence fails. -/

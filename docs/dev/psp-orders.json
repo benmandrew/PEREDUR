@@ -91,25 +91,25 @@
   "bounded-response 4/between": "G((q & !r & F(r)) -> ((p -> ((s & !r) | (X(s & !r) & !r) | (X(X(s & !r)) & !r & X(!r)) | (X(X(X(s & !r))) & !r & X(!r) & X(X(!r))) | (X(X(X(X(s & !r)))) & !r & X(!r) & X(X(!r)) & X(X(X(!r)))))) W r))",
   "bounded-response 4/afteruntil": "G((q & !r) -> ((p -> ((s & !r) | (X(s & !r) & !r) | (X(X(s & !r)) & !r & X(!r)) | (X(X(X(s & !r))) & !r & X(!r) & X(X(!r))) | (X(X(X(X(s & !r)))) & !r & X(!r) & X(X(!r)) & X(X(X(!r)))))) W r))",
   "bounded-invariance 1/globally": "G(p -> (s & X(s)))",
-  "bounded-invariance 1/before": "(F(r) -> ((p -> ((s | r) & (X(s) | r | X(r)))) W r))",
+  "bounded-invariance 1/before": "(F(r) -> ((p -> (s & !r & X(s & !r))) W r))",
   "bounded-invariance 1/after": "(!q W (q & G(p -> (s & X(s)))))",
-  "bounded-invariance 1/between": "G((q & !r & F(r)) -> ((p -> ((s | r) & (X(s) | r | X(r)))) W r))",
-  "bounded-invariance 1/afteruntil": "G((q & !r) -> ((p -> ((s | r) & (X(s) | r | X(r)))) W r))",
+  "bounded-invariance 1/between": "G((q & !r & F(r)) -> ((p -> (s & !r & X(s & !r))) W r))",
+  "bounded-invariance 1/afteruntil": "G((q & !r) -> ((p -> (s & !r & X(s & !r))) W r))",
   "bounded-invariance 2/globally": "G(p -> (s & X(s) & X(X(s))))",
-  "bounded-invariance 2/before": "(F(r) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))))) W r))",
+  "bounded-invariance 2/before": "(F(r) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)))) W r))",
   "bounded-invariance 2/after": "(!q W (q & G(p -> (s & X(s) & X(X(s))))))",
-  "bounded-invariance 2/between": "G((q & !r & F(r)) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))))) W r))",
-  "bounded-invariance 2/afteruntil": "G((q & !r) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))))) W r))",
+  "bounded-invariance 2/between": "G((q & !r & F(r)) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)))) W r))",
+  "bounded-invariance 2/afteruntil": "G((q & !r) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)))) W r))",
   "bounded-invariance 3/globally": "G(p -> (s & X(s) & X(X(s)) & X(X(X(s)))))",
-  "bounded-invariance 3/before": "(F(r) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))) & (X(X(X(s))) | r | X(r) | X(X(r)) | X(X(X(r)))))) W r))",
+  "bounded-invariance 3/before": "(F(r) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)) & X(X(X(s & !r))))) W r))",
   "bounded-invariance 3/after": "(!q W (q & G(p -> (s & X(s) & X(X(s)) & X(X(X(s)))))))",
-  "bounded-invariance 3/between": "G((q & !r & F(r)) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))) & (X(X(X(s))) | r | X(r) | X(X(r)) | X(X(X(r)))))) W r))",
-  "bounded-invariance 3/afteruntil": "G((q & !r) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))) & (X(X(X(s))) | r | X(r) | X(X(r)) | X(X(X(r)))))) W r))",
+  "bounded-invariance 3/between": "G((q & !r & F(r)) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)) & X(X(X(s & !r))))) W r))",
+  "bounded-invariance 3/afteruntil": "G((q & !r) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)) & X(X(X(s & !r))))) W r))",
   "bounded-invariance 4/globally": "G(p -> (s & X(s) & X(X(s)) & X(X(X(s))) & X(X(X(X(s))))))",
-  "bounded-invariance 4/before": "(F(r) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))) & (X(X(X(s))) | r | X(r) | X(X(r)) | X(X(X(r)))) & (X(X(X(X(s)))) | r | X(r) | X(X(r)) | X(X(X(r))) | X(X(X(X(r))))))) W r))",
+  "bounded-invariance 4/before": "(F(r) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)) & X(X(X(s & !r))) & X(X(X(X(s & !r)))))) W r))",
   "bounded-invariance 4/after": "(!q W (q & G(p -> (s & X(s) & X(X(s)) & X(X(X(s))) & X(X(X(X(s))))))))",
-  "bounded-invariance 4/between": "G((q & !r & F(r)) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))) & (X(X(X(s))) | r | X(r) | X(X(r)) | X(X(X(r)))) & (X(X(X(X(s)))) | r | X(r) | X(X(r)) | X(X(X(r))) | X(X(X(X(r))))))) W r))",
-  "bounded-invariance 4/afteruntil": "G((q & !r) -> ((p -> ((s | r) & (X(s) | r | X(r)) & (X(X(s)) | r | X(r) | X(X(r))) & (X(X(X(s))) | r | X(r) | X(X(r)) | X(X(X(r)))) & (X(X(X(X(s)))) | r | X(r) | X(X(r)) | X(X(X(r))) | X(X(X(X(r))))))) W r))",
+  "bounded-invariance 4/between": "G((q & !r & F(r)) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)) & X(X(X(s & !r))) & X(X(X(X(s & !r)))))) W r))",
+  "bounded-invariance 4/afteruntil": "G((q & !r) -> ((p -> (s & !r & X(s & !r) & X(X(s & !r)) & X(X(X(s & !r))) & X(X(X(X(s & !r)))))) W r))",
   "bounded-existence 1/globally": "(!p W (p W G(!p)))",
   "bounded-existence 1/before": "(F(r) -> (!p W (r | (p W (r | (!p W r))))))",
   "bounded-existence 1/after": "(!q W (q & (!p W (p W G(!p)))))",
@@ -1431,22 +1431,6 @@
    ],
    [
     "universality",
-    "bounded-invariance 1"
-   ],
-   [
-    "universality",
-    "bounded-invariance 2"
-   ],
-   [
-    "universality",
-    "bounded-invariance 3"
-   ],
-   [
-    "universality",
-    "bounded-invariance 4"
-   ],
-   [
-    "universality",
     "bounded-recurrence 1"
    ],
    [
@@ -2551,22 +2535,6 @@
    ],
    [
     "universality",
-    "bounded-invariance 1"
-   ],
-   [
-    "universality",
-    "bounded-invariance 2"
-   ],
-   [
-    "universality",
-    "bounded-invariance 3"
-   ],
-   [
-    "universality",
-    "bounded-invariance 4"
-   ],
-   [
-    "universality",
     "bounded-recurrence 1"
    ],
    [
@@ -3066,22 +3034,6 @@
    [
     "response-chain-12",
     "response-chain-21"
-   ],
-   [
-    "universality",
-    "bounded-invariance 1"
-   ],
-   [
-    "universality",
-    "bounded-invariance 2"
-   ],
-   [
-    "universality",
-    "bounded-invariance 3"
-   ],
-   [
-    "universality",
-    "bounded-invariance 4"
    ],
    [
     "universality",
@@ -3427,11 +3379,15 @@
    ],
    [
     "universality",
-    "bounded-invariance 4"
+    "bounded-recurrence 1"
    ],
    [
     "universality",
-    "bounded-recurrence 1"
+    "bounded-response 1"
+   ],
+   [
+    "universality",
+    "precedence"
    ]
   ],
   "after": [
@@ -3723,15 +3679,19 @@
    ],
    [
     "universality",
-    "bounded-invariance 4"
-   ],
-   [
-    "universality",
     "bounded-recurrence 1"
    ],
    [
     "universality",
+    "bounded-response 1"
+   ],
+   [
+    "universality",
     "existence"
+   ],
+   [
+    "universality",
+    "precedence"
    ]
   ],
   "afteruntil": [
@@ -3865,15 +3825,19 @@
    ],
    [
     "universality",
-    "bounded-invariance 4"
-   ],
-   [
-    "universality",
     "bounded-recurrence 1"
    ],
    [
     "universality",
+    "bounded-response 1"
+   ],
+   [
+    "universality",
     "existence"
+   ],
+   [
+    "universality",
+    "precedence"
    ]
   ]
  },
@@ -3893,9 +3857,11 @@
  "pattern_order_classes_report_patterns": [
   [
    "after",
-   "afteruntil",
-   "between",
    "globally"
+  ],
+  [
+   "afteruntil",
+   "between"
   ],
   [
    "before"
@@ -4030,122 +3996,42 @@
   ],
   "bounded-invariance 1": [
    [
-    "after",
-    "afteruntil"
-   ],
-   [
-    "after",
-    "between"
-   ],
-   [
     "afteruntil",
     "between"
    ],
    [
     "globally",
     "after"
-   ],
-   [
-    "globally",
-    "afteruntil"
-   ],
-   [
-    "globally",
-    "before"
-   ],
-   [
-    "globally",
-    "between"
    ]
   ],
   "bounded-invariance 2": [
    [
-    "after",
-    "afteruntil"
-   ],
-   [
-    "after",
-    "between"
-   ],
-   [
     "afteruntil",
     "between"
    ],
    [
     "globally",
     "after"
-   ],
-   [
-    "globally",
-    "afteruntil"
-   ],
-   [
-    "globally",
-    "before"
-   ],
-   [
-    "globally",
-    "between"
    ]
   ],
   "bounded-invariance 3": [
    [
-    "after",
-    "afteruntil"
-   ],
-   [
-    "after",
-    "between"
-   ],
-   [
     "afteruntil",
     "between"
    ],
    [
     "globally",
     "after"
-   ],
-   [
-    "globally",
-    "afteruntil"
-   ],
-   [
-    "globally",
-    "before"
-   ],
-   [
-    "globally",
-    "between"
    ]
   ],
   "bounded-invariance 4": [
    [
-    "after",
-    "afteruntil"
-   ],
-   [
-    "after",
-    "between"
-   ],
-   [
     "afteruntil",
     "between"
    ],
    [
     "globally",
     "after"
-   ],
-   [
-    "globally",
-    "afteruntil"
-   ],
-   [
-    "globally",
-    "before"
-   ],
-   [
-    "globally",
-    "between"
    ]
   ],
   "bounded-existence 1": [
@@ -4604,10 +4490,6 @@
    "patterns": [
     "absence",
     "universality",
-    "bounded-invariance 1",
-    "bounded-invariance 2",
-    "bounded-invariance 3",
-    "bounded-invariance 4",
     "bounded-existence 1",
     "bounded-existence 2",
     "bounded-existence 3",
@@ -4721,6 +4603,10 @@
     "bounded-response 2",
     "bounded-response 3",
     "bounded-response 4",
+    "bounded-invariance 1",
+    "bounded-invariance 2",
+    "bounded-invariance 3",
+    "bounded-invariance 4",
     "min-duration 1",
     "min-duration 2",
     "min-duration 3",
@@ -4995,7 +4881,7 @@
    "P": "-",
    "S": "+",
    "Q": "-",
-   "R": "+"
+   "R": "none"
   },
   "bounded-invariance 2/globally": {
    "P": "-",
@@ -5021,7 +4907,7 @@
    "P": "-",
    "S": "+",
    "Q": "-",
-   "R": "+"
+   "R": "none"
   },
   "bounded-invariance 3/globally": {
    "P": "-",
@@ -5047,7 +4933,7 @@
    "P": "-",
    "S": "+",
    "Q": "-",
-   "R": "+"
+   "R": "none"
   },
   "bounded-invariance 4/globally": {
    "P": "-",
@@ -5073,7 +4959,7 @@
    "P": "-",
    "S": "+",
    "Q": "-",
-   "R": "+"
+   "R": "none"
   },
   "bounded-existence 1/globally": {
    "P": "none"
@@ -5572,11 +5458,627 @@
    "R": "none"
   }
  },
- "polarity_differences_from_report": [],
+ "polarity_differences_from_report": [
+  "bounded-invariance 1/afteruntil/R: report +, measured none",
+  "bounded-invariance 2/afteruntil/R: report +, measured none",
+  "bounded-invariance 3/afteruntil/R: report +, measured none",
+  "bounded-invariance 4/afteruntil/R: report +, measured none"
+ ],
  "joint_steps": {
-  "cross_implications": 779,
-  "through_one_intermediate": 779,
-  "joint": []
+  "cross_implications": 725,
+  "through_one_intermediate": 573,
+  "joint": [
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/after",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 1/before"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 2/before"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 3/before"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 4/before"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "response/before"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "response-chain-21/before"
+   ],
+   [
+    "bounded-invariance 1/globally",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/after",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 1/before"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 2/before"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 3/before"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 4/before"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "response/before"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "response-chain-21/before"
+   ],
+   [
+    "bounded-invariance 2/globally",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/after",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 1/before"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 2/before"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 3/before"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 4/before"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "response/before"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "response-chain-21/before"
+   ],
+   [
+    "bounded-invariance 3/globally",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/after",
+    "response-chain-21/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 1/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 1/before"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 1/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 2/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 2/before"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 2/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 3/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 3/before"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 3/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 4/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 4/before"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "bounded-response 4/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "precedence/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "precedence/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "precedence-chain-12/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "precedence-chain-12/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "response/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "response/before"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "response/between"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "response-chain-21/afteruntil"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "response-chain-21/before"
+   ],
+   [
+    "bounded-invariance 4/globally",
+    "response-chain-21/between"
+   ]
+  ],
+  "through_open_invariance": 160,
+  "open_invariance_r": 32
  },
  "count_chains": {
   "globally": {
@@ -5724,10 +6226,10 @@
      "bounded-invariance 1 => bounded-invariance 2": false
     },
     "unbounded": {
-     "universality => bounded-invariance 1": true,
-     "universality => bounded-invariance 2": true,
-     "universality => bounded-invariance 3": true,
-     "universality => bounded-invariance 4": true
+     "universality => bounded-invariance 1": false,
+     "universality => bounded-invariance 2": false,
+     "universality => bounded-invariance 3": false,
+     "universality => bounded-invariance 4": false
     }
    },
    "bounded-existence": {
@@ -5952,10 +6454,10 @@
      "bounded-invariance 1 => bounded-invariance 2": false
     },
     "unbounded": {
-     "universality => bounded-invariance 1": true,
-     "universality => bounded-invariance 2": true,
-     "universality => bounded-invariance 3": true,
-     "universality => bounded-invariance 4": true
+     "universality => bounded-invariance 1": false,
+     "universality => bounded-invariance 2": false,
+     "universality => bounded-invariance 3": false,
+     "universality => bounded-invariance 4": false
     }
    },
    "bounded-existence": {
@@ -6066,10 +6568,10 @@
      "bounded-invariance 1 => bounded-invariance 2": false
     },
     "unbounded": {
-     "universality => bounded-invariance 1": true,
-     "universality => bounded-invariance 2": true,
-     "universality => bounded-invariance 3": true,
-     "universality => bounded-invariance 4": true
+     "universality => bounded-invariance 1": false,
+     "universality => bounded-invariance 2": false,
+     "universality => bounded-invariance 3": false,
+     "universality => bounded-invariance 4": false
     }
    },
    "bounded-existence": {
@@ -6178,9 +6680,11 @@
   "pattern_order_classes": [
    [
     "after",
-    "afteruntil",
-    "between",
     "globally"
+   ],
+   [
+    "afteruntil",
+    "between"
    ],
    [
     "before"

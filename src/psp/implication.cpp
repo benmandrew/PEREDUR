@@ -88,6 +88,31 @@ bool implies_without_t(const Pattern& stronger, const Pattern& weaker,
     });
 }
 
+// Whether @p weaker is a pattern other than bounded invariance that the
+// right-open bounded invariance, which B cuts short, implies in @p in_class.
+// Bounded invariance implies the right-open one, and so these too.
+bool open_invariance_implies(const Pattern& stronger, const Pattern& weaker,
+                             ScopeClass in_class) {
+    return holds<BoundedInvariance>(stronger) &&
+           !holds<BoundedInvariance>(weaker) &&
+           pattern_implies(stronger, weaker, in_class);
+}
+
+// Whether bounded invariance under @p from_scope implies @p weaker under
+// @p dest_scope, through the right-open bounded invariance. With no boundary
+// the two bodies are one, and the right-open body is in the invariant cell.
+// No chain of one-field steps reaches these: bounded invariance under a
+// boundary is in the response cell.
+bool implies_through_open_invariance(const Pattern& stronger,
+                                     PspScopeKind from_scope,
+                                     const Pattern& weaker,
+                                     PspScopeKind dest_scope) {
+    return scope_class(from_scope) == ScopeClass::Unbounded &&
+           scope_class(dest_scope) != ScopeClass::Unbounded &&
+           scope_implies(from_scope, dest_scope, PatternCell::Invariant) &&
+           open_invariance_implies(stronger, weaker, scope_class(dest_scope));
+}
+
 // Whether @p stronger implies @p weaker where the two are different
 // alternatives. The edges are those of `pattern_order` in
 // docs/dev/psp-orders.json, which the psp_implication suite re-derives.
@@ -95,11 +120,15 @@ bool cross_pattern_implies(const Pattern& stronger, const Pattern& weaker,
                            ScopeClass in_class) {
     // Every pattern of the form "whenever P, ..." is implied by absence, which
     // never lets P hold, and by universality where the body is met by S at
-    // the trigger point.
+    // the trigger point, save bounded invariance under a boundary, which B
+    // may not cut short.
     const bool weaker_is_triggered =
         holds<BoundedResponse>(weaker) || holds<BoundedInvariance>(weaker) ||
         holds<Precedence>(weaker) || holds<Response>(weaker) ||
         holds<PrecedenceChain12>(weaker) || holds<ResponseChain21>(weaker);
+    if (holds<Universality>(stronger) && holds<BoundedInvariance>(weaker)) {
+        return in_class == ScopeClass::Unbounded;
+    }
     return std::visit(
         [&](const auto& from) {
             using T = std::decay_t<decltype(from)>;
@@ -251,13 +280,33 @@ class RuleSearch {
                 return true;
             }
         }
-        // The one joint step: the pattern and T together, where the pattern
-        // edge passes through a pattern that reads no T.
+        // The two joint steps. The pattern and T together, where the
+        // pattern edge passes through a pattern that reads no T.
         const unsigned joint = (1U << k_pattern) | (1U << k_t);
-        return (moved & joint) == 0 &&
-               implies_without_t(m_from.m_pattern, m_dest.m_pattern,
-                                 scope_class(scope_at(moved))) &&
-               reach(moved | joint);
+        if ((moved & joint) == 0 &&
+            implies_without_t(m_from.m_pattern, m_dest.m_pattern,
+                              scope_class(scope_at(moved))) &&
+            reach(moved | joint)) {
+            return true;
+        }
+        // The pattern and the scope together, from bounded invariance with
+        // no boundary.
+        const unsigned open = (1U << k_pattern) | (1U << k_scope);
+        if ((moved & open) == 0 &&
+            implies_through_open_invariance(m_from.m_pattern, m_from.m_scope,
+                                            m_dest.m_pattern, m_dest.m_scope) &&
+            reach(moved | open)) {
+            return true;
+        }
+        // The pattern and R together, under after-until, where R is monotone
+        // in the right-open bounded invariance and has no polarity in bounded
+        // invariance.
+        const unsigned open_r = (1U << k_pattern) | (1U << k_r);
+        return (moved & open_r) == 0 &&
+               scope_at(moved) == PspScopeKind::AfterUntil &&
+               open_invariance_implies(m_from.m_pattern, m_dest.m_pattern,
+                                       ScopeClass::Bounded) &&
+               onward(k_r - k_p) && reach(moved | open_r);
     }
 
     // Whether the state @p moved implies itself with @p field moved too.
@@ -399,10 +448,12 @@ PatternCell pattern_cell(const Pattern& pattern) {
     return std::visit(
         [](const auto& alternative) {
             using T = std::decay_t<decltype(alternative)>;
-            // B may not cut a minimum-duration stretch, which puts the
-            // pattern in the response cell (docs/dev/psp.md).
+            // B may not cut a minimum-duration stretch or a bounded
+            // invariance, which puts both in the response cell
+            // (docs/dev/psp.md).
             constexpr bool k_response = std::is_same_v<T, Response> ||
                                         std::is_same_v<T, BoundedResponse> ||
+                                        std::is_same_v<T, BoundedInvariance> ||
                                         std::is_same_v<T, MinDuration> ||
                                         std::is_same_v<T, ResponseChain12> ||
                                         std::is_same_v<T, ResponseChain21> ||

@@ -9,7 +9,7 @@
   "guarantees": [
     {
       "count": 1,
-      "p": "start",
+      "p": "!(req)",
       "pattern": "bounded-response",
       "q": "start",
       "r": "stop",

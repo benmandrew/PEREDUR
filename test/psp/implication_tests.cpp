@@ -350,9 +350,21 @@ TEST(psp_requirement_implies_reads_absent_fields_as_equal) {
 }
 
 // A pair that moves the pattern, the scope and two formulas, where the scope
-// must move before the pattern does: globally implies between for bounded
-// invariance, and not for bounded response.
+// must move before the pattern does: globally implies between for
+// universality, and not for bounded response.
 TEST(psp_requirement_implies_chains_fields_in_any_order) {
+    const psp::Requirement always = requirement(
+        psp::pattern::Universality{}, PspScopeKind::Globally, {}, "x");
+    const psp::Requirement answered =
+        requirement(psp::pattern::BoundedResponse{2}, PspScopeKind::Between,
+                    "a & b", "x | y", "q", "r");
+    expect(psp::requirement_implies(always, answered),
+           "psp requirement_implies: the four-field chain must be proved");
+    expect(spot_implies(always, answered),
+           "psp requirement_implies: the four-field chain must hold");
+    // Bounded invariance under a boundary is in the response cell, so
+    // globally does not imply between for it, and the pattern and the scope
+    // move together, through the right-open bounded invariance.
     const psp::Requirement tight = requirement(
         psp::pattern::BoundedInvariance{3}, PspScopeKind::Globally, "a", "x");
     const psp::Requirement loose =
@@ -364,6 +376,13 @@ TEST(psp_requirement_implies_chains_fields_in_any_order) {
            "psp requirement_implies: the five-field chain must hold");
     expect(!psp::requirement_implies(loose, tight),
            "psp requirement_implies: the converse must not be proved");
+    const psp::Requirement tight_between =
+        requirement(psp::pattern::BoundedInvariance{3}, PspScopeKind::Between,
+                    "a", "x", "q", "r");
+    expect(!psp::requirement_implies(tight, tight_between) &&
+               !spot_implies(tight, tight_between),
+           "psp requirement_implies: globally must not imply between for "
+           "bounded invariance");
     // The count relations hold beyond the measured counts.
     const psp::Requirement within_ten = requirement(
         psp::pattern::BoundedResponse{10}, PspScopeKind::Globally, "a", "x");

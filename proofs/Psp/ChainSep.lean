@@ -115,8 +115,7 @@ theorem sepG_chain_binv {m : Nat} (hm : 0 < m) (hc : a.chain = true) :
     ⟨chain_holds hc (fun _ => W_of_now (Or.inr ⟨by ar, by ar⟩))
       (fun _ => W_all (fun u hP => ⟨0, ⟨⟨by ar, by nb⟩, by nb⟩,
         fun i hi => absurd hi (Nat.not_lt_zero i)⟩)),
-     not_W 1 (fun h => (h rfl m (Nat.le_refl _)).elim (by ar)
-        (fun ⟨i, hi, hb⟩ => hB _ (by omega) hb))
+     not_W 1 (fun h => absurd (h rfl m (Nat.le_refl _)).1 (by ar))
       (fun j hj h => hB _ (by omega) h)⟩⟩
 
 theorem sepG_chain_bexist {m : Nat} (hc : a.chain = true) : SepG (2 * m + 3) a (.bexist m) := by
@@ -166,6 +165,11 @@ theorem not_pc21 (hP : P 1) (hT : ¬ T 1) (hB0 : ¬ B 0) (hB1 : ¬ B 1) :
 before P, and every other pattern holds but minimum duration, which gets P from
 1 on. -/
 theorem sepG_pc21 (ha : a.Valid) (hna : ¬ patLe .bounded a .pc21) : ∃ N, SepG N a .pc21 := by
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    exact ⟨n + 4, pt 1, tt, fun t => 3 ≤ t, ff, fun B hB =>
+      ⟨W_all (fun u hP k hk => ⟨trivial, by nb⟩),
+       not_pc21 rfl (by ar) (hB 0 (by omega)) (hB 1 (by omega))⟩⟩
   by_cases hx : ∃ n, a = .mindur n
   · obtain ⟨n, rfl⟩ := hx
     exact ⟨n + 1, from1, tt, ff, ff, fun B hB =>
@@ -181,7 +185,7 @@ theorem sepG_pc21 (ha : a.Valid) (hna : ¬ patLe .bounded a .pc21) : ∃ N, SepG
       W_all (fun u hP => ⟨0, ⟨trivial, by nb, id, 1, ⟨by ar, by nb⟩, fun i hi => ⟨by nb, id⟩⟩,
         fun i hi => absurd hi (Nat.not_lt_zero i)⟩)
     cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
-      first | srcG hU | srcG hX | srcG hC | exact hM _ ha | exact absurd ⟨_, rfl⟩ hx
+      first | srcG hU | srcG hX | srcG hC | exact hM _ ha | exact absurd ⟨_, rfl⟩ hx | exact absurd ⟨_, rfl⟩ hv
 
 /-- P at 0 and S and T from 1: precedence chain 1-2 fails, since P comes
 before S with T after it. -/
@@ -219,11 +223,16 @@ theorem sepG_pc21_src (hb : b = .rc12 ∨ b = .cc) : SepG 2 .pc21 b :=
 
 /-- P at 0 and T false: response chain 1-2 fails, and every source but
 precedence chain 2-1 holds. -/
-theorem sepG_rc12 (ha : a.Valid) (hna : ¬ patLe .bounded a .rc12) : SepG 2 a .rc12 := by
+theorem sepG_rc12 (ha : a.Valid) (hna : ¬ patLe .bounded a .rc12) : ∃ N, SepG N a .rc12 := by
   by_cases hx : a = .pc21
   · subst hx
-    exact sepG_pc21_src (.inl rfl)
-  refine ⟨pt 0, tt, ff, ff, fun B hB => ⟨?_, not_W 0
+    exact ⟨_, sepG_pc21_src (.inl rfl)⟩
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    exact ⟨n + 2, pt 0, tt, ff, ff, fun B hB => ⟨W_all (fun u hP k hk => ⟨trivial, by nb⟩),
+      not_W 0 (fun h => let ⟨_, ⟨_, _, _, ⟨h, _⟩, _⟩, _⟩ := h rfl; h)
+        (fun j hj h => hB _ (by omega) h)⟩⟩
+  refine ⟨2, pt 0, tt, ff, ff, fun B hB => ⟨?_, not_W 0
     (fun h => let ⟨_, ⟨_, _, _, ⟨h, _⟩, _⟩, _⟩ := h rfl; h)
     (fun j hj h => hB _ (by omega) h)⟩⟩
   have hU : body .universality B (pt 0) tt ff ff 0 := W_all (fun _ => trivial)
@@ -233,15 +242,20 @@ theorem sepG_rc12 (ha : a.Valid) (hna : ¬ patLe .bounded a .rc12) : SepG 2 a .r
   have hMax : ∀ n, body (.maxdur n) B (pt 0) tt ff ff 0 :=
     fun n => maxdur_of (fun u hu hp => absurd hp (by ar))
   cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
-    first | srcG hU | srcG hX | exact hMin _ | exact hMax _ | exact absurd rfl hx
+    first | srcG hU | srcG hX | exact hMin _ | exact hMax _ | exact absurd rfl hx | exact absurd ⟨_, rfl⟩ hv
 
 /-- P at 0 and Z throughout: the constrained chain fails, and every source but
 precedence chain 2-1 holds. -/
-theorem sepG_cc (ha : a.Valid) (hna : ¬ patLe .bounded a .cc) : SepG 2 a .cc := by
+theorem sepG_cc (ha : a.Valid) (hna : ¬ patLe .bounded a .cc) : ∃ N, SepG N a .cc := by
   by_cases hx : a = .pc21
   · subst hx
-    exact sepG_pc21_src (.inr rfl)
-  refine ⟨pt 0, tt, tt, tt, fun B hB => ⟨?_, not_W 0
+    exact ⟨_, sepG_pc21_src (.inr rfl)⟩
+  by_cases hv : ∃ n, a = .binv n
+  · obtain ⟨n, rfl⟩ := hv
+    exact ⟨n + 2, pt 0, tt, tt, tt, fun B hB => ⟨W_all (fun u hP k hk => ⟨trivial, by nb⟩),
+      not_W 0 (fun h => let ⟨_, ⟨_, _, hz, _⟩, _⟩ := h rfl; hz trivial)
+        (fun j hj h => hB _ (by omega) h)⟩⟩
+  refine ⟨2, pt 0, tt, tt, tt, fun B hB => ⟨?_, not_W 0
     (fun h => let ⟨_, ⟨_, _, hz, _⟩, _⟩ := h rfl; hz trivial)
     (fun j hj h => hB _ (by omega) h)⟩⟩
   have hU : body .universality B (pt 0) tt tt tt 0 := W_all (fun _ => trivial)
@@ -254,7 +268,7 @@ theorem sepG_cc (ha : a.Valid) (hna : ¬ patLe .bounded a .cc) : SepG 2 a .cc :=
     W_all (fun u hP => ⟨0, ⟨trivial, by nb, 0, ⟨trivial, by nb⟩,
       fun i hi => absurd hi (Nat.not_lt_zero i)⟩, fun i hi => absurd hi (Nat.not_lt_zero i)⟩)
   cases a <;> (try simp [patLe] at hna) <;> (try simp [Pat.Valid] at ha) <;>
-    first | srcG hU | srcG hX | srcG hC | exact hMin _ | exact hMax _ | exact absurd rfl hx
+    first | srcG hU | srcG hX | srcG hC | exact hMin _ | exact hMax _ | exact absurd rfl hx | exact absurd ⟨_, rfl⟩ hv
 
 /-- Response chain 2-1 fails at 0 where T holds, P follows at 1, and no S follows P. -/
 theorem not_rc21 {B P S T Z : Pred} (hT : T 0) (hP : P 1) (hS : ∀ u, 1 ≤ u → ¬ S u)

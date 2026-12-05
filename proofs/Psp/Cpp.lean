@@ -70,7 +70,8 @@ def crossPatternImplies (stronger weaker : Pat) (inClass : Cls) : Bool :=
       (weaker matches .maxdur _) || (weaker matches .pc21) || (weaker matches .rc12) ||
       (weaker matches .cc)
   | .universality =>
-    weakerIsTriggered || (weaker matches .brec _) ||
+    if weaker matches .binv _ then inClass == .unbounded
+    else weakerIsTriggered || (weaker matches .brec _) ||
       ((weaker matches .existence) && inClass != .before)
   | .binv _ => (weaker matches .bresp _) || (weaker matches .precedence) ||
       (weaker matches .response) || (weaker matches .pc12) || (weaker matches .rc21)
@@ -100,7 +101,7 @@ def Scope.cls' : Scope → Cls
 def Pat.cell' : Pat → Cell
   | .existence => .existence
   | .precedence | .pc21 | .pc12 => .precedence
-  | .response | .bresp _ | .mindur _ | .rc12 | .rc21 | .cc => .response
+  | .response | .bresp _ | .binv _ | .mindur _ | .rc12 | .rc21 | .cc => .response
   | _ => .invariant
 
 /-- `scope_implies` -/
@@ -141,6 +142,20 @@ def impliesWithoutT (stronger weaker : Pat) (inClass : Cls) : Bool :=
   stronger.usesT && weaker.usesT &&
     [Pat.precedence, Pat.response].any fun base =>
       patternImplies stronger base inClass && patternImplies base weaker inClass
+
+/-- `open_invariance_implies`: a pattern other than bounded invariance that
+bounded invariance implies, and with it the right-open bounded invariance. -/
+def openInvarianceImplies (stronger weaker : Pat) (inClass : Cls) : Bool :=
+  stronger.isBinv && !weaker.isBinv && patternImplies stronger weaker inClass
+
+/-- `implies_through_open_invariance`: bounded invariance under globally or after
+implies a pattern other than bounded invariance under a scope with a boundary,
+through the right-open bounded invariance in the invariant cell. -/
+def impliesThroughOpenInvariance (stronger : Pat) (fromScope : Scope) (weaker : Pat)
+    (destScope : Scope) : Bool :=
+  fromScope.cls' == .unbounded && destScope.cls' != .unbounded &&
+    scopeImplies fromScope destScope .invariant &&
+    openInvarianceImplies stronger weaker destScope.cls'
 
 /-- `scope_uses_q` -/
 def Scope.usesQ (k : Scope) : Bool := k = .after || k = .between || k = .afterUntil

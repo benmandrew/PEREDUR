@@ -51,11 +51,6 @@ def withinBeforeSyn (n : Nat) (s b : LTL) : LTL :=
   disjL ((List.range (n + 1)).map fun j =>
     conjL (nextSyn j (.and s (.not b)) :: (List.range j).map (nextSyn · (.not b))))
 
-/-- `held_until` -/
-def heldUntilSyn (n : Nat) (s b : LTL) : LTL :=
-  conjL ((List.range (n + 1)).map fun j =>
-    disjL (nextSyn j s :: (List.range (j + 1)).map (nextSyn · b)))
-
 /-- `at_most` -/
 def atMostSyn (p : LTL) : Option LTL → Nat → LTL
   | none, 0 => .G (.not p)
@@ -92,7 +87,7 @@ def boundedSyn (a : Pat) (p s t z b : LTL) : LTL :=
   | .precedence => .W (.not p) (.or s b)
   | .response => .W (.imp p (.U (.not b) (.and s (.not b)))) b
   | .bresp n => .W (.imp p (withinBeforeSyn n s b)) b
-  | .binv n => .W (.imp p (heldUntilSyn n s b)) b
+  | .binv n => .W (.imp p (throughoutSyn n (.and s (.not b)))) b
   | .brec n => .W (withinSyn n (.or s b)) b
   | .bexist k => atMostSyn p (some b) k
   | .mindur n => .W (.or p (.W (.not p) (.or b (throughoutSyn n (.and p (.not b)))))) b
@@ -166,10 +161,6 @@ theorem eval_withinBeforeSyn (n : Nat) (s b : LTL) (t : Nat) :
   simp [withinBeforeSyn, eval_disjL, eval_conjL, eval_nextSyn, evalL, ex_map, withinB,
     Nat.lt_add_one_iff]
 
-theorem eval_heldUntilSyn (n : Nat) (s b : LTL) (t : Nat) :
-    evalL σ (heldUntilSyn n s b) t ↔ heldB n (evalL σ b) (evalL σ s) t := by
-  simp [heldUntilSyn, eval_disjL, eval_conjL, eval_nextSyn, ex_map, heldB, Nat.lt_add_one_iff]
-
 theorem eval_atMostSyn_none (p : LTL) :
     ∀ k t, evalL σ (atMostSyn p none k) t ↔ atMost Fretish.ff (evalL σ p) k t
   | 0, t => by simp [atMostSyn, atMost, evalL]
@@ -188,7 +179,7 @@ theorem eval_unboundedSyn (a : Pat) (p s x z : LTL) (t : Nat) :
       body a Fretish.ff (evalL σ p) (evalL σ s) (evalL σ x) (evalL σ z) t := by
   cases a <;>
     simp [unboundedSyn, body, evalL, eval_withinSyn, eval_throughoutSyn, eval_atMostSyn_none,
-      withinB, heldB, stretchB, endsB, evB, Fretish.X, Fretish.W, Fretish.U, Fretish.G,
+      withinB, stretchB, endsB, evB, Fretish.X, Fretish.W, Fretish.U, Fretish.G,
       Fretish.Gle, Fretish.Fle, Fretish.neg, Fretish.ff]
 
 theorem eval_boundedSyn (a : Pat) (p s x z b : LTL) (t : Nat) :
@@ -196,7 +187,7 @@ theorem eval_boundedSyn (a : Pat) (p s x z b : LTL) (t : Nat) :
       body a (evalL σ b) (evalL σ p) (evalL σ s) (evalL σ x) (evalL σ z) t := by
   cases a <;>
     simp [boundedSyn, body, evalL, eval_withinSyn, eval_throughoutSyn, eval_withinBeforeSyn,
-      eval_heldUntilSyn, eval_atMostSyn_some, stretchB, endsB, evB, Fretish.X, Fretish.W,
+      eval_atMostSyn_some, stretchB, endsB, evB, Fretish.X, Fretish.W,
       Fretish.U, Fretish.G, Fretish.Gle, Fretish.Fle, Fretish.neg]
 
 /-- The C++ formula means the model, at every pattern, scope and count. -/

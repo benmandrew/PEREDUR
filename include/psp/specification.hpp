@@ -55,8 +55,8 @@ Specification add_atom_prefix(const Specification& spec);
 Specification strip_atom_prefix(const Specification& spec);
 
 /// Largest count a bounded pattern may carry in a `.psp` file. The lowering
-/// expands a count into an `X` chain, quadratically for bounded invariance
-/// under a boundary, so a count above this is refused at load, as
+/// expands a count into an `X` chain, quadratically for bounded response under
+/// a boundary, so a count above this is refused at load, as
 /// `tlsf::k_max_bound_expansion` refuses a long TLSF bound.
 inline constexpr std::size_t k_max_count = 64;
 

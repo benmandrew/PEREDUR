@@ -52,7 +52,9 @@ def Pat.Valid : Pat → Prop
 abbrev withinB (n : Nat) (b s : Pred) : Pred := fun t =>
   ∃ k, k ≤ n ∧ (s (t + k) ∧ ¬ b (t + k)) ∧ ∀ i, i < k → ¬ b (t + i)
 
-/-- `held_until`: `s` at each of the next `n` points, up to the first `b`. -/
+/-- `s` at each of the next `n` points, up to the first `b`: the right-open
+bounded invariance, which the lowering no longer uses. The joint step of
+`Psp.Chain` passes through it. -/
 abbrev heldB (n : Nat) (b s : Pred) : Pred := fun t =>
   ∀ j, j ≤ n → s (t + j) ∨ ∃ i, i ≤ j ∧ b (t + i)
 
@@ -79,7 +81,7 @@ def body (a : Pat) (b P S T Z : Pred) : Pred :=
   | .precedence => W (neg P) (fun t => S t ∨ b t)
   | .response => W (fun t => P t → U (neg b) (fun u => S u ∧ ¬ b u) t) b
   | .bresp n => W (fun t => P t → withinB n b S t) b
-  | .binv n => W (fun t => P t → heldB n b S t) b
+  | .binv n => W (fun t => P t → stretchB n b S t) b
   | .bexist k => atMost b P k
   | .brec c => W (Fle c (fun t => S t ∨ b t)) b
   | .mindur n => W (fun t => P t ∨ W (neg P) (fun u => b u ∨ stretchB n b P u) t) b
