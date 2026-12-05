@@ -11,6 +11,8 @@ In `Fretish/Rules.lean`. "Exact" means for a condition other than the literal `t
 | `timing_rule_exact`, `timing_rule_sound` | `timingTable`: `le0K`, `leBK`, `leO leBK` or `leO le0K` by scope class |
 | `scope_rule_exact`, `scope_rule_sound` | `scopeRule`, from `scopeCell` and `scopeEdge` |
 | `cond_rule_exact`, `cond_rule_sound` | `condRule` |
+| `until_stop_exact_req`, `before_stop_exact_req` (`Fretish/StopExact.lean`) | The stop polarities under global and after: `until s` implies `until s'` exactly when `s` implies `s'`, and `before` the other way, between whole requirements over every trace |
+| `after_response_neither`, `upon_condition_neither`, `condition_not_mono` (`Fretish/PolarityExact.lean`) | The polarities the paper gives as neither: the response under `after n`, under every scope and condition type, and the condition under `upon` outside the cells where `upon` and `whenever` coincide, are neither monotone nor antitone at every tick count; no condition is monotone, so the negative ones are exact |
 
 Further: `reach_sound` (`Fretish/Chain.lean`) proves the chain search that combines the rules sound, and `eval_lowerSyn` (`Fretish/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says.
 
@@ -51,7 +53,8 @@ The PSP rule (`psp::requirement_implies`, described in `docs/dev/psp.md`) has th
 | `pattern_sound` (`Psp/PatternOrder.lean`), `pattern_exact` (`Psp/Exact.lean`) | The pattern order of each scope class: globally and after; between and after-until; before |
 | `scope_sound` (`Psp/ScopeOrder.lean`), `scope_exact` (`Psp/ScopeExact.lean`) | The scope order of each pattern cell |
 | `pattern_implies_exact`, `scope_implies_exact` (`Psp/Cpp.lean`) | The transcribed C++ `pattern_implies` and `scope_implies` equal the exact orders, at every count the C++ accepts |
-| `polarity_sound` (`Psp/Polarity.lean`) | `field_polarity`, sound only |
+| `polarity_sound` (`Psp/Polarity.lean`) | `field_polarity` is sound |
+| `polarity_none_exact`, `polarity_exact` (`Psp/PolarityExact.lean`) | Each field that `field_polarity` gives no polarity is neither monotone nor antitone, at every count of at least 1, so a field has a polarity exactly when the table names one |
 
 Further: `reach_sound` (`Psp/Chain.lean`) proves the eight-field chain search sound, with its three joint steps, and `eval_lowerSyn` (`Psp/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says. Exactness needs counts of at least 1, since at count 0 distinct patterns coincide; the C++ loader rejects count 0. Because the exactness theorems hold at every count, the rule's extension from the measured counts 1 to 4 to every count is proved.
 
@@ -65,7 +68,7 @@ Both need `cmake --build build --target ltl psp_pattern_order_table psp_scope_or
 What is not proved for PSP:
 
 - Three joint steps only. The search moves one field at a time because SPOT found that 573 of the 725 implications that change both pattern and scope, at counts 1 to 4, pass through one of their two middle requirements, and the other 152 through the right-open bounded invariance (`joint_steps` in `docs/dev/psp-orders.json`). The exceptions move the pattern and T together where the pattern edge passes through precedence or response, which read no T (`without_t_sound`), and move bounded invariance with the scope or, under after-until, with R, through the right-open bounded invariance (`open_sound`, `openR_sound`). Another missing joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
-- `field_polarity` is sound, not exact: where it answers that a field has no polarity, the proofs do not show it.
+- That a field `field_polarity` calls monotone is not also antitone, or the reverse. The search loses nothing by this, since it moves such a field one way only.
 - `Search.reach` is tied to `RuleSearch` by reading only, and `reach_sound` assumes `formula_implies` answers correctly.
 - `lowerSyn` matches the C++ by the differential check at counts 1 to 4, and above that by reading.
 
@@ -87,12 +90,12 @@ These are standalone results about whole-formula implication of the TLSF lowerin
 What is not proved for TLSF:
 
 - The formula implication. `slotRule_sound` assumes it; the engine asks Spot's syntactic implication, which is sound by Spot's own account.
-- The pair-order rule (`spec_implies_by_rule`) is argued in `include/tlsf/implication.hpp`, not proved. `tlsf_rule_is_sound_for_the_pair_order` checks it on samples with `ltlfilt`.
+- The tie of `RuleProves` (`Repair/Rule.lean`) to `spec_implies_by_rule` is by reading. The rule itself is proved sound there given sound oracles, and `tlsf_rule_is_sound_for_the_pair_order` also checks it on samples with `ltlfilt`.
 - The model is the lowering by reading: no differential check ties it to `to_ltl_formula` beyond the SPOT re-derivation above.
 
-# MRS status score proofs
+# Realisability, lowerings and MRS status score proofs
 
-The library `Repair` proves the properties of the *maximal realisable subset* (MRS) status score, `f_rws`, that the paper states for it. The model follows `status_score_mrs` (`src/fitness/status.cpp`). `lake build` builds both libraries.
+The library `Repair` proves Proposition `prop:closure` for every lowering in the sense of Definition `def:lowering`, that Eq. (1) and both TLSF lowerings are such lowerings, that the TLSF pair-order rule is sound, and the properties of the *maximal realisable subset* (MRS) status score, `f_rws`, that the paper states for it. The model follows `status_score_mrs` (`src/fitness/status.cpp`). `lake build` builds both libraries.
 
 ## Results
 
@@ -101,21 +104,26 @@ The library `Repair` proves the properties of the *maximal realisable subset* (M
 | `Realisable.mono` | `Repair/Semantics.lean` | Realisability is closed under weakening. |
 | `WellSeparated.mono` | `Repair/Semantics.lean` | Well-separation survives weaker assumptions. |
 | `WsReal.satisfiable` | `Repair/Semantics.lean` | A well-separated realisable specification has a trace satisfying the assumptions and the specification. |
+| `Lowering.realisable_closed`, `Lowering.wellSeparated_closed`, `Lowering.wsreal_satisfiable` | `Repair/Closure.lean` | Proposition `prop:closure` for any `Lowering`, a lowering with its pair order and properties (L1) and (L2); part 3 concludes that `⋀(A ∪ G)` is satisfiable. |
+| `Lowering.plain`, `Lowering.standard`, `Lowering.strict` | `Repair/Closure.lean` | Eq. (1) over plain pairs and both TLSF lowerings over the section-wise pair order have (L1) and (L2) (`Tlsf.standard_l1`, `Tlsf.strict_l1`, `Tlsf.standard_l2`, `Tlsf.strict_l2`). |
+| `Lowering.refused_closed` | `Repair/Closure.lean` | No specification stronger than a step the climb refused as unrealisable is realisable. |
+| `rule_sound`, `rule_standard`, `rule_strict` | `Repair/Rule.lean` | The TLSF pair-order rule, section by section by key, by one entry or by the whole conjunction, proves the pair order and so the implication of either lowering, given sound oracles for Spot's syntactic implication. |
 | `eq1_anti`, `Tlsf.standard_anti`, `Tlsf.strict_anti` | `Repair/Lowering.lean` | Removing guarantees weakens a specification, under Eq. (1) and both TLSF lowerings. |
 | `Family.mono` | `Repair/Mrs.lean` | The sets of parts the walk accepts are closed downwards. |
 | `walk_maximal` | `Repair/Mrs.lean` | If the specification with no parts is well-separated and realisable, the walk's kept set is accepted and adding any part it rejected is not. |
 | `score_one_iff` | `Repair/Mrs.lean` | With one part or more, the score is 1 exactly when the specification is well-separated and realisable. |
 | `score_zero_of_not_ws` | `Repair/Mrs.lean` | With one part or more, a specification that is not well-separated scores 0. |
 | `score_nil` | `Repair/Mrs.lean` | With no parts, the score is 1 whatever the assumptions. |
+| `Family.sound_screen`, `paperScore_one_iff`, `paperScore_zero_of_not_ws` | `Repair/Mrs.lean` | The paper's one screen, `⋀(A' ∪ G')` unsatisfiable, meets `Sound` by (L2), so Lemma `lem:mrs` parts 3 and 4 hold of Eq. (status) with no further hypothesis. |
 
 The first three need no determinacy, and `WsReal.satisfiable` and the lowering theorems use no axioms. The walk theorems use classical choice to decide the oracle.
 
 ## What is trusted
 
-The game model in `Repair/Semantics.lean`: Mealy system strategies, environment strategies, `play`, `Realisable` and `WellSeparated`. A formula is modelled by its meaning, a predicate on a trace and a position, so the results hold for every LTL formula and need no LTL syntax. The lowerings `Tlsf.standard` and `Tlsf.strict` transcribe Eqs. (tlsf-standard) and (tlsf-strict), and `score` transcribes the engine's four cases. These are tied to the C++ by reading.
+The game model in `Repair/Semantics.lean`: Mealy system strategies, environment strategies, `play`, `Realisable` and `WellSeparated`. A formula is modelled by its meaning, a predicate on a trace and a position, so the results hold for every LTL formula and need no LTL syntax. A TLSF section in the pair order is compared by `Entails`, implication at every position of every trace, which for LTL formulae is implication, since every suffix of a trace is a trace. The lowerings `Tlsf.standard` and `Tlsf.strict` transcribe Eqs. (tlsf-standard) and (tlsf-strict), and `score` transcribes the engine's four cases. These are tied to the C++ by reading.
 
 ## What is not proved
 
 - The model reads every query as decided. The engine reads an undecided component query as unsatisfiable and an undecided realisability query as unrealisable, so under a timeout it can score below what the theorems give.
-- The two satisfiability screens enter as hypotheses (`Sound`): each fails only when the assumptions and the whole specification have no trace in common. The component screen meets this when each component is a conjunct of one of the two.
+- The engine's two satisfiability screens enter `score_one_iff` as hypotheses (`Sound`): each fails only when the assumptions and the whole specification have no trace in common. The paper's whole-specification screen meets this (`Family.sound_screen`); the engine's component screen, which the paper does not describe, meets it when each component is a conjunct of one of the two.
 - The engine keeps the accepted parts sorted and the model keeps them in admission order. Under `Mono` the oracle reads membership only (`Mono.congr`), so the two walks accept the same parts.
