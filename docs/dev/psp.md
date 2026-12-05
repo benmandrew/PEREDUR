@@ -266,19 +266,18 @@ Each subject differs from its base in one edit, so one mutation can revert it. T
 
 ## Lean proofs
 
-`proofs/Psp/` (12 files, 3,414 lines) models the lowering and proves the tables, in core Lean 4 with no Mathlib. The PSP section of `proofs/README.md` lists every theorem, and `scripts/check_lean_psp_lowering.py` and `scripts/check_lean_psp_orders.py` tie the Lean transcriptions to the C++ and to `docs/dev/psp-orders.json`, each with a control that must fail.
+`proofs/Psp/` (13 files, 3,719 lines) models the lowering and proves the tables, in core Lean 4 with no Mathlib. The PSP section of `proofs/README.md` lists every theorem, and `scripts/check_lean_psp_lowering.py` and `scripts/check_lean_psp_orders.py` tie the Lean transcriptions to the C++ and to `docs/dev/psp-orders.json`, each with a control that must fail.
 
 What is proved, with P, S, T, Z, Q and R arbitrary predicates on positions:
 
 - The pattern order of each scope class and the scope order of each cell are exact at every count from 1 up (`pattern_exact`, `scope_exact`), and the C++ `pattern_implies` and `scope_implies` equal them (`pattern_implies_exact`, `scope_implies_exact`). The rule's extension of the count relations past 4 is therefore proved, not assumed.
-- `field_polarity` is sound at every count (`polarity_sound`).
+- `field_polarity` is sound at every count (`polarity_sound`), and each field it gives no polarity is neither monotone nor antitone (`polarity_none_exact`).
 - The eight-field chain search is sound, its three joint steps included, given correct answers from `formula_implies` (`reach_sound`, `joint_sound`, `open_sound`, `openR_sound`).
 - The lowering built as LTL syntax means what the model says (`eval_lowerSyn`), and `check_lean_psp_lowering.py` finds it equivalent to `ltl` on all 170 requirements at counts 1 to 4.
 
 What is not proved:
 
 - *No other joint step.* The search moves one field at a time apart from the three joint steps, and that rests on the measurement of 725 cross implications at counts 1 to 4 and on the sweep. A missing joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
-- *Exact polarity.* Where `field_polarity` answers no polarity, the proofs do not show that the field has none. The check script compares the table with SPOT at counts 1 to 4.
 - The tie of `lowerSyn` to the C++ above count 4, which rests on the two expanding bounded operators with the same recursion.
 
 ## Out of scope
@@ -288,4 +287,4 @@ What is not proved:
 - Weakening a fixed entry, and comparing two fixed entries other than by identical lowering.
 - `mucs` on a `.psp` input.
 - The Spectra constructs the importer refuses (`SINCE`, `TRIGGERED`, `ONCE`, `HISTORICALLY`, counters, `trig`, `regexp`, local patterns and other library patterns), and SYNTECH17 specifications that `ltlsynt` does not decide in 300 s.
-- A proof that no joint step exists, and exactness of the polarity table.
+- A proof that no joint step exists.

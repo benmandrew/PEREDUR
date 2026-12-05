@@ -11,9 +11,9 @@ each of P, S, T, Z, Q and R. `polarity_sound` proves every answer it gives:
 * antitone: a stronger value of the field gives a weaker requirement;
 * `Pol.none`: no claim, so the search must move the field both ways.
 
-Soundness is all the search needs (`Psp.Chain`). That `Pol.none` is never
-too cautious is not proved here; `scripts/check_lean_psp_orders.py` compares
-the table with the polarities SPOT measured in `docs/dev/psp-orders.json`.
+Soundness is all the search needs (`Psp.Chain`). `Psp.PolarityExact` proves
+that `Pol.none` is never too cautious: each such field is neither monotone
+nor antitone.
 -/
 
 namespace Psp
