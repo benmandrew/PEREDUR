@@ -1,5 +1,6 @@
 import Repair.Walk
 import Repair.Lowering
+import Repair.Closure
 
 /-!
 # The MRS status score, `f_rws`
@@ -33,11 +34,14 @@ variable {I O P : Type}
 
 /-- The specifications `S'[K]` that keep a list `K` of the guarantee parts.
 The assumption side is fixed, and keeping fewer parts weakens the
-specification. -/
+specification. `guar K` is the conjunction of the parts in `K` as the
+paper's `⋀G` reads them, and `l2` is property (L2) of the lowering. -/
 structure Family (I O P : Type) where
   asm : Formula I O
   spec : List P → Formula I O
+  guar : List P → Formula I O
   anti : ∀ X Y, Subset X Y → Implies (spec Y) (spec X)
+  l2 : ∀ K t, asm t 0 → spec K t 0 → guar K t 0
 
 /-- The walk's oracle: `wsreal(S'[K])`. -/
 def Family.ok (F : Family I O P) (K : List P) : Prop := WsReal F.asm (F.spec K)
@@ -51,7 +55,9 @@ theorem Family.mono (F : Family I O P) : Mono F.ok := by
 def Family.eq1 (A : List (Formula I O)) : Family I O (Formula I O) where
   asm := conj A
   spec := Repair.eq1 A
+  guar := conj
   anti := fun _ _ h => eq1_anti A h
+  l2 := fun _ _ ha hs => hs ha
 
 /-! ## TLSF families
 
@@ -86,12 +92,16 @@ def Tlsf.asm (S : Tlsf I O) : Formula I O :=
 def Family.standard (S : Tlsf I O) : Family I O (SysSection × Formula I O) where
   asm := S.asm
   spec := fun K => (S.keep K).standard
+  guar := fun K => (S.keep K).guar
   anti := fun _ _ h => Tlsf.standard_anti (S.keep_weakens h)
+  l2 := fun K t ha hs => Tlsf.standard_l2 (S.keep K) t ha hs
 
 def Family.strict (S : Tlsf I O) : Family I O (SysSection × Formula I O) where
   asm := S.asm
   spec := fun K => (S.keep K).strict
+  guar := fun K => (S.keep K).guar
   anti := fun _ _ h => Tlsf.strict_anti (S.keep_weakens h)
+  l2 := fun K t ha hs => Tlsf.strict_l2 (S.keep K) t ha hs
 
 /-! ## The score -/
 
@@ -169,5 +179,32 @@ the implication has a `true` consequent. Part 3 therefore needs `n ≥ 1`. -/
 theorem score_nil (F : Family I O P) {compFail wholeFail : Prop} (ord : List P)
     (hc : ¬ compFail) : score F compFail wholeFail [] ord = (1, 1) := by
   simp [score, hc]
+
+/-! ## The score as the paper defines it
+
+Eq. (status) has one screen, that `⋀(A' ∪ G')` is unsatisfiable, and no
+component screen. By (L2) that screen meets `Sound`, so `score_one_iff`
+holds of it with no further hypothesis. -/
+
+/-- The paper's screen meets `Sound`. -/
+theorem Family.sound_screen (F : Family I O P) (G : List P) :
+    Sound F G (¬ Satisfiable (F.asm.and (F.guar G))) :=
+  fun hf ⟨t, ha, hs⟩ => hf ⟨t, ha, F.l2 G t ha hs⟩
+
+/-- Eq. (status): the score with the paper's one screen. -/
+noncomputable def paperScore (F : Family I O P) (G ord : List P) : Nat × Nat :=
+  score F False (¬ Satisfiable (F.asm.and (F.guar G))) G ord
+
+/-- Lemma `lem:mrs`, part 3, for Eq. (status): with one part or more, the
+score is 1 exactly when the specification is well-separated and realisable. -/
+theorem paperScore_one_iff (F : Family I O P) {G ord : List P} (hG : G ≠ [])
+    (hord : ord.Perm G) :
+    (paperScore F G ord).1 = (paperScore F G ord).2 ↔ F.ok G :=
+  score_one_iff F hG hord (fun h => h.elim) (F.sound_screen G)
+
+/-- Lemma `lem:mrs`, part 4, for Eq. (status). -/
+theorem paperScore_zero_of_not_ws (F : Family I O P) {G ord : List P} (hG : G ≠ [])
+    (hws : ¬ WellSeparated F.asm) : (paperScore F G ord).1 = 0 :=
+  score_zero_of_not_ws F hG hws
 
 end Repair
