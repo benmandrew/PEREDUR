@@ -1731,6 +1731,35 @@ TEST_IN("driver_realize", test_realize_prints_usage) {
            "realize: --help prints the usage and exits zero");
 }
 
+// --timeout bounds ltlsynt and never changes a verdict it reaches; 0 is the
+// unbounded single attempt realize made before it read a budget.
+TEST_IN("driver_realize", test_realize_timeout_keeps_the_verdict) {
+    const TempDir dir("e2e_realize_timeout");
+    const std::string spec =
+        write_text(dir.path() / "spec.tlsf", k_unrealizable).string();
+    const DriverRun plain = run_driver("realize", {spec});
+    const DriverRun unbounded = run_driver("realize", {"--timeout", "0", spec});
+    const DriverRun bounded = run_driver("realize", {spec, "--timeout", "30"});
+    expect(unbounded.m_exit_code == 0 && bounded.m_exit_code == 0,
+           "realize: --timeout 0 and --timeout 30 exit zero");
+    expect(unbounded.m_output == plain.m_output &&
+               bounded.m_output == plain.m_output,
+           "realize: --timeout prints the same verdict");
+    const DriverRun bad = run_driver("realize", {"--timeout", "soon", spec});
+    expect(bad.m_exit_code == 1 && contains(bad.m_output, "--timeout"),
+           "realize: a --timeout that is not whole seconds is refused");
+
+    const DriverRun core = run_driver("mucs", {spec});
+    const DriverRun core_unbounded =
+        run_driver("mucs", {"--timeout", "0", "--no-spot-server", spec});
+    expect(core_unbounded.m_exit_code == 0 &&
+               core_unbounded.m_output == core.m_output,
+           "mucs: --timeout 0 --no-spot-server extracts the same core");
+    const DriverRun core_bad = run_driver("mucs", {spec, "--timeout"});
+    expect(core_bad.m_exit_code == 1,
+           "mucs: a --timeout with no value is refused");
+}
+
 TEST_IN("driver_ltl", test_ltl_labels_several_inputs) {
     const TempDir dir("e2e_ltl_several");
     const std::string tlsf =

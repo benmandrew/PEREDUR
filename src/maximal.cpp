@@ -49,15 +49,17 @@ namespace {
 
 struct Args {
     std::vector<std::string> paths;
-    std::size_t jobs{0};
-    std::int64_t timeout_s{20};
     ImplicationOrder order{Config{}.implication_order};
+    OfflineSolvers solvers;
 };
+
+constexpr SolverFlags k_flags{SolverFlags::Timeout::Black, true};
 
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
         << " <dir-or-file>... [--jobs N] [--timeout S] [--order O]\n"
+        << "       [--no-spot-server]\n"
         << "\n"
         << "Reports the maximal subset of a set of specifications under an\n"
         << "implication order (A dominates B when A implies B and B does not\n"
@@ -68,30 +70,8 @@ void print_usage(const char* prog) {
         << "Directory arguments contribute every file of the chosen\n"
         << "extension in them, non-recursively.\n"
         << "\n"
-        << "  --jobs N     Solver calls in flight (default: hardware "
-           "concurrency).\n"
-        << "  --timeout S  Per-black-call budget in seconds (default: 20).\n"
-        << k_order_usage
+        << solver_flags_usage(k_flags) << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
-}
-
-// Reads the positive integer after the flag at `argv[idx]` into `value` and
-// moves `idx` past it. A missing or bad value prints the error and returns
-// false.
-bool read_positive_flag(int argc, const char* const* argv, int& idx,
-                        std::size_t& value) {
-    const std::string flag(argv[idx]);
-    if (idx + 1 >= argc || argv[idx + 1] == nullptr) {
-        std::cerr << flag << " expects a value\n";
-        return false;
-    }
-    const std::optional<std::size_t> parsed = parse_seed(argv[++idx]);
-    if (!parsed.has_value() || *parsed == 0) {
-        std::cerr << flag << " expects a positive integer\n";
-        return false;
-    }
-    value = *parsed;
-    return true;
 }
 
 // Hand-rolled rather than through find_unknown_arg and collect_argument_paths,
@@ -112,16 +92,10 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
             }
             continue;
         }
-        const bool is_jobs = arg == "--jobs";
-        if (is_jobs || arg == "--timeout") {
-            std::size_t value = 0;
-            if (!read_positive_flag(argc, argv, i, value)) {
+        if (const std::optional<bool> read =
+                read_solver_flag(argc, argv, i, args.solvers, k_flags)) {
+            if (!*read) {
                 return std::nullopt;
-            }
-            if (is_jobs) {
-                args.jobs = value;
-            } else {
-                args.timeout_s = static_cast<std::int64_t>(value);
             }
             continue;
         }
@@ -373,9 +347,9 @@ int main(int argc, const char* const argv[]) {
     }
     const Args& args = *maybe_args;
 
-    SatisfiabilityChecker& checker = configure_offline_checkers(
-        std::chrono::milliseconds{args.timeout_s * 1000}, true);
-    set_thread_pool_size(args.jobs);
+    OfflineSolvers solvers = args.solvers;
+    solvers.whole_spec_queries = true;
+    SatisfiabilityChecker& checker = start_offline_solvers(solvers);
 
     if (selects_psp(args.paths)) {
         return run<psp::Specification>(args, checker);

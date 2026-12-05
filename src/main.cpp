@@ -62,8 +62,7 @@ int main(int argc, const char* const argv[]) {
     cfg.report_cpu_timing = has_flag(argc, argv, "--cpu-report");
     cfg.report_diagnostics = has_flag(argc, argv, "--diagnostics");
     cfg.report_repair_summary = has_flag(argc, argv, "--repair-summary");
-    apply_tool_timeouts(cfg);
-    set_thread_pool_size(cfg.parallel);
+    start_solvers(cfg);
 
     const std::optional<std::string> input_path =
         parse_string_arg(argc, argv, "--input");

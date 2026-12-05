@@ -227,7 +227,30 @@ else()
     )
 endif()
 
+# --- shared solver layers ---
+
+# Fails when a driver applies a solver setting itself instead of through
+# start_solvers (scripts/check_solver_entry.py). A whole-tree check costing
+# milliseconds, like the one above.
+if(PYTHON3_EXE)
+    add_custom_target(lint-solver-entry
+        COMMAND ${PYTHON3_EXE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_solver_entry.py
+            --root ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Checking drivers go through the shared solver layers"
+        VERBATIM
+    )
+else()
+    add_custom_target(lint-solver-entry
+        COMMAND ${CMAKE_COMMAND} -E echo "python3 was not found on PATH; lint runs inside nix develop"
+        COMMAND ${CMAKE_COMMAND} -E false
+        COMMENT "python3 not available"
+        VERBATIM
+    )
+endif()
+
 # --- aggregate ---
 
 add_custom_target(lint)
-add_dependencies(lint lint-cpplint lint-clang-tidy lint-cppcheck lint-config-schema)
+add_dependencies(lint lint-cpplint lint-clang-tidy lint-cppcheck lint-config-schema
+                 lint-solver-entry)

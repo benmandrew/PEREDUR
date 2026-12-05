@@ -221,6 +221,16 @@ set_tests_properties(peredur_tests.thread_pool_sized PROPERTIES
 add_test(NAME config_reference
          COMMAND peredur --check-config-reference ${CMAKE_SOURCE_DIR})
 
+# No driver applies a solver setting or builds a checker of its own; see
+# start_solvers in src/driver_support.hpp.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME solver_entry
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_SOURCE_DIR}/scripts/check_solver_entry.py
+                     --root ${CMAKE_SOURCE_DIR})
+endif()
+
 # The suite tests the solvers this build installed. A shell that has sourced an
 # install's peredur-env.sh, or exported an override for a campaign, would point
 # every test at other binaries without a word, so the overrides are cleared for

@@ -33,10 +33,11 @@ namespace {
 struct Args {
     std::string repairs_dir;
     std::string ideals_dir;
-    std::int64_t timeout_s{20};
     ImplicationOrder order{Config{}.implication_order};
-    bool spot_server{true};
+    OfflineSolvers solvers;
 };
+
+constexpr SolverFlags k_flags{SolverFlags::Timeout::Black, false};
 
 void print_usage(const char* prog) {
     std::cerr
@@ -57,10 +58,7 @@ void print_usage(const char* prog) {
         << "COMPARE_DIRECTIONS=fwd|rev asks one direction only; the other\n"
         << "reports 0.\n"
         << "\n"
-        << "  --timeout S  Per-black-call budget in seconds (default: 20).\n"
-        << "  --no-spot-server  Exec each Spot call instead of forking it\n"
-        << "               from the fork server (runtime.spot_server).\n"
-        << k_order_usage
+        << solver_flags_usage(k_flags) << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
 }
 
@@ -76,23 +74,15 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
         } else if (arg == "--ideals" && i + 1 < argc &&
                    argv[i + 1] != nullptr) {
             args.ideals_dir = argv[++i];
-        } else if (arg == "--no-spot-server") {
-            args.spot_server = false;
         } else if (arg == "--order") {
             if (!read_order_flag(argc, argv, i, args.order)) {
                 return std::nullopt;
             }
-        } else if (arg == "--timeout") {
-            if (i + 1 >= argc || argv[i + 1] == nullptr) {
-                std::cerr << arg << " expects a value\n";
+        } else if (const std::optional<bool> read =
+                       read_solver_flag(argc, argv, i, args.solvers, k_flags)) {
+            if (!*read) {
                 return std::nullopt;
             }
-            const std::optional<std::size_t> value = parse_seed(argv[++i]);
-            if (!value.has_value() || *value == 0) {
-                std::cerr << arg << " expects a positive integer\n";
-                return std::nullopt;
-            }
-            args.timeout_s = static_cast<std::int64_t>(*value);
         } else {
             std::cerr << "Unknown argument: " << arg << "\n";
             return std::nullopt;
@@ -380,9 +370,9 @@ int main(int argc, const char* const argv[]) {
     const Args& args = *maybe_args;
 
     // Where there is no server this warns and every call execs.
-    SatisfiabilityChecker& checker = configure_offline_checkers(
-        std::chrono::milliseconds{args.timeout_s * 1000}, true,
-        args.spot_server);
+    OfflineSolvers solvers = args.solvers;
+    solvers.whole_spec_queries = true;
+    SatisfiabilityChecker& checker = start_offline_solvers(solvers);
 
     if (selects_psp({args.repairs_dir, args.ideals_dir})) {
         return run<psp::Specification>(args, checker);

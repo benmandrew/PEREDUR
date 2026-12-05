@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -17,10 +16,13 @@
 
 namespace {
 
+constexpr SolverFlags k_flags{SolverFlags::Timeout::Ltlsynt, false};
+
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
-        << " [--no-spot-server] <spec.json|spec.tlsf|spec.psp> [...]\n"
+        << " [--timeout S] [--no-spot-server]"
+           " <spec.json|spec.tlsf|spec.psp> [...]\n"
         << "\n"
         << "Checks whether specification(s) are realisable. FRETISH JSON,\n"
         << "basic-TLSF (.tlsf) and PSP (.psp) inputs are all accepted; the\n"
@@ -30,9 +32,10 @@ void print_usage(const char* prog) {
            "UNREALIZABLE\" per line.\n"
         << "Exits with status 0 on success, or status 1 on error.\n"
         << "\n"
-        << "  --no-spot-server  Exec each Spot call instead of forking it\n"
-        << "             from the fork server (runtime.spot_server).\n"
-        << "  --version  Print the git commit this binary was built from.\n";
+        << "A query that runs out of --timeout is undecided and exits 1.\n"
+        << "\n"
+        << solver_flags_usage(k_flags)
+        << "  --version    Print the git commit this binary was built from.\n";
 }
 
 std::optional<bool> check_tlsf_realizable(const std::string& path,
@@ -131,19 +134,29 @@ int main(int argc, const char* const argv[]) {
         return 0;
     }
 
-    std::vector<std::string> paths = collect_argument_paths(argc, argv);
-    const auto exec_flag =
-        std::find(paths.begin(), paths.end(), std::string("--no-spot-server"));
-    const bool served = exec_flag == paths.end();
-    if (!served) {
-        paths.erase(exec_flag);
+    OfflineSolvers solvers;
+    // One query per file: the store pays only across many.
+    solvers.controller_reuse_min_guarantees = 0;
+    std::vector<std::string> paths;
+    for (int i = 1; i < argc; ++i) {
+        if (argv[i] == nullptr) {
+            continue;
+        }
+        if (const std::optional<bool> read =
+                read_solver_flag(argc, argv, i, solvers, k_flags)) {
+            if (!*read) {
+                return 1;
+            }
+            continue;
+        }
+        paths.emplace_back(argv[i]);
     }
-    // Where there is no server this warns and every call execs.
-    configure_spot_server(served);
     if (paths.empty()) {
         print_usage(argv[0]);
         return 1;
     }
+    // Where there is no server this warns and every call execs.
+    start_offline_solvers(solvers);
 
     const bool multi = paths.size() > 1;
     RealizabilityChecker& checker = global_real_checker();

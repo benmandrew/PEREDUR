@@ -14,18 +14,23 @@
 
 namespace {
 
+constexpr SolverFlags k_flags{SolverFlags::Timeout::Ltlsynt, false};
+
 void print_usage(const char* prog) {
     std::cerr
-        << "Usage: " << prog << " <spec.tlsf>\n"
+        << "Usage: " << prog
+        << " [--timeout S] [--no-spot-server] <spec.tlsf>\n"
         << "\n"
         << "Extracts a minimal unrealizable core (MUC) from an unrealizable\n"
         << "basic-TLSF specification: the smallest subset of the guarantee-\n"
         << "side sections (PRESET, ASSERT, GUARANTEE) that stays unrealizable\n"
         << "against the full, unchanged environment side. Prints REALIZABLE\n"
         << "(no core) when the input is already realizable.\n"
-        << "Exits 0 on success, 1 on error.\n"
+        << "Exits 0 on success, 1 on error. A subset probe that runs out of\n"
+        << "--timeout reads as unrealizable and marks the core provisional.\n"
         << "\n"
-        << "  --version  Print the git commit this binary was built from.\n";
+        << solver_flags_usage(k_flags)
+        << "  --version    Print the git commit this binary was built from.\n";
 }
 
 }  // namespace
@@ -40,12 +45,30 @@ int main(int argc, const char* const argv[]) {
     if (handle_info_flags(argc, argv, print_usage)) {
         return 0;
     }
-    if (argc != 2 || argv[1] == nullptr) {
+    OfflineSolvers solvers;
+    std::optional<std::string> spec_path;
+    for (int i = 1; i < argc; ++i) {
+        if (argv[i] == nullptr) {
+            continue;
+        }
+        if (const std::optional<bool> read =
+                read_solver_flag(argc, argv, i, solvers, k_flags)) {
+            if (!*read) {
+                return 1;
+            }
+        } else if (!spec_path.has_value()) {
+            spec_path = argv[i];
+        } else {
+            print_usage(argv[0]);
+            return 1;
+        }
+    }
+    if (!spec_path.has_value()) {
         print_usage(argv[0]);
         return 1;
     }
 
-    const std::string path = argv[1];
+    const std::string path = *spec_path;
     if (std::filesystem::path(path).extension() != ".tlsf") {
         std::cerr << path
                   << ": expected a .tlsf file (FRETISH JSON is not "
@@ -68,7 +91,7 @@ int main(int argc, const char* const argv[]) {
     }
 
     // extract_muc asks ltlsynt once per subset probe.
-    configure_spot_server(Config{}.spot_server);
+    start_offline_solvers(solvers);
     RealizabilityChecker& checker = global_real_checker();
     const std::optional<bool> realizable = checker.check_realizability_ltl(
         spec.to_ltl(), spec.m_inputs, spec.m_outputs);

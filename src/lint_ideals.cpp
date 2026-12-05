@@ -374,10 +374,10 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    // Unlike compare and maximal, keeps the search's SPOT budget.
-    SatisfiabilityChecker& sat =
-        configure_offline_checkers(std::chrono::milliseconds{20'000}, false);
-    RealizabilityChecker real;
+    // Unlike compare and maximal, keeps the search's SPOT budget: the checks
+    // ask what the search will be able to tell about each ideal.
+    SatisfiabilityChecker& sat = start_offline_solvers(OfflineSolvers{});
+    RealizabilityChecker& real = global_real_checker();
 
     std::size_t failures = 0;
     for (const std::string& name : dirs) {
