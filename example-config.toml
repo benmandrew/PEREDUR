@@ -194,7 +194,7 @@ controller_reuse_min_screen_ms = 40
 mrs_lookahead_kill_grace_ms = 2000
 # Spot tool calls through spot-forkserver instead of an exec each.
 # Same answers, 4-5 ms less start-up a call.
-spot_server = false
+spot_server = true
 # 'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it
 # declines) or 'shadow' (both, ending the run if they disagree).
 realizability_backend = "ltlsynt"

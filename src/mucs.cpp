@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 
+#include "config.hpp"
 #include "driver_support.hpp"
 #include "runner/atom_names.hpp"
 #include "runner/spot.hpp"
@@ -66,6 +67,8 @@ int main(int argc, const char* const argv[]) {
         return 1;
     }
 
+    // extract_muc asks ltlsynt once per subset probe.
+    configure_spot_server(Config{}.spot_server);
     RealizabilityChecker& checker = global_real_checker();
     const std::optional<bool> realizable = checker.check_realizability_ltl(
         spec.to_ltl(), spec.m_inputs, spec.m_outputs);

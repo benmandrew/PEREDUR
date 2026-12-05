@@ -757,6 +757,39 @@ TEST_IN("driver_compare", test_compare_orders_repairs_against_ideals) {
            "compare: a repairs directory that is not there is refused");
 }
 
+// --no-spot-server only moves where the Spot calls run, so compare and
+// realize print what they print through the server.
+TEST_IN("driver_compare", test_spot_server_flag_keeps_the_answers) {
+    if (spot_server_path_source().m_path.empty()) {
+        return;
+    }
+    const TempDir dir("e2e_spot_server_flag");
+    const std::filesystem::path repairs = dir.path() / "repairs";
+    const std::filesystem::path ideals = dir.path() / "ideals";
+    write_text(repairs / "repair_0.tlsf", k_unrealizable);
+    write_text(repairs / "repair_1.tlsf", k_realizable);
+    write_text(ideals / "add_assumption.tlsf", k_realizable);
+
+    const std::vector<std::string> args = {"--repairs", repairs.string(),
+                                           "--ideals", ideals.string()};
+    std::vector<std::string> exec_args = args;
+    exec_args.emplace_back("--no-spot-server");
+    const DriverRun served = run_driver("compare", args);
+    const DriverRun plain = run_driver("compare", exec_args);
+    expect(plain.m_exit_code == 0, "compare: --no-spot-server exits zero");
+    expect(served.m_output == plain.m_output,
+           "compare: --no-spot-server prints the same relations");
+
+    const std::string spec = (repairs / "repair_0.tlsf").string();
+    const DriverRun real_served = run_driver("realize", {spec});
+    const DriverRun real_plain =
+        run_driver("realize", {"--no-spot-server", spec});
+    expect(real_plain.m_exit_code == 0, "realize: --no-spot-server exits zero");
+    expect(real_served.m_output == real_plain.m_output &&
+               contains(real_plain.m_output, "UNREALIZABLE"),
+           "realize: --no-spot-server prints the same verdict");
+}
+
 TEST_IN("driver_lint_ideals", test_lint_ideals_checks_a_subject) {
     const TempDir dir("e2e_lint_ideals");
     const std::filesystem::path good = dir.path() / "good";

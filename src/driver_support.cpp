@@ -138,7 +138,8 @@ std::optional<std::string> find_unknown_arg(
 }
 
 SatisfiabilityChecker& configure_offline_checkers(
-    std::chrono::milliseconds black_timeout, bool whole_spec_queries) {
+    std::chrono::milliseconds black_timeout, bool whole_spec_queries,
+    bool spot_server) {
     // Set through apply_tool_timeouts rather than one at a time: compare used
     // to set only black's, which left ltlsynt (reachable through the TLSF
     // filters) unbounded, so a single hard query could spend the whole
@@ -158,6 +159,7 @@ SatisfiabilityChecker& configure_offline_checkers(
     // ran. A pair can cost minutes, which is affordable offline and would not
     // be inside a run.
     cfg.ltlfilt_timeout = std::chrono::milliseconds{300'000};
+    cfg.spot_server = spot_server;
     apply_tool_timeouts(cfg);
     SatisfiabilityChecker& checker = global_sat_checker();
     if (whole_spec_queries) {

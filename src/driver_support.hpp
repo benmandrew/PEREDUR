@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "config.hpp"
 #include "runner/black.hpp"
 #include "tlsf/specification.hpp"
 
@@ -58,9 +59,11 @@ std::optional<tlsf::Specification> load_tlsf_or_report(const std::string& path);
 // rarely, so every budget is generous next to a run's.
 //
 // @p whole_spec_queries gives SPOT @p black_timeout, for drivers that ask
-// whole-specification implications.
+// whole-specification implications. @p spot_server is `runtime.spot_server`
+// for the driver.
 SatisfiabilityChecker& configure_offline_checkers(
-    std::chrono::milliseconds black_timeout, bool whole_spec_queries);
+    std::chrono::milliseconds black_timeout, bool whole_spec_queries,
+    bool spot_server = Config{}.spot_server);
 
 // Nullopt when @p text is not a complete run of decimal digits naming a value
 // that fits. Only a whole-string match is accepted, so "12abc" and "-1" are

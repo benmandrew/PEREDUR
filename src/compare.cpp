@@ -35,12 +35,14 @@ struct Args {
     std::string ideals_dir;
     std::int64_t timeout_s{20};
     ImplicationOrder order{Config{}.implication_order};
+    bool spot_server{true};
 };
 
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
         << " --repairs <dir> --ideals <dir> [--timeout S] [--order O]\n"
+        << "       [--no-spot-server]\n"
         << "\n"
         << "Compares each repair in the repairs directory against every\n"
         << "ideal in the ideals directory and reports whether the found\n"
@@ -56,6 +58,8 @@ void print_usage(const char* prog) {
         << "reports 0.\n"
         << "\n"
         << "  --timeout S  Per-black-call budget in seconds (default: 20).\n"
+        << "  --no-spot-server  Exec each Spot call instead of forking it\n"
+        << "               from the fork server (runtime.spot_server).\n"
         << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
 }
@@ -72,6 +76,8 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
         } else if (arg == "--ideals" && i + 1 < argc &&
                    argv[i + 1] != nullptr) {
             args.ideals_dir = argv[++i];
+        } else if (arg == "--no-spot-server") {
+            args.spot_server = false;
         } else if (arg == "--order") {
             if (!read_order_flag(argc, argv, i, args.order)) {
                 return std::nullopt;
@@ -373,8 +379,10 @@ int main(int argc, const char* const argv[]) {
     }
     const Args& args = *maybe_args;
 
+    // Where there is no server this warns and every call execs.
     SatisfiabilityChecker& checker = configure_offline_checkers(
-        std::chrono::milliseconds{args.timeout_s * 1000}, true);
+        std::chrono::milliseconds{args.timeout_s * 1000}, true,
+        args.spot_server);
 
     if (selects_psp({args.repairs_dir, args.ideals_dir})) {
         return run<psp::Specification>(args, checker);
