@@ -11,6 +11,8 @@ In `Fretish/Rules.lean`. "Exact" means for a condition other than the literal `t
 | `timing_rule_exact`, `timing_rule_sound` | `timingTable`: `le0K`, `leBK`, `leO leBK` or `leO le0K` by scope class |
 | `scope_rule_exact`, `scope_rule_sound` | `scopeRule`, from `scopeCell` and `scopeEdge` |
 | `cond_rule_exact`, `cond_rule_sound` | `condRule` |
+| `until_stop_exact_req`, `before_stop_exact_req` (`Fretish/StopExact.lean`) | The stop polarities under global and after: `until s` implies `until s'` exactly when `s` implies `s'`, and `before` the other way, between whole requirements over every trace |
+| `after_response_neither`, `upon_condition_neither`, `condition_not_mono` (`Fretish/PolarityExact.lean`) | The polarities the paper gives as neither: the response under `after n`, under every scope and condition type, and the condition under `upon` outside the cells where `upon` and `whenever` coincide, are neither monotone nor antitone at every tick count; no condition is monotone, so the negative ones are exact |
 
 Further: `reach_sound` (`Fretish/Chain.lean`) proves the chain search that combines the rules sound, and `eval_lowerSyn` (`Fretish/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says.
 
