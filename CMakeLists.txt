@@ -335,10 +335,13 @@ target_compile_definitions(climb-replay PRIVATE
 
 add_executable(sample-mutants src/sample_mutants.cpp)
 target_link_libraries(sample-mutants PRIVATE peredur_fitness)
-# maximal reaches one internal header, src/fingerprint/prefilter.hpp, so
-# that its equivalence quotient prefilters on the same words the pairwise sweep
-# does. include/ stays the published surface.
-target_include_directories(maximal PRIVATE src)
+# The drivers that ask implication over a set reach one internal header,
+# src/filter/implication_relation.hpp, so that each folds copies, prefilters
+# and dispatches exactly as the others do. include/ stays the published
+# surface.
+foreach(relation_driver compare lint-ideals maximal)
+    target_include_directories(${relation_driver} PRIVATE src)
+endforeach()
 
 # Configure installs the solvers and checks that they run; this checks again
 # on every build. See cmake/check_tools.cmake.

@@ -13,8 +13,7 @@
 
 #include "driver_support.hpp"
 #include "filter/implication.hpp"
-#include "fingerprint/lasso.hpp"
-#include "fingerprint/prefilter.hpp"
+#include "filter/implication_relation.hpp"
 #include "psp/specification.hpp"
 #include "repair/manifest.hpp"
 #include "requirement.hpp"
@@ -194,45 +193,34 @@ struct Quotient {
 
 // Quotient the survivors. They are pairwise non-dominating by construction, so
 // a mutual implication here is an equivalence and nothing else, and the sweep
-// is over the survivors alone rather than the whole input.
-//
-// This loop is serial and used to be free: every query it asks, the pairwise
-// sweep had already asked and cached. The sweep's fingerprint prefilter took
-// that away, since the pairs reaching here are the mutually non-implying ones
-// and those are exactly the ones a sampled word refutes, so the sweep now
-// skips them and this loop pays a fresh subprocess for each. Measured over 80
-// candidates that was 1030 serial ltlfilt calls and 20.4s of a 21s run. The
-// same prefilter applies here for the same reason and restores it: a word one
-// survivor accepts and another rejects rules out equivalence outright.
+// is over the survivors alone rather than the whole input. Most pairs are
+// mutually non-implying, which a sampled word refutes with no solver call.
 template <typename Spec>
-Quotient quotient_by_equivalence(
-    const std::vector<Spec>& maximal, SatisfiabilityChecker& checker,
-    const std::vector<fingerprint::PackedFingerprint>& prints,
-    ImplicationOrder order) {
+Quotient quotient_by_equivalence(const std::vector<Spec>& maximal,
+                                 SatisfiabilityChecker& checker,
+                                 ImplicationOrder order) {
+    std::vector<typename ImplicationRelation<Spec>::Direction> directions;
+    for (std::size_t i = 0; i < maximal.size(); ++i) {
+        for (std::size_t j = 0; j < i; ++j) {
+            directions.emplace_back(i, j);
+            directions.emplace_back(j, i);
+        }
+    }
+    const std::vector<std::optional<bool>> verdicts =
+        ImplicationRelation<Spec>(maximal, checker, order).implies(directions);
     Quotient out;
     out.m_class_of.assign(maximal.size(), 0);
-    const bool have_prints = prints.size() == maximal.size();
+    std::size_t next = 0;
     for (std::size_t i = 0; i < maximal.size(); ++i) {
-        bool placed = false;
-        for (std::size_t j = 0; j < i && !placed; ++j) {
-            if (have_prints &&
-                (fingerprint::refutes_implication(prints[i], prints[j]) ||
-                 fingerprint::refutes_implication(prints[j], prints[i]))) {
-                continue;
-            }
-            if (SpecFormat<Spec>::implies(maximal[i], maximal[j], checker,
-                                          order)
-                    .value_or(false) &&
-                SpecFormat<Spec>::implies(maximal[j], maximal[i], checker,
-                                          order)
-                    .value_or(false)) {
-                out.m_class_of[i] = out.m_class_of[j];
-                placed = true;
+        std::optional<std::size_t> same_as;
+        for (std::size_t j = 0; j < i; ++j, next += 2) {
+            if (!same_as.has_value() && verdicts[next].value_or(false) &&
+                verdicts[next + 1].value_or(false)) {
+                same_as = j;
             }
         }
-        if (!placed) {
-            out.m_class_of[i] = out.m_n_classes++;
-        }
+        out.m_class_of[i] =
+            same_as.has_value() ? out.m_class_of[*same_as] : out.m_n_classes++;
     }
     return out;
 }
@@ -320,10 +308,8 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
               << ImplicationFilterStats::n_residual_queries << " rule_covered "
               << ImplicationFilterStats::n_rule_covered << "\n";
 
-    const Quotient quotient = quotient_by_equivalence<Spec>(
-        maximal, checker,
-        fingerprint::prefilter::fingerprints_of(maximal, args.order),
-        args.order);
+    const Quotient quotient =
+        quotient_by_equivalence<Spec>(maximal, checker, args.order);
     print_report(maximal, quotient, corpus);
     return 0;
 }

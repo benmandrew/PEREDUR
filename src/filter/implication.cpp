@@ -18,29 +18,28 @@
 #include "tlsf/fitness.hpp"
 #include "tlsf/specification.hpp"
 
-namespace {
-
-// The per-front-end halves of the templates below.
-std::optional<bool> implies(const Specification& from,
-                            const Specification& dest,
-                            SatisfiabilityChecker& checker,
-                            ImplicationOrder order) {
+std::optional<bool> implication_verdict(const Specification& from,
+                                        const Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order) {
     return spec_implies(from, dest, checker, order);
 }
 
-std::optional<bool> implies(const tlsf::Specification& from,
-                            const tlsf::Specification& dest,
-                            SatisfiabilityChecker& checker,
-                            ImplicationOrder order) {
+std::optional<bool> implication_verdict(const tlsf::Specification& from,
+                                        const tlsf::Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order) {
     return tlsf_spec_implies(from, dest, checker, order);
 }
 
-std::optional<bool> implies(const psp::Specification& from,
-                            const psp::Specification& dest,
-                            SatisfiabilityChecker& checker,
-                            ImplicationOrder order) {
+std::optional<bool> implication_verdict(const psp::Specification& from,
+                                        const psp::Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order) {
     return psp::spec_implies(from, dest, checker, order);
 }
+
+namespace {
 
 double similarity_to(const Specification& spec, const Specification& original,
                      const Config& /*cfg*/) {
@@ -86,29 +85,29 @@ FilterFunctionT<Spec> make_implication_filter(
     SatisfiabilityChecker& checker, ImplicationOrder order,
     SimilarityKeyT<Spec> similarity,
     const GenerationProgressCallback& on_progress) {
-    return {
-        "implication",
-        [&checker, order, similarity = std::move(similarity),
-         on_progress](std::vector<Spec> pop) {
-            antichain::reset_stats();
-            if (pop.size() <= 1) {
-                return pop;
-            }
-            const std::vector<uint8_t> subsumed = antichain::subsumed_in(
-                pop,
-                [&checker, order](const Spec& lhs, const Spec& rhs) {
-                    return implies(lhs, rhs, checker, order).value_or(false);
-                },
-                similarity, on_progress, order);
-            std::vector<Spec> maximal;
-            for (std::size_t i = 0; i < pop.size(); ++i) {
-                if (subsumed[i] == 0U) {
-                    maximal.push_back(std::move(pop[i]));
+    return {"implication",
+            [&checker, order, similarity = std::move(similarity),
+             on_progress](std::vector<Spec> pop) {
+                antichain::reset_stats();
+                if (pop.size() <= 1) {
+                    return pop;
                 }
-            }
-            return maximal;
-        },
-        FilterKind::Preference};
+                const std::vector<uint8_t> subsumed = antichain::subsumed_in(
+                    pop,
+                    [&checker, order](const Spec& lhs, const Spec& rhs) {
+                        return implication_verdict(lhs, rhs, checker, order)
+                            .value_or(false);
+                    },
+                    similarity, on_progress, order);
+                std::vector<Spec> maximal;
+                for (std::size_t i = 0; i < pop.size(); ++i) {
+                    if (subsumed[i] == 0U) {
+                        maximal.push_back(std::move(pop[i]));
+                    }
+                }
+                return maximal;
+            },
+            FilterKind::Preference};
 }
 
 template <typename Spec>

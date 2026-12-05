@@ -1505,10 +1505,15 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
     # response. A compare that failed for any other reason keeps the old
     # behaviour: it is a broken run, not a censored measurement.
     compare_timed_out = False
+    # compare's pool takes the run's share of the CPUs too, or every job's
+    # compare sizes its pool to the whole host.
+    compare_cmd = [str(COMPARE_BIN), "--repairs", str(output_dir),
+                   "--ideals", str(spec["ideals_dir"])]
+    if parallel_k is not None:
+        compare_cmd += ["--jobs", str(parallel_k)]
     try:
         result = subprocess.run(
-            [str(COMPARE_BIN), "--repairs", str(output_dir),
-             "--ideals", str(spec["ideals_dir"])],
+            compare_cmd,
             check=True, timeout=compare_timeout, capture_output=True, text=True,
         )
         best_rel, implies_ideal, n_implies = parse_compare_output(result.stdout)

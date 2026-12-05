@@ -61,23 +61,6 @@ double gate_status(const psp::Specification& spec, const Config& cfg) {
         {}, ComponentCheck::Included, cfg.mrs_speculation_depth, nullptr);
 }
 
-bool stream_implies(const Specification& lhs, const Specification& rhs,
-                    SatisfiabilityChecker& checker, ImplicationOrder order) {
-    return spec_implies(lhs, rhs, checker, order).value_or(false);
-}
-
-bool stream_implies(const tlsf::Specification& lhs,
-                    const tlsf::Specification& rhs,
-                    SatisfiabilityChecker& checker, ImplicationOrder order) {
-    return tlsf_spec_implies(lhs, rhs, checker, order).value_or(false);
-}
-
-bool stream_implies(const psp::Specification& lhs,
-                    const psp::Specification& rhs,
-                    SatisfiabilityChecker& checker, ImplicationOrder order) {
-    return psp::spec_implies(lhs, rhs, checker, order).value_or(false);
-}
-
 // The correctness checks, built once. Their predicates capture the global
 // checkers, which outlive every caller.
 // One table per setting of filters.assumption_vacuity, since a test may run
@@ -172,7 +155,7 @@ MaximalStreamRules<Spec> maximal_rules(const Spec& original,
     rules.implies = [order = cfg.implication_order](
                         const Spec& lhs, const Spec& rhs,
                         SatisfiabilityChecker& checker) {
-        return stream_implies(lhs, rhs, checker, order);
+        return implication_verdict(lhs, rhs, checker, order).value_or(false);
     };
     rules.similarity = syntactic_similarity_key(original, cfg);
     // On the background queue with the stream's own checks, so its black

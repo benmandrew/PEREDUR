@@ -133,11 +133,11 @@ std::vector<bool> bits_over(const std::vector<std::string>& formulas,
 // sampled: the sampled region keeps its `k_sampled_elements` and the cost of
 // evaluating it stays the same.
 template <typename Spec, typename Signals>
-std::vector<PackedFingerprint> fingerprints_over(const std::vector<Spec>& specs,
-                                                 Signals signals_of,
-                                                 ImplicationOrder order,
-                                                 TaskPriority priority) {
+std::vector<PackedFingerprint> fingerprints_over(
+    const std::vector<Spec>& specs, Signals signals_of, ImplicationOrder order,
+    TaskPriority priority, const std::vector<bool>& model_of) {
     PEREDUR_PROFILE_SCOPE("prefilter/fingerprints");
+    assert(model_of.empty() || model_of.size() == specs.size());
     if (specs.empty()) {
         return {};
     }
@@ -167,9 +167,12 @@ std::vector<PackedFingerprint> fingerprints_over(const std::vector<Spec>& specs,
     assert(prints.front().size() == k_sampled_elements);
 
     std::vector<std::string> model_formulas;
-    for (const Lowered& lowering : lowerings) {
-        model_formulas.insert(model_formulas.end(), lowering.models.begin(),
-                              lowering.models.end());
+    for (std::size_t idx = 0; idx < lowerings.size(); ++idx) {
+        if (model_of.empty() || model_of[idx]) {
+            model_formulas.insert(model_formulas.end(),
+                                  lowerings[idx].models.begin(),
+                                  lowerings[idx].models.end());
+        }
     }
     std::vector<LassoWord> model_words;
     for (const std::optional<LassoModel>& model :
@@ -221,7 +224,7 @@ std::optional<LassoWord> word_of_model(
 
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<tlsf::Specification>& specs, ImplicationOrder order,
-    TaskPriority priority) {
+    TaskPriority priority, const std::vector<bool>& model_of) {
     return fingerprints_over(
         specs,
         [](const tlsf::Specification& spec) {
@@ -230,12 +233,12 @@ std::vector<PackedFingerprint> fingerprints_of(
                            spec.m_outputs.end());
             return signals;
         },
-        order, priority);
+        order, priority, model_of);
 }
 
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<Specification>& specs, ImplicationOrder order,
-    TaskPriority priority) {
+    TaskPriority priority, const std::vector<bool>& model_of) {
     return fingerprints_over(
         specs,
         [](const Specification& spec) {
@@ -244,12 +247,12 @@ std::vector<PackedFingerprint> fingerprints_of(
                            spec.m_out_atoms.end());
             return signals;
         },
-        order, priority);
+        order, priority, model_of);
 }
 
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<psp::Specification>& specs, ImplicationOrder order,
-    TaskPriority priority) {
+    TaskPriority priority, const std::vector<bool>& model_of) {
     return fingerprints_over(
         specs,
         [](const psp::Specification& spec) {
@@ -258,7 +261,7 @@ std::vector<PackedFingerprint> fingerprints_of(
                            spec.m_out_atoms.end());
             return signals;
         },
-        order, priority);
+        order, priority, model_of);
 }
 
 bool refuted_by_model_alone(const PackedFingerprint& lhs,

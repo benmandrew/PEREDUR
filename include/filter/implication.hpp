@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstddef>
 #include <functional>
+#include <optional>
 
 #include "config.hpp"
 #include "genetic/generation.hpp"
@@ -68,6 +69,32 @@ struct ImplicationFilterStats {
 /// Ranks candidates within one equivalence class, higher surviving. Returning
 /// the same value for two specs is allowed; the filter breaks the remaining
 /// ties on the specification's `operator<` so the survivor stays deterministic.
+namespace tlsf {
+struct Specification;
+}  // namespace tlsf
+namespace psp {
+struct Specification;
+}  // namespace psp
+
+/// Whether @p from implies @p dest under @p order, in the language of the
+/// two specifications; nullopt when the solver could not decide. The one place
+/// a language's implication call is chosen: the filters, the output gate and
+/// `ImplicationRelation` all ask through it.
+std::optional<bool> implication_verdict(const Specification& from,
+                                        const Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order);
+/// The TLSF twin.
+std::optional<bool> implication_verdict(const tlsf::Specification& from,
+                                        const tlsf::Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order);
+/// The PSP twin.
+std::optional<bool> implication_verdict(const psp::Specification& from,
+                                        const psp::Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order);
+
 template <typename Spec>
 using SimilarityKeyT = std::function<double(const Spec&)>;
 
