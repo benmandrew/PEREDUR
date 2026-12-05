@@ -347,6 +347,71 @@ TEST(test_scope_agrees_with_formaliser) {
     }
 }
 
+// FRET's `never r` loads as `always !r` (test_never_loads_as_always_over_a_
+// negated_response), and the paper reads it so under every scope and condition.
+// That is a claim about FRET's templates, so only the formaliser can check it:
+// its `never` sentence must be equivalent to our `always !r` lowering, which
+// test_scope_agrees_with_formaliser ties to FRET's `always`.
+TEST(test_never_agrees_with_formaliser) {
+    RequirementFormaliser formaliser(formaliser_command());
+    std::vector<Implication> implications;
+    std::vector<std::string> messages;
+    struct ConditionCase {
+        ConditionType m_type;
+        const char* m_condition = nullptr;
+        const char* m_name = nullptr;
+    };
+    const std::array<ConditionCase, 3> conditions = {
+        ConditionCase{ConditionType::Trigger, "c", "trigger"},
+        ConditionCase{ConditionType::Continual, "c", "continual"},
+        ConditionCase{ConditionType::Trigger, "true", "no condition"}};
+    const std::string always_clause = "shall always satisfy";
+    for (const ScopeCase& scope_case : scope_cases()) {
+        for (const ConditionCase& cond : conditions) {
+            const Scope scope = make_scope(scope_case.m_kind);
+            const Requirement positive(Formula(cond.m_condition), Formula("r"),
+                                       timing::always(), cond.m_type,
+                                       /*weakenable=*/true, /*removed=*/false,
+                                       scope);
+            const Requirement negated(Formula(cond.m_condition), Formula("!r"),
+                                      timing::always(), cond.m_type,
+                                      /*weakenable=*/true,
+                                      /*removed=*/false, scope);
+            std::string fretish = positive.to_string();
+            const std::size_t clause_at = fretish.find(always_clause);
+            if (clause_at == std::string::npos) {
+                fail("scope: no always clause in \"" + fretish + "\"");
+            }
+            fretish.replace(clause_at, always_clause.size(),
+                            "shall never satisfy");
+            const std::string cli = formaliser.formalise(fretish);
+            std::string where(scope_case.m_name);
+            where += " / ";
+            where += cond.m_name;
+            if (cli.empty()) {
+                std::string rejected = "scope: formaliser CLI rejected \"";
+                rejected += fretish;
+                rejected += "\" (";
+                rejected += where;
+                rejected += ")";
+                fail(rejected);
+            }
+            std::string message =
+                "scope: never r is not always !r in FRET at " + where;
+            message += "\n  FRETish: " + fretish;
+            message += "\n  ours:    " + negated.m_ltl;
+            message += "\n  CLI:     " + cli;
+            implications.push_back({negated.m_ltl, cli});
+            implications.push_back({cli, negated.m_ltl});
+            messages.push_back(message);
+        }
+    }
+    const std::vector<bool> holds = ltl_implications(implications);
+    for (std::size_t idx = 0; idx < messages.size(); ++idx) {
+        expect(holds[2 * idx] && holds[(2 * idx) + 1], messages[idx]);
+    }
+}
+
 // SPOT, which the formaliser check above goes through, reads `Xm` as X(m). Our
 // own parser, which the fingerprint prefilter evaluates, and black both read it
 // as one atom `Xm`, so the lowering must read the same to all of them. The
