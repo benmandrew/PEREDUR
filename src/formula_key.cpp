@@ -7,6 +7,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -65,7 +66,14 @@ bool is_chain(Formula::Kind kind) {
 Tree build_tree(const Formula& formula,
                 const std::unordered_set<std::string>& kept) {
     Tree tree;
-    std::unordered_map<std::string, std::size_t> index;
+    const std::size_t size = formula.n_subformulae();
+    tree.m_kind.reserve(size);
+    tree.m_left.reserve(size);
+    tree.m_right.reserve(size);
+    tree.m_atom.reserve(size);
+    tree.m_kept_hash.reserve(size);
+    // Views of the names in @p formula, which outlives the walk.
+    std::unordered_map<std::string_view, std::size_t> index;
     std::vector<std::size_t> stack;
     formula.visit_post_order([&](Formula::Kind kind, const std::string* name) {
         const std::size_t node = tree.m_kind.size();
@@ -417,6 +425,9 @@ std::string rename_atoms(
     std::string out;
     out.reserve(text.size());
     std::size_t position = 0;
+    // Reassigned per identifier, so a name allocates only when it is longer
+    // than every one before it.
+    std::string name;
     while (position < text.size()) {
         const bool atom_may_start = position == 0 || text[position - 1] == '(';
         if (!atom_may_start || !is_identifier_start(text[position])) {
@@ -428,7 +439,7 @@ std::string rename_atoms(
         while (end < text.size() && is_identifier_char(text[end])) {
             ++end;
         }
-        const std::string name = text.substr(position, end - position);
+        name.assign(text, position, end - position);
         const auto found = map.find(name);
         const bool is_atom = end == text.size() || text[end] != '(';
         out += is_atom && found != map.end() ? found->second : name;

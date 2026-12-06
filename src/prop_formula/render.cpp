@@ -1,7 +1,6 @@
 #include <cassert>
 #include <cstddef>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "internal.hpp"
@@ -10,16 +9,17 @@ namespace prop_formula_internal {
 
 namespace {
 
-std::string unary_operator_symbol(NodeType type) {
+// The text before a unary node's operand.
+const char* unary_operator_prefix(NodeType type) {
     switch (type) {
         case NodeType::Not:
-            return "!";
+            return "!(";
         case NodeType::Next:
-            return "X";
+            return "X(";
         case NodeType::Eventually:
-            return "F";
+            return "F(";
         case NodeType::Globally:
-            return "G";
+            return "G(";
         case NodeType::Atom:
         case NodeType::And:
         case NodeType::Or:
@@ -34,22 +34,23 @@ std::string unary_operator_symbol(NodeType type) {
     __builtin_unreachable();
 }
 
-std::string binary_operator_symbol(NodeType type) {
+// The text between a binary node's operands.
+const char* binary_operator_infix(NodeType type) {
     switch (type) {
         case NodeType::And:
-            return "&";
+            return ") & (";
         case NodeType::Or:
-            return "|";
+            return ") | (";
         case NodeType::Implies:
-            return "->";
+            return ") -> (";
         case NodeType::Iff:
-            return "<->";
+            return ") <-> (";
         case NodeType::Until:
-            return "U";
+            return ") U (";
         case NodeType::Release:
-            return "R";
+            return ") R (";
         case NodeType::WeakUntil:
-            return "W";
+            return ") W (";
         case NodeType::Atom:
         case NodeType::Not:
         case NodeType::Next:
@@ -67,23 +68,23 @@ std::string binary_operator_symbol(NodeType type) {
 // precedence assumptions that the parser would have to agree with.
 //
 // Written into one string from an explicit stack of pending pieces, each
-// either a node still to render or literal text, rather than by recursion:
-// a formula parsed from a tool's output can be 10^5 operators deep.
+// either a node still to render or a literal, rather than by recursion: a
+// formula parsed from a tool's output can be 10^5 operators deep. Every
+// literal is a constant, so a piece allocates nothing.
 std::string node_to_string(const std::vector<Node>& nodes, std::size_t index) {
+    // A node still to render, or the literal m_text when that is set.
     struct Piece {
         std::size_t m_index = 0;
-        std::string m_text;
-        bool m_is_text = false;
+        const char* m_text = nullptr;
     };
     std::string out;
-    std::vector<Piece> pending{Piece{index, "", false}};
-    const auto text = [](std::string literal) {
-        return Piece{0, std::move(literal), true};
-    };
+    // A node adds at most seven characters besides an atom's name.
+    out.reserve(8 * (index + 1));
+    std::vector<Piece> pending{Piece{index, nullptr}};
     while (!pending.empty()) {
-        Piece piece = std::move(pending.back());
+        const Piece piece = pending.back();
         pending.pop_back();
-        if (piece.m_is_text) {
+        if (piece.m_text != nullptr) {
             out += piece.m_text;
             continue;
         }
@@ -94,17 +95,16 @@ std::string node_to_string(const std::vector<Node>& nodes, std::size_t index) {
         }
         // Pushed in reverse, so they come off in reading order.
         if (is_unary_node(node.m_type)) {
-            pending.push_back(text(")"));
-            pending.push_back(Piece{node.m_left, "", false});
-            out += unary_operator_symbol(node.m_type) + "(";
+            pending.push_back(Piece{0, ")"});
+            pending.push_back(Piece{node.m_left, nullptr});
+            out += unary_operator_prefix(node.m_type);
             continue;
         }
         assert(is_binary_node(node.m_type));
-        pending.push_back(text(")"));
-        pending.push_back(Piece{node.m_right, "", false});
-        pending.push_back(
-            text(") " + binary_operator_symbol(node.m_type) + " ("));
-        pending.push_back(Piece{node.m_left, "", false});
+        pending.push_back(Piece{0, ")"});
+        pending.push_back(Piece{node.m_right, nullptr});
+        pending.push_back(Piece{0, binary_operator_infix(node.m_type)});
+        pending.push_back(Piece{node.m_left, nullptr});
         out += "(";
     }
     return out;

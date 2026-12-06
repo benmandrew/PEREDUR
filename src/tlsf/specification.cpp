@@ -124,6 +124,11 @@ Formula conj(const std::vector<Formula>& section) {
         return section.front();
     }
     Formula::Builder out;
+    std::size_t n_nodes = section.size() - 1;
+    for (const Formula& formula : section) {
+        n_nodes += formula.n_subformulae();
+    }
+    out.reserve(n_nodes);
     out.push(section.front());
     for (std::size_t idx = 1; idx < section.size(); ++idx) {
         out.push(section[idx]);

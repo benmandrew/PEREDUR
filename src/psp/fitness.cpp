@@ -133,8 +133,14 @@ Specification with_guarantee_subset(const Specification& spec,
         assert(index < slots.size());
         guarantees.push_back(spec.m_guarantees[slots[index]]);
     }
-    Specification subset = spec;
+    // Built from the parts it keeps, so that the guarantees it drops are never
+    // copied. The assert fails when Specification gains a field this misses.
+    static_assert(sizeof(Specification) == 4 * sizeof(std::vector<int>));
+    Specification subset;
+    subset.m_assumptions = spec.m_assumptions;
     subset.m_guarantees = std::move(guarantees);
+    subset.m_in_atoms = spec.m_in_atoms;
+    subset.m_out_atoms = spec.m_out_atoms;
     return subset;
 }
 

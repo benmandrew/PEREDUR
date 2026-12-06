@@ -99,6 +99,20 @@ def crash_cause(output: str) -> tuple[str, bool]:
     return "exited without a recognised cause", False
 
 
+# ASan records a stack trace at every allocation for its reports; dropping
+# that cut the formula target's time per input by 18% on av2 (see "Fuzzing"
+# in docs/dev/testing.md).
+# A report then lacks only the allocation site, which replaying the unit with
+# default options restores. The quarantine stays, since use-after-free
+# detection rests on it. The caller's own ASAN_OPTIONS come after, and win.
+ASAN_DEFAULTS = "malloc_context_size=0"
+
+
+def asan_options() -> str:
+    own = os.environ.get("ASAN_OPTIONS", "")
+    return f"{ASAN_DEFAULTS}:{own}" if own else ASAN_DEFAULTS
+
+
 class Skips:
     """The keys each target skips, shared by its workers and kept in DIR so a
     later run on DIR resumes them."""
@@ -119,7 +133,11 @@ class Skips:
             keys = list(self.keys.get(target, []))
         extra = os.environ.get("PEREDUR_FUZZ_SKIP", "")
         keys += [k for k in extra.split(",") if k and k not in keys]
-        return {**os.environ, "PEREDUR_FUZZ_SKIP": ",".join(keys)}
+        return {
+            **os.environ,
+            "PEREDUR_FUZZ_SKIP": ",".join(keys),
+            "ASAN_OPTIONS": asan_options(),
+        }
 
     def add(self, target: str, key: str) -> bool:
         """Adds @p key for @p target; False if it was there already."""

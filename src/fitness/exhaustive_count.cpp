@@ -25,27 +25,25 @@ constexpr std::size_t k_word_shift = 6;
 // Bit j of an atom's column is the value that atom takes under assignment j,
 // assignment j being the number whose bit i is the value of atom i. The column
 // is built rather than walked, so the whole truth table is evaluated a word of
-// assignments at a time.
-std::vector<Word> atom_column(std::size_t index, std::size_t n_words) {
+// assignments at a time. Appended to @p stack, whose top n_words words are
+// then the column.
+void push_atom_column(std::vector<Word>& stack, std::size_t index,
+                      std::size_t n_words) {
     // Below the word width the pattern repeats inside every word, with period
     // 2^(index+1) bits.
     static constexpr std::array<Word, k_word_shift> k_patterns = {
         0xAAAAAAAAAAAAAAAAULL, 0xCCCCCCCCCCCCCCCCULL, 0xF0F0F0F0F0F0F0F0ULL,
         0xFF00FF00FF00FF00ULL, 0xFFFF0000FFFF0000ULL, 0xFFFFFFFF00000000ULL};
     if (index < k_word_shift) {
-        // Braces would select the initializer_list constructor and build a
-        // two-element vector.
-        // NOLINTNEXTLINE(modernize-return-braced-init-list)
-        return std::vector<Word>(n_words, k_patterns[index]);
+        stack.insert(stack.end(), n_words, k_patterns[index]);
+        return;
     }
     // At or above it the bit is constant across a word, so a word is all ones
     // or all zeros according to its own index.
-    std::vector<Word> column(n_words, 0);
     for (std::size_t word = 0; word < n_words; ++word) {
         const bool set = ((word >> (index - k_word_shift)) & 1U) != 0;
-        column[word] = set ? ~Word{0} : Word{0};
+        stack.push_back(set ? ~Word{0} : Word{0});
     }
-    return column;
 }
 
 struct Scan {
@@ -85,10 +83,10 @@ Scan scan_formula(const Formula& formula) {
     return scan;
 }
 
-// Folds a binary operator's right operand column into its left one.
-void fold_binary(Formula::Kind kind, std::vector<Word>& left,
-                 const std::vector<Word>& right) {
-    const std::size_t n_words = left.size();
+// Folds a binary operator's right operand column into its left one, each
+// @p n_words words long.
+void fold_binary(Formula::Kind kind, Word* left, const Word* right,
+                 std::size_t n_words) {
     switch (kind) {
         case Formula::Kind::And:
             for (std::size_t i = 0; i < n_words; ++i) {
@@ -114,35 +112,36 @@ void fold_binary(Formula::Kind kind, std::vector<Word>& left,
     }
 }
 
-// Evaluates the formula's truth table on a stack of columns: an atom pushes
-// its column, Not negates the top one, and a binary operator folds the top two
-// into one. Every kind this is reached with is one of the six scan_formula
-// accepts.
+// Evaluates the formula's truth table on a stack of columns, n_words words
+// each, laid end to end in one vector so that a node allocates nothing: an
+// atom pushes its column, Not negates the top one, and a binary operator folds
+// the top two into one. Every kind this is reached with is one of the six
+// scan_formula accepts.
 std::vector<Word> evaluate(const Formula& formula,
                            const std::map<std::string, std::size_t>& indices,
                            std::size_t n_words) {
-    std::vector<std::vector<Word>> columns;
+    std::vector<Word> stack;
     formula.visit_post_order(
         [&](Formula::Kind kind, const std::string* atom_name) {
             if (kind == Formula::Kind::Atom) {
                 const auto found = indices.find(*atom_name);
                 assert(found != indices.end());
-                columns.push_back(atom_column(found->second, n_words));
+                push_atom_column(stack, found->second, n_words);
                 return;
             }
+            Word* const top = stack.data() + stack.size() - n_words;
             if (kind == Formula::Kind::Not) {
-                for (Word& word : columns.back()) {
-                    word = ~word;
+                for (std::size_t word = 0; word < n_words; ++word) {
+                    top[word] = ~top[word];
                 }
                 return;
             }
-            assert(columns.size() >= 2);
-            const std::vector<Word> right = std::move(columns.back());
-            columns.pop_back();
-            fold_binary(kind, columns.back(), right);
+            assert(stack.size() >= 2 * n_words);
+            fold_binary(kind, top - n_words, top, n_words);
+            stack.resize(stack.size() - n_words);
         });
-    assert(columns.size() == 1);
-    return std::move(columns.back());
+    assert(stack.size() == n_words);
+    return stack;
 }
 
 }  // namespace

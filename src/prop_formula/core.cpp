@@ -8,12 +8,23 @@
 #include "hash_combine.hpp"
 #include "internal.hpp"
 
-Formula::Formula() : m_impl(std::make_shared<Impl>("true")) {}
+// Every default formula shares one arena: Impl is immutable, and the walks
+// that default-construct a Formula per subtree would otherwise parse "true"
+// and allocate each time. A function-local static, so a Formula built during
+// another translation unit's static initialisation still finds it.
+Formula::Formula()
+    : m_impl([] {
+          static const std::shared_ptr<const Impl> k_true =
+              std::make_shared<const Impl>("true");
+          return k_true;
+      }()) {}
 
 // Formula's constructor throws only bad_alloc, which at start-up has nowhere to
 // go but terminate.
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization)
 Formula Formula::true_formula = Formula("true");
+
+Formula::Formula(std::shared_ptr<const Impl> impl) : m_impl(std::move(impl)) {}
 
 Formula::Formula(const std::string& formula)
     : m_impl(std::make_shared<Impl>(formula)) {}

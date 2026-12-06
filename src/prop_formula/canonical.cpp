@@ -63,27 +63,45 @@ struct Emitted {
     std::size_t m_right = 0;
 };
 
+struct WalkFrame {
+    std::size_t m_id = 0;
+    std::size_t m_offset = 0;  // arena index of the subtree's first node
+    bool m_expanded = false;
+};
+
+// Buffers one canonical() call reuses, so that a comparison or a chain does
+// not allocate its own: the sort in canonical_chain compares O(n log n) times.
+struct Scratch {
+    std::vector<WalkFrame> m_left_walk;
+    std::vector<WalkFrame> m_right_walk;
+    std::vector<std::size_t> m_operands;
+    std::vector<std::size_t> m_chain_stack;
+};
+
 // Walks a form's arena in arena order, so that two forms are compared, and the
 // result written, without building the arenas in between. On an explicit
-// stack, since a form can be as deep as the formula.
+// stack, since a form can be as deep as the formula; the caller lends it.
 class ArenaWalk {
    public:
-    ArenaWalk(const Pool& pool, std::size_t root) : m_pool(pool) {
-        m_stack.push_back(Frame{root, 0, false});
+    ArenaWalk(const Pool& pool, std::size_t root, std::vector<WalkFrame>& stack)
+        : m_pool(pool), m_stack(stack) {
+        m_stack.clear();
+        m_stack.push_back(WalkFrame{root, 0, false});
     }
 
     bool next(Emitted& out) {
         while (!m_stack.empty()) {
-            const Frame frame = m_stack.back();
+            const WalkFrame frame = m_stack.back();
             const Form& form = m_pool[frame.m_id];
             if (form.m_type != NodeType::Atom && !frame.m_expanded) {
                 m_stack.back().m_expanded = true;
                 if (is_binary_node(form.m_type)) {
-                    m_stack.push_back(Frame{
+                    m_stack.push_back(WalkFrame{
                         form.m_right,
                         frame.m_offset + m_pool[form.m_left].m_size, false});
                 }
-                m_stack.push_back(Frame{form.m_left, frame.m_offset, false});
+                m_stack.push_back(
+                    WalkFrame{form.m_left, frame.m_offset, false});
                 continue;
             }
             m_stack.pop_back();
@@ -102,13 +120,8 @@ class ArenaWalk {
     }
 
    private:
-    struct Frame {
-        std::size_t m_id = 0;
-        std::size_t m_offset = 0;  // arena index of the subtree's first node
-        bool m_expanded = false;
-    };
     const Pool& m_pool;
-    std::vector<Frame> m_stack;
+    std::vector<WalkFrame>& m_stack;
 };
 
 const std::string& variable_of(const Emitted& node) {
@@ -118,12 +131,13 @@ const std::string& variable_of(const Emitted& node) {
 
 // Three-way comparison of two forms' arenas, as std::vector<Node> compares
 // them under Node's operator<: node by node, a prefix first.
-int compare_forms(const Pool& pool, std::size_t lhs, std::size_t rhs) {
+int compare_forms(const Pool& pool, std::size_t lhs, std::size_t rhs,
+                  Scratch& scratch) {
     if (lhs == rhs) {
         return 0;
     }
-    ArenaWalk left_walk(pool, lhs);
-    ArenaWalk right_walk(pool, rhs);
+    ArenaWalk left_walk(pool, lhs, scratch.m_left_walk);
+    ArenaWalk right_walk(pool, rhs, scratch.m_right_walk);
     Emitted left{};
     Emitted right{};
     while (true) {
@@ -167,9 +181,11 @@ std::size_t add_form(Pool& pool, NodeType type, std::size_t left,
 // parse(render(canonical(f))) is canonical(f) rather than a re-association of
 // it.
 std::size_t canonical_chain(Pool& pool, NodeType kind,
-                            const std::vector<std::size_t>& forms) {
-    std::vector<std::size_t> operands;
-    std::vector<std::size_t> stack;
+                            const std::vector<std::size_t>& forms,
+                            Scratch& scratch) {
+    std::vector<std::size_t>& operands = scratch.m_operands;
+    std::vector<std::size_t>& stack = scratch.m_chain_stack;
+    operands.clear();
     for (const std::size_t form : forms) {
         stack.push_back(form);
         while (!stack.empty()) {
@@ -184,14 +200,15 @@ std::size_t canonical_chain(Pool& pool, NodeType kind,
         }
     }
     std::sort(operands.begin(), operands.end(),
-              [&pool](std::size_t lhs, std::size_t rhs) {
-                  return compare_forms(pool, lhs, rhs) < 0;
+              [&pool, &scratch](std::size_t lhs, std::size_t rhs) {
+                  return compare_forms(pool, lhs, rhs, scratch) < 0;
               });
-    operands.erase(std::unique(operands.begin(), operands.end(),
-                               [&pool](std::size_t lhs, std::size_t rhs) {
-                                   return compare_forms(pool, lhs, rhs) == 0;
-                               }),
-                   operands.end());
+    operands.erase(
+        std::unique(operands.begin(), operands.end(),
+                    [&pool, &scratch](std::size_t lhs, std::size_t rhs) {
+                        return compare_forms(pool, lhs, rhs, scratch) == 0;
+                    }),
+        operands.end());
     std::size_t chain = operands.front();
     for (std::size_t i = 1; i < operands.size(); ++i) {
         chain = add_form(pool, kind, chain, operands[i]);
@@ -214,23 +231,23 @@ std::size_t canonical_unary(Pool& pool, NodeType kind, std::size_t inner) {
 // and Iff are the commutative ones, whose operand order carries no meaning;
 // Implies and the three temporal binaries keep theirs.
 std::size_t canonical_binary(Pool& pool, NodeType kind, std::size_t left,
-                             std::size_t right) {
+                             std::size_t right, Scratch& scratch) {
     // Iff is commutative and associative, but not idempotent -- `a <-> a` is
     // the constant true rather than `a` -- so its operands are ordered and
     // neither flattened nor deduplicated. Deduplicating there would change
     // what the formula says.
     const bool ordered =
-        kind != NodeType::Iff || compare_forms(pool, right, left) >= 0;
+        kind != NodeType::Iff || compare_forms(pool, right, left, scratch) >= 0;
     const std::size_t first = ordered ? left : right;
     const std::size_t second = ordered ? right : left;
     return add_form(pool, kind, first, second);
 }
 
 // The arena of the form at @p root.
-Arena write_arena(const Pool& pool, std::size_t root) {
+Arena write_arena(const Pool& pool, std::size_t root, Scratch& scratch) {
     Arena nodes;
     nodes.reserve(pool[root].m_size);
-    ArenaWalk walk(pool, root);
+    ArenaWalk walk(pool, root, scratch.m_left_walk);
     Emitted node{};
     while (walk.next(node)) {
         nodes.push_back(
@@ -292,6 +309,8 @@ Formula Formula::canonical() const {
     pool.reserve(nodes.size());
     // The pool id of each needed node's canonical form.
     std::vector<std::size_t> forms(nodes.size(), 0);
+    Scratch scratch;
+    std::vector<std::size_t> operands;
     for (std::size_t index = 0; index < nodes.size(); ++index) {
         if (!needed[index]) {
             continue;
@@ -305,16 +324,17 @@ Formula Formula::canonical() const {
                 canonical_unary(pool, node.m_type, forms[node.m_left]);
         } else if (node.m_type == NodeType::And ||
                    node.m_type == NodeType::Or) {
-            std::vector<std::size_t> operands;
-            operands.reserve(chains[index].size());
+            operands.clear();
             for (const std::size_t operand : chains[index]) {
                 operands.push_back(forms[operand]);
             }
-            forms[index] = canonical_chain(pool, node.m_type, operands);
+            forms[index] =
+                canonical_chain(pool, node.m_type, operands, scratch);
         } else {
-            forms[index] = canonical_binary(
-                pool, node.m_type, forms[node.m_left], forms[node.m_right]);
+            forms[index] =
+                canonical_binary(pool, node.m_type, forms[node.m_left],
+                                 forms[node.m_right], scratch);
         }
     }
-    return from_node_arena(write_arena(pool, forms.back()));
+    return from_node_arena(write_arena(pool, forms.back(), scratch));
 }

@@ -127,6 +127,9 @@ class Formula {
         Builder(Builder&&) noexcept;
         Builder& operator=(Builder&&) noexcept;
 
+        /// Makes room for @p n_nodes nodes in all, so that pushing up to that
+        /// many allocates once.
+        void reserve(std::size_t n_nodes);
         /// Pushes a copy of @p formula; costs its size.
         void push(const Formula& formula);
         /// Replaces the top operand with op(top).
@@ -377,6 +380,8 @@ class Formula {
     /// bump, and lets operator< / operator== short-circuit on pointer
     /// identity.
     std::shared_ptr<const Impl> m_impl;
+
+    explicit Formula(std::shared_ptr<const Impl> impl);
 
     /// Wraps an already-built node arena (root last) in a Formula. Used by the
     /// temporal construction/extraction path in transform.cpp.
