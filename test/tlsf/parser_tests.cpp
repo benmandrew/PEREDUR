@@ -227,6 +227,44 @@ TEST(test_error_cases) {
         "reject: garbage input throws, never crashes");
 }
 
+// A fuzzed file of a few thousand `(` overflowed the stack when each rule
+// was one recursive call. On a 256 KiB stack, recursion fails at a depth of
+// a few hundred; the explicit stack parses each nesting rule 5000 deep.
+TEST(test_deep_nesting_parses_without_overflow) {
+    auto first = [](const std::string& body) {
+        return tlsf::parse(
+                   tlsf_doc("OUTPUTS { g; h; } GUARANTEE { " + body + "; }"))
+            .m_guarantee.front()
+            .m_formula;
+    };
+    auto repeat = [](std::size_t count, const std::string& piece) {
+        std::string out;
+        for (std::size_t i = 0; i < count; ++i) {
+            out += piece;
+        }
+        return out;
+    };
+    constexpr std::size_t k_depth = 5000;
+    // Each node copies its operands' arenas, so build time is quadratic in
+    // the depth; past 5000 the suite slows under ASan for no extra cover.
+    run_on_small_stack(std::size_t{256} * 1024, [&] {
+        expect(first(repeat(k_depth, "(") + "g" + repeat(k_depth, ")")) ==
+                   first("g"),
+               "depth: parentheses nest without changing the formula");
+        for (const auto& [piece, what] :
+             {std::pair{"! ", "negations"}, std::pair{"X ", "X operators"},
+              std::pair{"F[1] ", "bounded operators"},
+              std::pair{"g -> ", "implications"},
+              std::pair{"g U ", "untils"}}) {
+            expect(first(repeat(k_depth, piece) + "h").to_string().size() >
+                       k_depth,
+                   std::string("depth: a chain of ") + what + " parses");
+        }
+    });
+    expect(first("((g -> h) U X[2] (h))") == first("(g -> h) U (X (X (h)))"),
+           "depth: the frames resume each rule where it left off");
+}
+
 TEST(test_to_ltl_standard_lowering) {
     // GR(1)-style arbiter.
     const tlsf::Specification arbiter =

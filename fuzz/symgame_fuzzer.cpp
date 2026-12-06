@@ -8,10 +8,16 @@
 // simplifier changes which conjuncts the game can take; a decided variant
 // that disagrees aborts, and libFuzzer keeps the input.
 //
-//   variants  as generated; without the simplifier; conjuncts reordered, which
-//             changes the variable order and the quantification schedule;
-//             atoms renamed within each side of the partition; and the first
-//             again, which must repeat itself in the same process.
+//   variants  as generated, always; then one more, drawn from the input:
+//             without the simplifier; conjuncts reordered, which changes the
+//             variable order and the quantification schedule; atoms renamed
+//             within each side of the partition; one conjunct duplicated; or
+//             the query as generated again, which must repeat itself in the
+//             same process.
+//
+// One extra variant per case, not all five: a decide call is 93% of a case's
+// time, so this runs about twice as many queries per second, and each variant
+// still runs on a fifth of them.
 //
 // The game is compiled into this binary with coverage, so libFuzzer steers the
 // inputs towards its rarer branches. Spot is linked uninstrumented.
@@ -283,6 +289,16 @@ Case renamed(const Case& query, FuzzedDataProvider& data) {
     return result;
 }
 
+// The same query with one conjunct appearing twice. A conjunction is
+// idempotent, so the verdict must not move.
+Case duplicated(const Case& query, FuzzedDataProvider& data) {
+    Case result = query;
+    const std::size_t idx = data.ConsumeIntegralInRange<std::size_t>(
+        0, result.m_conjuncts.size() - 1);
+    result.m_conjuncts.push_back(result.m_conjuncts[idx]);
+    return result;
+}
+
 Case reordered(const Case& query, FuzzedDataProvider& data) {
     Case result = query;
     for (std::size_t i = result.m_conjuncts.size(); i > 1; --i) {
@@ -348,11 +364,24 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
         Case m_query;
         bool m_simplify = true;
     };
-    std::vector<Variant> variants = {{"as generated", query, true},
-                                     {"no simplifier", query, false}};
-    variants.push_back({"reordered", reordered(query, data), true});
-    variants.push_back({"renamed", renamed(query, data), true});
-    variants.push_back({"repeated", query, true});
+    std::vector<Variant> variants = {{"as generated", query, true}};
+    switch (data.ConsumeIntegralInRange<int>(0, 4)) {
+        case 0:
+            variants.push_back({"no simplifier", query, false});
+            break;
+        case 1:
+            variants.push_back({"reordered", reordered(query, data), true});
+            break;
+        case 2:
+            variants.push_back({"renamed", renamed(query, data), true});
+            break;
+        case 3:
+            variants.push_back({"duplicated", duplicated(query, data), true});
+            break;
+        default:
+            variants.push_back({"repeated", query, true});
+            break;
+    }
     bool decided = false;
     bool expected = false;
     for (const Variant& variant : variants) {

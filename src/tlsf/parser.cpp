@@ -2,6 +2,8 @@
 
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -283,67 +285,100 @@ class Parser {
     }
 
     // --- LTL expression grammar (loosest to tightest) ---
+    //
+    //   iff     := implies ("<->" implies)*
+    //   implies := or ("->" implies)?                    right-associative
+    //   or      := and (("|" | "||") and)*
+    //   and     := until (("&" | "&&") until)*
+    //   until   := unary (("U" | "R" | "W") until)?      right-associative
+    //   unary   := "!" unary | "X" ("[" n "]")? unary
+    //            | ("F" | "G") ("[" a (".." b)? "]")? unary
+    //            | "(" iff ")" | name
+    //
+    // TLSF's boolean connectives are the doubled `&&`/`||`; the single
+    // `&`/`|` are accepted too so SPOT-syntax formulae (e.g.
+    // Formula::to_string output) round-trip.
+    //
+    // Run on an explicit stack of frames rather than as one function per rule
+    // calling the next, as in src/prop_formula/parser.cpp. The text sets the
+    // nesting depth, and a few thousand `(` or `!` overflowed the stack as
+    // recursion. Each frame is one rule invocation, stepped as the recursive
+    // version ran it, so tokens are read and checked in the same order.
+    enum class Rule : std::uint8_t { Iff, Implies, Or, And, Until, Unary };
 
-    Formula parse_expr() { return parse_iff(); }
+    // Where a Unary frame resumes once its operand is parsed.
+    enum class After : std::uint8_t { Start, Unary, NextN, Bounded, Paren };
 
-    Formula parse_iff() {
-        Formula lhs = parse_implies();
-        while (accept(Tok::Iff)) {
-            Formula rhs = parse_implies();
-            lhs = Formula::make_binary(Formula::Kind::Iff, lhs, rhs);
-        }
-        return lhs;
-    }
+    struct Frame {
+        Rule m_rule = Rule::Iff;
+        // 0 before the first operand, 1 after it, 2 after a later operand;
+        // Unary frames use m_after instead.
+        std::uint8_t m_stage = 0;
+        After m_after = After::Start;
+        Formula::Kind m_kind = Formula::Kind::Atom;
+        Formula m_lhs;
+        std::size_t m_lower = 0;
+        std::size_t m_upper = 0;
+    };
 
-    Formula parse_implies() {
-        Formula lhs = parse_or();
-        if (accept(Tok::Implies)) {
-            Formula rhs = parse_implies();  // right-associative
-            return Formula::make_binary(Formula::Kind::Implies, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    // TLSF's boolean connectives are the doubled `&&`/`||`; the
-    // single-character
-    // `&`/`|` are accepted too so SPOT-syntax formulae (e.g. Formula::to_string
-    // output) round-trip.
-    Formula parse_or() {
-        Formula lhs = parse_and();
-        while (peek().m_type == Tok::Or || peek().m_type == Tok::OrOr) {
-            advance();
-            Formula rhs = parse_and();
-            lhs = Formula::make_binary(Formula::Kind::Or, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    Formula parse_and() {
-        Formula lhs = parse_until();
-        while (peek().m_type == Tok::And || peek().m_type == Tok::AndAnd) {
-            advance();
-            Formula rhs = parse_until();
-            lhs = Formula::make_binary(Formula::Kind::And, lhs, rhs);
-        }
-        return lhs;
-    }
-
-    Formula parse_until() {
-        Formula lhs = parse_unary();
-        if (peek().m_type == Tok::Ident &&
-            (peek().m_text == "U" || peek().m_text == "R" ||
-             peek().m_text == "W")) {
-            const std::string op_text = advance().m_text;
-            Formula rhs = parse_until();  // right-associative
-            Formula::Kind kind = Formula::Kind::Until;
-            if (op_text == "R") {
-                kind = Formula::Kind::Release;
-            } else if (op_text == "W") {
-                kind = Formula::Kind::WeakUntil;
+    Formula parse_expr() {
+        std::vector<Frame> stack(1);
+        // The value the frame just popped returned, which its caller reads
+        // when it resumes.
+        Formula value;
+        while (!stack.empty()) {
+            const std::optional<Rule> callee = step(stack.back(), value);
+            if (callee) {
+                Frame frame;
+                frame.m_rule = *callee;
+                stack.push_back(std::move(frame));
+            } else {
+                stack.pop_back();
             }
-            return Formula::make_binary(kind, lhs, rhs);
         }
-        return lhs;
+        return value;
+    }
+
+    // Advances @p frame until it calls a rule or returns. Returns the rule to
+    // call, having recorded in the frame where to resume; or std::nullopt
+    // with the frame's result in @p value. On resumption @p value holds what
+    // the callee returned.
+    std::optional<Rule> step(Frame& frame, Formula& value) {
+        switch (frame.m_rule) {
+            case Rule::Iff:
+                return step_left_chain(frame, value, Rule::Implies,
+                                       Formula::Kind::Iff,
+                                       [this] { return accept(Tok::Iff); });
+            case Rule::Implies:
+                if (frame.m_stage == 0) {
+                    frame.m_stage = 1;
+                    return Rule::Or;
+                }
+                if (frame.m_stage == 1) {
+                    if (accept(Tok::Implies)) {
+                        frame.m_lhs = std::move(value);
+                        frame.m_stage = 2;
+                        return Rule::Implies;
+                    }
+                    return std::nullopt;
+                }
+                value = Formula::make_binary(Formula::Kind::Implies,
+                                             frame.m_lhs, value);
+                return std::nullopt;
+            case Rule::Or:
+                return step_left_chain(
+                    frame, value, Rule::And, Formula::Kind::Or,
+                    [this] { return accept_either(Tok::Or, Tok::OrOr); });
+            case Rule::And:
+                return step_left_chain(
+                    frame, value, Rule::Until, Formula::Kind::And,
+                    [this] { return accept_either(Tok::And, Tok::AndAnd); });
+            case Rule::Until:
+                return step_until(frame, value);
+            case Rule::Unary:
+                return step_unary(frame, value);
+        }
+        __builtin_unreachable();
     }
 
     // `@` and `'` mark bus access and primed signals. Both may follow a signal
@@ -365,44 +400,132 @@ class Parser {
         reject_signal_access();
     }
 
-    Formula parse_unary() {
+    bool accept_either(Tok first, Tok second) {
+        if (peek().m_type == first || peek().m_type == second) {
+            advance();
+            return true;
+        }
+        return false;
+    }
+
+    // A left-associative chain: operand (connective operand)*.
+    template <typename Connective>
+    static std::optional<Rule> step_left_chain(Frame& frame, Formula& value,
+                                               Rule operand, Formula::Kind kind,
+                                               Connective connective) {
+        if (frame.m_stage == 0) {
+            frame.m_stage = 1;
+            return operand;
+        }
+        if (frame.m_stage == 1) {
+            frame.m_lhs = std::move(value);
+        } else {
+            frame.m_lhs = Formula::make_binary(kind, frame.m_lhs, value);
+        }
+        if (connective()) {
+            frame.m_stage = 2;
+            return operand;
+        }
+        value = std::move(frame.m_lhs);
+        return std::nullopt;
+    }
+
+    std::optional<Rule> step_until(Frame& frame, Formula& value) {
+        if (frame.m_stage == 0) {
+            frame.m_stage = 1;
+            return Rule::Unary;
+        }
+        if (frame.m_stage == 2) {
+            value = Formula::make_binary(frame.m_kind, frame.m_lhs, value);
+            return std::nullopt;
+        }
+        if (peek().m_type == Tok::Ident &&
+            (peek().m_text == "U" || peek().m_text == "R" ||
+             peek().m_text == "W")) {
+            const std::string op_text = advance().m_text;
+            frame.m_kind = Formula::Kind::Until;
+            if (op_text == "R") {
+                frame.m_kind = Formula::Kind::Release;
+            } else if (op_text == "W") {
+                frame.m_kind = Formula::Kind::WeakUntil;
+            }
+            frame.m_lhs = std::move(value);
+            frame.m_stage = 2;
+            return Rule::Until;
+        }
+        return std::nullopt;
+    }
+
+    std::optional<Rule> step_unary(Frame& frame, Formula& value) {
+        switch (frame.m_after) {
+            case After::Start:
+                return start_unary(frame, value);
+            case After::Unary:
+                value = Formula::make_unary(frame.m_kind, value);
+                return std::nullopt;
+            case After::NextN:
+                value = nest_next(value, frame.m_lower);
+                return std::nullopt;
+            case After::Bounded:
+                value = expand_bounded(frame.m_kind, value, frame.m_lower,
+                                       frame.m_upper);
+                return std::nullopt;
+            case After::Paren:
+                expect(Tok::RParen, "')'");
+                return std::nullopt;
+        }
+        __builtin_unreachable();
+    }
+
+    std::optional<Rule> start_unary(Frame& frame, Formula& value) {
         reject_unsupported_operand();
         if (accept(Tok::Not)) {
-            return Formula::make_unary(Formula::Kind::Not, parse_unary());
+            frame.m_kind = Formula::Kind::Not;
+            frame.m_after = After::Unary;
+            return Rule::Unary;
         }
         if (peek().m_type == Tok::Ident) {
             const std::string& text = peek().m_text;
             if (text == "X") {
                 advance();
-                return parse_next();
+                start_next(frame);
+                return Rule::Unary;
             }
-            if (text == "F") {
+            if (text == "F" || text == "G") {
+                const Formula::Kind kind = text == "F"
+                                               ? Formula::Kind::Eventually
+                                               : Formula::Kind::Globally;
                 advance();
-                return parse_bounded(Formula::Kind::Eventually);
-            }
-            if (text == "G") {
-                advance();
-                return parse_bounded(Formula::Kind::Globally);
+                start_bounded(frame, kind);
+                return Rule::Unary;
             }
         }
-        return parse_primary();
+        if (accept(Tok::LParen)) {
+            frame.m_after = After::Paren;
+            return Rule::Iff;
+        }
+        value = parse_operand();
+        return std::nullopt;
     }
 
     // X phi, or X[n] phi expanded to n nested Next.
-    Formula parse_next() {
+    void start_next(Frame& frame) {
         if (accept(Tok::LBracket)) {
-            const std::size_t count = parse_bound_number();
+            frame.m_lower = parse_bound_number();
             expect(Tok::RBracket, "']'");
-            Formula operand = parse_unary();
-            return nest_next(operand, count);
+            frame.m_after = After::NextN;
+            return;
         }
-        return Formula::make_unary(Formula::Kind::Next, parse_unary());
+        frame.m_kind = Formula::Kind::Next;
+        frame.m_after = After::Unary;
     }
 
     // F phi / G phi, or F[a..b] / G[a..b] expanded to an Or/And of X-chains.
-    Formula parse_bounded(Formula::Kind unary_kind) {
+    void start_bounded(Frame& frame, Formula::Kind unary_kind) {
+        frame.m_kind = unary_kind;
         if (!accept(Tok::LBracket)) {
-            return Formula::make_unary(unary_kind, parse_unary());
+            frame.m_after = After::Unary;
+            return;
         }
         const std::size_t lower = parse_bound_number();
         std::size_t upper = lower;
@@ -415,7 +538,14 @@ class Parser {
                 "TLSF parse error: bounded operator lower bound exceeds upper "
                 "bound");
         }
-        Formula operand = parse_unary();
+        frame.m_lower = lower;
+        frame.m_upper = upper;
+        frame.m_after = After::Bounded;
+    }
+
+    static Formula expand_bounded(Formula::Kind unary_kind,
+                                  const Formula& operand, std::size_t lower,
+                                  std::size_t upper) {
         const Formula::Kind combine = (unary_kind == Formula::Kind::Globally)
                                           ? Formula::Kind::And
                                           : Formula::Kind::Or;
@@ -453,12 +583,8 @@ class Parser {
         return result;
     }
 
-    Formula parse_primary() {
-        if (accept(Tok::LParen)) {
-            Formula inner = parse_expr();
-            expect(Tok::RParen, "')'");
-            return inner;
-        }
+    // An operand that is not parenthesised: a constant or a signal.
+    Formula parse_operand() {
         reject_unsupported_operand();
         if (peek().m_type == Tok::Ident) {
             return parse_ident_operand();

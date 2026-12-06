@@ -40,12 +40,25 @@ namespace formula_key {
 /// every lookup, which is most of what this is here to avoid.
 const std::string& canonical(const std::string& ltl);
 
-/// A canonical key whose atoms are renamed to a canonical sequence in order of
-/// first appearance, so that two formulae differing only in their atom names
-/// share it. Sound only where the cached value is invariant under a bijective
-/// renaming. The boolean constants are ordinary atoms by convention and are
-/// left alone, renaming one being how a constant becomes a free variable.
+/// A canonical key whose atoms are renamed to `fk0`, `fk1`, ..., so that two
+/// formulae differing only in their atom names share it. Sound only where the
+/// cached value is invariant under a bijective renaming. The boolean
+/// constants are ordinary atoms by convention and are left alone, renaming
+/// one being how a constant becomes a free variable.
+///
+/// The numbering cannot follow the canonical form's order, since
+/// `canonical` sorts operands by atom name and a renaming reorders them. It
+/// comes from the formula's shape instead (see `renaming`), and the renamed
+/// formula is put in canonical form again.
 const std::string& renamed(const std::string& ltl);
+
+/// The atoms of @p ltl in the order `renamed` numbers them: entry i becomes
+/// `fk<i>`. The order is fixed by the formula's shape, refining each atom
+/// by the contexts it occurs in, so renaming the atoms of @p ltl renames the
+/// order with them. Atoms that refinement cannot separate are ordered by
+/// name; the key depends on that choice only when no symmetry of the formula
+/// swaps them. Empty for a formula that does not parse.
+std::vector<std::string> renaming(const std::string& ltl);
 
 /// A canonical key for a realizability query. The renaming preserves the
 /// input/output partition, since realizability is invariant under a bijection
