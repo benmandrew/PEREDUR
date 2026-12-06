@@ -12,6 +12,7 @@ Four targets live in `fuzz/`. "Fuzzing" in `docs/dev/testing.md` says what each 
 | `fuzz_ltl_equivalence` | `ltl_equivalence_fuzzer` | ~70 exec/s | FRET formaliser + `ltlfilt` |
 | `fuzz_implication` | `implication_fuzzer` | ~70 exec/s | `ltlfilt` |
 | `fuzz_parser` | `parser_fuzzer` | ~9,900 exec/s | round trip through the writers |
+| `fuzz_counting` | `counting_fuzzer` | ~250 exec/s | truth tables, word enumeration, ganak |
 | `fuzz_symgame` | `symgame_fuzzer` | ~90 exec/s | Spot's `ltl_to_game` / `solve_game` |
 
 ## Build
