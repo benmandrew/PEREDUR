@@ -205,6 +205,7 @@ target_sources(peredur_fitness PRIVATE
     src/psp/order_moves.cpp
     src/psp/pipeline.cpp
     src/psp/seeding.cpp
+    src/tlsf/seeding.cpp
     src/psp/serialisation.cpp
 )
 target_include_directories(peredur_fitness PUBLIC include)

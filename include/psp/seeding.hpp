@@ -32,10 +32,13 @@ enum class SeedRelation : std::uint8_t {
 const char* seed_relation_name(SeedRelation relation);
 
 /// One seeded fault: guarantee @p m_slot of the base replaced by
-/// @p m_requirement.
+/// @p m_requirement, or, when @p m_assumption is set, assumption @p m_slot
+/// dropped.
 struct SeededEdit {
-    /// The guarantee's index in the base.
+    /// The guarantee's index in the base, or the assumption's.
     std::size_t m_slot = 0;
+    /// Whether the edit drops assumption @p m_slot.
+    bool m_assumption = false;
     /// The fault class:
     ///
     /// - `pattern-step`: the pattern moved to a cover above it in the order
@@ -57,12 +60,14 @@ struct SeededEdit {
     /// - `flip-literal`: one atom occurrence in a field negated, or its
     ///   negation removed;
     /// - `swap-signal`: one atom occurrence replaced by another atom of the
-    ///   same kind, input for input and output for output.
+    ///   same kind, input for input and output for output;
+    /// - `drop-assumption`: one live assumption tombstoned.
     std::string m_edit;
     /// The field the edit moved: "pattern", "count", "scope", "p", "s", "q"
-    /// or "r" ("q,r" for swap-delimiters).
+    /// or "r" ("q,r" for swap-delimiters, "assumption" for
+    /// drop-assumption).
     std::string m_field;
-    /// The edited guarantee.
+    /// The edited guarantee, or the dropped assumption with `m_removed` set.
     Requirement m_requirement;
     /// Its relation to the base's guarantee by rule.
     SeedRelation m_relation = SeedRelation::Sideways;
@@ -70,10 +75,12 @@ struct SeededEdit {
 
 /// Every single-slot fault of @p base that the rule does not prove weaker
 /// than or equal to the slot it replaces, in a fixed order: slot by slot,
-/// then by fault class in the order SeededEdit lists them. Fixed, removed
-/// and unweakenable guarantees and the assumptions are never edited, and an
-/// edit that makes the guarantee equal to another live one of @p base is
-/// left out, since the specification would then drop it.
+/// then by fault class in the order SeededEdit lists them, then one
+/// drop-assumption per live assumption. Fixed, removed and unweakenable
+/// guarantees are never edited, and an edit that makes the guarantee equal to
+/// another live one of @p base is left out, since the specification would
+/// then drop it. Dropping an assumption strengthens the specification, so its
+/// relation is Stronger.
 ///
 /// A field that a pattern or scope move makes the requirement read takes,
 /// in turn, each formula of the specification that some live requirement
@@ -81,7 +88,19 @@ struct SeededEdit {
 /// several edits.
 std::vector<SeededEdit> seeded_edits(const Specification& base);
 
-/// @p base with guarantee @p edit.m_slot replaced by @p edit.m_requirement.
+/// The faults of guarantee @p slot of @p base alone, in seeded_edits' order:
+/// empty where the slot is fixed, removed or unweakenable. A caller that
+/// wants one slot's faults pays for that slot only, where seeded_edits builds
+/// every slot's.
+std::vector<SeededEdit> guarantee_edits(const Specification& base,
+                                        std::size_t slot);
+
+/// The drop-assumption faults of @p base, one per live assumption that is not
+/// fixed, in slot order: the tail of seeded_edits.
+std::vector<SeededEdit> assumption_drops(const Specification& base);
+
+/// @p base with guarantee @p edit.m_slot replaced by @p edit.m_requirement,
+/// or with assumption @p edit.m_slot tombstoned.
 Specification apply_seeded_edit(const Specification& base,
                                 const SeededEdit& edit);
 

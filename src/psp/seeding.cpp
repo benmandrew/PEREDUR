@@ -6,10 +6,12 @@
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
+#include <iterator>
 #include <optional>
 #include <set>
 #include <string>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -579,51 +581,92 @@ const char* seed_relation_name(SeedRelation relation) {
     __builtin_unreachable();
 }
 
+namespace {
+
+// The faults of guarantee @p slot of @p base, as seeded_edits lists them.
+void add_guarantee_edits(const Specification& base, const Pools& pools,
+                         std::size_t slot, std::vector<SeededEdit>& result) {
+    const Requirement& req = base.m_guarantees.at(slot);
+    if (req.m_removed || req.is_fixed() || !req.m_weakenable) {
+        return;
+    }
+    std::vector<Candidate> candidates;
+    pattern_edits(req, pools, candidates);
+    scope_edits(req, pools, candidates);
+    count_edits(req, candidates);
+    formula_edits(req, pools, candidates);
+    // A slot of a SYNTECH17 import can have thousands of candidates, so the
+    // earlier ones are bucketed by their text before the exact comparison.
+    std::unordered_map<std::string, std::vector<Requirement>> seen;
+    for (Candidate& candidate : candidates) {
+        const Requirement& edited = candidate.requirement;
+        std::vector<Requirement>& bucket = seen[edited.to_string()];
+        if (edited == req ||
+            std::find(bucket.begin(), bucket.end(), edited) != bucket.end() ||
+            (empties_scope(edited) && !empties_scope(req)) ||
+            requirement_implies(req, edited)) {
+            continue;
+        }
+        const bool duplicates =
+            std::any_of(base.m_guarantees.begin(), base.m_guarantees.end(),
+                        [&edited](const Requirement& other) {
+                            return !other.m_removed && other == edited;
+                        });
+        if (duplicates) {
+            continue;
+        }
+        bucket.push_back(edited);
+        const SeedRelation relation = requirement_implies(edited, req)
+                                          ? SeedRelation::Stronger
+                                          : SeedRelation::Sideways;
+        result.push_back({slot, false, std::move(candidate.edit),
+                          std::move(candidate.field), edited, relation});
+    }
+}
+
+}  // namespace
+
 std::vector<SeededEdit> seeded_edits(const Specification& base) {
     const Pools pools = pools_of(base);
     std::vector<SeededEdit> result;
     for (std::size_t slot = 0; slot < base.m_guarantees.size(); ++slot) {
-        const Requirement& req = base.m_guarantees[slot];
-        if (req.m_removed || req.is_fixed() || !req.m_weakenable) {
+        add_guarantee_edits(base, pools, slot, result);
+    }
+    std::vector<SeededEdit> drops = assumption_drops(base);
+    result.insert(result.end(), std::make_move_iterator(drops.begin()),
+                  std::make_move_iterator(drops.end()));
+    return result;
+}
+
+std::vector<SeededEdit> guarantee_edits(const Specification& base,
+                                        std::size_t slot) {
+    std::vector<SeededEdit> result;
+    add_guarantee_edits(base, pools_of(base), slot, result);
+    return result;
+}
+
+std::vector<SeededEdit> assumption_drops(const Specification& base) {
+    std::vector<SeededEdit> result;
+    for (std::size_t slot = 0; slot < base.m_assumptions.size(); ++slot) {
+        const Requirement& req = base.m_assumptions[slot];
+        if (req.m_removed || req.is_fixed()) {
             continue;
         }
-        std::vector<Candidate> candidates;
-        pattern_edits(req, pools, candidates);
-        scope_edits(req, pools, candidates);
-        count_edits(req, candidates);
-        formula_edits(req, pools, candidates);
-        std::vector<Requirement> seen;
-        for (Candidate& candidate : candidates) {
-            const Requirement& edited = candidate.requirement;
-            if (edited == req || requirement_implies(req, edited) ||
-                (empties_scope(edited) && !empties_scope(req)) ||
-                std::find(seen.begin(), seen.end(), edited) != seen.end()) {
-                continue;
-            }
-            const bool duplicates =
-                std::any_of(base.m_guarantees.begin(), base.m_guarantees.end(),
-                            [&edited](const Requirement& other) {
-                                return !other.m_removed && other == edited;
-                            });
-            if (duplicates) {
-                continue;
-            }
-            seen.push_back(edited);
-            const SeedRelation relation = requirement_implies(edited, req)
-                                              ? SeedRelation::Stronger
-                                              : SeedRelation::Sideways;
-            result.push_back({slot, std::move(candidate.edit),
-                              std::move(candidate.field), edited, relation});
-        }
+        Requirement dropped = req;
+        dropped.m_removed = true;
+        result.push_back({slot, true, "drop-assumption", "assumption",
+                          std::move(dropped), SeedRelation::Stronger});
     }
     return result;
 }
 
 Specification apply_seeded_edit(const Specification& base,
                                 const SeededEdit& edit) {
-    assert(edit.m_slot < base.m_guarantees.size());
     Specification out = base;
-    out.m_guarantees[edit.m_slot] = edit.m_requirement;
+    std::vector<Requirement>& pool =
+        edit.m_assumption ? out.m_assumptions : out.m_guarantees;
+    assert(edit.m_slot < pool.size());
+    pool[edit.m_slot] = edit.m_requirement;
     return out;
 }
 
