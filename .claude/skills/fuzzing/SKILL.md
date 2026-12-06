@@ -13,7 +13,7 @@ Seven libFuzzer targets and one exhaustive sweep live in `fuzz/`. "Fuzzing" in `
 | `fuzz_implication` | `implication_fuzzer` | `ltlfilt` |
 | `fuzz_parser` | `parser_fuzzer` | round trip through the writers |
 | `fuzz_formula` | `formula_fuzzer` | truth tables, `ltlfilt` on one temporal case in eight |
-| `fuzz_counting` | `counting_fuzzer` | truth tables, word enumeration, ganak |
+| `fuzz_counting` | `counting_fuzzer` | truth tables, LTLf word enumeration, ganak |
 | `fuzz_operators` | `operators_fuzzer` | `ltlfilt` and the operators' documented contracts |
 | `fuzz_symgame` | `symgame_fuzzer` | Spot's `ltl_to_game` / `solve_game` |
 
@@ -52,9 +52,8 @@ Give `parser_fuzzer` a large `-max_len`. The default 4096 bytes caps a formula a
 
 ## Skip variables
 
-Each one turns off checks that fail on a known defect, so that a run looks past it. `fuzz.py` sets the first two from `KNOWN_DEFECTS`; a value already in the environment wins. Remove an entry from `KNOWN_DEFECTS` when its defect is fixed.
+Each one turns off checks that fail on a known defect, so that a run looks past it. `fuzz.py` sets any listed in `KNOWN_DEFECTS`, which is empty while no defect is open; a value already in the environment wins. Remove an entry from `KNOWN_DEFECTS` when its defect is fixed.
 
-- `PEREDUR_FUZZ_COUNTING_SKIP_NONDET=1` and `PEREDUR_FUZZ_COUNTING_SKIP_CONJUNCTION=1` (counting).
 - `PEREDUR_FUZZ_FORMULA_SKIP` (formula): comma-separated check names, the first argument of each `violation()`.
 
 `PEREDUR_FUZZ_SPOT_SERVER=0` makes the targets exec Spot instead of using the fork server.

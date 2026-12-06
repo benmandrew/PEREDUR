@@ -13,27 +13,29 @@
 //   count_dnf_label is also run with a small work limit, so its CNF fallback
 //   is taken, both with a DIMACS counter enumerated here and with ganak.
 // - The length-k traces of an LTL formula over n atoms, count_traces over the
-//   automaton build_transfer_system_from_ltl makes with `ltl2tgba -D -S`. Its
-//   value is e_0^T T^k m, the runs of length k ending in an accepting state,
-//   which is a property of the automaton rather than of the language. It has a
-//   ground truth for formulae built from propositional operators and X: after
-//   d + 1 letters, d being the X depth, the residual of such a formula is true
-//   or false, and the minimal deterministic automaton that ltl2tgba builds for
-//   an obligation formula sits in its accepting sink or nowhere. So for
-//   k > d the count is the number of words of length d + 1 that satisfy the
-//   formula, enumerated here, times 2^(n (k - d - 1)).
+//   automaton build_transfer_system_from_ltl makes with ltlf2dfa. Its value is
+//   the number of traces of exactly k letters on which the formula holds read
+//   over finite traces (LTLf, with a weak X that holds at the last letter),
+//   and 0 for k = 0 (include/fitness/model_counter.hpp). The target counts
+//   the same thing by enumerating every word of k letters and evaluating the
+//   formula on it under those semantics, wherever n k is at most
+//   k_max_word_bits. A formula built from propositional operators and X also
+//   has a ground truth at larger k: past its X depth d it reads no more
+//   letters, so for k > d the count is the number of words of d + 1 letters
+//   that satisfy it, times 2^(n (k - d - 1)).
 //
-// Formulae with F, G, U, R and W have no such truth. For them the target
-// checks what "Cache keys" in docs/dev/performance.md relies on: a count is
-// invariant under a bijection on the atoms (cached_count_traces keys on
-// formula_key::renamed), and a free atom doubles every transition weight, so
-// one more atom in the universe multiplies the count by exactly 2^k.
+// Every full LTL case also checks what "Cache keys" in
+// docs/dev/performance.md relies on: a count is invariant under a bijection on
+// the atoms (cached_count_traces keys on formula_key::renamed), and a free atom
+// doubles every transition weight, so one more atom in the universe multiplies
+// the count by exactly 2^k. And autfilt confirms that ltlf2dfa's automaton is
+// deterministic, without which a count of runs is no count of traces.
 //
 // FRETISH requirement pairs check the documented properties of the score
 // (include/fitness/semantic_similarity.hpp): the conjunction's count is at
-// most either individual count once the bound reaches both horizons, the score
-// is in [0, 1], it is what semantic_similarity_from_counts makes of the three
-// counts, and a requirement against itself scores 1.
+// most either individual count at every bound, the score is in [0, 1], past
+// every timing's horizon it is what semantic_similarity_from_counts makes of
+// the three counts, and a requirement against itself scores 1.
 //
 // Count is a long double with a 64-bit mantissa. Every count here is an
 // integer below 2^60 (at most 8 guard atoms, or n atoms times k steps kept
@@ -42,8 +44,8 @@
 // rounding.
 //
 // Ganak is a subprocess forked from this ASan process, so it runs only on the
-// guard cases one input byte selects, about one in sixteen. ltl2tgba goes
-// through the Spot fork server.
+// guard cases one input byte selects, about one in sixteen. ltlf2dfa and
+// autfilt go through the Spot fork server.
 
 #include <algorithm>
 #include <array>
@@ -84,7 +86,7 @@ using fuzz::generate_formula;
 constexpr std::array<const char*, 8> k_guard_atoms = {"p", "q", "r", "w",
                                                       "s", "v", "y", "z"};
 
-// The trace ground truth enumerates 2^(n_atoms * (d + 1)) words; this caps the
+// The trace ground truth enumerates 2^(n_atoms * letters) words; this caps the
 // exponent.
 constexpr std::size_t k_max_word_bits = 16;
 constexpr std::size_t k_max_x_depth = 3;
@@ -271,11 +273,12 @@ std::size_t x_depth(const Node& node) {
     return below + (node.m_op == Op::Next ? 1 : 0);
 }
 
-// Evaluates a propositional or X formula at position `pos` of `word`, letter
-// i's bit j being atom j's value at step i. The caller sizes the word past
-// the X depth.
+// Evaluates a formula at position `pos` of the finite trace `word` under
+// LTLf semantics with a weak X, letter i's bit j being atom j's value at step
+// i. `pos` is below the word's length.
 bool evaluate(const Node& node, const std::vector<std::uint32_t>& word,
               std::size_t pos) {
+    const std::size_t end = word.size();
     switch (node.m_op) {
         case Op::Atom:
             return ((word[pos] >> node.m_atom) & 1U) != 0;
@@ -298,10 +301,46 @@ bool evaluate(const Node& node, const std::vector<std::uint32_t>& word,
             return evaluate(*node.m_lhs, word, pos) ==
                    evaluate(*node.m_rhs, word, pos);
         case Op::Next:
-            return evaluate(*node.m_lhs, word, pos + 1);
-        default:
-            std::abort();  // The generators never put these under evaluate.
+            return pos + 1 == end || evaluate(*node.m_lhs, word, pos + 1);
+        case Op::Eventually:
+            for (std::size_t i = pos; i < end; ++i) {
+                if (evaluate(*node.m_lhs, word, i)) {
+                    return true;
+                }
+            }
+            return false;
+        case Op::Globally:
+            for (std::size_t i = pos; i < end; ++i) {
+                if (!evaluate(*node.m_lhs, word, i)) {
+                    return false;
+                }
+            }
+            return true;
+        case Op::Until:
+        case Op::WeakUntil:
+            for (std::size_t i = pos; i < end; ++i) {
+                if (evaluate(*node.m_rhs, word, i)) {
+                    return true;
+                }
+                if (!evaluate(*node.m_lhs, word, i)) {
+                    return false;
+                }
+            }
+            return node.m_op == Op::WeakUntil;
+        case Op::Release:
+            // The dual of U: the right side holds up to and including the
+            // first step where the left does, or to the end.
+            for (std::size_t i = pos; i < end; ++i) {
+                if (!evaluate(*node.m_rhs, word, i)) {
+                    return false;
+                }
+                if (evaluate(*node.m_lhs, word, i)) {
+                    return true;
+                }
+            }
+            return true;
     }
+    std::abort();
 }
 
 std::vector<std::string> atom_names(const char* const* atoms, std::size_t n,
@@ -318,6 +357,26 @@ std::vector<std::string> atom_names(const char* const* atoms, std::size_t n,
 
 Count pow2(std::size_t exponent) {
     return std::ldexp(Count{1}, static_cast<int>(exponent));
+}
+
+// The traces of `letters` letters over `n_atoms` atoms that satisfy `root`,
+// by enumeration. LTLf has no empty trace, so none at 0 letters.
+Count enumerate_traces(const Node& root, std::size_t n_atoms,
+                       std::size_t letters) {
+    if (letters == 0) {
+        return 0;
+    }
+    Count satisfying = 0;
+    std::vector<std::uint32_t> word(letters, 0);
+    const std::uint32_t letter_mask = (1U << n_atoms) - 1;
+    for (std::uint64_t bits = 0; bits < (1ULL << (n_atoms * letters)); ++bits) {
+        for (std::size_t i = 0; i < letters; ++i) {
+            word[i] =
+                static_cast<std::uint32_t>(bits >> (i * n_atoms)) & letter_mask;
+        }
+        satisfying += evaluate(root, word, 0) ? 1 : 0;
+    }
+    return satisfying;
 }
 
 // ------------------------------------------------------------ guard cases --
@@ -495,49 +554,20 @@ Count count_ltl(const std::string& ltl, std::size_t n_atoms, std::size_t k) {
     return count_traces(build_transfer_system_from_ltl(ltl, n_atoms), k);
 }
 
-// `ltl2tgba -D` prefers a deterministic automaton but returns a
-// nondeterministic one where none exists, and count_traces then sums runs
-// rather than traces. That is the first defect this target found. With
-// PEREDUR_FUZZ_COUNTING_SKIP_NONDET=1 the trace and requirement cases skip
-// such formulae, to look for anything behind it.
-bool env_flag(const char* name) {
-    const char* env = std::getenv(name);
-    return env != nullptr && std::string(env) == "1";
-}
-
-bool skip_nondeterministic() {
-    static const bool k_skip = env_flag("PEREDUR_FUZZ_COUNTING_SKIP_NONDET");
-    return k_skip;
-}
-
-// The second defect: a Buchi automaton counts the prefixes that end in an
-// accepting state and a safety automaton every prefix still alive, so a
-// conjunction with a safety formula can outcount a Buchi conjunct even past
-// the horizon. PEREDUR_FUZZ_COUNTING_SKIP_CONJUNCTION=1 skips that check.
-bool skip_conjunction_order() {
-    static const bool k_skip =
-        env_flag("PEREDUR_FUZZ_COUNTING_SKIP_CONJUNCTION");
-    return k_skip;
-}
-
-// Whether ltl2tgba, called as run_ltl2tgba_for_counting calls it, builds a
-// deterministic automaton for `ltl`.
-bool counting_automaton_is_deterministic(const std::string& ltl) {
+// count_traces counts runs, which are traces only on a deterministic
+// automaton, and ltlf2dfa documents that it builds one.
+void expect_deterministic(const std::string& ltl, const std::string& context) {
     const ProcessResult result = execute_and_capture_with_input(
-        {ltl2tgba_path(), "-D", "-S", "--stats=%d", "-F", "-"},
-        spot_formula_line(formula_key::canonical(ltl)));
-    if (result.m_exit_code != 0) {
-        report("ltl2tgba --stats exited " + std::to_string(result.m_exit_code),
-               "  ltl: " + ltl + "\n" + result.m_output);
+        {autfilt_path(), "--is-deterministic", "--count"},
+        run_ltlf2dfa_for_counting(ltl));
+    if (result.m_exit_code > 1) {
+        report("autfilt exited " + std::to_string(result.m_exit_code),
+               context + result.m_output);
     }
-    return result.m_output.rfind('1', 0) == 0;
-}
-
-bool any_nondeterministic(const std::vector<std::string>& formulae) {
-    return std::any_of(formulae.begin(), formulae.end(),
-                       [](const std::string& ltl) {
-                           return !counting_automaton_is_deterministic(ltl);
-                       });
+    if (result.m_output.rfind('1', 0) != 0) {
+        report("ltlf2dfa built a nondeterministic automaton for " + ltl,
+               context);
+    }
 }
 
 // count_traces documents its value as the accepted traces of length k, of
@@ -561,20 +591,13 @@ void next_only_trace_case(ByteConsumer& bytes) {
         std::min(k_max_x_depth, k_max_word_bits / opts.m_n_atoms - 1);
     const std::unique_ptr<Node> root = generate(bytes, 5, x_budget, opts);
     const std::size_t depth = x_depth(*root);
-    const std::size_t k = depth + 1 + bytes.next(3);
-    const std::size_t n = opts.m_n_atoms;
     const std::size_t letters = depth + 1;
-
-    Count satisfying = 0;
-    std::vector<std::uint32_t> word(letters, 0);
-    const std::uint32_t letter_mask = (1U << n) - 1;
-    for (std::uint64_t bits = 0; bits < (1ULL << (n * letters)); ++bits) {
-        for (std::size_t i = 0; i < letters; ++i) {
-            word[i] = static_cast<std::uint32_t>(bits >> (i * n)) & letter_mask;
-        }
-        satisfying += evaluate(*root, word, 0) ? 1 : 0;
-    }
-    const Count truth = satisfying * pow2(n * (k - letters));
+    // From 0 letters, where LTLf counts none, to three past the X depth.
+    const std::size_t k = bytes.next(static_cast<std::uint32_t>(letters + 3));
+    const std::size_t n = opts.m_n_atoms;
+    const Count truth = k < letters ? enumerate_traces(*root, n, k)
+                                    : enumerate_traces(*root, n, letters) *
+                                          pow2(n * (k - letters));
 
     const std::vector<std::string> names =
         atom_names(fuzz::k_atoms.data(), n, nullptr);
@@ -599,7 +622,7 @@ void full_ltl_trace_case(ByteConsumer& bytes) {
     opts.m_constants = true;
     const std::unique_ptr<Node> root = generate(bytes, 4, 0, opts);
     const std::size_t n = opts.m_n_atoms;
-    const std::size_t k = bytes.next(6) + 1;
+    const std::size_t k = bytes.next(7);
     const std::vector<std::string> names =
         atom_names(fuzz::k_atoms.data(), n, nullptr);
     const std::vector<std::string> renamed =
@@ -609,11 +632,13 @@ void full_ltl_trace_case(ByteConsumer& bytes) {
     const std::string context =
         "  ltl: " + ltl + "\n  renamed: " + ltl_renamed +
         "\n  atoms: " + std::to_string(n) + "  k: " + std::to_string(k) + "\n";
-    if (skip_nondeterministic() && any_nondeterministic({ltl, ltl_renamed})) {
-        return;
-    }
+    expect_deterministic(ltl, context);
     const Count count = count_ltl(ltl, n, k);
     expect_within_trace_total("count_traces", count, n, k, context);
+    if (n * k <= k_max_word_bits) {
+        expect_count("count_traces", count, enumerate_traces(*root, n, k),
+                     context);
+    }
     expect_count("count_traces (renamed)", count_ltl(ltl_renamed, n, k), count,
                  context);
     if (n < k_trace_atoms) {
@@ -626,8 +651,12 @@ void full_ltl_trace_case(ByteConsumer& bytes) {
 
 constexpr int k_req_depth = 2;
 constexpr std::uint32_t k_max_ticks = 6;
-// Past every timing's horizon: AfterTicks(6) is due at tick 8. With at most
-// five atoms (four plus a mode) and k <= 10, every count stays below 2^50.
+// Bounds run from 1 to 10, since the conjunction order holds at every bound.
+// semantic_similarity raises a bound below the pair's timing horizon to that
+// horizon, so its score matches the counts only from k_min_bound, past every
+// horizon: AfterTicks(6) is due at tick 8. With at most five atoms (four plus
+// a mode), every count stays below 2^50.
+constexpr std::uint32_t k_max_bound = 10;
 constexpr std::size_t k_min_bound = k_max_ticks + 2;
 
 Timing fret_timing(ByteConsumer& bytes, const std::string& stop) {
@@ -700,7 +729,7 @@ Requirement fret_derive(ByteConsumer& bytes, const Requirement& base) {
 void requirement_case(ByteConsumer& bytes) {
     const Requirement first = fret_requirement(bytes);
     const Requirement second = fret_derive(bytes, first);
-    const std::size_t k = k_min_bound + bytes.next(3);
+    const std::size_t k = bytes.next(k_max_bound) + 1;
     const std::size_t n = count_joint_atoms(first, second);
     const std::string ltl = requirement_to_ltl(first);
     const std::string other_ltl = requirement_to_ltl(second);
@@ -711,10 +740,6 @@ void requirement_case(ByteConsumer& bytes) {
     const std::string conjunction = "(" + ltl + ") & (" + other_ltl + ")";
     SemanticSimilarityCounts counts{};
     try {
-        if (skip_nondeterministic() &&
-            any_nondeterministic({ltl, other_ltl, conjunction})) {
-            return;
-        }
         // Spelt as count_semantic_similarity_terms spells them.
         counts = {cached_count_traces(ltl, n, k),
                   cached_count_traces(other_ltl, n, k),
@@ -732,9 +757,8 @@ void requirement_case(ByteConsumer& bytes) {
                               with_counts);
     expect_within_trace_total("conjunction", counts.m_conjunction_count, n, k,
                               with_counts);
-    if (!skip_conjunction_order() &&
-        (counts.m_conjunction_count > counts.m_requirement_count ||
-         counts.m_conjunction_count > counts.m_other_requirement_count)) {
+    if (counts.m_conjunction_count > counts.m_requirement_count ||
+        counts.m_conjunction_count > counts.m_other_requirement_count) {
         report("conjunction counted more traces than one of its conjuncts",
                with_counts);
     }
@@ -744,7 +768,7 @@ void requirement_case(ByteConsumer& bytes) {
                with_counts);
     }
     const double from_counts = semantic_similarity_from_counts(counts);
-    if (score != from_counts) {
+    if (k >= k_min_bound && score != from_counts) {
         report("semantic_similarity " + std::to_string(score) +
                    " differs from its counts' " + std::to_string(from_counts),
                with_counts);
