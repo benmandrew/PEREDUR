@@ -54,6 +54,7 @@
 // descriptors and locks, and this binary is a separate, single-threaded
 // process.
 
+#include <bddx.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/mman.h>
@@ -94,6 +95,9 @@ using ToolMain = int (*)(int, char**);
 constexpr std::size_t k_max_args = 4096;
 constexpr std::size_t k_max_arg_bytes = std::size_t{1} << 20;
 constexpr int k_unserved_exit = 127;
+// BuDDy's first node table and its nodes per cache entry; see serve().
+constexpr int k_first_nodes = 1 << 17;
+constexpr int k_cache_ratio = 5;
 // Buffers above this are freed after the reply instead of kept for the next
 // request, so an idle server holds no more than this for a past large call.
 constexpr std::size_t k_keep_bytes = std::size_t{1} << 20;
@@ -620,8 +624,22 @@ bool answer(const Server& server, RequestReader& reader,
 }
 
 int serve() {
-    // BuDDy's table, built once here so every child inherits it. Spot's first
-    // bdd_dict runs bdd_init(1 << 19, 2), which is most of a tool's start-up.
+    // BuDDy's table, built once here so every child inherits it. The set-up
+    // is Spot's own (spot/priv/bddalloc.cc), which Spot skips when BuDDy is
+    // already running, with a smaller first table and a larger cache ratio.
+    // A child faults on the first write to each page it inherited, and every
+    // new node writes a slot of the unicity hash and of the operation caches,
+    // both indexed by hash, so under Spot's 2^19 nodes (10.5 MB with caches)
+    // a cheap ltlfilt call faulted in about 1,200 pages. A quarter of the table
+    // copies fewer, and ratio 5 gives it 26,214 cache entries against Spot's
+    // 13,107, since a smaller cache cost more in recomputation than the faults
+    // it saved. BuDDy grows the table as before when a query needs more. The
+    // measurements are under "Spot fork server" in docs/dev/performance.md.
+    bdd_init(k_first_nodes, 2);
+    bdd_setcacheratio(k_cache_ratio);
+    bdd_setvarnum(2);
+    bdd_setmaxincrease(1 << 19);
+    bdd_gbc_hook(nullptr);
     // The dictionary registers no variables.
     static const spot::bdd_dict_ptr k_warm = spot::make_bdd_dict();
 
