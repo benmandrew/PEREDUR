@@ -169,7 +169,10 @@ inline void use_spot_server() {
     (void)k_on;
 }
 
-enum class Decision : std::uint8_t { Valid, Invalid, Undecided, OutOfTime };
+// NoVerdict is a decision Spot declined to make: past k_decide_budget, or over
+// its acceptance-set limit. Every caller skips the check, as no verdict is not
+// a refutation.
+enum class Decision : std::uint8_t { Valid, Invalid, Undecided, NoVerdict };
 
 // The longest one decision may take. A whole-specification implication over
 // long inputs and several slots can keep ltlfilt busy for minutes, which
@@ -181,14 +184,20 @@ inline constexpr std::chrono::milliseconds k_decide_budget{10000};
 // its negation is satisfiable. The formula goes on stdin, as every formula
 // reaching a tool does. ltlfilt exits 0 when it prints a formula (the negation
 // is satisfiable), 1 when it prints none, and 2 on an error. A decision that
-// overruns k_decide_budget is OutOfTime, which every caller skips.
+// overruns k_decide_budget, or a formula needing more acceptance sets than
+// Spot's compile-time limit of 32, is NoVerdict.
 inline Decision decide_valid(const std::string& ltl) {
     use_spot_server();
     const ProcessResult result = execute_and_capture_with_input(
         {ltlfilt_path(), "--satisfiable", "-F", "-"}, "!(" + ltl + ")\n",
         k_decide_budget);
     if (result.m_timed_out) {
-        return Decision::OutOfTime;
+        return Decision::NoVerdict;
+    }
+    if (result.m_exit_code == 2 &&
+        result.m_output.find("Too many acceptance sets used") !=
+            std::string::npos) {
+        return Decision::NoVerdict;
     }
     switch (result.m_exit_code) {
         case 0:

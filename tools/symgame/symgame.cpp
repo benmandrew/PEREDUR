@@ -38,6 +38,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -259,6 +260,26 @@ bool mentions(const bdd& support, int var) {
     return bdd_implies(support, bdd_ithvar(var)) != 0;
 }
 
+// The automaton of @p formula, the conjunct at @p index. Spot throws a
+// runtime_error for a formula needing more acceptance sets than its
+// compile-time limit of 32; that conjunct is one the game cannot take, so it
+// is declined rather than ending the process with no answer.
+spot::twa_graph_ptr translate_conjunct(spot::translator& translator,
+                                       const spot::formula& formula,
+                                       int index) {
+    try {
+        return translator.run(formula);
+    } catch (const std::runtime_error& error) {
+        if (std::string_view(error.what())
+                .find("Too many acceptance sets used") ==
+            std::string_view::npos) {
+            throw;
+        }
+        throw Unsupported{.m_index = index,
+                          .m_reason = "too many acceptance sets"};
+    }
+}
+
 // Checks that a conjunct's automaton is one the game can play in its role, and
 // marks a Büchi conjunct whose acceptance is not trivial.
 void check_automaton(Conjunct& conjunct, int index) {
@@ -304,9 +325,10 @@ Arena translate(std::vector<Conjunct>& conjuncts,
         const spot::bdd_dict_ptr scratch = spot::make_bdd_dict();
         spot::translator translator(scratch);
         configure(translator);
-        for (Conjunct& conjunct : conjuncts) {
-            const spot::twa_graph_ptr automaton =
-                translator.run(conjunct.m_formula);
+        for (std::size_t idx = 0; idx < conjuncts.size(); ++idx) {
+            Conjunct& conjunct = conjuncts[idx];
+            const spot::twa_graph_ptr automaton = translate_conjunct(
+                translator, conjunct.m_formula, static_cast<int>(idx));
             conjunct.m_states = automaton->num_states();
             for (const spot::formula& atom : automaton->ap()) {
                 conjunct.m_atoms.insert(atom.ap_name());
@@ -346,7 +368,8 @@ Arena translate(std::vector<Conjunct>& conjuncts,
     for (std::size_t idx = 0; idx < conjuncts.size(); ++idx) {
         Conjunct& conjunct = conjuncts[idx];
         const auto index = static_cast<int>(idx);
-        conjunct.m_automaton = translator.run(conjunct.m_formula);
+        conjunct.m_automaton =
+            translate_conjunct(translator, conjunct.m_formula, index);
         if (conjunct.m_automaton->num_states() != conjunct.m_states) {
             throw Unsupported{.m_index = index,
                               .m_reason = "translation differs between passes"};
