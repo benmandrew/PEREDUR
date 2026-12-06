@@ -711,6 +711,19 @@ TEST(test_decomposition_keeps_realizable_verdict) {
            "realisable");
 }
 
+// SPOT 2.16.3's MTBDD obligation construction, reached through the translator
+// (new-oblig) and through ltlsynt's obligation synthesis, answers UNREALIZABLE
+// here. Setting o1 false at step 0 and true after it realizes the query: the
+// assumption then says XXi0, which is the guarantee.
+TEST(test_obligation_with_nested_next_is_realizable) {
+    RealizabilityChecker checker;
+    expect(checker.check_realizability_ltl("XGo1 & (G(!o1 -> XXi0) -> XXi0)",
+                                           {"i0"},
+                                           {"o1"}) == std::optional<bool>{true},
+           "spot-runner: XGo1 & (G(!o1 -> XXi0) -> XXi0) should be "
+           "realisable");
+}
+
 // A 1 ms decompose budget cuts every first attempt, so each query below is
 // decided by the re-ask without decomposition, and must agree with ltlsynt's
 // usual answer.

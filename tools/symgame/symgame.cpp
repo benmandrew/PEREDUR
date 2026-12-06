@@ -43,6 +43,7 @@
 #include <utility>
 #include <vector>
 
+#include <spot/misc/optionmap.hh>
 #include <spot/tl/apcollect.hh>
 #include <spot/tl/parse.hh>
 #include <spot/twa/bdddict.hh>
@@ -200,6 +201,19 @@ void simplify(Query& query, const std::set<std::string>& inputs) {
     }
 }
 
+// Spot 2.16.3's MTBDD obligation translation (new-oblig, on by default for
+// deterministic output) builds wrong automata for some obligations with nested
+// X, such as the negation of XGo1 & (XXi0 | F(!o1 & XX!i0)), so it is off, as
+// in ltlsynt_command (src/runner/spot.cpp).
+const spot::option_map* translator_options() {
+    static const spot::option_map options = [] {
+        spot::option_map map;
+        map.set("new-oblig", 0);
+        return map;
+    }();
+    return &options;
+}
+
 void configure(spot::translator& translator) {
     translator.set_type(spot::postprocessor::Parity);
     translator.set_pref(spot::postprocessor::Deterministic);
@@ -302,7 +316,7 @@ Arena translate(std::vector<Conjunct>& conjuncts,
     // Pass 1, on a scratch dictionary: atoms and state counts for the order.
     {
         const spot::bdd_dict_ptr scratch = spot::make_bdd_dict();
-        spot::translator translator(scratch);
+        spot::translator translator(scratch, translator_options());
         configure(translator);
         for (Conjunct& conjunct : conjuncts) {
             const spot::twa_graph_ptr automaton =
@@ -341,7 +355,7 @@ Arena translate(std::vector<Conjunct>& conjuncts,
         }
     }
     // Pass 2: the automata the game plays, over the variables just allocated.
-    spot::translator translator(arena.m_dict);
+    spot::translator translator(arena.m_dict, translator_options());
     configure(translator);
     for (std::size_t idx = 0; idx < conjuncts.size(); ++idx) {
         Conjunct& conjunct = conjuncts[idx];

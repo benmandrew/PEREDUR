@@ -98,6 +98,9 @@ specification to `(A1 & ... & An) -> (G1 & ... & Gm)` and calls
 `ltlsynt --realizability --decompose=no` with every input and output named.
 `--decompose=no` avoids the Spot 2.15.1 bug (Spot issue #651) that answers
 UNREALIZABLE for some realisable specifications with a `G F` assumption.
+`-x new-oblig=0 --obligation-synthesis=no` avoids the Spot 2.16.3 bug in its
+MTBDD obligation construction, as `ltlsynt_command` in `src/runner/spot.cpp`
+does.
 Spectra decides GR(1) under its own semantics, and the LTL implication can
 differ from it in edge cases (the system may violate a guarantee once the
 environment can no longer meet an assumption), so a specification whose
@@ -1251,7 +1254,8 @@ def monitor_in_assumptions(spec):
 
 def realizable(spec, ltlsynt, timeout):
     """True, False, or the string 'timeout' or 'error: ...'."""
-    cmd = [ltlsynt, "--realizability", "--decompose=no", "-F", "-"]
+    cmd = [ltlsynt, "--realizability", "--decompose=no", "-x", "new-oblig=0",
+           "--obligation-synthesis=no", "-F", "-"]
     if spec["in_atoms"]:
         cmd.append("--ins=" + ",".join(spec["in_atoms"]))
     if spec["out_atoms"]:

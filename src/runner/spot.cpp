@@ -150,11 +150,29 @@ std::optional<bool> parse_realizability_output(const ProcessResult& result) {
 //
 //     echo 'GF l -> (X(l | !l) & (v <-> e))' |
 //         ltlsynt --realizability -F - --ins=e,l
+//
+// SPOT 2.16.3's MTBDD obligation construction is wrong on some obligations
+// with nested X, and ltlsynt reaches it two ways: through the translator
+// (new-oblig) and through its own obligation synthesis. With either one left
+// on, ltlsynt answers UNREALIZABLE for the realizable
+//
+//     echo 'XGo1 & (G(!o1 -> XXi0) -> XXi0)' |
+//         ltlsynt --realizability -F - --ins=i0
+//
+// so both are off. On its own, ltl2tgba -D builds for the negation of
+// XGo1 & (XXi0 | F(!o1 & XX!i0)) an automaton that accepts words satisfying
+// the formula, and with new-oblig=0 it does not.
 std::vector<std::string> ltlsynt_command(
     const std::string& ltlsynt, const std::vector<std::string>& inputs,
     const std::vector<std::string>& outputs, bool wants_controller) {
     std::vector<std::string> command = {
-        ltlsynt, wants_controller ? "--hoaf" : "--realizability", "-F", "-"};
+        ltlsynt,
+        wants_controller ? "--hoaf" : "--realizability",
+        "-x",
+        "new-oblig=0",
+        "--obligation-synthesis=no",
+        "-F",
+        "-"};
     if (!inputs.empty()) {
         command.push_back("--ins=" + join_comma(inputs));
     } else if (!outputs.empty()) {
