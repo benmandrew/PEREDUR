@@ -1,12 +1,15 @@
 {
   "base": "psp-cruise",
+  "cluster": "cruise",
   "source": "hand-written",
-  "edit": "swap-signal",
-  "field": "r",
+  "slots": "guarantee[0] ;; guarantee[2] ;; guarantee[2]",
+  "edits": "narrow-field,scope-swap,swap-signal",
   "rule": "sideways",
   "relation": "incomparable",
-  "before": "After set until ((brake) | (fault)), it is always the case that cruise holds.",
-  "after": "After set until ((brake) | (slow)), it is always the case that cruise holds.",
-  "slot": 0,
-  "base_path": "examples/psp-cruise/fixes/close-on-fault.psp"
+  "before": "After set until ((brake) | (fault)), it is always the case that cruise holds. ;; Before set, it is never the case that cruise holds. ;; Between brake and set, it is never the case that cruise holds.",
+  "after": "After set until (((brake) | (fault)) & (!(slow))), it is always the case that cruise holds. ;; Between brake and set, it is never the case that cruise holds. ;; Between brake and fault, it is never the case that cruise holds.",
+  "base_path": "examples/psp-cruise/fixes/close-on-fault.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
 }

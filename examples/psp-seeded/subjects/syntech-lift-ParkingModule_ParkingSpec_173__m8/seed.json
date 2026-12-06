@@ -1,0 +1,15 @@
+{
+  "base": "syntech-lift-ParkingModule_ParkingSpec_173",
+  "cluster": "ParkingModule",
+  "source": "SYNTECH17",
+  "slots": "guarantee[8] ;; guarantee[6]",
+  "edits": "narrow-field,narrow-field",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (((s_mode__b0) & (s_mode__b1)) -> ((((((s_drive_motor__b0) & (!(s_drive_motor__b1))) & (!(s_drive_motor__b2))) & (!(s_velocity__b0))) & (!(s_velocity__b1))) & (!(s_velocity__b2)))) holds. ;; Globally, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds.",
+  "after": "Globally, it is always the case that ((((s_mode__b0) & (s_mode__b1)) -> ((((((s_drive_motor__b0) & (!(s_drive_motor__b1))) & (!(s_drive_motor__b2))) & (!(s_velocity__b0))) & (!(s_velocity__b1))) & (!(s_velocity__b2)))) & (s_steering_motor__b2)) holds. ;; Globally, it is always the case that if true holds, then (((s_mode__b0) & (s_mode__b1)) & (s_steering_motor__b1)) eventually holds.",
+  "base_path": "examples/psp-syntech/specs/ParkingModule_ParkingSpec_173.psp",
+  "stratum": "headline",
+  "p1": 0.0042,
+  "p2": 0.004
+}

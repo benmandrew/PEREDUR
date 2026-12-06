@@ -1,0 +1,15 @@
+{
+  "base": "sc19-loadfull3",
+  "cluster": "load-balancer",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[4] ;; ASSERT[3] ;; GUARANTEE[0] ;; ASSERT[0]",
+  "edits": "drop-disjunct,swap-signal,widen-literal,narrow-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "(X(!(grant0))) | (X(!(grant2))) ;; (X(!(grant0))) | (X(!(grant1))) ;; !(F(G((request0) & (X(!(grant0)))))) ;; (X(!(grant0))) | (request0)",
+  "after": "X(!(grant2)) ;; (X(!(grant0))) | (X(!(grant0))) ;; !(F(G((request0) & (X((!(grant0)) | (request1)))))) ;; (X(!(grant0))) | ((request0) & (!(grant0)))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/loadfull3.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0116,
+  "p2": 0.005
+}

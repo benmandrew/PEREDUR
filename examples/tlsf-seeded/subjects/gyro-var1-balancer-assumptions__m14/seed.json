@@ -1,0 +1,15 @@
+{
+  "base": "gyro-var1-balancer-assumptions",
+  "cluster": "gyro",
+  "source": "ideal",
+  "slots": "ASSERT[0] ;; ASSERT[1] ;; GUARANTEE[0] ;; ASSERT[1]",
+  "edits": "narrow-literal,swap-signal,narrow-literal,narrow-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G((isready) | (((!(balancer_0)) & (!(balancer_1))) & (!(balancer_2)))) ;; G((((!(frontdistsense)) | (!(balancer_0))) | (balancer_1)) | (balancer_2)) ;; G(F(((balancer_0) & (!(balancer_1))) & (!(balancer_2)))) ;; G((((!(frontdistsense)) | (!(balancer_0))) | (balancer_1)) | (balancer_1))",
+  "after": "G(((isready) & (balancer_0)) | (((!(balancer_0)) & (!(balancer_1))) & (!(balancer_2)))) ;; G((((!(frontdistsense)) | (!(balancer_0))) | (balancer_1)) | (balancer_1)) ;; G(F(((balancer_0) & ((!(balancer_1)) & (backdistsense))) & (!(balancer_2)))) ;; G((((!(frontdistsense)) | (!(balancer_0))) | (balancer_1)) | ((balancer_1) & (!(backdistsense))))",
+  "base_path": "examples/gyro-var1/fixes/balancer-assumptions.tlsf",
+  "stratum": "headline",
+  "p1": 0.0028,
+  "p2": 0.0022
+}

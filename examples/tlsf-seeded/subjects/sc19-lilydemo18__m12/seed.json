@@ -1,0 +1,15 @@
+{
+  "base": "sc19-lilydemo18",
+  "cluster": "lilydemo18",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[2] ;; ASSERT[3]",
+  "edits": "widen-literal,drop-conjunct",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "(G(F(i2))) -> (G(F(a2))) ;; !((a1) & (a2))",
+  "after": "(G(F((i2) | (!(a3))))) -> (G(F(a2))) ;; !(a2)",
+  "base_path": "examples/tlsf-seeded/bases/sc19/lilydemo18.tlsf",
+  "stratum": "headline",
+  "p1": 0.0008,
+  "p2": 0.0004
+}

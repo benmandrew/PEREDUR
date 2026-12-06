@@ -1,12 +1,15 @@
 {
   "base": "psp-crossing",
+  "cluster": "crossing",
   "source": "hand-written",
-  "edit": "narrow-field",
-  "field": "q",
-  "rule": "stronger",
-  "relation": "strictly stronger than",
-  "before": "Between near and gone, it is always the case that down holds.",
-  "after": "Between ((near) | (fault)) and gone, it is always the case that down holds.",
-  "slot": 0,
-  "base_path": "examples/psp-crossing/fixes/exclusion-before-fault.psp"
+  "slots": "guarantee[1] ;; guarantee[2]",
+  "edits": "scope-swap,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Before near, it is never the case that down holds. ;; After fault, it is always the case that alarm holds.",
+  "after": "Between fault and near, it is never the case that down holds. ;; After near, it is always the case that alarm holds.",
+  "base_path": "examples/psp-crossing/fixes/exclusion-before-fault.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
 }

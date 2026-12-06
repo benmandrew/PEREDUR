@@ -9,8 +9,8 @@
   "guarantees": [
     {
       "pattern": "existence",
-      "q": "start",
-      "r": "stop",
+      "q": "stop",
+      "r": "start",
       "s": "at_goal",
       "scope": "between"
     },

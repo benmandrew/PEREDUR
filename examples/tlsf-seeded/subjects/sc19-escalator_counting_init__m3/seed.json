@@ -1,0 +1,15 @@
+{
+  "base": "sc19-escalator_counting_init",
+  "cluster": "escalator",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[5]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "utermusersresettozerodb ;; X(G((((!(ptermzerodusersb)) & (X(ptermzerodusersb))) & (X(!(ptermentereventdbottomb)))) <-> (X(utermstepsstopdb))))",
+  "after": "utermstepssteps ;; X(G((((!(ptermzerodusersb)) & (X(ptermzerodusersb))) & (X(ptermentereventdbottomb))) <-> (X(utermstepsstopdb))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/escalator_counting_init.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

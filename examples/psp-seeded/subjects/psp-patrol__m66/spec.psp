@@ -1,25 +1,16 @@
 {
-  "assumptions": [
-    {
-      "pattern": "universality",
-      "s": "!((start) & (stop))",
-      "scope": "globally"
-    }
-  ],
+  "assumptions": [],
   "guarantees": [
     {
       "pattern": "existence",
-      "q": "start",
-      "r": "stop",
       "s": "at_goal",
-      "scope": "between"
+      "scope": "globally"
     },
     {
       "pattern": "universality",
       "q": "low",
-      "r": "(stop) | (start)",
       "s": "at_base",
-      "scope": "afteruntil"
+      "scope": "after"
     },
     {
       "p": "(at_goal) & (at_base)",
@@ -29,8 +20,10 @@
     {
       "p": "at_goal",
       "pattern": "precedence",
-      "s": "!(start)",
-      "scope": "globally"
+      "q": "low",
+      "r": "stop",
+      "s": "start",
+      "scope": "between"
     }
   ],
   "in_atoms": [

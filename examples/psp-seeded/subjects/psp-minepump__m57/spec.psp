@@ -1,0 +1,39 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "!((methane) & (reset))",
+      "scope": "globally"
+    }
+  ],
+  "guarantees": [
+    {
+      "p": "high",
+      "pattern": "response",
+      "s": "pump",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "q": "methane",
+      "s": "!(pump)",
+      "scope": "after"
+    },
+    {
+      "count": 2,
+      "p": "pump",
+      "pattern": "bounded-existence",
+      "q": "reset",
+      "r": "methane",
+      "scope": "between"
+    }
+  ],
+  "in_atoms": [
+    "high",
+    "methane",
+    "reset"
+  ],
+  "out_atoms": [
+    "pump"
+  ]
+}

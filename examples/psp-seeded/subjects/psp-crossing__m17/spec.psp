@@ -17,15 +17,13 @@
     {
       "p": "down",
       "pattern": "absence",
-      "q": "fault",
-      "r": "near",
-      "scope": "between"
+      "r": "gone",
+      "scope": "before"
     },
     {
       "pattern": "universality",
-      "q": "fault",
       "s": "alarm",
-      "scope": "after"
+      "scope": "globally"
     },
     {
       "p": "(alarm) & (down)",

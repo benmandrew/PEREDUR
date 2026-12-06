@@ -1,0 +1,15 @@
+{
+  "base": "psp-cruise",
+  "cluster": "cruise",
+  "source": "hand-written",
+  "slots": "assumption[0] ;; guarantee[2] ;; guarantee[2]",
+  "edits": "drop-assumption,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!((set) & (brake))) holds. ;; Before set, it is never the case that cruise holds. ;; Before fault, it is never the case that cruise holds.",
+  "after": "(dropped) ;; Before fault, it is never the case that cruise holds. ;; Before brake, it is never the case that cruise holds.",
+  "base_path": "examples/psp-cruise/fixes/close-on-fault.psp",
+  "stratum": "headline",
+  "p1": 0.002,
+  "p2": 0.001
+}

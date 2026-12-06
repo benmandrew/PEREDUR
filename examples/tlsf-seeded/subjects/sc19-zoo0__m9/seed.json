@@ -1,0 +1,15 @@
+{
+  "base": "sc19-zoo0",
+  "cluster": "zoo",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[2] ;; ASSERT[0]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(((utermvaluevalue) & (!((utermvaluezerodb) | (utermvalueincdvalueb)))) <-> ((!(((utermvaluezerodb) & (!(utermvalueincdvalueb))) <-> ((utermvalueincdvalueb) & (!(utermvaluezerodb))))) & (!(utermvaluevalue)))) ;; !(((utermcounterbuttonsetlabeldcounterbuttonminusonedbb) & (!((utermcounterbuttonsetlabeldcounterbuttonvalueb) | (utermcounterbuttoncounterbutton)))) <-> ((!(((utermcounterbuttonsetlabeldcounterbuttonvalueb) & (!(utermcounterbuttoncounterbutton))) <-> ((utermcounterbuttoncounterbutton) & (!(utermcounterbuttonsetlabeldcounterbuttonvalueb))))) & (!(utermcounterbuttonsetlabeldcounterbuttonminusonedbb))))",
+  "after": "!(((utermvaluevalue) & (!((utermvaluezerodb) | (!(utermvalueincdvalueb))))) <-> ((!(((utermvaluezerodb) & (!(utermvalueincdvalueb))) <-> ((utermvalueincdvalueb) & (!(utermvaluezerodb))))) & (!(utermvaluevalue)))) ;; !(((utermcounterbuttonsetlabeldcounterbuttonminusonedbb) & (!((utermcounterbuttonsetlabeldcounterbuttonvalueb) | (utermcounterbuttoncounterbutton)))) <-> ((!(((utermcounterbuttonsetlabeldcounterbuttonvalueb) & (utermcounterbuttoncounterbutton)) <-> ((utermcounterbuttoncounterbutton) & (!(utermcounterbuttonsetlabeldcounterbuttonvalueb))))) & (!(utermcounterbuttonsetlabeldcounterbuttonminusonedbb))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/zoo0.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

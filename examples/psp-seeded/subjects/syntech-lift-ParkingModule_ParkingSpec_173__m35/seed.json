@@ -1,0 +1,15 @@
+{
+  "base": "syntech-lift-ParkingModule_ParkingSpec_173",
+  "cluster": "ParkingModule",
+  "source": "SYNTECH17",
+  "slots": "guarantee[6] ;; guarantee[6]",
+  "edits": "scope-swap,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds. ;; After e_side_status__b0 until e_side_sense__b2, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds.",
+  "after": "After e_side_status__b0 until e_side_sense__b2, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds. ;; After e_side_status__b0 until e_side_sense__b2, it is always the case that if true holds, then (((s_mode__b0) & (s_mode__b1)) & (s_steering_motor__b1)) eventually holds.",
+  "base_path": "examples/psp-syntech/specs/ParkingModule_ParkingSpec_173.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

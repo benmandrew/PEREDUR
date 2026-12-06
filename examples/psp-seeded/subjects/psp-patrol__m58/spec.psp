@@ -9,7 +9,7 @@
   "guarantees": [
     {
       "pattern": "existence",
-      "q": "start",
+      "q": "low",
       "r": "stop",
       "s": "at_goal",
       "scope": "between"
@@ -17,9 +17,8 @@
     {
       "pattern": "universality",
       "q": "low",
-      "r": "(stop) | (start)",
       "s": "at_base",
-      "scope": "afteruntil"
+      "scope": "after"
     },
     {
       "p": "(at_goal) & (at_base)",
@@ -29,7 +28,7 @@
     {
       "p": "at_goal",
       "pattern": "precedence",
-      "s": "(start) & (stop)",
+      "s": "start",
       "scope": "globally"
     }
   ],

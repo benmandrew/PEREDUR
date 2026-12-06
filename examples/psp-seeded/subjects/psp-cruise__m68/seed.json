@@ -1,0 +1,15 @@
+{
+  "base": "psp-cruise",
+  "cluster": "cruise",
+  "source": "hand-written",
+  "slots": "guarantee[2] ;; guarantee[2]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Before set, it is never the case that cruise holds. ;; Before brake, it is never the case that cruise holds.",
+  "after": "Before brake, it is never the case that cruise holds. ;; Before brake, it is never the case that (!(cruise)) holds.",
+  "base_path": "examples/psp-cruise/fixes/close-on-fault.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

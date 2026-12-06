@@ -1,0 +1,15 @@
+{
+  "base": "syntech-lift-SimpleVehicle_VehicleSpec_22",
+  "cluster": "SimpleVehicle",
+  "source": "SYNTECH17",
+  "slots": "guarantee[10] ;; guarantee[12]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((((e_sense__b0) & (e_sense__b1)) & (!(e_sense__b2))) -> (((!(s_velocity__b0)) & (s_velocity__b1)) & (!(s_velocity__b2)))) holds. ;; Globally, it is always the case that ((((e_sense__b0) & (!(e_sense__b1))) & (!(e_sense__b2))) -> (((!(s_velocity__b0)) & (!(s_velocity__b1))) & (!(s_velocity__b2)))) holds.",
+  "after": "Globally, it is always the case that ((((e_sense__b0) & (e_sense__b1)) & (!(e_parking__b1))) -> (((!(s_velocity__b0)) & (s_velocity__b1)) & (!(s_velocity__b2)))) holds. ;; Globally, it is always the case that ((((e_sense__b0) & (!(e_parking__b2))) & (!(e_sense__b2))) -> (((!(s_velocity__b0)) & (!(s_velocity__b1))) & (!(s_velocity__b2)))) holds.",
+  "base_path": "examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_22.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

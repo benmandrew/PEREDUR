@@ -1,0 +1,15 @@
+{
+  "base": "gyro-var1-balancer-assumptions",
+  "cluster": "gyro",
+  "source": "ideal",
+  "slots": "ASSUME[0] ;; REQUIRE[0] ;; ASSERT[2]",
+  "edits": "drop-assumption,drop-assumption,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(((((((balancer_0) | (!(balancer_1))) | (balancer_2)) | (F(backdistsense))) | (F(balancer_0))) | (F(!(balancer_1)))) | (F(balancer_2))) ;; G((!(isready)) | (X(isready))) ;; G((((!(backdistsense)) | (balancer_0)) | (!(balancer_1))) | (balancer_2))",
+  "after": "(dropped) ;; (dropped) ;; G((((backdistsense) | (balancer_0)) | (!(balancer_1))) | (balancer_2))",
+  "base_path": "examples/gyro-var1/fixes/balancer-assumptions.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

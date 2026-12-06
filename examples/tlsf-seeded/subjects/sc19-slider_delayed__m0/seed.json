@@ -1,0 +1,15 @@
+{
+  "base": "sc19-slider_delayed",
+  "cluster": "slider",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[0] ;; ASSERT[1] ;; ASSERT[2]",
+  "edits": "flip-literal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((G((utermposadddposvelb) -> (X(!(ptermleftmostdposb))))) & (G((utermpossubdposvelb) -> (X(!(ptermrightmostdposb)))))) -> (((((((G((ptermleftmostdposb) -> (F(utermposadddposvelb)))) & (G((ptermrightmostdposb) -> (F(utermpossubdposvelb))))) & (G(((!(ptermleftmostdposb)) & (!(ptermrightmostdposb))) -> (F((utermpossubdposvelb) | (utermposadddposvelb)))))) & (G((ptermleftmostdposb) -> ((!(utermpossubdposvelb)) W (ptermrightmostdposb))))) & (G((ptermrightmostdposb) -> ((!(utermposadddposvelb)) W (ptermleftmostdposb))))) & (G(((X(ptermcenterdposb)) & (ptermclickeddbuttonb)) <-> (X((utermscoreadddscoreonedbb) & (utermveladddvelonedbb)))))) & (G(((X(!(ptermcenterdposb))) & (ptermclickeddbuttonb)) <-> (X((utermscorezerodb) & (utermvelonedb)))))) ;; !(((utermscorescore) & (!((utermscorezerodb) | (utermscoreadddscoreonedbb)))) <-> ((!(((utermscorezerodb) & (!(utermscoreadddscoreonedbb))) <-> ((utermscoreadddscoreonedbb) & (!(utermscorezerodb))))) & (!(utermscorescore)))) ;; !(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (!(utermveladddvelonedbb))) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (!(utermvelonedb))))",
+  "after": "((G((utermposadddposvelb) -> (X(!(ptermleftmostdposb))))) & (G((utermpossubdposvelb) -> (X(!(ptermrightmostdposb)))))) -> (((((((G((ptermleftmostdposb) -> (F(utermposadddposvelb)))) & (G((ptermrightmostdposb) -> (F(utermpossubdposvelb))))) & (G(((!(ptermleftmostdposb)) & (!(ptermrightmostdposb))) -> (F((utermpossubdposvelb) | (utermposadddposvelb)))))) & (G((ptermleftmostdposb) -> ((!(utermpossubdposvelb)) W (ptermrightmostdposb))))) & (G((ptermrightmostdposb) -> ((!(utermposadddposvelb)) W (ptermleftmostdposb))))) & (G(((X(ptermcenterdposb)) & (ptermclickeddbuttonb)) <-> (X((utermscoreadddscoreonedbb) & (utermveladddvelonedbb)))))) & (G(((X(ptermcenterdposb)) & (ptermclickeddbuttonb)) <-> (X((utermscorezerodb) & (utermvelonedb)))))) ;; !(((utermscorescore) & (!((utermscorezerodb) | (utermscoreadddscoreonedbb)))) <-> ((!(((utermscorescore) & (!(utermscoreadddscoreonedbb))) <-> ((utermscoreadddscoreonedbb) & (!(utermscorezerodb))))) & (!(utermscorescore)))) ;; !(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (!(utermveladddvelonedbb))) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (!(utermscoreadddscoreonedbb))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/slider_delayed.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

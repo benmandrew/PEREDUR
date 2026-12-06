@@ -1,0 +1,15 @@
+{
+  "base": "sc19-torcs_gearing",
+  "cluster": "torcs",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[1]",
+  "edits": "drop-antecedent,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((!(ptermaccelingdaccelbrakesb)) -> (utermgeargear)) ;; G(((!(ptermaccelingdaccelbrakesb)) & (X(ptermaccelingdaccelbrakesb))) -> (X(utermgearshiftbyspeeddgearspeedb)))",
+  "after": "G(utermgeargear) ;; G((X(utermgearshiftbyspeeddgearspeedb)) -> ((!(ptermaccelingdaccelbrakesb)) & (X(ptermaccelingdaccelbrakesb))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/torcs_gearing.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

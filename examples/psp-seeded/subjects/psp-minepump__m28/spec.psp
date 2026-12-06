@@ -9,17 +9,16 @@
   "guarantees": [
     {
       "p": "high",
-      "pattern": "response",
+      "pattern": "precedence",
       "r": "methane",
       "s": "pump",
       "scope": "before"
     },
     {
       "pattern": "universality",
-      "q": "high",
-      "r": "reset",
+      "r": "(reset) & (high)",
       "s": "!(pump)",
-      "scope": "afteruntil"
+      "scope": "before"
     },
     {
       "count": 2,

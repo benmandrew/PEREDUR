@@ -1,0 +1,15 @@
+{
+  "base": "sc19-lilydemo22",
+  "cluster": "lilydemo22",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[1] ;; ASSUME[2]",
+  "edits": "tighten-eventually,drop-assumption",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "(goup) -> (F(!(ss))) ;; !(ws)",
+  "after": "(goup) -> (X(!(ss))) ;; (dropped)",
+  "base_path": "examples/tlsf-seeded/bases/sc19/lilydemo22.tlsf",
+  "stratum": "headline",
+  "p1": 0.0072,
+  "p2": 0.0024
+}

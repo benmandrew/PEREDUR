@@ -1,22 +1,15 @@
 {
-  "assumptions": [
-    {
-      "pattern": "universality",
-      "s": "!((methane) & (reset))",
-      "scope": "globally"
-    }
-  ],
+  "assumptions": [],
   "guarantees": [
     {
       "p": "high",
       "pattern": "response",
-      "r": "methane",
       "s": "pump",
-      "scope": "before"
+      "scope": "globally"
     },
     {
       "pattern": "universality",
-      "q": "(methane) | (!(high))",
+      "q": "methane",
       "r": "reset",
       "s": "!(pump)",
       "scope": "afteruntil"

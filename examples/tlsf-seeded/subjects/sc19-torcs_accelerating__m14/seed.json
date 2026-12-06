@@ -1,0 +1,15 @@
+{
+  "base": "sc19-torcs_accelerating",
+  "cluster": "torcs",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[0] ;; ASSERT[0] ;; GUARANTEE[1]",
+  "edits": "flip-literal,flip-literal,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(((utermacceldeacceldb) & (utermbrakeshitbrakesdb)) W ((ptermslowdspeedb) | (ptermclearaheaddtrackb))) ;; !(((utermacceldeacceldb) & (!((utermaccelspeedupdb) | (utermaccelaccel)))) <-> ((!(((utermaccelspeedupdb) & (!(utermaccelaccel))) <-> ((utermaccelaccel) & (!(utermaccelspeedupdb))))) & (!(utermacceldeacceldb)))) ;; G((ptermclearaheaddtrackb) -> ((utermaccelspeedupdb) & (utermbrakesoffbrakesdb)))",
+  "after": "G(((utermacceldeacceldb) & (!(utermbrakeshitbrakesdb))) W ((ptermslowdspeedb) | (ptermclearaheaddtrackb))) ;; !(((!(utermacceldeacceldb)) & (!((utermaccelspeedupdb) | (utermaccelaccel)))) <-> ((!(((utermaccelspeedupdb) & (!(utermaccelaccel))) <-> ((utermaccelaccel) & (!(utermaccelspeedupdb))))) & (!(utermacceldeacceldb)))) ;; G(((utermaccelspeedupdb) & (utermbrakesoffbrakesdb)) -> (ptermclearaheaddtrackb))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/torcs_accelerating.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

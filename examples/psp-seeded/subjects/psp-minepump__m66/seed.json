@@ -1,0 +1,15 @@
+{
+  "base": "psp-minepump",
+  "cluster": "minepump",
+  "source": "hand-written",
+  "slots": "assumption[0] ;; guarantee[0] ;; guarantee[0]",
+  "edits": "drop-assumption,pattern-swap,scope-swap",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!((methane) & (reset))) holds. ;; Before methane, it is always the case that if high holds, then pump eventually holds. ;; Before methane, it is always the case that if high holds, then pump previously held.",
+  "after": "(dropped) ;; Before methane, it is always the case that if high holds, then pump previously held. ;; After methane, it is always the case that if high holds, then pump previously held.",
+  "base_path": "examples/psp-minepump/fixes/respond-before-methane.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

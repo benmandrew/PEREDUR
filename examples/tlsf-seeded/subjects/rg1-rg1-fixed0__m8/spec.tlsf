@@ -1,0 +1,26 @@
+INFO {
+  TITLE:       "Unrealizability example"
+  DESCRIPTION: "Unrealizability example"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    cancel_signal_high;
+    request;
+  }
+  OUTPUTS {
+    grant_high;
+    valid_signal_high;
+  }
+  ASSUME {
+    G(F(!(request)));
+  }
+  GUARANTEE {
+    G((request) -> (X(F(grant_high))));
+    G(((cancel_signal_high) || (grant_high)) -> (X(!(grant_high))));
+    G(((cancel_signal_high) || (request)) -> (!(valid_signal_high)));
+    G(F((grant_high) && (valid_signal_high)));
+  }
+}

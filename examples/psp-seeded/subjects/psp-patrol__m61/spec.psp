@@ -16,21 +16,23 @@
     },
     {
       "pattern": "universality",
-      "q": "low",
-      "r": "(stop) | (start)",
+      "q": "(stop) | (start)",
+      "r": "low",
       "s": "at_base",
       "scope": "afteruntil"
     },
     {
-      "p": "(at_goal) & (at_base)",
+      "p": "(at_base) & (at_base)",
       "pattern": "absence",
       "scope": "globally"
     },
     {
       "p": "at_goal",
       "pattern": "precedence",
-      "s": "(start) & (!(low))",
-      "scope": "globally"
+      "q": "stop",
+      "r": "low",
+      "s": "start",
+      "scope": "afteruntil"
     }
   ],
   "in_atoms": [

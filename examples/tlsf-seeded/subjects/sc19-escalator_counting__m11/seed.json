@@ -1,0 +1,15 @@
+{
+  "base": "sc19-escalator_counting",
+  "cluster": "escalator",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[0] ;; ASSERT[1]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(((ptermentereventdbottomb) & (!(ptermexiteventdtopb))) <-> (utermusersincdusersb)) ;; !(((utermusersincdusersb) & (!((utermusersusers) | (utermusersdecdusersb)))) <-> ((!(((utermusersusers) & (!(utermusersdecdusersb))) <-> ((utermusersdecdusersb) & (!(utermusersusers))))) & (!(utermusersincdusersb))))",
+  "after": "G(((ptermexiteventdtopb) & (!(ptermexiteventdtopb))) <-> (utermusersincdusersb)) ;; !(((utermusersincdusersb) & (!((utermusersusers) | (utermusersdecdusersb)))) <-> ((!(((utermusersusers) & (!(utermusersdecdusersb))) <-> ((!(utermusersdecdusersb)) & (!(utermusersusers))))) & (!(utermusersincdusersb))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/escalator_counting.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

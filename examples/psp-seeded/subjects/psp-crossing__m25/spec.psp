@@ -1,11 +1,5 @@
 {
-  "assumptions": [
-    {
-      "pattern": "universality",
-      "s": "!((near) & (gone))",
-      "scope": "globally"
-    }
-  ],
+  "assumptions": [],
   "guarantees": [
     {
       "pattern": "universality",
@@ -15,21 +9,21 @@
       "scope": "between"
     },
     {
-      "p": "(down) | (alarm)",
+      "p": "down",
       "pattern": "absence",
       "r": "near",
       "scope": "before"
     },
     {
       "pattern": "universality",
-      "q": "fault",
+      "q": "!(fault)",
       "s": "alarm",
       "scope": "after"
     },
     {
       "p": "(alarm) & (down)",
       "pattern": "absence",
-      "r": "fault",
+      "r": "gone",
       "scope": "before"
     }
   ],

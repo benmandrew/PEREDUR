@@ -1,0 +1,15 @@
+{
+  "base": "rg1-rg1-fixed0",
+  "cluster": "rg1",
+  "source": "ideal",
+  "slots": "GUARANTEE[1] ;; ASSUME[1] ;; GUARANTEE[1]",
+  "edits": "flip-literal,drop-assumption,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(((cancel_signal_high) | (grant_high)) -> (X(!(grant_high)))) ;; G((!(valid_signal_high)) -> (X(!(cancel_signal_high)))) ;; G(((cancel_signal_high) | (!(grant_high))) -> (X(!(grant_high))))",
+  "after": "G(((cancel_signal_high) | (!(grant_high))) -> (X(!(grant_high)))) ;; (dropped) ;; G(((cancel_signal_high) | (!(grant_high))) -> (X(grant_high)))",
+  "base_path": "examples/rg1/fixes/rg1-fixed0.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

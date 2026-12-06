@@ -1,0 +1,15 @@
+{
+  "base": "lift-weaken-floor-liveness",
+  "cluster": "lift",
+  "source": "ideal",
+  "slots": "GUARANTEE[0] ;; ASSERT[4] ;; ASSERT[1]",
+  "edits": "eventually-to-always,drop-disjunct,narrow-literal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "G((F(!(b1))) | (F(f1))) ;; G((((b1) | (b2)) | (b3)) | (((((!(f1)) | (X(!(f2)))) & ((!(f2)) | (X(!(f1))))) & ((!(f2)) | (X(!(f3))))) & ((!(f3)) | (X(!(f2)))))) ;; G(((!(f1)) | (X(f1))) | (X(f2)))",
+  "after": "G((G(!(b1))) | (F(f1))) ;; G((((b1) | (b2)) | (b3)) | (((((!(f1)) | (X(!(f2)))) & (!(f2))) & ((!(f2)) | (X(!(f3))))) & ((!(f3)) | (X(!(f2)))))) ;; G(((!(f1)) | (X((f1) & (b2)))) | (X(f2)))",
+  "base_path": "examples/lift/fixes/weaken-floor-liveness.tlsf",
+  "stratum": "headline",
+  "p1": 0.0006,
+  "p2": 0.0004
+}

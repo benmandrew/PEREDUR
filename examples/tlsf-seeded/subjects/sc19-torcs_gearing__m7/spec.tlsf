@@ -1,0 +1,25 @@
+INFO {
+  TITLE:       "Converted TSL Specification: torcsgearing"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermaccelingdaccelbrakesb;
+  }
+  OUTPUTS {
+    utermgearshiftbyspeeddgearspeedb;
+    utermgearshiftbyrpmdgearrpmb;
+    utermgeargear;
+  }
+  ASSERT {
+    !(((utermgearshiftbyrpmdgearrpmb) && (!((utermgearshiftbyspeeddgearspeedb) || (utermgeargear)))) <-> ((!(((utermgearshiftbyspeeddgearspeedb) && (!(utermgeargear))) <-> ((utermgeargear) && (!(utermgearshiftbyspeeddgearspeedb))))) && (!(utermgearshiftbyrpmdgearrpmb))));
+  }
+  GUARANTEE {
+    G(utermgeargear);
+    G((X(utermgearshiftbyspeeddgearspeedb)) -> ((!(ptermaccelingdaccelbrakesb)) && (X(ptermaccelingdaccelbrakesb))));
+    G(((ptermaccelingdaccelbrakesb) && (X(ptermaccelingdaccelbrakesb))) -> (X(utermgearshiftbyrpmdgearrpmb)));
+  }
+}

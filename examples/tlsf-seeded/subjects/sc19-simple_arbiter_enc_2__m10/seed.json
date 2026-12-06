@@ -1,0 +1,15 @@
+{
+  "base": "sc19-simple_arbiter_enc_2",
+  "cluster": "simple-arbiter",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[1] ;; GUARANTEE[0]",
+  "edits": "tighten-eventually,tighten-eventually",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "((true) & (request_0)) -> (F(((true) & (!(grant_1))) & (grant_0))) ;; G(F((grant_0) <-> (X(grant_0))))",
+  "after": "((true) & (request_0)) -> (X(((true) & (!(grant_1))) & (grant_0))) ;; G(X((grant_0) <-> (X(grant_0))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/simple_arbiter_enc_2.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

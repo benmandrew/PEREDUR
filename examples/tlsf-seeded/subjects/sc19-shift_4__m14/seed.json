@@ -1,0 +1,15 @@
+{
+  "base": "sc19-shift_4",
+  "cluster": "shift",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[1] ;; ASSERT[3] ;; ASSERT[1] ;; ASSERT[1]",
+  "edits": "swap-signal,swap-signal,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(in_1) <-> (out_2) ;; (in_3) <-> (out_0) ;; (in_1) <-> (out_1) ;; (!(in_1)) <-> (out_1)",
+  "after": "(in_1) <-> (out_1) ;; (in_3) <-> (out_1) ;; (!(in_1)) <-> (out_1) ;; (in_1) <-> (out_1)",
+  "base_path": "examples/tlsf-seeded/bases/sc19/shift_4.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

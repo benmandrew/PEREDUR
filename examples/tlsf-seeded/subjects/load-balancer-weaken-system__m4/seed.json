@@ -1,0 +1,15 @@
+{
+  "base": "load-balancer-weaken-system",
+  "cluster": "load-balancer",
+  "source": "ideal",
+  "slots": "ASSERT[0] ;; GUARANTEE[1] ;; ASSERT[2]",
+  "edits": "narrow-literal,next-to-eventually,widen-literal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "X((!(grant_0)) | (!(grant_1))) ;; !(F(G((request_1) & (X(!(grant_1)))))) ;; (X(grant_1)) -> (request_1)",
+  "after": "X(((!(grant_0)) & (!(request_1))) | (!(grant_1))) ;; !(F(G((request_1) & (F(!(grant_1)))))) ;; (X((grant_1) | (!(grant_0)))) -> (request_1)",
+  "base_path": "examples/load-balancer/fixes/weaken-system.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

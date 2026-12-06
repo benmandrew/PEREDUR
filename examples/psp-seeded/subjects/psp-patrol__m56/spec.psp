@@ -18,16 +18,16 @@
       "pattern": "universality",
       "q": "low",
       "r": "(stop) | (start)",
-      "s": "at_base",
+      "s": "at_goal",
       "scope": "afteruntil"
     },
     {
-      "p": "(at_goal) & (at_base)",
+      "p": "(at_goal) & (!(at_base))",
       "pattern": "absence",
       "scope": "globally"
     },
     {
-      "p": "!(at_goal)",
+      "p": "at_goal",
       "pattern": "precedence",
       "s": "start",
       "scope": "globally"

@@ -1,0 +1,15 @@
+{
+  "base": "sc19-mux_4",
+  "cluster": "mux",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[3] ;; ASSERT[0] ;; ASSERT[0] ;; ASSERT[2]",
+  "edits": "drop-antecedent,widen-literal,widen-literal,drop-antecedent",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "(((((true) & (!(in_3))) & (!(in_2))) & (in_1)) & (in_0)) -> ((out) <-> (in_3)) ;; (((((true) & (!(in_3))) & (!(in_2))) & (!(in_1))) & (!(in_0))) -> ((out) <-> (in_0)) ;; (((((true) & (!(in_3))) & ((!(in_2)) | (!(select_1)))) & (!(in_1))) & (!(in_0))) -> ((out) <-> (in_0)) ;; (((((true) & (!(in_3))) & (!(in_2))) & (in_1)) & (!(in_0))) -> ((out) <-> (in_2))",
+  "after": "(out) <-> (in_3) ;; (((((true) & (!(in_3))) & ((!(in_2)) | (!(select_1)))) & (!(in_1))) & (!(in_0))) -> ((out) <-> (in_0)) ;; (((((true) & (!(in_3))) & (((!(in_2)) | (!(select_1))) | (!(select_1)))) & (!(in_1))) & (!(in_0))) -> ((out) <-> (in_0)) ;; (out) <-> (in_2)",
+  "base_path": "examples/tlsf-seeded/bases/sc19/mux_4.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0254,
+  "p2": 0.0334
+}

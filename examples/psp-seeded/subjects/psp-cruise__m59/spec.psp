@@ -11,17 +11,19 @@
       "pattern": "universality",
       "q": "set",
       "r": "(brake) | (fault)",
-      "s": "cruise",
+      "s": "(cruise) & (!(throttle))",
       "scope": "afteruntil"
     },
     {
       "p": "fault",
       "pattern": "response",
-      "s": "!(throttle)",
-      "scope": "globally"
+      "q": "set",
+      "r": "brake",
+      "s": "!(cruise)",
+      "scope": "afteruntil"
     },
     {
-      "p": "cruise",
+      "p": "!(cruise)",
       "pattern": "absence",
       "r": "set",
       "scope": "before"

@@ -1,0 +1,15 @@
+{
+  "base": "sc19-button",
+  "cluster": "button",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[0] ;; GUARANTEE[0] ;; GUARANTEE[1] ;; ASSERT[1]",
+  "edits": "swap-signal,swap-signal,narrow-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(((utermcountcount) & (!(utermcountincrementdcountb))) <-> ((utermcountincrementdcountb) & (!(utermcountcount)))) ;; G((ptermeventdclickb) <-> (utermcountincrementdcountb)) ;; G(utermpicrenderbuttondcountb) ;; !(((utermpicpic) & (!(utermpicrenderbuttondcountb))) <-> ((utermpicrenderbuttondcountb) & (!(utermpicpic))))",
+  "after": "!(((utermcountcount) & (!(utermcountincrementdcountb))) <-> ((utermcountincrementdcountb) & (!(utermpicpic)))) ;; G((ptermeventdclickb) <-> (utermcountcount)) ;; G((utermpicrenderbuttondcountb) & (utermpicpic)) ;; !(((utermpicpic) & (utermpicrenderbuttondcountb)) <-> ((utermpicrenderbuttondcountb) & (!(utermpicpic))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/button.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

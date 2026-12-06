@@ -1,0 +1,15 @@
+{
+  "base": "sc19-slider_delayed",
+  "cluster": "slider",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[2] ;; ASSERT[2] ;; GUARANTEE[0] ;; ASSERT[2]",
+  "edits": "flip-literal,flip-literal,always-to-eventually,flip-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "!(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (!(utermveladddvelonedbb))) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (!(utermvelonedb)))) ;; !(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (utermveladddvelonedbb)) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (!(utermvelonedb)))) ;; ((G((utermposadddposvelb) -> (X(!(ptermleftmostdposb))))) & (G((utermpossubdposvelb) -> (X(!(ptermrightmostdposb)))))) -> (((((((G((ptermleftmostdposb) -> (F(utermposadddposvelb)))) & (G((ptermrightmostdposb) -> (F(utermpossubdposvelb))))) & (G(((!(ptermleftmostdposb)) & (!(ptermrightmostdposb))) -> (F((utermpossubdposvelb) | (utermposadddposvelb)))))) & (G((ptermleftmostdposb) -> ((!(utermpossubdposvelb)) W (ptermrightmostdposb))))) & (G((ptermrightmostdposb) -> ((!(utermposadddposvelb)) W (ptermleftmostdposb))))) & (G(((X(ptermcenterdposb)) & (ptermclickeddbuttonb)) <-> (X((utermscoreadddscoreonedbb) & (utermveladddvelonedbb)))))) & (G(((X(!(ptermcenterdposb))) & (ptermclickeddbuttonb)) <-> (X((utermscorezerodb) & (utermvelonedb)))))) ;; !(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (utermveladddvelonedbb)) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (utermvelonedb)))",
+  "after": "!(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (utermveladddvelonedbb)) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (!(utermvelonedb)))) ;; !(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (utermveladddvelonedbb)) <-> ((utermveladddvelonedbb) & (!(utermvelvel))))) & (utermvelonedb))) ;; ((F((utermposadddposvelb) -> (X(!(ptermleftmostdposb))))) & (G((utermpossubdposvelb) -> (X(!(ptermrightmostdposb)))))) -> (((((((G((ptermleftmostdposb) -> (F(utermposadddposvelb)))) & (G((ptermrightmostdposb) -> (F(utermpossubdposvelb))))) & (G(((!(ptermleftmostdposb)) & (!(ptermrightmostdposb))) -> (F((utermpossubdposvelb) | (utermposadddposvelb)))))) & (G((ptermleftmostdposb) -> ((!(utermpossubdposvelb)) W (ptermrightmostdposb))))) & (G((ptermrightmostdposb) -> ((!(utermposadddposvelb)) W (ptermleftmostdposb))))) & (G(((X(ptermcenterdposb)) & (ptermclickeddbuttonb)) <-> (X((utermscoreadddscoreonedbb) & (utermveladddvelonedbb)))))) & (G(((X(!(ptermcenterdposb))) & (ptermclickeddbuttonb)) <-> (X((utermscorezerodb) & (utermvelonedb)))))) ;; !(((utermvelonedb) & (!((utermvelvel) | (utermveladddvelonedbb)))) <-> ((!(((utermvelvel) & (utermveladddvelonedbb)) <-> ((utermveladddvelonedbb) & (utermvelvel)))) & (utermvelonedb)))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/slider_delayed.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

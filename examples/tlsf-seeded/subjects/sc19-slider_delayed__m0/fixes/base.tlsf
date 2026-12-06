@@ -1,0 +1,35 @@
+INFO {
+  TITLE:       "Converted TSL Specification: sliderdelayed"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermrightmostdposb;
+    ptermleftmostdposb;
+    ptermclickeddbuttonb;
+    ptermcenterdposb;
+  }
+  OUTPUTS {
+    utermvelvel;
+    utermvelonedb;
+    utermveladddvelonedbb;
+    utermscorezerodb;
+    utermscorescore;
+    utermscoreadddscoreonedbb;
+    utermpossubdposvelb;
+    utermpospos;
+    utermposadddposvelb;
+  }
+  ASSERT {
+    (! (((utermpospos) && (! ((utermpossubdposvelb) || (utermposadddposvelb)))) <-> ((! (((utermpossubdposvelb) && (! (utermposadddposvelb))) <-> ((utermposadddposvelb) && (! (utermpossubdposvelb))))) && (! (utermpospos)))));
+    (! (((utermscorescore) && (! ((utermscorezerodb) || (utermscoreadddscoreonedbb)))) <-> ((! (((utermscorezerodb) && (! (utermscoreadddscoreonedbb))) <-> ((utermscoreadddscoreonedbb) && (! (utermscorezerodb))))) && (! (utermscorescore)))));
+    (! (((utermvelonedb) && (! ((utermvelvel) || (utermveladddvelonedbb)))) <-> ((! (((utermvelvel) && (! (utermveladddvelonedbb))) <-> ((utermveladddvelonedbb) && (! (utermvelvel))))) && (! (utermvelonedb)))));
+  }
+  GUARANTEE {
+    (((G ((utermposadddposvelb) -> (X (! (ptermleftmostdposb))))) && (G ((utermpossubdposvelb) -> (X (! (ptermrightmostdposb)))))) -> (((((((G ((ptermleftmostdposb) -> (F (utermposadddposvelb)))) && (G ((ptermrightmostdposb) -> (F (utermpossubdposvelb))))) && (G (((! (ptermleftmostdposb)) && (! (ptermrightmostdposb))) -> (F ((utermpossubdposvelb) || (utermposadddposvelb)))))) && (G ((ptermleftmostdposb) -> ((! (utermpossubdposvelb)) W (ptermrightmostdposb))))) && (G ((ptermrightmostdposb) -> ((! (utermposadddposvelb)) W (ptermleftmostdposb))))) && (G (((X (ptermcenterdposb)) && (ptermclickeddbuttonb)) <-> (X ((utermscoreadddscoreonedbb) && (utermveladddvelonedbb)))))) && (G (((X (! (ptermcenterdposb))) && (ptermclickeddbuttonb)) <-> (X ((utermscorezerodb) && (utermvelonedb)))))));
+  }
+}
+
