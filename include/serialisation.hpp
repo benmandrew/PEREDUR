@@ -314,8 +314,16 @@ inline std::optional<std::string> validate_formula_json(
     if (!value.is_string()) {
         return path + ": must be a string";
     }
-    if (!Formula::try_parse(value.get<std::string>())) {
+    const std::optional<Formula> formula =
+        Formula::try_parse(value.get<std::string>());
+    if (!formula) {
         return path + ": not a formula: '" + value.get<std::string>() + "'";
+    }
+    // A condition, response or stop is a state predicate: the timing carries
+    // the temporal part, and requirement_to_ltl asserts on anything else.
+    if (!formula->is_propositional()) {
+        return path + ": not a propositional formula: '" +
+               value.get<std::string>() + "'";
     }
     return std::nullopt;
 }
