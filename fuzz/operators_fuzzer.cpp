@@ -95,7 +95,7 @@ void check_valid(const std::string& claim, const std::string& ltl,
                  const std::string& context) {
     const fuzz::Decision decision = fuzz::decide_valid(ltl);
     if (decision == fuzz::Decision::Valid ||
-        decision == fuzz::Decision::OutOfTime) {
+        decision == fuzz::Decision::NoVerdict) {
         return;
     }
     const bool refuted = decision == fuzz::Decision::Invalid;

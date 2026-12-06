@@ -30,6 +30,7 @@
 #include <iostream>
 #include <map>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -390,7 +391,18 @@ void test_one_input(const std::uint8_t* bytes, std::size_t size) {
         if (!decided) {
             // Spot is asked only once some variant is decided, which is the
             // expensive half of a case.
-            expected = oracle(query);
+            try {
+                expected = oracle(query);
+            } catch (const std::runtime_error& error) {
+                // Spot gives no verdict on a formula needing more than its 32
+                // acceptance sets, so the case is skipped.
+                if (std::string(error.what())
+                        .find("Too many acceptance sets used") ==
+                    std::string::npos) {
+                    throw;
+                }
+                return 0;
+            }
             decided = true;
         }
         const bool realizable =

@@ -207,7 +207,7 @@ void check_valid(const char* check, const std::string& ltl,
                  const std::string& context) {
     const fuzz::Decision decision = fuzz::decide_valid(ltl);
     if (decision == fuzz::Decision::Valid ||
-        decision == fuzz::Decision::OutOfTime) {
+        decision == fuzz::Decision::NoVerdict) {
         return;
     }
     violation(check, std::string(decision == fuzz::Decision::Invalid
