@@ -37,9 +37,9 @@
 //
 // The completeness claims (canonical_complete: canonical equal for f and s;
 // renamed_invariant: renamed equal for f and n) protect cache hit rates, not
-// answers. PEREDUR_FUZZ_FORMULA_SKIP takes a comma-separated list of check
-// names, the first argument of each violation(), to turn off, so a known miss
-// does not stop the search for an unsound one.
+// answers. The first argument of each violation() is its key in
+// PEREDUR_FUZZ_SKIP (fuzz_check.hpp), so a known miss does not stop the
+// search for an unsound one.
 //
 // formula_key memoises every string it sees for the life of the process, so a
 // long run grows; run with a raised -rss_limit_mb.
@@ -60,6 +60,7 @@
 #include <vector>
 
 #include "formula_key.hpp"
+#include "fuzz_check.hpp"
 #include "fuzz_support.hpp"
 #include "prop_formula.hpp"
 #include "prop_formula/atoms.hpp"
@@ -95,29 +96,10 @@ const std::array<TruthTable, k_columns>& variables() {
     return k_variables;
 }
 
-bool enabled(const char* check) {
-    static const std::string k_skip = [] {
-        const char* env = std::getenv("PEREDUR_FUZZ_FORMULA_SKIP");
-        return env == nullptr ? std::string() : "," + std::string(env) + ",";
-    }();
-    if (k_skip.empty()) {
-        return true;
-    }
-    // Keyed on the literal's address, so a check costs no allocation.
-    static std::map<const char*, bool> k_answers;
-    const auto found = k_answers.find(check);
-    if (found != k_answers.end()) {
-        return found->second;
-    }
-    const bool answer =
-        k_skip.find("," + std::string(check) + ",") == std::string::npos;
-    k_answers.emplace(check, answer);
-    return answer;
-}
+using fuzz::enabled;
 
 [[noreturn]] void violation(const char* check, const std::string& detail) {
-    std::cerr << "formula contract broken: " << check << "\n" << detail << "\n";
-    std::abort();
+    fuzz::fail(check, "formula contract broken\n" + detail);
 }
 
 std::string show(const char* label, const Formula& formula) {
@@ -690,12 +672,9 @@ void check_pair(const Formula& lhs, const Formula& rhs, bool use_spot,
     }
 }
 
-}  // namespace
-
-extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
-                                      std::size_t size) {
+void test_one_input(const std::uint8_t* data, std::size_t size) {
     if (size < 2) {
-        return 0;
+        return;
     }
     ByteConsumer bytes(data, size);
     bytes.draw_atom_count(2, k_max_atoms);
@@ -728,5 +707,11 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     check_pair(formula, renamed, use_spot, false, /*complete_renamed=*/true);
     check_pair(formula, fresh, use_spot, false, false);
     check_pair(shuffled, renamed, use_spot, false, true);
-    return 0;
+}
+
+}  // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
+                                      std::size_t size) {
+    return fuzz::run([&] { test_one_input(data, size); });
 }

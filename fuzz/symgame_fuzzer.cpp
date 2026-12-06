@@ -39,6 +39,7 @@
 #include <spot/twaalgos/game.hh>
 #include <spot/twaalgos/synthesis.hh>
 
+#include "fuzz_check.hpp"
 #include "symgame.hpp"
 
 extern "C" const char* __asan_default_options() {  // NOLINT
@@ -350,14 +351,11 @@ symgame::Answer run(const Case& query, bool simplify) {
     return symgame::decide(text, options);
 }
 
-}  // namespace
-
-extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
-                                      std::size_t size) {
+void test_one_input(const std::uint8_t* bytes, std::size_t size) {
     FuzzedDataProvider data(bytes, size);
     const Case query = generate(data);
     if (query.m_conjuncts.empty()) {
-        return 0;
+        return;
     }
     struct Variant {
         const char* m_name = "";
@@ -398,18 +396,29 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
         const bool realizable =
             answer.m_verdict == symgame::Verdict::Realizable;
         if (realizable != expected) {
-            std::cerr << "symgame fuzzer: variant '" << variant.m_name
-                      << "' answered " << name_of(answer.m_verdict)
-                      << ", Spot's synthesis "
-                      << (expected ? "REALIZABLE" : "UNREALIZABLE")
-                      << "\nquery:\n"
-                      << render(variant.m_query) << "original:\n"
-                      << render(query) << "whole formula: "
-                      << spot::str_psl(whole_formula(query)) << "\n";
-            std::abort();
+            // Keyed by variant and by the backend's answer, so a run that
+            // skips one wrong answer still checks the other direction.
+            std::ostringstream report;
+            report << "symgame fuzzer: variant '" << variant.m_name
+                   << "' answered " << name_of(answer.m_verdict)
+                   << ", Spot's synthesis "
+                   << (expected ? "REALIZABLE" : "UNREALIZABLE") << "\nquery:\n"
+                   << render(variant.m_query) << "original:\n"
+                   << render(query)
+                   << "whole formula: " << spot::str_psl(whole_formula(query))
+                   << "\n";
+            fuzz::fail(fuzz::key_from(std::string(variant.m_name) + " " +
+                                      name_of(answer.m_verdict)),
+                       report.str());
         }
     }
     static Tally tally;
     count(tally, decided, expected);
-    return 0;
+}
+
+}  // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
+                                      std::size_t size) {
+    return fuzz::run([&] { test_one_input(bytes, size); });
 }

@@ -2,6 +2,7 @@
 """Run PEREDUR's fuzzers for a fixed time, on one host, and report crashes.
 
     fuzz.py run --out DIR (--until 2026-12-07T09:00 | --seconds N) [--cores N]
+                [--reset-skips]
     fuzz.py report --out DIR
 
 `run` expects the fuzz preset's build (`cmake --preset fuzz && cmake --build
@@ -13,9 +14,19 @@ restarting a worker after a crash. Under DIR:
 
     corpus/<target>/   the corpus, kept between runs, so a second run resumes
     crashes/<target>/  crash-*, timeout-* and oom-* inputs
+    crashes.jsonl      one line per crash: target, cause, input, time
     logs/<target>-<i>.log  worker i's output; logs/sweep-<i>.log the sweep's
 
-`report` prints, per target, executions, coverage and the crash inputs found.
+A crash on a harness check names the check's key (fuzz/fuzz_check.hpp). The
+first crash on a key adds it to the target's PEREDUR_FUZZ_SKIP for every later
+start of that target's workers, so an unattended run stops on each broken
+check once. A crash in the library, such as an assert or a sanitizer report,
+cannot be skipped; it is recorded under its first line of cause, and the
+worker restarts. A later run on the same DIR starts from the keys already
+skipped there; --reset-skips starts from KNOWN_DEFECTS alone.
+
+`report` prints, per target, executions, coverage and the crashes grouped by
+cause, with the first input of each.
 Replay one with `build-fuzz/fuzz/<target>_fuzzer <file>`; "Fuzzing" in
 docs/dev/testing.md says what each target checks.
 """
@@ -24,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import os
 import re
 import subprocess
@@ -31,6 +43,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -53,10 +66,81 @@ EXTRA_FLAGS = {
     "parser": ["-max_len=65536"],
 }
 
-# Checks that fail on a defect already reported, turned off so that a long run
-# looks past them instead of stopping on the same input again. Remove an entry
-# once its defect is fixed. None is open.
-KNOWN_DEFECTS: dict[str, str] = {}
+# Check keys skipped from the start, for defects already reported, so a run
+# does not spend its first crash on each. Remove a key once its defect is
+# fixed. None is open. PEREDUR_FUZZ_SKIP in the environment adds to these on
+# every target.
+KNOWN_DEFECTS: dict[str, list[str]] = {}
+
+# The line fuzz::fail prints ahead of its report.
+CHECK_FAILED = re.compile(r"^fuzz check failed: ([A-Za-z0-9_:.-]+)$", re.MULTILINE)
+# Where libFuzzer wrote the input that crashed.
+WRITTEN = re.compile(r"Test unit written to (\S+)")
+# The first line of a cause the harness did not report, most specific first.
+CAUSES = (
+    re.compile(r"Assertion `.*' failed\."),
+    re.compile(r"SUMMARY: \w+Sanitizer: .*"),
+    re.compile(r"ERROR: libFuzzer: (?:timeout|out-of-memory)[^\n]*"),
+    re.compile(r"ERROR: libFuzzer: [^\n]*"),
+)
+
+
+def crash_cause(output: str) -> tuple[str, bool]:
+    """The cause of one crashed process from its log, and whether it is a
+    check key that a skip can turn off."""
+    keys = CHECK_FAILED.findall(output)
+    if keys:
+        return keys[-1], True
+    for pattern in CAUSES:
+        found = pattern.findall(output)
+        if found:
+            # Addresses and sizes differ between crashes of one cause.
+            return re.sub(r"0x[0-9a-f]+|\b\d{4,}\b", "N", found[-1]), False
+    return "exited without a recognised cause", False
+
+
+class Skips:
+    """The keys each target skips, shared by its workers and kept in DIR so a
+    later run on DIR resumes them."""
+
+    def __init__(self, out: Path, reset: bool) -> None:
+        self.path = out / "skips.json"
+        self.lock = threading.Lock()
+        self.keys: dict[str, list[str]] = {
+            t: list(k) for t, k in KNOWN_DEFECTS.items()
+        }
+        if not reset and self.path.exists():
+            for target, keys in json.loads(self.path.read_text()).items():
+                known = self.keys.setdefault(target, [])
+                known.extend(k for k in keys if k not in known)
+
+    def env(self, target: str) -> dict[str, str]:
+        with self.lock:
+            keys = list(self.keys.get(target, []))
+        extra = os.environ.get("PEREDUR_FUZZ_SKIP", "")
+        keys += [k for k in extra.split(",") if k and k not in keys]
+        return {**os.environ, "PEREDUR_FUZZ_SKIP": ",".join(keys)}
+
+    def add(self, target: str, key: str) -> bool:
+        """Adds @p key for @p target; False if it was there already."""
+        with self.lock:
+            known = self.keys.setdefault(target, [])
+            if key in known:
+                return False
+            known.append(key)
+            found = {
+                target: [k for k in keys if k not in KNOWN_DEFECTS.get(target, [])]
+                for target, keys in self.keys.items()
+            }
+            found = {target: keys for target, keys in found.items() if keys}
+            self.path.write_text(json.dumps(found, indent=1) + "\n")
+            return True
+
+
+def record_crash(out: Path, lock: threading.Lock, entry: dict) -> None:
+    with lock, open(out / "crashes.jsonl", "a") as index:
+        index.write(json.dumps(entry) + "\n")
+
 
 # Parser seeds: the first byte picks the parser (see fuzz/parser_fuzzer.cpp).
 SEED_SELECTORS = {".tlsf": 1, ".psp": 2, ".json": 3}
@@ -164,6 +248,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     remaining = seconds - int(time.monotonic() - started)
 
     deadline = time.monotonic() + remaining
+    skips = Skips(out, args.reset_skips)
+    index_lock = threading.Lock()
     threads = []
     for target in targets:
         corpus = out / "corpus" / target
@@ -194,11 +280,11 @@ def cmd_run(args: argparse.Namespace) -> int:
             thread = threading.Thread(
                 target=run_worker,
                 args=(
-                    command,
-                    corpora,
+                    Worker(target, command, corpora, work, out),
                     deadline,
                     logs / f"{target}-{index}.log",
-                    work,
+                    skips,
+                    index_lock,
                 ),
             )
             thread.start()
@@ -209,37 +295,66 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if sweep_ok else 1
 
 
+class Worker(NamedTuple):
+    target: str
+    command: list[str]
+    corpora: list[str]
+    work: Path
+    out: Path
+
+
 def run_worker(
-    command: list[str],
-    corpora: list[str],
+    worker: Worker,
     deadline: float,
     log_path: Path,
-    work: Path,
+    skips: Skips,
+    index_lock: threading.Lock,
 ) -> None:
     """One long-lived fuzzer process on the shared corpus, restarted after
     each crash until the deadline. Fork mode would restart its jobs every few
     seconds, losing the warm fork server, formaliser and Spot caches, which
     cost symgame about two thirds of its speed. Workers see each other's finds
-    through libFuzzer's periodic corpus reload."""
+    through libFuzzer's periodic corpus reload. After a crash on a check, the
+    restart skips that check."""
     fast_failures = 0
-    with open(log_path, "a") as log:
-        while (left := int(deadline - time.monotonic())) > 5:
-            began = time.monotonic()
+    while (left := int(deadline - time.monotonic())) > 5:
+        began = time.monotonic()
+        with open(log_path, "a") as log:
+            start = log.tell()
             proc = subprocess.run(
-                [*command, f"-max_total_time={left}", *corpora],
+                [*worker.command, f"-max_total_time={left}", *worker.corpora],
                 stdout=log,
                 stderr=subprocess.STDOUT,
-                cwd=work,
-                env={**KNOWN_DEFECTS, **os.environ},
+                cwd=worker.work,
+                env=skips.env(worker.target),
             )
-            if proc.returncode == 0:
-                return
-            # A process that dies at once, again and again, is not finding
-            # bugs: the binary or its tools are broken.
-            fast_failures = fast_failures + 1 if time.monotonic() - began < 10 else 0
-            if fast_failures >= 5:
-                print(f"fuzz.py: giving up on {log_path.name}: five fast failures")
-                return
+        if proc.returncode == 0:
+            return
+        with open(log_path, errors="replace") as log:
+            log.seek(start)
+            output = log.read()
+        cause, skippable = crash_cause(output)
+        written = WRITTEN.findall(output)
+        record_crash(
+            worker.out,
+            index_lock,
+            {
+                "target": worker.target,
+                "cause": cause,
+                "skippable": skippable,
+                "input": written[-1] if written else None,
+                "time": dt.datetime.now().isoformat(timespec="seconds"),
+                "log": log_path.name,
+            },
+        )
+        if skippable and skips.add(worker.target, cause):
+            print(f"fuzz.py: {worker.target}: skipping check {cause} from now on")
+        # A process that dies at once, again and again, is not finding
+        # bugs: the binary or its tools are broken.
+        fast_failures = fast_failures + 1 if time.monotonic() - began < 10 else 0
+        if fast_failures >= 5:
+            print(f"fuzz.py: giving up on {log_path.name}: five fast failures")
+            return
 
 
 # libFuzzer prints `#N  NEW  cov: ...`, and `#N: cov: ...` in fork mode.
@@ -265,7 +380,22 @@ def target_stats(logs: list[Path]) -> tuple[int, int, int] | None:
     return (execs, cov, ft) if seen else None
 
 
+def crashes_by_cause(out: Path) -> dict[str, dict[str, list[dict]]]:
+    """crashes.jsonl grouped by target, then by cause in order of first
+    sight."""
+    grouped: dict[str, dict[str, list[dict]]] = {}
+    index = out / "crashes.jsonl"
+    if not index.exists():
+        return grouped
+    for line in index.read_text().splitlines():
+        entry = json.loads(line)
+        causes = grouped.setdefault(entry["target"], {})
+        causes.setdefault(entry["cause"], []).append(entry)
+    return grouped
+
+
 def report(out: Path) -> None:
+    by_cause = crashes_by_cause(out)
     sweeps = sorted((out / "logs").glob("sweep-*.log"))
     if sweeps:
         passed = sum("all equivalent" in p.read_text() for p in sweeps)
@@ -284,8 +414,18 @@ def report(out: Path) -> None:
             line += "no progress lines"
         line += f", {len(crashes)} crash input(s)"
         print(line)
+        grouped = by_cause.get(target, {})
+        for cause, entries in grouped.items():
+            how = "skipped check" if entries[0]["skippable"] else "cause"
+            print(
+                f"  {how} {cause}: {len(entries)} crash(es), first at "
+                f"{entries[0]['time']}"
+            )
+            print(f"    {entries[0]['input'] or 'no input written'}")
+        indexed = {e["input"] for es in grouped.values() for e in es}
         for crash in crashes:
-            print(f"    {crash}")
+            if str(crash) not in indexed:
+                print(f"  unindexed {crash}")
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -307,6 +447,11 @@ def main() -> int:
     run.add_argument("--cores", type=int, help="default: every core")
     run.add_argument("--only", help="comma-separated targets")
     run.add_argument("--no-sweep", action="store_true")
+    run.add_argument(
+        "--reset-skips",
+        action="store_true",
+        help="forget the check keys an earlier run on DIR skipped",
+    )
     run.set_defaults(func=cmd_run)
     rep = sub.add_parser("report", help="summarise a run directory")
     rep.add_argument("--out", required=True)

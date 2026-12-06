@@ -10,9 +10,11 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <utility>
 
+#include "fuzz_check.hpp"
 #include "fuzz_support.hpp"
 #include "requirement.hpp"
 #include "runner/formaliser.hpp"
@@ -112,20 +114,19 @@ inline void check(const Requirement& req) {
         cli_ltl.empty() ? Verdict::Rejected
                         : compare_ltl(req.m_ltl, fold_empty_ranges(cli_ltl));
     if (verdict != Verdict::Equivalent) {
-        std::cerr << verdict_name(verdict) << ":\n"
-                  << "  condition:       " << req.m_condition.to_string()
-                  << "\n"
-                  << "  response:        " << req.m_response.to_string() << "\n"
-                  << "  scope:           " << ::to_string(req.m_scope) << "\n"
-                  << "  timing/type:     " << ::to_string(req.m_timing) << " / "
-                  << (req.m_condition_type == ConditionType::Trigger
-                          ? "Trigger"
-                          : "Continual")
-                  << "\n"
-                  << "  FRETish:         " << fretish << "\n"
-                  << "  PEREDUR LTL:     " << req.m_ltl << "\n"
-                  << "  CLI LTL:         " << cli_ltl << "\n";
-        std::abort();
+        std::ostringstream report;
+        report << verdict_name(verdict) << ":\n"
+               << "  condition:       " << req.m_condition.to_string() << "\n"
+               << "  response:        " << req.m_response.to_string() << "\n"
+               << "  scope:           " << ::to_string(req.m_scope) << "\n"
+               << "  timing/type:     " << ::to_string(req.m_timing) << " / "
+               << (req.m_condition_type == ConditionType::Trigger ? "Trigger"
+                                                                  : "Continual")
+               << "\n"
+               << "  FRETish:         " << fretish << "\n"
+               << "  PEREDUR LTL:     " << req.m_ltl << "\n"
+               << "  CLI LTL:         " << cli_ltl << "\n";
+        fuzz::fail(fuzz::key_from(verdict_name(verdict)), report.str());
     }
 }
 

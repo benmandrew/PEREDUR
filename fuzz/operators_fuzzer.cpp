@@ -27,6 +27,7 @@
 //   determinism             the same draws give the same offspring
 //
 // A broken contract or an undecided Spot call aborts with a report.
+// Each fail() names its check's key for PEREDUR_FUZZ_SKIP (fuzz_check.hpp).
 
 #include <algorithm>
 #include <array>
@@ -39,11 +40,13 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
 
 #include "config.hpp"
+#include "fuzz_check.hpp"
 #include "fuzz_support.hpp"
 #include "genetic/crossover.hpp"
 #include "genetic/monotone.hpp"
@@ -79,9 +82,9 @@ const char k_mode[] = "m";
 
 // ------------------------------------------------------------- reporting --
 
-[[noreturn]] void fail(const std::string& what, const std::string& context) {
-    std::cerr << "operator contract broken: " << what << "\n" << context;
-    std::abort();
+[[noreturn]] void fail(std::string_view key, const std::string& what,
+                       const std::string& context) {
+    fuzz::fail(key, "operator contract broken: " + what + "\n" + context);
 }
 
 std::string implication(const std::string& lhs, const std::string& rhs) {
@@ -95,14 +98,16 @@ void check_valid(const std::string& claim, const std::string& ltl,
         decision == fuzz::Decision::OutOfTime) {
         return;
     }
-    fail(claim + (decision == fuzz::Decision::Invalid ? " (refuted by Spot)"
-                                                      : " (Spot undecided)"),
+    const bool refuted = decision == fuzz::Decision::Invalid;
+    fail(fuzz::key_from(refuted ? claim : claim + " undecided"),
+         claim + (refuted ? " (refuted by Spot)" : " (Spot undecided)"),
          context + "  checked: " + ltl + "\n");
 }
 
 void check_decided(const std::string& ltl, const std::string& context) {
     if (fuzz::decide_valid(ltl) == fuzz::Decision::Undecided) {
-        fail("Spot cannot read to_ltl()", context + "  ltl: " + ltl + "\n");
+        fail("spot-unreadable", "Spot cannot read to_ltl()",
+             context + "  ltl: " + ltl + "\n");
     }
 }
 
@@ -139,10 +144,12 @@ void check_formula(const Formula& formula,
     const std::string text = formula.to_string();
     const std::optional<Formula> back = Formula::try_parse(text);
     if (!back.has_value() || back->to_string() != text) {
-        fail(where + ": formula does not reparse: " + text, context);
+        fail("formula-reparse", where + ": formula does not reparse: " + text,
+             context);
     }
     if (propositional && !formula.is_propositional()) {
-        fail(where + ": temporal formula where a propositional one belongs: " +
+        fail("temporal-in-propositional",
+             where + ": temporal formula where a propositional one belongs: " +
                  text,
              context);
     }
@@ -156,7 +163,8 @@ void check_formula(const Formula& formula,
                 return;
             }
         }
-        fail(where + ": atom '" + *atom + "' is no signal of the side: " + text,
+        fail("foreign-atom",
+             where + ": atom '" + *atom + "' is no signal of the side: " + text,
              context);
     });
 }
@@ -400,13 +408,16 @@ std::string fret_describe(const char* label, const Specification& spec) {
 void fret_check_requirement(const Requirement& req, const std::string& where,
                             const std::string& context) {
     if (req.m_ltl != requirement_to_ltl(req)) {
-        fail(where + ": m_ltl is not the requirement's lowering", context);
+        fail("fret-ltl-stale",
+             where + ": m_ltl is not the requirement's lowering", context);
     }
     if (req.m_scope.is_global() != req.m_scope.m_mode.empty()) {
-        fail(where + ": scope and mode disagree", context);
+        fail("scope-mode-mismatch", where + ": scope and mode disagree",
+             context);
     }
     if (!req.m_scope.is_global() && req.m_scope.m_mode != k_mode) {
-        fail(where + ": undeclared mode " + req.m_scope.m_mode, context);
+        fail("undeclared-mode",
+             where + ": undeclared mode " + req.m_scope.m_mode, context);
     }
     if (req.m_removed) {
         return;
@@ -417,7 +428,7 @@ void fret_check_requirement(const Requirement& req, const std::string& where,
         (within != nullptr && within->m_ticks == 0) ||
         (std::holds_alternative<timing::ForTicks>(req.m_timing) &&
          std::get<timing::ForTicks>(req.m_timing).m_ticks == 0)) {
-        fail(where + ": zero-tick bound in timing", context);
+        fail("zero-tick", where + ": zero-tick bound in timing", context);
     }
     check_formula(req.m_condition, k_all_atoms, true, where + " condition",
                   context);
@@ -440,10 +451,11 @@ void check_shape(const Spec& parent, const Spec& child, Operator op,
                  const std::string& context) {
     if (child.m_in_atoms != parent.m_in_atoms ||
         child.m_out_atoms != parent.m_out_atoms) {
-        fail("offspring changed the signals", context);
+        fail("signals-changed", "offspring changed the signals", context);
     }
     if (child.m_guarantees.size() != parent.m_guarantees.size()) {
-        fail("offspring changed the number of guarantee slots", context);
+        fail("guarantee-slots-changed",
+             "offspring changed the number of guarantee slots", context);
     }
     const std::size_t n_parent = parent.m_assumptions.size();
     const std::size_t n_child = child.m_assumptions.size();
@@ -453,7 +465,8 @@ void check_shape(const Spec& parent, const Spec& child, Operator op,
             : (gate_up ? n_child + 1 >= n_parent && n_child <= n_parent + 1
                        : n_child >= n_parent && n_child <= n_parent + 1);
     if (!assumptions_ok) {
-        fail("offspring has " + std::to_string(n_child) +
+        fail("assumption-slots-changed",
+             "offspring has " + std::to_string(n_child) +
                  " assumption slots against the parent's " +
                  std::to_string(n_parent),
              context);
@@ -462,11 +475,13 @@ void check_shape(const Spec& parent, const Spec& child, Operator op,
         const auto& before = parent.m_guarantees[i];
         const auto& after = child.m_guarantees[i];
         if (before.m_removed && !after.m_removed && !gate_up) {
-            fail("guarantee " + std::to_string(i) + " came back from removal",
+            fail("removed-guarantee-returned",
+                 "guarantee " + std::to_string(i) + " came back from removal",
                  context);
         }
         if (!before.m_weakenable && !(after == before)) {
-            fail("locked guarantee " + std::to_string(i) + " changed", context);
+            fail("locked-guarantee-changed",
+                 "locked guarantee " + std::to_string(i) + " changed", context);
         }
     }
     const std::size_t n_paired =
@@ -474,11 +489,13 @@ void check_shape(const Spec& parent, const Spec& child, Operator op,
     for (std::size_t i = 0; i < n_paired; ++i) {
         const auto& before = parent.m_assumptions[i];
         if (!before.m_weakenable && !(child.m_assumptions[i] == before)) {
-            fail("locked assumption " + std::to_string(i) + " changed",
+            fail("locked-assumption-changed",
+                 "locked assumption " + std::to_string(i) + " changed",
                  context);
         }
         if (child.m_assumptions[i].m_removed) {
-            fail("assumption " + std::to_string(i) + " was tombstoned",
+            fail("assumption-tombstoned",
+                 "assumption " + std::to_string(i) + " was tombstoned",
                  context);
         }
     }
@@ -490,7 +507,7 @@ void fret_check_offspring(const Specification& parent,
                           const std::string& context) {
     check_shape(parent, child, op, gate_up, n_original_assumptions, context);
     if (child.m_modes != parent.m_modes) {
-        fail("offspring changed the modes", context);
+        fail("modes-changed", "offspring changed the modes", context);
     }
     for (std::size_t i = 0; i < child.m_assumptions.size(); ++i) {
         fret_check_requirement(child.m_assumptions[i],
@@ -540,7 +557,8 @@ void fret_requirement_case(ByteConsumer& bytes, const Draws& base) {
     // With an empty pool the scope keeps its own mode, if any.
     if (!out.m_scope.is_global() && modes.empty() &&
         out.m_scope.m_mode != req.m_scope.m_mode) {
-        fail("scope moved onto a mode outside the mode pool", context);
+        fail("mode-outside-pool",
+             "scope moved onto a mode outside the mode pool", context);
     }
     if (free_rewrite || out.m_ltl == req.m_ltl) {
         return;
@@ -609,7 +627,7 @@ void fret_case(ByteConsumer& bytes, const Draws& base) {
         fret_run(original, rounds, cfg, context ? &*context : nullptr, draws);
     if (!(fret_run(original, rounds, cfg, context ? &*context : nullptr,
                    draws) == run)) {
-        fail("FRETISH operators are not deterministic",
+        fail("fret-nondeterministic", "FRETISH operators are not deterministic",
              fret_describe("original", original));
     }
 
@@ -645,7 +663,8 @@ void fret_case(ByteConsumer& bytes, const Draws& base) {
     // free rewrites, neither of which the rule reads as weaker.
     if (gate_up && cfg.gate_realizable == GateRealizable::Towards &&
         classify_move(current, run.child) == MoveOrder::Weaker) {
-        fail("the gate let a realizable parent weaken", child_context);
+        fail("fret-gate-weakened", "the gate let a realizable parent weaken",
+             child_context);
     }
 
     check_decided(run.child.to_ltl(), child_context);
@@ -669,7 +688,8 @@ void fret_case(ByteConsumer& bytes, const Draws& base) {
             std::to_string(static_cast<int>(steps[k].m_kind)) + ", slot " +
             std::to_string(steps[k].m_slot) + "\n";
         if (result == current) {
-            fail("a step leaves the specification unchanged", step_context);
+            fail("fret-step-unchanged",
+                 "a step leaves the specification unchanged", step_context);
         }
         check_valid("steps_towards/site_steps Stronger",
                     implication(result.to_ltl(), current.to_ltl()),
@@ -782,10 +802,12 @@ void psp_check_requirement(const psp::Requirement& req,
                            const std::string& where,
                            const std::string& context) {
     if (req.m_ltl != psp::requirement_to_ltl(req)) {
-        fail(where + ": m_ltl is not the requirement's lowering", context);
+        fail("psp-ltl-stale",
+             where + ": m_ltl is not the requirement's lowering", context);
     }
     if (req.is_fixed() && req.m_weakenable) {
-        fail(where + ": a fixed requirement is weakenable", context);
+        fail("fixed-weakenable", where + ": a fixed requirement is weakenable",
+             context);
     }
     if (req.m_removed) {
         return;
@@ -818,7 +840,8 @@ void psp_check_offspring(const psp::Specification& parent,
     for (std::size_t i = 0; i < parent.m_guarantees.size(); ++i) {
         if (parent.m_guarantees[i].is_fixed() &&
             !(child.m_guarantees[i] == parent.m_guarantees[i])) {
-            fail("fixed guarantee " + std::to_string(i) + " changed", context);
+            fail("fixed-guarantee-changed",
+                 "fixed guarantee " + std::to_string(i) + " changed", context);
         }
     }
     for (std::size_t i = 0; i < child.m_assumptions.size(); ++i) {
@@ -854,7 +877,8 @@ void psp_requirement_case(ByteConsumer& bytes, const Draws& base) {
         "\n" + psp_describe("pool spec", spec);
     psp_check_requirement(out, "mutated requirement", context);
     if (req.is_fixed() && !(out == req)) {
-        fail("psp::mutate_requirement changed a fixed requirement", context);
+        fail("fixed-requirement-mutated",
+             "psp::mutate_requirement changed a fixed requirement", context);
     }
     if (free_rewrite || out.m_ltl == req.m_ltl) {
         return;
@@ -924,7 +948,7 @@ void psp_case(ByteConsumer& bytes, const Draws& base) {
     const PspContext* ctx = context ? &*context : nullptr;
     const PspRun run = psp_run(original, rounds, cfg, ctx, draws);
     if (!(psp_run(original, rounds, cfg, ctx, draws) == run)) {
-        fail("PSP operators are not deterministic",
+        fail("psp-nondeterministic", "PSP operators are not deterministic",
              psp_describe("original", original));
     }
 
@@ -958,7 +982,8 @@ void psp_case(ByteConsumer& bytes, const Draws& base) {
 
     if (gate_up && cfg.gate_realizable == GateRealizable::Towards &&
         psp::classify_move(current, run.child) == MoveOrder::Weaker) {
-        fail("the gate let a realizable parent weaken", child_context);
+        fail("psp-gate-weakened", "the gate let a realizable parent weaken",
+             child_context);
     }
 
     check_decided(run.child.to_ltl(), child_context);
@@ -983,7 +1008,8 @@ void psp_case(ByteConsumer& bytes, const Draws& base) {
             std::to_string(static_cast<int>(steps[k].m_kind)) + ", slot " +
             std::to_string(steps[k].m_slot) + "\n";
         if (result == current) {
-            fail("a step leaves the specification unchanged", step_context);
+            fail("psp-step-unchanged",
+                 "a step leaves the specification unchanged", step_context);
         }
         check_valid("psp::steps_towards/site_steps Stronger",
                     implication(result.to_ltl(), current.to_ltl()),
@@ -1029,7 +1055,8 @@ void tlsf_check_offspring(const tlsf::Specification& parent,
     if (child.m_inputs != parent.m_inputs ||
         child.m_outputs != parent.m_outputs ||
         child.m_semantics != parent.m_semantics) {
-        fail("offspring changed the signals or the semantics", context);
+        fail("tlsf-signals-changed",
+             "offspring changed the signals or the semantics", context);
     }
     std::vector<std::string> both = parent.m_inputs;
     both.insert(both.end(), parent.m_outputs.begin(), parent.m_outputs.end());
@@ -1041,12 +1068,13 @@ void tlsf_check_offspring(const tlsf::Specification& parent,
         const auto kind = static_cast<tlsf::SectionKind>(sec);
         const std::string name = tlsf::section_name(kind);
         if (after[sec]->size() < before[sec]->size()) {
-            fail(name + " lost a conjunct", context);
+            fail("tlsf-conjunct-lost", name + " lost a conjunct", context);
         }
         growth += after[sec]->size() - before[sec]->size();
         for (std::size_t j = 0; j < before[sec]->size(); ++j) {
             if ((*before[sec])[j].m_removed && !(*after[sec])[j].m_removed) {
-                fail(name + " conjunct " + std::to_string(j) +
+                fail("tlsf-conjunct-returned",
+                     name + " conjunct " + std::to_string(j) +
                          " came back from removal",
                      context);
             }
@@ -1066,7 +1094,8 @@ void tlsf_check_offspring(const tlsf::Specification& parent,
         }
     }
     if (growth > (op == Operator::Crossover ? 0U : 1U)) {
-        fail("offspring grew by " + std::to_string(growth) + " conjuncts",
+        fail("tlsf-growth",
+             "offspring grew by " + std::to_string(growth) + " conjuncts",
              context);
     }
 }
@@ -1105,7 +1134,7 @@ void tlsf_case(ByteConsumer& bytes, const Draws& base) {
     draws.snapshot = bytes;
     const TlsfRun run = tlsf_run(original, rounds, cfg, draws);
     if (!(tlsf_run(original, rounds, cfg, draws) == run)) {
-        fail("TLSF operators are not deterministic",
+        fail("tlsf-nondeterministic", "TLSF operators are not deterministic",
              tlsf_describe("original", original));
     }
 
@@ -1149,7 +1178,8 @@ void tlsf_case(ByteConsumer& bytes, const Draws& base) {
             std::to_string(static_cast<int>(steps[k].m_kind)) + ", slot " +
             std::to_string(steps[k].m_slot) + "\n";
         if (result == current) {
-            fail("a step leaves the specification unchanged", step_context);
+            fail("tlsf-step-unchanged",
+                 "a step leaves the specification unchanged", step_context);
         }
         check_valid("tlsf::steps_towards Stronger",
                     implication(result.to_ltl(), current.to_ltl()),
@@ -1167,25 +1197,26 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     ByteConsumer bytes(data, size);
     Draws draws{bytes, input_seed(data, size), false};
     draws.seeded = bytes.next(4) == 0;
-    switch (bytes.next(6)) {
-        case 0:
-            monotone_case(bytes, draws);
-            break;
-        case 1:
-            fret_requirement_case(bytes, draws);
-            break;
-        case 2:
-            psp_requirement_case(bytes, draws);
-            break;
-        case 3:
-            fret_case(bytes, draws);
-            break;
-        case 4:
-            psp_case(bytes, draws);
-            break;
-        default:
-            tlsf_case(bytes, draws);
-            break;
-    }
-    return 0;
+    return fuzz::run([&] {
+        switch (bytes.next(6)) {
+            case 0:
+                monotone_case(bytes, draws);
+                break;
+            case 1:
+                fret_requirement_case(bytes, draws);
+                break;
+            case 2:
+                psp_requirement_case(bytes, draws);
+                break;
+            case 3:
+                fret_case(bytes, draws);
+                break;
+            case 4:
+                psp_case(bytes, draws);
+                break;
+            default:
+                tlsf_case(bytes, draws);
+                break;
+        }
+    });
 }

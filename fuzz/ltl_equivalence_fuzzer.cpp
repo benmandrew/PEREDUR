@@ -21,6 +21,7 @@
 #include <utility>
 
 #include "fretish_check.hpp"
+#include "fuzz_check.hpp"
 #include "fuzz_support.hpp"
 #include "requirement.hpp"
 #include "runner/formaliser.hpp"
@@ -128,9 +129,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     const std::string condition_str = generate_formula(bytes, kMaxFormulaDepth);
     const std::string response_str = generate_formula(bytes, kMaxFormulaDepth);
 
-    fretish_check::check(Requirement(Formula(condition_str),
-                                     Formula(response_str), tim, condition_type,
-                                     /*weakenable=*/true,
-                                     /*removed=*/false, scope));
-    return 0;
+    return fuzz::run([&] {
+        fretish_check::check(Requirement(
+            Formula(condition_str), Formula(response_str), tim, condition_type,
+            /*weakenable=*/true, /*removed=*/false, scope));
+    });
 }

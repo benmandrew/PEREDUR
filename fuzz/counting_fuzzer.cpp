@@ -60,6 +60,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -69,6 +70,7 @@
 #include "fitness/semantic_similarity.hpp"
 #include "fitness/transfer_matrix.hpp"
 #include "formula_key.hpp"
+#include "fuzz_check.hpp"
 #include "fuzz_support.hpp"
 #include "requirement.hpp"
 #include "runner/formula_input.hpp"
@@ -94,9 +96,10 @@ constexpr std::size_t k_max_x_depth = 3;
 constexpr std::size_t k_trace_atoms = 4;
 static_assert(k_trace_atoms < fuzz::k_atoms.size());
 
-[[noreturn]] void report(const std::string& what, const std::string& context) {
-    std::cerr << "counting_fuzzer: " << what << "\n" << context;
-    std::abort();
+// Fails the check @p key (fuzz_check.hpp) with @p what and @p context.
+[[noreturn]] void report(std::string_view key, const std::string& what,
+                         const std::string& context) {
+    fuzz::fail(key, "counting_fuzzer: " + what + "\n" + context);
 }
 
 std::string show(Count count) {
@@ -109,7 +112,8 @@ std::string show(Count count) {
 void expect_count(const char* counter, Count got, Count want,
                   const std::string& context) {
     if (got != want) {
-        report(std::string(counter) + " counted " + show(got) + ", expected " +
+        report(fuzz::key_from(std::string(counter) + " count"),
+               std::string(counter) + " counted " + show(got) + ", expected " +
                    show(want),
                context);
     }
@@ -409,7 +413,7 @@ Count brute_cnf(const std::string& dimacs) {
         }
     }
     if (n_vars > 20) {
-        report("brute_cnf: too many variables", dimacs);
+        report("brute-cnf-size", "brute_cnf: too many variables", dimacs);
     }
     std::uint64_t models = 0;
     for (std::uint64_t assignment = 0; assignment < (1ULL << n_vars);
@@ -455,7 +459,8 @@ void propositional_guard_case(ByteConsumer& bytes, bool use_ganak) {
     const std::string context = "  guard: " + guard + "\n";
     const std::optional<Count> exhaustive = count_models_exhaustively(guard);
     if (!exhaustive) {
-        report("count_models_exhaustively declined a propositional guard",
+        report("exhaustive-declined-guard",
+               "count_models_exhaustively declined a propositional guard",
                context);
     }
     expect_count("count_models_exhaustively", *exhaustive, truth, context);
@@ -518,14 +523,16 @@ void dnf_guard_case(ByteConsumer& bytes, bool use_ganak) {
     // As count_guard_models spells it for count_models_exhaustively.
     const std::optional<Count> exhaustive = count_models_exhaustively(named);
     if (!exhaustive) {
-        report("count_models_exhaustively declined a cube disjunction",
+        report("exhaustive-declined-cubes",
+               "count_models_exhaustively declined a cube disjunction",
                context);
     }
     expect_count("count_models_exhaustively", *exhaustive, truth, context);
 
     const std::optional<Count> split = count_dnf_label(label, brute_cnf);
     if (!split) {
-        report("count_dnf_label declined a cube disjunction", context);
+        report("dnf-declined-cubes",
+               "count_dnf_label declined a cube disjunction", context);
     }
     expect_count("count_dnf_label (split)", *split, truth, context);
 
@@ -561,11 +568,13 @@ void expect_deterministic(const std::string& ltl, const std::string& context) {
         {autfilt_path(), "--is-deterministic", "--count"},
         run_ltlf2dfa_for_counting(ltl));
     if (result.m_exit_code > 1) {
-        report("autfilt exited " + std::to_string(result.m_exit_code),
+        report("autfilt-exit",
+               "autfilt exited " + std::to_string(result.m_exit_code),
                context + result.m_output);
     }
     if (result.m_output.rfind('1', 0) != 0) {
-        report("ltlf2dfa built a nondeterministic automaton for " + ltl,
+        report("nondeterministic-automaton",
+               "ltlf2dfa built a nondeterministic automaton for " + ltl,
                context);
     }
 }
@@ -575,7 +584,8 @@ void expect_deterministic(const std::string& ltl, const std::string& context) {
 void expect_within_trace_total(const char* counter, Count count, std::size_t n,
                                std::size_t k, const std::string& context) {
     if (count > pow2(n * k)) {
-        report(std::string(counter) + " counted " + show(count) +
+        report(fuzz::key_from(std::string(counter) + " trace total"),
+               std::string(counter) + " counted " + show(count) +
                    " traces, more than the 2^" + std::to_string(n * k) +
                    " that exist",
                context);
@@ -759,23 +769,27 @@ void requirement_case(ByteConsumer& bytes) {
                               with_counts);
     if (counts.m_conjunction_count > counts.m_requirement_count ||
         counts.m_conjunction_count > counts.m_other_requirement_count) {
-        report("conjunction counted more traces than one of its conjuncts",
+        report("conjunction-order",
+               "conjunction counted more traces than one of its conjuncts",
                with_counts);
     }
     const double score = semantic_similarity(first, second, k);
     if (!(score >= 0.0 && score <= 1.0)) {
-        report("semantic_similarity outside [0, 1]: " + std::to_string(score),
+        report("similarity-range",
+               "semantic_similarity outside [0, 1]: " + std::to_string(score),
                with_counts);
     }
     const double from_counts = semantic_similarity_from_counts(counts);
     if (k >= k_min_bound && score != from_counts) {
-        report("semantic_similarity " + std::to_string(score) +
+        report("similarity-from-counts",
+               "semantic_similarity " + std::to_string(score) +
                    " differs from its counts' " + std::to_string(from_counts),
                with_counts);
     }
     const double self = semantic_similarity(first, first, k);
     if (self != 1.0) {
-        report("a requirement against itself scored " + std::to_string(self),
+        report("self-similarity",
+               "a requirement against itself scored " + std::to_string(self),
                with_counts);
     }
 }
@@ -791,31 +805,32 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     ByteConsumer bytes(data, size);
     const std::uint32_t mode = bytes.next(8);
     const bool use_ganak = bytes.next(16) == 0;
-    try {
-        switch (mode) {
-            case 0:
-                propositional_guard_case(bytes, use_ganak);
-                break;
-            case 1:
-                dnf_guard_case(bytes, use_ganak);
-                break;
-            case 2:
-            case 3:
-                next_only_trace_case(bytes);
-                break;
-            case 4:
-            case 5:
-                full_ltl_trace_case(bytes);
-                break;
-            default:
-                requirement_case(bytes);
-                break;
+    return fuzz::run([&] {
+        try {
+            switch (mode) {
+                case 0:
+                    propositional_guard_case(bytes, use_ganak);
+                    break;
+                case 1:
+                    dnf_guard_case(bytes, use_ganak);
+                    break;
+                case 2:
+                case 3:
+                    next_only_trace_case(bytes);
+                    break;
+                case 4:
+                case 5:
+                    full_ltl_trace_case(bytes);
+                    break;
+                default:
+                    requirement_case(bytes);
+                    break;
+            }
+        } catch (const Ltl2tgbaAbandoned&) {
+            // A determinisation past its budget: semantic similarity scores it
+            // as unknown, so there is no count to compare.
+        } catch (const std::exception& error) {
+            report("exception", std::string("exception: ") + error.what(), "");
         }
-    } catch (const Ltl2tgbaAbandoned&) {
-        // A determinisation past its budget: semantic similarity scores it as
-        // unknown, so there is no count to compare.
-    } catch (const std::exception& error) {
-        report(std::string("exception: ") + error.what(), "");
-    }
-    return 0;
+    });
 }

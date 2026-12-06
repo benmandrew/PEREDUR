@@ -26,6 +26,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "fuzz_check.hpp"
 #include "prop_formula.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
@@ -36,11 +37,10 @@
 
 namespace {
 
-[[noreturn]] void fail(const char* what, const std::string& input,
-                       const std::string& detail) {
-    std::cerr << what << "\n  input:  " << input << "\n  detail: " << detail
-              << "\n";
-    std::abort();
+[[noreturn]] void fail(const char* key, const char* what,
+                       const std::string& input, const std::string& detail) {
+    fuzz::fail(key, std::string(what) + "\n  input:  " + input +
+                        "\n  detail: " + detail + "\n");
 }
 
 // Formula's constructor asserts on a string it cannot read; try_parse is the
@@ -53,12 +53,13 @@ void formula_case(const std::string& text) {
     const std::string printed = parsed->to_string();
     const std::optional<Formula> reparsed = Formula::try_parse(printed);
     if (!reparsed) {
-        fail("Formula rejects its own printed form", text, printed);
+        fail("formula-reparse", "Formula rejects its own printed form", text,
+             printed);
     }
     const std::string reprinted = reparsed->to_string();
     if (reprinted != printed) {
-        fail("Formula's printed form does not print itself", text,
-             printed + " reprints as " + reprinted);
+        fail("formula-reprint", "Formula's printed form does not print itself",
+             text, printed + " reprints as " + reprinted);
     }
 }
 
@@ -72,10 +73,11 @@ void tlsf_case(const std::string& text) {
     const std::string written = tlsf::write(spec);
     try {
         if (!(tlsf::parse(written) == spec)) {
-            fail("tlsf::parse(write(s)) != s", text, written);
+            fail("tlsf-round-trip", "tlsf::parse(write(s)) != s", text,
+                 written);
         }
     } catch (const std::invalid_argument& exc) {
-        fail("tlsf::parse rejects tlsf::write's output", text,
+        fail("tlsf-reread", "tlsf::parse rejects tlsf::write's output", text,
              written + "\n" + exc.what());
     }
 }
@@ -90,11 +92,13 @@ void psp_case(const std::string& text) {
     const std::string written = psp::write_specification(spec);
     try {
         if (!(psp::parse_specification(written) == spec)) {
-            fail("psp::parse_specification(write_specification(s)) != s", text,
+            fail("psp-round-trip",
+                 "psp::parse_specification(write_specification(s)) != s", text,
                  written);
         }
     } catch (const std::invalid_argument& exc) {
-        fail("psp::parse_specification rejects write_specification's output",
+        fail("psp-reread",
+             "psp::parse_specification rejects write_specification's output",
              text, written + "\n" + exc.what());
     }
 }
@@ -114,12 +118,13 @@ void fretish_case(const std::string& text) {
     const std::string written = nlohmann::json(strip_atom_prefix(spec)).dump();
     try {
         if (!(parse_specification_json(written) == spec)) {
-            fail("FRETISH JSON round trip changed the specification", text,
+            fail("fretish-round-trip",
+                 "FRETISH JSON round trip changed the specification", text,
                  written);
         }
     } catch (const std::exception& exc) {
-        fail("parse_specification_json rejects its own JSON", text,
-             written + "\n" + exc.what());
+        fail("fretish-reread", "parse_specification_json rejects its own JSON",
+             text, written + "\n" + exc.what());
     }
 }
 
@@ -132,19 +137,20 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     }
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     const std::string text(reinterpret_cast<const char*>(data + 1), size - 1);
-    switch (data[0] % 4) {
-        case 0:
-            formula_case(text);
-            break;
-        case 1:
-            tlsf_case(text);
-            break;
-        case 2:
-            psp_case(text);
-            break;
-        default:
-            fretish_case(text);
-            break;
-    }
-    return 0;
+    return fuzz::run([&] {
+        switch (data[0] % 4) {
+            case 0:
+                formula_case(text);
+                break;
+            case 1:
+                tlsf_case(text);
+                break;
+            case 2:
+                psp_case(text);
+                break;
+            default:
+                fretish_case(text);
+                break;
+        }
+    });
 }
