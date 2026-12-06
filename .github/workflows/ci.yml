@@ -209,7 +209,7 @@ jobs:
           emit python "$python"
           emit heavy "$heavy"
 
-          # Pull requests run debug, release and tsan; a push to main runs gcc
+          # Pull requests run debug and tsan; a push to main runs gcc, release
           # and coverage.
           #
           # tsan is on pull requests because the failures it finds are invisible
@@ -219,27 +219,34 @@ jobs:
           # a branch nobody is looking at any more.
           #
           # It costs runner minutes and no wall clock: the matrix runs
-          # concurrently and tsan finishes inside debug's time (182s against
-          # 186s on the last warm-cache run), so a pull request waits as long as
-          # it did.
+          # concurrently and tsan finishes inside debug's time (436s against
+          # 501s, mean of seven pull requests in 2026-12), so a pull request
+          # waits as long as it did.
           #
           # The Python tests are not in this matrix. They import the scripts
           # and run no binary, so a second leg would re-derive the same answer
           # under another compiler; python-tests runs them once.
           #
-          # A push to main runs gcc and coverage. actions/checkout resolves a
-          # pull_request event to refs/pull/N/merge, so the pull request already
-          # built and tested the clang configurations over this exact merge
-          # result; re-deriving them here was 18% of this repository's runner
-          # minutes. gcc is the one configuration a pull request never sees, and
-          # the goldens are pinned under clang, so it stays.
+          # release is on the push and not the pull request. It adds only the
+          # optimised, unsanitised build to what debug tests, so its one likely
+          # catch is an -O2-only warning under -Werror, which costs little to
+          # find on main. It finished inside debug's time (302s against 501s),
+          # so moving it frees a runner per pull request without changing the
+          # wait.
+          #
+          # A push to main runs gcc, release and coverage. actions/checkout
+          # resolves a pull_request event to refs/pull/N/merge, so the pull
+          # request already built and tested debug and tsan over this exact
+          # merge result; re-deriving them here was 18% of this repository's
+          # runner minutes. gcc is a configuration a pull request never sees,
+          # and the goldens are pinned under clang, so it stays.
           #
           # coverage is on the push rather than the pull request for two
           # reasons. It is a second full build and test of a tree the other legs
           # have already tested, spent to re-measure a number that moves on a
-          # minority of commits; and it is the only clang leg main runs, so its
-          # third-party cache entry is the one every pull-request branch
-          # inherits (see the cache step below). The badge is regenerated
+          # minority of commits; and with release it is a clang leg main runs,
+          # so the clang third-party cache entry it shares with release is the
+          # one every pull-request branch inherits (see the cache step below). The badge is regenerated
           # here and committed back by coverage-badge, so nobody runs the
           # script by hand before merging. The entry stays inside this matrix
           # rather than taking a job of its own so the badge reuses the work:
@@ -259,10 +266,10 @@ jobs:
           tsan='{"preset":"tsan","build_dir":"build-tsan"}'
           coverage='{"preset":"coverage","build_dir":"build-coverage"}'
           case "$EVENT" in
-            push) include="$gcc,$coverage" ;;
+            push) include="$gcc,$release,$coverage" ;;
             # The manual trigger is the escape hatch, so it runs everything.
             workflow_dispatch) include="$debug,$gcc,$release,$tsan,$coverage" ;;
-            *) include="$debug,$release,$tsan" ;;
+            *) include="$debug,$tsan" ;;
           esac
           emit matrix "{\"include\":[$include]}"
 
@@ -433,8 +440,8 @@ jobs:
       #
       # That is what makes a pull request's *first* run fast. Actions caches are
       # branch-scoped with a fallback to the default branch, and a push to main
-      # runs gcc and coverage, so main warms exactly one clang entry and every
-      # branch inherits it. Measured cold against warm on one branch: the four
+      # runs gcc, release and coverage, whose two clang legs share one key, so
+      # main warms exactly one clang entry and every branch inherits it. Measured cold against warm on one branch: the four
       # legs went 1859s to 595s of runner time and 528s to 186s of wall clock,
       # all of it the ~181s each leg spent downloading, configuring and building
       # Spot.
