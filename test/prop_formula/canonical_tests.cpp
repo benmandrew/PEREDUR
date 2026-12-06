@@ -188,11 +188,15 @@ TEST(test_renaming_ignores_the_order_names_sort_in) {
         {"(p) U ((q) & ((r) | (!(p))))", "(z) U ((y) & ((a) | (!(z))))"},
     };
     for (const auto& [lhs, rhs] : pairs) {
-        expect(formula_key::renamed(lhs) == formula_key::renamed(rhs),
-               "formula-key: " + lhs + " and " + rhs +
-                   " differ only in their atom names, got " +
-                   formula_key::renamed(lhs) + " against " +
-                   formula_key::renamed(rhs));
+        std::string message = "formula-key: ";
+        message += lhs;
+        message += " and ";
+        message += rhs;
+        message += " differ only in their atom names, got ";
+        message += formula_key::renamed(lhs);
+        message += " against ";
+        message += formula_key::renamed(rhs);
+        expect(formula_key::renamed(lhs) == formula_key::renamed(rhs), message);
     }
     expect(formula_key::realizability("(w) & (!(p))", {"w"}, {"p"}) ==
                formula_key::realizability("(a0) & (!(fk0))", {"a0"}, {"fk0"}),
