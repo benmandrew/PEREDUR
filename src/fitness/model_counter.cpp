@@ -1,7 +1,9 @@
 #include "fitness/model_counter.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <string>
+#include <vector>
 
 #include "profile.hpp"
 
@@ -21,99 +23,38 @@ Count checked_mul(Count lhs, Count rhs) {
     return result;
 }
 
-CountMatrix checked_matrix_multiply(const CountMatrix& lhs,
-                                    const CountMatrix& rhs) {
-    assert(lhs.cols() == rhs.rows());
-    CountMatrix product(lhs.rows(), rhs.cols());
-    product.setZero();
-    for (Eigen::Index row = 0; row < lhs.rows(); ++row) {
-        for (Eigen::Index inner = 0; inner < lhs.cols(); ++inner) {
-            const Count left = lhs(row, inner);
-            if (left == 0) {
-                continue;
-            }
-            for (Eigen::Index column = 0; column < rhs.cols(); ++column) {
-                const Count right = rhs(inner, column);
-                if (right == 0) {
-                    continue;
-                }
-                const Count term = checked_mul(left, right);
-                product(row, column) = checked_add(product(row, column), term);
-            }
-        }
-    }
-    return product;
-}
-
-CountVector checked_matrix_vector_multiply(const CountMatrix& matrix,
-                                           const CountVector& vector) {
-    assert(matrix.cols() == vector.rows());
-    CountVector result(matrix.rows());
-    result.setZero();
-    for (Eigen::Index row = 0; row < matrix.rows(); ++row) {
-        Count sum = 0;
-        for (Eigen::Index column = 0; column < matrix.cols(); ++column) {
-            const Count lhs = matrix(row, column);
-            const Count rhs = vector(column);
-            if (lhs == 0 || rhs == 0) {
-                continue;
-            }
-            const Count term = checked_mul(lhs, rhs);
-            sum = checked_add(sum, term);
-        }
-        result(row) = sum;
-    }
-    return result;
-}
-
-Count checked_dot_product(const CountVector& lhs, const CountVector& rhs) {
-    assert(lhs.rows() == rhs.rows());
-    Count sum = 0;
-    for (Eigen::Index index = 0; index < lhs.rows(); ++index) {
-        const Count left = lhs(index);
-        const Count right = rhs(index);
-        if (left == 0 || right == 0) {
-            continue;
-        }
-        const Count term = checked_mul(left, right);
-        sum = checked_add(sum, term);
-    }
-    return sum;
-}
-
-CountMatrix matrix_power(const CountMatrix& matrix, std::size_t exponent) {
-    assert(matrix.rows() == matrix.cols());
-    CountMatrix result = CountMatrix::Identity(matrix.rows(), matrix.cols());
-    CountMatrix factor = matrix;
-    while (exponent > 0) {
-        if ((exponent & 1U) != 0U) {
-            result = checked_matrix_multiply(result, factor);
-        }
-        exponent >>= 1U;
-        if (exponent > 0) {
-            factor = checked_matrix_multiply(factor, factor);
-        }
-    }
-    return result;
-}
-
 }  // namespace
 
 Count count_traces(const TransferSystem& system, std::size_t step_count) {
     PEREDUR_PROFILE_SCOPE("count/count_traces");
-    const CountMatrix& weighted_transition = system.m_transition_matrix;
-    assert(weighted_transition.rows() == weighted_transition.cols());
-    assert(weighted_transition.rows() != 0);
-    assert(system.m_accepting_weights.rows() == weighted_transition.rows());
+    assert(system.m_n_states != 0);
+    assert(system.m_accepting_weights.size() == system.m_n_states);
     if (step_count == 0) {
         return 0;  // LTLf has no empty trace.
     }
-    const CountMatrix propagated =
-        matrix_power(weighted_transition, step_count - 1);
-    CountVector start(weighted_transition.rows());
-    start.setZero();
-    start(0) = 1;
-    const CountVector propagated_accepting =
-        checked_matrix_vector_multiply(propagated, system.m_accepting_weights);
-    return checked_dot_product(start, propagated_accepting);
+    // reach[s] is the number of traces of the current length that end in s.
+    std::vector<Count> reach(system.m_n_states, 0);
+    std::vector<Count> next(system.m_n_states, 0);
+    reach[0] = 1;
+    for (std::size_t step = 1; step < step_count; ++step) {
+        std::fill(next.begin(), next.end(), 0);
+        for (const TransferEdge& edge : system.m_edges) {
+            const Count from = reach[edge.m_from];
+            if (from == 0) {
+                continue;
+            }
+            next[edge.m_to] =
+                checked_add(next[edge.m_to], checked_mul(from, edge.m_weight));
+        }
+        reach.swap(next);
+    }
+    Count total = 0;
+    for (std::size_t state = 0; state < system.m_n_states; ++state) {
+        if (reach[state] != 0 && system.m_accepting_weights[state] != 0) {
+            total = checked_add(
+                total,
+                checked_mul(reach[state], system.m_accepting_weights[state]));
+        }
+    }
+    return total;
 }

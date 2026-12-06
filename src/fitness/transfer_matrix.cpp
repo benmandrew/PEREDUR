@@ -340,16 +340,15 @@ HoaAutomaton parse_hoa(const std::string& hoa_text) {
 }
 
 // Converts a parsed HOA automaton into a weighted TransferSystem. States are
-// permuted so that the HOA initial state lands at matrix index 0, matching the
-// e_0 start vector used by count_traces. Each matrix entry is the sum of
-// count_guard_models over all transitions between those two states, weighted
+// permuted so that the HOA initial state lands at index 0, where count_traces
+// starts. Each edge weighs count_guard_models of its guard, counted
 // over the full n_total_atoms variable universe (not just the HOA APs, since
 // SPOT may eliminate atoms when it simplifies a formula to a tautology). The
 // accepting weight of a state sums the same counts over its accepting
 // transitions.
 //
-// The automaton must be deterministic: over a nondeterministic one the matrix
-// counts runs, and a trace with two runs would count twice.
+// The automaton must be deterministic: over a nondeterministic one the count
+// is of runs, and a trace with two runs would count twice.
 TransferSystem build_transfer_system_from_hoa(const HoaAutomaton& hoa,
                                               std::size_t n_total_atoms) {
     PEREDUR_PROFILE_SCOPE("count/build_transfer_from_hoa");
@@ -365,9 +364,7 @@ TransferSystem build_transfer_system_from_hoa(const HoaAutomaton& hoa,
             "build_transfer_system_from_hoa: the automaton is not "
             "deterministic, so its runs are not its traces");
     }
-    const auto n_states = static_cast<Eigen::Index>(hoa.m_n_states);
-
-    // Permute states so the initial state maps to matrix index 0.
+    // Permute states so the initial state maps to index 0.
     std::vector<std::size_t> perm(hoa.m_n_states);
     perm[0] = hoa.m_initial_state;
     std::size_t fill = 1;
@@ -381,33 +378,27 @@ TransferSystem build_transfer_system_from_hoa(const HoaAutomaton& hoa,
         inv_perm[perm[i]] = i;
     }
 
-    CountMatrix matrix(n_states, n_states);
-    matrix.setZero();
-    CountVector accepting(n_states);
-    accepting.setZero();
-
+    TransferSystem system;
+    system.m_n_states = hoa.m_n_states;
+    system.m_accepting_weights.assign(hoa.m_n_states, 0);
     for (std::size_t hoa_from = 0; hoa_from < hoa.m_n_states; ++hoa_from) {
-        const auto row = static_cast<Eigen::Index>(inv_perm[hoa_from]);
+        const std::size_t from = inv_perm[hoa_from];
         for (const HoaTransition& trans : hoa.m_transitions[hoa_from]) {
-            const auto col =
-                static_cast<Eigen::Index>(inv_perm[trans.m_destination]);
             const Count weight = count_guard_models(trans.m_guard_label,
                                                     hoa.m_aps, n_total_atoms);
-            Count updated = 0;
-            [[maybe_unused]] bool overflow =
-                count_add_overflow(matrix(row, col), weight, updated);
-            assert(!overflow);
-            matrix(row, col) = updated;
+            system.m_edges.push_back(
+                {from, inv_perm[trans.m_destination], weight});
             if (hoa.m_accept_all || trans.m_marked ||
                 hoa.m_marked_states[hoa_from]) {
-                overflow = count_add_overflow(accepting(row), weight, updated);
+                Count updated = 0;
+                [[maybe_unused]] const bool overflow = count_add_overflow(
+                    system.m_accepting_weights[from], weight, updated);
                 assert(!overflow);
-                accepting(row) = updated;
+                system.m_accepting_weights[from] = updated;
             }
         }
     }
-
-    return {matrix, accepting};
+    return system;
 }
 
 }  // namespace
