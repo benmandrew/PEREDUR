@@ -20,6 +20,7 @@
 #include <string>
 #include <utility>
 
+#include "fretish_check.hpp"
 #include "fuzz_support.hpp"
 #include "requirement.hpp"
 #include "runner/formaliser.hpp"
@@ -31,8 +32,8 @@ using fuzz::generate_formula;
 
 // Bounds tick counts to keep the bounded-operator expansions (both
 // requirement_to_ltl's X-chains and the CLI's F[a,b]/G[a,b] forms) small.
-constexpr std::size_t kMaxTicks = 5;
-constexpr int kMaxFormulaDepth = 2;
+constexpr std::size_t kMaxTicks = 8;
+constexpr int kMaxFormulaDepth = 8;
 
 // The bare mode no generated formula mentions.
 constexpr const char* kFreshMode = "m";
@@ -74,7 +75,7 @@ std::string generate_mode(ByteConsumer& bytes) {
         case 0:
             return kFreshMode;
         case 1:
-            return "p";
+            return fuzz::k_atoms[0];
         default: {
             const std::string mode =
                 canonical_mode(generate_formula(bytes, kMaxFormulaDepth));
@@ -105,86 +106,6 @@ Scope generate_scope(ByteConsumer& bytes) {
     }
 }
 
-bool is_identifier_char(char chr) {
-    return std::isalnum(static_cast<unsigned char>(chr)) != 0 || chr == '_';
-}
-
-enum class Verdict : std::uint8_t {
-    Equivalent,
-    Mismatch,
-    Rejected,
-    Inconclusive
-};
-
-const char* verdict_name(Verdict verdict) {
-    switch (verdict) {
-        case Verdict::Equivalent:
-            return "LTL equivalent";
-        case Verdict::Mismatch:
-            return "LTL equivalence mismatch";
-        case Verdict::Rejected:
-            return "FRET CLI rejected the generated FRETish";
-        default:
-            return "ltlfilt could not decide the equivalence";
-    }
-}
-
-// ltl_equivalent() folds an undecided call into "equivalent", which suits a
-// caller that must not stall on a false mismatch. Here that fold would be a
-// silent skip, so the check reports an undecided call as such.
-Verdict compare_ltl(const std::string& lhs, const std::string& rhs) {
-    switch (fuzz::decide_valid("(" + lhs + ") <-> (" + rhs + ")")) {
-        case fuzz::Decision::Valid:
-            return Verdict::Equivalent;
-        case fuzz::Decision::Invalid:
-            return Verdict::Mismatch;
-        default:
-            return Verdict::Inconclusive;
-    }
-}
-
-// A zero-tick bounded timing under a non-Global scope makes FRET print the
-// empty range `F[0,-1] φ`, which SPOT will not parse. No timepoint lies in
-// [0,-1], so that term is false, and likewise `G[0,-1] φ` is true. Folding them
-// here lets those rows be compared instead of skipped. The operand is either a
-// parenthesised group or a bare atom, the only shapes FRET's fully
-// parenthesised output takes.
-// Returns the index one past the operand that starts at or after `pos`.
-std::size_t operand_end(const std::string& ltl, std::size_t pos) {
-    while (pos < ltl.size() && ltl[pos] == ' ') {
-        ++pos;
-    }
-    if (pos < ltl.size() && ltl[pos] == '(') {
-        int nesting = 0;
-        do {
-            if (ltl[pos] == '(') {
-                ++nesting;
-            } else if (ltl[pos] == ')') {
-                --nesting;
-            }
-            ++pos;
-        } while (pos < ltl.size() && nesting > 0);
-        return pos;
-    }
-    while (pos < ltl.size() && is_identifier_char(ltl[pos])) {
-        ++pos;
-    }
-    return pos;
-}
-
-std::string fold_empty_ranges(std::string ltl) {
-    const std::array<std::pair<std::string, std::string>, 2> folds = {
-        {{"F[0,-1]", "(false)"}, {"G[0,-1]", "(true)"}}};
-    for (const auto& [range, value] : folds) {
-        std::size_t start = 0;
-        while ((start = ltl.find(range, start)) != std::string::npos) {
-            const std::size_t end = operand_end(ltl, start + range.size());
-            ltl.replace(start, end - start, value);
-        }
-    }
-    return ltl;
-}
-
 }  // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
@@ -193,6 +114,10 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         return 0;
     }
     ByteConsumer bytes(data, size);
+    // Sizes from an A/B on av2 with full-length inputs: past depth 8 and odds
+    // of 1 in 5, exec/s fell by 30% or more for no more features.
+    bytes.draw_atom_count(2, 10);
+    bytes.set_stop_odds(5, 5);
     // The structure is drawn before the formulae. Reading past the input
     // yields 0, so the other order spends a short input on formulae and
     // leaves almost every case Global and `immediately`.
@@ -203,31 +128,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     const std::string condition_str = generate_formula(bytes, kMaxFormulaDepth);
     const std::string response_str = generate_formula(bytes, kMaxFormulaDepth);
 
-    const Requirement req(Formula(condition_str), Formula(response_str), tim,
-                          condition_type, /*weakenable=*/true,
-                          /*removed=*/false, scope);
-    const std::string fretish = req.to_string();
-    const std::string cli_ltl = global_formaliser().formalise(fretish);
-    // Every generated sentence is one PEREDUR itself would emit, so a CLI
-    // rejection is a to_string() bug and an inconclusive ltlfilt call is a
-    // comparison that never happened. Both abort: skipping them once hid every
-    // scoped requirement from this target.
-    const Verdict verdict =
-        cli_ltl.empty() ? Verdict::Rejected
-                        : compare_ltl(req.m_ltl, fold_empty_ranges(cli_ltl));
-    if (verdict != Verdict::Equivalent) {
-        std::cerr << verdict_name(verdict) << ":\n"
-                  << "  condition:       " << condition_str << "\n"
-                  << "  response:        " << response_str << "\n"
-                  << "  scope:           " << ::to_string(scope) << "\n"
-                  << "  timing/type:     " << ::to_string(tim) << " / "
-                  << (condition_type == ConditionType::Trigger ? "Trigger"
-                                                               : "Continual")
-                  << "\n"
-                  << "  FRETish:         " << fretish << "\n"
-                  << "  PEREDUR LTL:     " << req.m_ltl << "\n"
-                  << "  CLI LTL:         " << cli_ltl << "\n";
-        std::abort();
-    }
+    fretish_check::check(Requirement(Formula(condition_str),
+                                     Formula(response_str), tim, condition_type,
+                                     /*weakenable=*/true,
+                                     /*removed=*/false, scope));
     return 0;
 }

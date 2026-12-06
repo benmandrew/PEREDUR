@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "formula_key.hpp"
@@ -173,6 +174,34 @@ TEST(test_renaming_collapses_alpha_equivalent_formulae) {
                formula_key::renamed("G((p) -> (X(q)))"),
            "formula-key: a formula reusing one atom is not alpha-equivalent to "
            "one using two");
+}
+
+// canonical() sorts operands by atom name, so numbering the atoms in the
+// canonical form's order gave `w & !p` and `a0 & !fk0` different keys: the
+// renaming reorders the operands. The numbering follows the shape instead.
+TEST(test_renaming_ignores_the_order_names_sort_in) {
+    const std::vector<std::pair<std::string, std::string>> pairs = {
+        {"(w) & (!(p))", "(a0) & (!(fk0))"},
+        {"(w) | (false)", "(a0) | (false)"},
+        {"((p) | (r)) & ((q) | (r))", "((z) | (a)) & ((b) | (a))"},
+        {"G((b) -> (X((a) & (!(c)))))", "G((c) -> (X((z) & (!(a)))))"},
+        {"(p) U ((q) & ((r) | (!(p))))", "(z) U ((y) & ((a) | (!(z))))"},
+    };
+    for (const auto& [lhs, rhs] : pairs) {
+        std::string message = "formula-key: ";
+        message += lhs;
+        message += " and ";
+        message += rhs;
+        message += " differ only in their atom names, got ";
+        message += formula_key::renamed(lhs);
+        message += " against ";
+        message += formula_key::renamed(rhs);
+        expect(formula_key::renamed(lhs) == formula_key::renamed(rhs), message);
+    }
+    expect(formula_key::realizability("(w) & (!(p))", {"w"}, {"p"}) ==
+               formula_key::realizability("(a0) & (!(fk0))", {"a0"}, {"fk0"}),
+           "formula-key: renaming within each side must keep the "
+           "realizability key");
 }
 
 // The renamed key is unusable wherever the cached value names atoms, because
