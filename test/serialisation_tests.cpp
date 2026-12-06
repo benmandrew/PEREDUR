@@ -695,6 +695,29 @@ TEST(test_formula_mode_atoms_must_be_declared) {
         "rejected");
 }
 
+// A padded or parenthesised name loads as the bare name, which must then be in
+// modes; checking the raw spelling as a formula over in_atoms let the first
+// load accept what the reload of its own output rejected.
+TEST(test_padded_mode_is_checked_as_a_bare_name) {
+    for (const std::string mode : {"p  ", " p", "(p)", "((p))"}) {
+        const auto err =
+            validate_specification_json(formula_mode_spec(mode, {}));
+        expect(err.has_value() && err->find("'p' is not declared in modes") !=
+                                      std::string::npos,
+               "validate_specification_json: the mode '" + mode +
+                   "' loads as the bare name p, which must be declared in "
+                   "modes");
+    }
+    const nlohmann::json jobj = formula_mode_spec(" p ", {"p"});
+    expect(!validate_specification_json(jobj).has_value(),
+           "validate_specification_json: a padded name declared in modes must "
+           "be accepted");
+    const nlohmann::json written = jobj.get<Specification>();
+    expect(!validate_specification_json(written).has_value(),
+           "validate_specification_json: the written form of a padded mode "
+           "must reload");
+}
+
 TEST(test_formula_mode_loads_in_one_spelling) {
     const Specification spec =
         formula_mode_spec("((p | q))", {}).get<Specification>();
