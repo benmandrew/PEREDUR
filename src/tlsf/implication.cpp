@@ -83,30 +83,56 @@ std::vector<OrderedSlot> slots_of(const Specification& spec,
     return slots;
 }
 
-// The conjunction of the live formulae of @p slots in @p section, or nothing
-// where the section has none.
+// The conjunction of the live formulae of @p slots in @p section, left-folded,
+// or nothing where the section has none.
 std::optional<Formula> live_conjunction(const std::vector<OrderedSlot>& slots,
                                         SectionKind section) {
-    std::optional<Formula> conjunction;
+    Formula::Builder out;
     for (const OrderedSlot& slot : slots) {
         if (slot.m_removed || slot.m_section != section) {
             continue;
         }
-        conjunction = conjunction.has_value()
-                          ? Formula::make_binary(Formula::Kind::And,
-                                                 *conjunction, slot.m_formula)
-                          : slot.m_formula;
+        out.push(slot.m_formula);
+        if (out.size() == 2) {
+            out.binary(Formula::Kind::And);
+        }
     }
-    return conjunction;
+    if (out.size() == 0) {
+        return std::nullopt;
+    }
+    return out.pop();
 }
+
+// The live conjunction of each section of one slot list, built the first time
+// a target asks for it: every target of a section shares it, and building it
+// per target cost time quadratic in the section.
+class SectionConjunctions {
+   public:
+    explicit SectionConjunctions(const std::vector<OrderedSlot>& slots)
+        : m_slots(slots) {}
+
+    const std::optional<Formula>& of(SectionKind section) {
+        std::optional<std::optional<Formula>>& built =
+            m_built[static_cast<std::size_t>(section)];
+        if (!built.has_value()) {
+            built = live_conjunction(m_slots, section);
+        }
+        return *built;
+    }
+
+   private:
+    const std::vector<OrderedSlot>& m_slots;
+    std::array<std::optional<std::optional<Formula>>, 6> m_built;
+};
 
 // Whether the live entries of @p proving's section of @p target imply
 // @p target's formula, @p target being an entry of the section that must be
 // implied: by key, by one entry that @p implies proves (as @p entry_stronger
 // says, the entry or @p target taking the stronger side), or by the
-// conjunction of the section's live entries.
+// conjunction of the section's live entries, which @p conjunctions holds.
 bool section_proves(const OrderedSlot& target,
                     const std::vector<OrderedSlot>& proving,
+                    SectionConjunctions& conjunctions,
                     const std::unordered_set<std::string>& proving_keys,
                     bool entry_stronger,
                     const RequirementImplication& implies) {
@@ -122,8 +148,8 @@ bool section_proves(const OrderedSlot& target,
     if (single) {
         return true;
     }
-    const std::optional<Formula> conjunction =
-        live_conjunction(proving, target.m_section);
+    const std::optional<Formula>& conjunction =
+        conjunctions.of(target.m_section);
     // An empty section is `true`, which proves only `true`.
     return conjunction.has_value()
                ? formula_implies_syntactically(*conjunction, target.m_formula)
@@ -241,11 +267,12 @@ bool spec_implies_by_rule(
     // taking the stronger side of `implies`.
     const std::vector<OrderedSlot> from_system = guarantee_slots(from);
     const std::vector<OrderedSlot> dest_system = guarantee_slots(dest);
+    SectionConjunctions from_conjunctions(from_system);
     const bool system = std::all_of(
         dest_system.begin(), dest_system.end(), [&](const OrderedSlot& slot) {
             return slot.m_removed ||
-                   section_proves(slot, from_system, from_guarantees, true,
-                                  implies);
+                   section_proves(slot, from_system, from_conjunctions,
+                                  from_guarantees, true, implies);
         });
     if (!system) {
         return false;
@@ -256,12 +283,13 @@ bool spec_implies_by_rule(
     // formula is the weaker, so `from`'s entry takes the stronger side.
     const std::vector<OrderedSlot> from_environment = assumption_slots(from);
     const std::vector<OrderedSlot> dest_environment = assumption_slots(dest);
+    SectionConjunctions dest_conjunctions(dest_environment);
     return std::all_of(from_environment.begin(), from_environment.end(),
                        [&](const OrderedSlot& slot) {
                            return slot.m_removed ||
-                                  section_proves(slot, dest_environment,
-                                                 dest_assumptions, false,
-                                                 implies);
+                                  section_proves(
+                                      slot, dest_environment, dest_conjunctions,
+                                      dest_assumptions, false, implies);
                        });
 }
 

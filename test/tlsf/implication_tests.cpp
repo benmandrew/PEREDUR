@@ -424,6 +424,29 @@ TEST(tlsf_rule_lifts_a_section_conjunction) {
            "ASSUME i & o is above ASSUME o; i, though no one entry is");
 }
 
+// Each guarantee of `dest` falls back to the conjunction of `from`'s section.
+// Folding that conjunction again for every target made the check cubic in the
+// section size.
+TEST(tlsf_rule_builds_a_wide_section_conjunction_once) {
+    constexpr std::size_t k_width = 2000;
+    tlsf::Specification from;
+    tlsf::Specification dest;
+    from.m_outputs = dest.m_outputs = {"o"};
+    for (std::size_t idx = 0; idx < k_width; ++idx) {
+        from.m_guarantee.emplace_back(
+            Formula::make_atom("p" + std::to_string(idx)));
+        dest.m_guarantee.emplace_back(Formula::make_atom("true"));
+    }
+    const tlsf::RequirementImplication unproven = [](const tlsf::OrderedSlot&,
+                                                     const tlsf::OrderedSlot&) {
+        return false;
+    };
+    expect(tlsf::spec_implies_by_rule(
+               from, dest, tlsf::live_lowerings(tlsf::guarantee_slots(from)),
+               tlsf::live_lowerings(tlsf::assumption_slots(dest)), unproven),
+           "a wide section proves each `true` through its conjunction");
+}
+
 TEST(tlsf_entry_implies_reads_polarity) {
     const Formula boxed = ltl("G o");
     const Formula both = ltl("G (i & o)");
