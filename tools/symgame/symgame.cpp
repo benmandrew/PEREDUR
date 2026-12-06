@@ -417,7 +417,6 @@ class Game {
         std::vector<bool>(k_roles.size(), false);
     std::vector<bdd> m_buchi_assumptions;
     std::vector<bdd> m_buchi_guarantees;
-    bool m_assumption_reads_output = false;
     Stats m_stats;
 };
 
@@ -461,12 +460,6 @@ void Game::build_relations() {
         if (conjunct.m_buchi) {
             (conjunct.m_role == 'A' ? m_buchi_assumptions : m_buchi_guarantees)
                 .push_back(conjunct.m_accepting);
-        }
-        if (conjunct.m_role == 'A') {
-            const bdd support = bdd_support(conjunct.m_transition);
-            for (bdd var = support; var != bddtrue; var = bdd_high(var)) {
-                m_assumption_reads_output |= mentions(m_outputs, bdd_var(var));
-            }
         }
     }
 }
@@ -607,9 +600,9 @@ bool Game::has_role(char role) const {
 // Two sub-games are solved once and folded into the main one as escapes, steps
 // that win outright. Once an assumption breaks, the system only has to keep O
 // for good. Once a guarantee breaks, it has to keep O and make an assumption
-// break, which takes a game of its own only when an assumption is a liveness
-// condition or reads an output; otherwise the environment alone decides
-// whether an assumption breaks, and a broken guarantee loses.
+// break. That takes its game even when every assumption is a safety condition
+// over inputs alone: the environment may have no way to keep the assumptions
+// for good, as under G i & X !i, and then a broken guarantee still wins.
 bool Game::solve() {
     bdd escape_assumption = bddfalse;
     const bool has_assumptions = has_role('A');
@@ -620,8 +613,7 @@ bool Game::solve() {
             image(outer, !enabled('A'), bdd_replace(keep_outer, m_to_next));
     }
     bdd escape_guarantee = bddfalse;
-    if (has_assumptions &&
-        (!m_buchi_assumptions.empty() || m_assumption_reads_output)) {
+    if (has_assumptions) {
         const Chain environment = chain_of("AO");
         const bdd break_assumption = gr1(environment, escape_assumption,
                                          {bddfalse}, m_buchi_assumptions);
