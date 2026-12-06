@@ -178,27 +178,17 @@ std::vector<std::uint64_t> contexts(const Tree& tree,
     return context;
 }
 
-// The atoms of @p formula outside @p kept, constants never among them, in an
-// order fixed by the formula's shape alone, so that renaming its atoms
-// renames this order with them. @p side gives each atom its starting colour.
-//
-// Colour refinement: an atom's colour is refined by the multiset of the
-// contexts it occurs in, until no class splits. Atoms that refinement cannot
-// tell apart are ordered by name, which is a choice the key depends on only
-// when no automorphism of the formula swaps them: refinement separates every
-// atom of a formula that has no such symmetry and is not built to fool it.
-std::vector<std::string> invariant_order(
-    const Formula& formula, const std::unordered_set<std::string>& kept,
-    const std::function<std::size_t(const std::string&)>& side) {
-    const Tree tree = build_tree(formula, kept);
-    const std::size_t n_atoms = tree.m_atoms.size();
-    std::vector<std::size_t> colour(n_atoms);
-    for (std::size_t atom = 0; atom < n_atoms; ++atom) {
-        colour[atom] = side(tree.m_atoms[atom]);
-    }
+// Refines @p colour, each atom's class, by the multiset of the contexts the
+// atom occurs in, until no class splits. Classes are renumbered by their
+// hashes, never by atom names, so renaming the atoms renames the result with
+// them. Returns the number of classes and adds the nodes visited to @p work.
+std::size_t refine(const Tree& tree, std::vector<std::size_t>& colour,
+                   std::size_t& work) {
+    const std::size_t n_atoms = colour.size();
     std::size_t classes = 0;
     std::vector<std::uint64_t> sums;
     for (std::size_t round = 0; round <= n_atoms; ++round) {
+        work += tree.m_kind.size();
         const std::vector<std::uint64_t> context =
             contexts(tree, shape_hashes(tree, colour, sums));
         std::vector<std::uint64_t> signature(n_atoms, 0);
@@ -226,8 +216,14 @@ std::vector<std::string> invariant_order(
         }
         classes = distinct.size();
     }
-    std::vector<std::size_t> order(n_atoms);
-    for (std::size_t atom = 0; atom < n_atoms; ++atom) {
+    return classes;
+}
+
+// The atoms sorted by class, ties broken by name.
+std::vector<std::size_t> order_by_colour(
+    const Tree& tree, const std::vector<std::size_t>& colour) {
+    std::vector<std::size_t> order(colour.size());
+    for (std::size_t atom = 0; atom < order.size(); ++atom) {
         order[atom] = atom;
     }
     std::sort(order.begin(), order.end(),
@@ -236,6 +232,168 @@ std::vector<std::string> invariant_order(
                              ? colour[lhs] < colour[rhs]
                              : tree.m_atoms[lhs] < tree.m_atoms[rhs];
               });
+    return order;
+}
+
+// The key of an ordering of the atoms: the formula with entry i of the order
+// renamed after position i.
+using Render = std::function<std::string(const std::vector<std::string>&)>;
+
+// Nodes visited, summed over refinement rounds and leaf renderings, before
+// the search gives up and ties are broken by name. A formula that refinement
+// splits completely never searches; the budget only bounds a symmetric one.
+constexpr std::size_t k_search_work = std::size_t{1} << 18U;
+
+// Above this many atoms ties are broken by name without a search, since even
+// the first leaf costs one refinement per atom.
+constexpr std::size_t k_search_max_atoms = 16;
+
+// Individualisation-refinement, as in canonical graph labelling. Where
+// refinement leaves a class of two or more atoms, each atom of the first
+// such class in turn is given a class of its own and the colouring refined
+// again, down to leaves where every class is a singleton. Each leaf orders
+// the atoms; the key is the smallest leaf key. No step looks at a name, so
+// the set of leaf keys, and so the key, is the same for every renaming.
+//
+// The search prunes as nauty does against its first leaf: a leaf with the
+// first leaf's key gives an automorphism, and where that automorphism fixes
+// the path the two leaves share and maps the first leaf's next step onto
+// this one's, the subtree this leaf is in repeats one already searched.
+class Search {
+   public:
+    Search(const Tree& tree, const Render& render)
+        : m_tree(tree), m_render(render) {}
+
+    // The best leaf's order, or an empty vector if the budget ran out.
+    std::vector<std::size_t> run(std::vector<std::size_t> colour) {
+        visit(std::move(colour));
+        return m_exhausted ? std::vector<std::size_t>{} : m_best_order;
+    }
+
+   private:
+    // Searches the subtree below the current path and returns the depth to
+    // resume at, which is the current depth unless a leaf pruned an
+    // ancestor's child.
+    std::size_t visit(std::vector<std::size_t> colour) {
+        const std::size_t depth = m_path.size();
+        const std::size_t n_atoms = colour.size();
+        if (refine(m_tree, colour, m_work) == n_atoms) {
+            return leaf(colour);
+        }
+        std::vector<std::size_t> count(n_atoms, 0);
+        for (const std::size_t each : colour) {
+            ++count[each];
+        }
+        std::size_t target = 0;
+        while (count[target] < 2) {
+            ++target;
+        }
+        for (std::size_t atom = 0; atom < n_atoms; ++atom) {
+            if (colour[atom] != target) {
+                continue;
+            }
+            if (m_work > k_search_work) {
+                m_exhausted = true;
+            }
+            if (m_exhausted) {
+                return 0;
+            }
+            std::vector<std::size_t> child(colour);
+            child[atom] = n_atoms;  // a class no atom has after refinement
+            m_path.push_back(atom);
+            const std::size_t resume = visit(std::move(child));
+            m_path.pop_back();
+            if (resume < depth) {
+                return resume;
+            }
+        }
+        return depth;
+    }
+
+    std::size_t leaf(const std::vector<std::size_t>& colour) {
+        const std::size_t depth = m_path.size();
+        const std::vector<std::size_t> order = order_by_colour(m_tree, colour);
+        std::vector<std::string> names;
+        names.reserve(order.size());
+        for (const std::size_t atom : order) {
+            names.push_back(m_tree.m_atoms[atom]);
+        }
+        std::string key = m_render(names);
+        m_work += m_tree.m_kind.size();
+        if (m_first_path.empty()) {
+            m_first_path = m_path;
+            m_first_order = order;
+            m_first_key = key;
+            m_best_order = order;
+            m_best_key = std::move(key);
+            return depth;
+        }
+        if (key < m_best_key) {
+            m_best_order = order;
+            m_best_key = key;
+        }
+        if (key != m_first_key) {
+            return depth;
+        }
+        // The automorphism taking the first leaf onto this one.
+        std::vector<std::size_t> image(order.size());
+        for (std::size_t position = 0; position < order.size(); ++position) {
+            image[m_first_order[position]] = order[position];
+        }
+        std::size_t split = 0;
+        while (split < depth && split < m_first_path.size() &&
+               m_path[split] == m_first_path[split]) {
+            if (image[m_path[split]] != m_path[split]) {
+                return depth;
+            }
+            ++split;
+        }
+        return split < depth && split < m_first_path.size() &&
+                       image[m_first_path[split]] == m_path[split]
+                   ? split
+                   : depth;
+    }
+
+    const Tree& m_tree;
+    const Render& m_render;
+    std::size_t m_work = 0;
+    bool m_exhausted = false;
+    std::vector<std::size_t> m_path;
+    std::vector<std::size_t> m_first_path;
+    std::vector<std::size_t> m_first_order;
+    std::string m_first_key;
+    std::vector<std::size_t> m_best_order;
+    std::string m_best_key;
+};
+
+// The atoms of @p formula outside @p kept, constants never among them, in an
+// order fixed by the formula's shape alone, so that renaming its atoms
+// renames this order with them. @p side gives each atom its starting colour,
+// and @p render the key of an order, the smallest of which the search keeps.
+//
+// Colour refinement separates every atom of a formula that has no symmetry
+// and is not built to fool it, and then the order costs one refinement.
+// Otherwise `Search` breaks the ties. Past its budget, or above
+// k_search_max_atoms, the ties are broken by name, so two renamings of such
+// a formula may get different keys: a missed cache hit, never a wrong one.
+std::vector<std::string> invariant_order(
+    const Formula& formula, const std::unordered_set<std::string>& kept,
+    const std::function<std::size_t(const std::string&)>& side,
+    const Render& render) {
+    const Tree tree = build_tree(formula, kept);
+    const std::size_t n_atoms = tree.m_atoms.size();
+    std::vector<std::size_t> colour(n_atoms);
+    for (std::size_t atom = 0; atom < n_atoms; ++atom) {
+        colour[atom] = side(tree.m_atoms[atom]);
+    }
+    std::size_t work = 0;
+    std::vector<std::size_t> order;
+    if (refine(tree, colour, work) < n_atoms && n_atoms <= k_search_max_atoms) {
+        order = Search(tree, render).run(colour);
+    }
+    if (order.empty()) {
+        order = order_by_colour(tree, colour);
+    }
     std::vector<std::string> names;
     names.reserve(n_atoms);
     for (const std::size_t atom : order) {
@@ -290,6 +448,38 @@ std::string renamed_canonical(
     return reparsed ? reparsed->canonical().to_string() : text;
 }
 
+// @p formula with entry i of @p order renamed to `fk<i>`.
+std::string numbered_key(const Formula& formula,
+                         const std::vector<std::string>& order) {
+    std::unordered_map<std::string, std::string> forward;
+    forward.reserve(order.size());
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        forward.emplace(order[i], "fk" + std::to_string(i));
+    }
+    return renamed_canonical(formula, forward);
+}
+
+// @p formula with the inputs of @p order renamed to `fi<i>` and the rest to
+// `fo<i>`, each side numbered in order. Counts the inputs in @p n_inputs.
+std::string partitioned_key(const Formula& formula,
+                            const std::vector<std::string>& order,
+                            const std::unordered_set<std::string>& inputs,
+                            std::size_t& n_inputs) {
+    std::unordered_map<std::string, std::string> forward;
+    n_inputs = 0;
+    std::size_t n_outputs = 0;
+    for (const std::string& name : order) {
+        if (inputs.count(name) != 0) {
+            forward.emplace(name, "fi" + std::to_string(n_inputs++));
+        } else {
+            forward.emplace(name, "fo" + std::to_string(n_outputs++));
+        }
+    }
+    return renamed_canonical(formula, forward);
+}
+
+std::size_t one_side(const std::string& /*name*/) { return 0; }
+
 // Parsing asserts on a malformed formula rather than reporting one, and these
 // keys are an optimisation, so anything unparseable is keyed on itself: a
 // missed collapse rather than a crash or a wrong answer. The same holds for a
@@ -343,14 +533,13 @@ const std::string& renamed(const std::string& ltl) {
         return remember(g_renamed, ltl, ltl);
     }
     const Formula canonical_form = parsed->canonical();
-    const std::vector<std::string> order = invariant_order(
-        canonical_form, {}, [](const std::string&) { return 0; });
-    std::unordered_map<std::string, std::string> forward;
-    forward.reserve(order.size());
-    for (std::size_t i = 0; i < order.size(); ++i) {
-        forward.emplace(order[i], "fk" + std::to_string(i));
-    }
-    return remember(g_renamed, ltl, renamed_canonical(canonical_form, forward));
+    const auto render =
+        [&canonical_form](const std::vector<std::string>& order) {
+            return numbered_key(canonical_form, order);
+        };
+    return remember(
+        g_renamed, ltl,
+        render(invariant_order(canonical_form, {}, one_side, render)));
 }
 
 std::vector<std::string> renaming(const std::string& ltl) {
@@ -358,8 +547,12 @@ std::vector<std::string> renaming(const std::string& ltl) {
     if (!parsed) {
         return {};
     }
-    return invariant_order(parsed->canonical(), {},
-                           [](const std::string&) { return 0; });
+    const Formula canonical_form = parsed->canonical();
+    return invariant_order(
+        canonical_form, {}, one_side,
+        [&canonical_form](const std::vector<std::string>& order) {
+            return numbered_key(canonical_form, order);
+        });
 }
 
 const std::string& realizability(const std::string& ltl,
@@ -397,26 +590,24 @@ const std::string& realizability(const std::string& ltl,
             }
         });
     const std::vector<std::string> order = invariant_order(
-        canonical_form, kept, [&input_set](const std::string& name) {
-            return input_set.count(name) != 0 ? 1 : 2;
+        canonical_form, kept,
+        [&input_set](const std::string& name) {
+            return input_set.count(name) != 0 ? std::size_t{1} : std::size_t{2};
+        },
+        [&](const std::vector<std::string>& each) {
+            std::size_t unused = 0;
+            return partitioned_key(canonical_form, each, input_set, unused);
         });
-    std::unordered_map<std::string, std::string> forward;
     std::size_t n_inputs = 0;
-    std::size_t n_outputs = 0;
-    for (const std::string& name : order) {
-        if (input_set.count(name) != 0) {
-            forward.emplace(name, "fi" + std::to_string(n_inputs++));
-        } else {
-            forward.emplace(name, "fo" + std::to_string(n_outputs++));
-        }
-    }
+    const std::string key =
+        partitioned_key(canonical_form, order, input_set, n_inputs);
+    const std::size_t n_outputs = order.size() - n_inputs;
     // The declared signals the formula never mentions are interchangeable
     // among themselves, so their count is all the key needs of them -- but it
     // does need it, since they are part of the alphabet ltlsynt plays over and
     // two formulae over different alphabets can differ in realizability.
     return remember(g_realizability, memo_key,
-                    renamed_canonical(canonical_form, forward) + "|" +
-                        std::to_string(inputs.size() - n_inputs) + "|" +
+                    key + "|" + std::to_string(inputs.size() - n_inputs) + "|" +
                         std::to_string(outputs.size() - n_outputs));
 }
 
