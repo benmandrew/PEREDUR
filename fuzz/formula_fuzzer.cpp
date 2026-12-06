@@ -39,9 +39,7 @@
 // renamed_invariant: renamed equal for f and n) protect cache hit rates, not
 // answers. PEREDUR_FUZZ_FORMULA_SKIP takes a comma-separated list of check
 // names, the first argument of each violation(), to turn off, so a known miss
-// does not stop the search for an unsound one. renamed_invariant fails today:
-// canonical() sorts operands by name before renamed() renames them, so
-// `w | false` and `a0 | false` get different keys.
+// does not stop the search for an unsound one.
 //
 // formula_key memoises every string it sees for the life of the process, so a
 // long run grows; run with a raised -rss_limit_mb.
@@ -607,20 +605,6 @@ void check_order(const Formula& lhs, const Formula& rhs) {
     }
 }
 
-// The non-constant atoms in order of first appearance in the canonical form,
-// the order renamed() numbers them in.
-std::vector<std::string> first_appearance(const Formula& formula) {
-    std::vector<std::string> order;
-    formula.canonical().visit_post_order(
-        [&order](Kind, const std::string* name) {
-            if (name != nullptr && !is_constant_atom(*name) &&
-                std::find(order.begin(), order.end(), *name) == order.end()) {
-                order.push_back(*name);
-            }
-        });
-    return order;
-}
-
 // renamed(a) == renamed(b): some bijection between their atoms makes them
 // equivalent, the constants left alone and counted as atoms, as ganak counts
 // them. Every bijection is tried on a propositional pair; a temporal one is
@@ -655,8 +639,10 @@ void check_renamed_collision(const Formula& lhs, const Formula& rhs,
     if (!use_spot || lhs.is_propositional() != rhs.is_propositional()) {
         return;
     }
-    const std::vector<std::string> from = first_appearance(lhs);
-    const std::vector<std::string> onto = first_appearance(rhs);
+    const std::vector<std::string> from =
+        formula_key::renaming(lhs.to_string());
+    const std::vector<std::string> onto =
+        formula_key::renaming(rhs.to_string());
     AtomMap bijection;
     for (std::size_t i = 0; i < from.size() && i < onto.size(); ++i) {
         bijection.emplace(from[i], onto[i]);
