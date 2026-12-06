@@ -75,7 +75,7 @@ std::string generate_mode(ByteConsumer& bytes) {
         case 0:
             return kFreshMode;
         case 1:
-            return "p";
+            return fuzz::k_atoms[0];
         default: {
             const std::string mode =
                 canonical_mode(generate_formula(bytes, kMaxFormulaDepth));
@@ -114,6 +114,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         return 0;
     }
     ByteConsumer bytes(data, size);
+    // fretish_sweep has covered every structure, so wider cases add little.
+    bytes.draw_atom_count(2, 4);
     // The structure is drawn before the formulae. Reading past the input
     // yields 0, so the other order spends a short input on formulae and
     // leaves almost every case Global and `immediately`.

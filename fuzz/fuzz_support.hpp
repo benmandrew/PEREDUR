@@ -37,23 +37,38 @@ class ByteConsumer {
 
     bool exhausted() const { return m_pos >= m_size; }
 
+    // How many of k_atoms the generators draw from in this case. A case draws
+    // it once, from its own bytes, so an input carries its size and
+    // reproduces alone; raising a target's cap changes how old inputs decode.
+    void draw_atom_count(std::size_t low, std::size_t high) {
+        m_atoms = low + next(static_cast<std::uint32_t>(high - low + 1));
+    }
+    std::size_t atoms() const { return m_atoms; }
+
    private:
     std::uint32_t byte() { return m_pos < m_size ? m_data[m_pos++] : 0; }
 
     const std::uint8_t* m_data;
     std::size_t m_size;
     std::size_t m_pos = 0;
+    std::size_t m_atoms = 4;
 };
 
-// The atoms the generators draw from. Four, so a formula can mention an atom
-// that a three-atom rule table forgot; none is a FRET keyword or starts with
-// an LTL operator letter (see src/runner/atom_names.hpp).
-inline constexpr std::array<const char*, 4> k_atoms = {"p", "q", "r", "w"};
+// The atoms the generators draw from, the first ByteConsumer::atoms() of
+// them. None is a FRET keyword, an uppercase name or the fresh mode `m`
+// (see src/runner/atom_names.hpp).
+inline constexpr std::array<const char*, 6> k_atoms = {"p", "q", "r",
+                                                       "w", "v", "y"};
 
-// A propositional formula over the first `n_atoms` of k_atoms, nested at most
-// `depth` levels, in a spelling both Formula and Spot parse.
+// A propositional formula over the first `n_atoms` of k_atoms (0: the case's
+// ByteConsumer::atoms()), nested at most `depth` levels, in a spelling both
+// Formula and Spot parse. Each level stops with probability 1/3, so the depth
+// is drawn from the input and `depth` only caps it.
 inline std::string generate_formula(ByteConsumer& bytes, int depth,
-                                    std::size_t n_atoms = k_atoms.size()) {
+                                    std::size_t n_atoms = 0) {
+    if (n_atoms == 0) {
+        n_atoms = bytes.atoms();
+    }
     if (depth <= 0 || bytes.next(3) == 0) {
         const std::uint32_t choice =
             bytes.next(static_cast<std::uint32_t>(n_atoms) + 2);
@@ -84,11 +99,15 @@ inline std::string generate_formula(ByteConsumer& bytes, int depth,
     }
 }
 
-// An LTL formula over the first `n_atoms` of k_atoms, with every temporal
-// operator Formula knows (X F G U R W), nested at most `depth` levels, in a
-// spelling both Formula and Spot parse.
+// An LTL formula over the first `n_atoms` of k_atoms (0: the case's
+// ByteConsumer::atoms()), with every temporal operator Formula knows
+// (X F G U R W), nested at most `depth` levels, in a spelling both Formula and
+// Spot parse.
 inline std::string generate_ltl(ByteConsumer& bytes, int depth,
-                                std::size_t n_atoms = k_atoms.size()) {
+                                std::size_t n_atoms = 0) {
+    if (n_atoms == 0) {
+        n_atoms = bytes.atoms();
+    }
     if (depth <= 0 || bytes.next(4) == 0) {
         return generate_formula(bytes, 0, n_atoms);
     }
