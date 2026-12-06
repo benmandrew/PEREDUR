@@ -235,4 +235,31 @@ TEST(test_non_zero_probability_changes_offspring) {
         "monotone: a non-zero probability does change offspring");
 }
 
+// The site walk and the rebuild recursed once per level and copied the
+// operands at every level. Each rewrite now changes one site of a formula as
+// deep as it is long, on a small stack.
+TEST(test_monotone_rewrite_survives_a_deep_formula) {
+    constexpr std::size_t k_depth = 20000;
+    Formula::Builder out;
+    for (std::size_t index = 0; index <= k_depth; ++index) {
+        out.push(Formula::make_atom(index % 2 == 0 ? "a" : "c"));
+    }
+    for (std::size_t index = 0; index < k_depth; ++index) {
+        out.binary(index % 2 == 0 ? Formula::Kind::Or : Formula::Kind::Until);
+    }
+    const Formula deep = out.pop();
+    run_on_small_stack(std::size_t{256} * 1024, [&deep] {
+        for (std::size_t seed = 0; seed < 8; ++seed) {
+            const RandomSource rng = make_random_source_from_seed(seed);
+            const Formula rewritten =
+                monotone_rewrite(deep,
+                                 seed % 2 == 0 ? MonotoneDirection::Weaken
+                                               : MonotoneDirection::Strengthen,
+                                 {"a", "c"}, rng);
+            expect(!(rewritten == deep),
+                   "monotone: a deep formula is rewritten at a site");
+        }
+    });
+}
+
 }  // namespace

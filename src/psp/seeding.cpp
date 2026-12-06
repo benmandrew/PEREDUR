@@ -279,61 +279,63 @@ std::vector<T> incomparable(const T& from, const std::vector<T>& universe,
     return result;
 }
 
-// The atom occurrences of @p formula, in pre-order, constants excepted.
+// The atom occurrences of @p formula, in pre-order, constants excepted. An
+// explicit stack, right child pushed first, since a field can be as deep as it
+// is long.
 void atom_occurrences(const Formula& formula, std::vector<std::string>& out) {
-    if (const std::optional<std::string> name = formula.atom_name()) {
-        if (!is_constant_atom(*name)) {
-            out.push_back(*name);
+    std::vector<Formula::Subtree> stack{formula.root()};
+    while (!stack.empty()) {
+        const Formula::Subtree node = stack.back();
+        stack.pop_back();
+        if (const std::string* name = node.atom_name()) {
+            if (!is_constant_atom(*name)) {
+                out.push_back(*name);
+            }
+        } else if (node.kind() == Formula::Kind::Not ||
+                   node.kind() == Formula::Kind::Next ||
+                   node.kind() == Formula::Kind::Eventually ||
+                   node.kind() == Formula::Kind::Globally) {
+            stack.push_back(node.child());
+        } else {
+            stack.push_back(node.right());
+            stack.push_back(node.left());
         }
-        return;
-    }
-    if (const std::optional<Formula> child = formula.unary_child()) {
-        atom_occurrences(*child, out);
-        return;
-    }
-    if (const auto children = formula.binary_children()) {
-        atom_occurrences(children->first, out);
-        atom_occurrences(children->second, out);
     }
 }
 
 // @p formula with its @p target-th atom occurrence (pre-order, constants
 // excepted) replaced by @p replace's result. A negated occurrence passes its
-// negation node to @p replace, so a flip can remove it.
-Formula rewrite_occurrence(
-    const Formula& formula, std::size_t target, std::size_t& seen,
-    const std::function<Formula(const Formula&)>& replace) {
-    if (const std::optional<std::string> name = formula.atom_name()) {
-        if (!is_constant_atom(*name) && seen++ == target) {
-            return replace(formula);
-        }
-        return formula;
-    }
-    if (const std::optional<Formula> child = formula.unary_child()) {
-        if (const std::optional<std::string> name = child->atom_name()) {
-            if (formula.kind() == Formula::Kind::Not &&
-                !is_constant_atom(*name) && seen == target) {
-                ++seen;
-                return replace(formula);
-            }
-        }
-        return Formula::make_unary(
-            formula.kind(), rewrite_occurrence(*child, target, seen, replace));
-    }
-    if (const auto children = formula.binary_children()) {
-        const Formula left =
-            rewrite_occurrence(children->first, target, seen, replace);
-        const Formula right =
-            rewrite_occurrence(children->second, target, seen, replace);
-        return Formula::make_binary(formula.kind(), left, right);
-    }
-    return formula;
-}
-
+// negation node to @p replace, so a flip can remove it. Only that subtree is
+// copied out, and Formula::replace costs the formula's size, where rebuilding
+// every node on the way down cost O(n * d).
 Formula at_occurrence(const Formula& formula, std::size_t target,
                       const std::function<Formula(const Formula&)>& replace) {
     std::size_t seen = 0;
-    return rewrite_occurrence(formula, target, seen, replace);
+    std::vector<Formula::Subtree> stack{formula.root()};
+    while (!stack.empty()) {
+        const Formula::Subtree node = stack.back();
+        stack.pop_back();
+        if (const std::string* name = node.atom_name()) {
+            if (!is_constant_atom(*name) && seen++ == target) {
+                return formula.replace(node, replace(node.formula()));
+            }
+        } else if (node.kind() == Formula::Kind::Not ||
+                   node.kind() == Formula::Kind::Next ||
+                   node.kind() == Formula::Kind::Eventually ||
+                   node.kind() == Formula::Kind::Globally) {
+            const Formula::Subtree child = node.child();
+            const std::string* child_name = child.atom_name();
+            if (node.kind() == Formula::Kind::Not && child_name != nullptr &&
+                !is_constant_atom(*child_name) && seen == target) {
+                return formula.replace(node, replace(node.formula()));
+            }
+            stack.push_back(child);
+        } else {
+            stack.push_back(node.right());
+            stack.push_back(node.left());
+        }
+    }
+    return formula;
 }
 
 // The atoms a field's literals draw from: a trigger and the delimiters are

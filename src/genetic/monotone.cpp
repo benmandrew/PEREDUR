@@ -31,10 +31,11 @@ Polarity flip(Polarity polarity) {
     }
 }
 
-// The polarity each child of @p formula occurs under, given the parent's.
-std::pair<Polarity, Polarity> child_polarities(const Formula& formula,
+// The polarity each child of a @p kind node occurs under, given the
+// parent's.
+std::pair<Polarity, Polarity> child_polarities(Formula::Kind kind,
                                                Polarity polarity) {
-    switch (formula.kind()) {
+    switch (kind) {
         case Formula::Kind::Not:
             return {flip(polarity), flip(polarity)};
         case Formula::Kind::Implies:
@@ -275,76 +276,54 @@ Formula apply_monotone_rule(const Formula& formula, MonotoneRule rule,
     }
 }
 
-// Numbers every node of @p formula in pre-order and records the polarity each
-// occurs under. Both walks here number in the same order, which is what lets a
-// site be drawn in one pass and rewritten in the next.
-void collect_polarities(const Formula& formula, Polarity polarity,
-                        std::vector<Polarity>& out) {
-    out.push_back(polarity);
-    if (const auto child = formula.unary_child(); child.has_value()) {
-        const auto polarities = child_polarities(formula, polarity);
-        collect_polarities(*child, polarities.first, out);
-        return;
-    }
-    if (const auto children = formula.binary_children(); children.has_value()) {
-        const auto polarities = child_polarities(formula, polarity);
-        collect_polarities(children->first, polarities.first, out);
-        collect_polarities(children->second, polarities.second, out);
-    }
-}
+// Every node of @p formula in pre-order, with the polarity each occurs under.
+// The site drawn is an index into this list. Walked on an explicit stack,
+// right child pushed first so the left subtree is numbered first, as the
+// recursion numbered it.
+struct Site {
+    Formula::Subtree m_node;
+    Polarity m_polarity = Polarity::Positive;
+};
 
-// Rebuilds @p formula with one rule applied at the node numbered @p target.
-// The walk stops descending there, so every node numbered afterwards takes a
-// strictly larger index and no second node can match.
-Formula rewrite_at_site(const Formula& formula, Polarity polarity,
-                        std::size_t target, std::size_t& next, bool want_weaker,
-                        const std::vector<std::string>& atoms,
-                        const RandomSource& random_source) {
-    const std::size_t index = next++;
-    if (index == target) {
-        // A weaker subformula weakens the whole only where it occurs
-        // positively; under a negation the dual rule is what moves the whole
-        // formula the way the caller asked for.
-        const bool weaken_here =
-            (polarity == Polarity::Positive) == want_weaker;
-        const std::vector<MonotoneRule> rules = rules_at(formula, weaken_here);
-        const std::size_t choice = random_source.next_index(rules.size());
-        return apply_monotone_rule(formula, rules[choice], weaken_here, atoms,
-                                   random_source);
+std::vector<Site> collect_sites(const Formula& formula) {
+    std::vector<Site> out;
+    out.reserve(formula.n_subformulae());
+    std::vector<Site> stack{{formula.root(), Polarity::Positive}};
+    while (!stack.empty()) {
+        const Site site = stack.back();
+        stack.pop_back();
+        out.push_back(site);
+        const Formula::Kind kind = site.m_node.kind();
+        if (kind == Formula::Kind::Atom) {
+            continue;
+        }
+        const auto polarities = child_polarities(kind, site.m_polarity);
+        if (kind == Formula::Kind::Not || kind == Formula::Kind::Next ||
+            kind == Formula::Kind::Eventually ||
+            kind == Formula::Kind::Globally) {
+            stack.push_back({site.m_node.child(), polarities.first});
+        } else {
+            stack.push_back({site.m_node.right(), polarities.second});
+            stack.push_back({site.m_node.left(), polarities.first});
+        }
     }
-    if (const auto child = formula.unary_child(); child.has_value()) {
-        const auto polarities = child_polarities(formula, polarity);
-        return Formula::make_unary(
-            formula.kind(),
-            rewrite_at_site(*child, polarities.first, target, next, want_weaker,
-                            atoms, random_source));
-    }
-    if (const auto children = formula.binary_children(); children.has_value()) {
-        const auto polarities = child_polarities(formula, polarity);
-        // Sequenced into locals: the target's branch draws, and argument
-        // evaluation order is unspecified.
-        const Formula left =
-            rewrite_at_site(children->first, polarities.first, target, next,
-                            want_weaker, atoms, random_source);
-        const Formula right =
-            rewrite_at_site(children->second, polarities.second, target, next,
-                            want_weaker, atoms, random_source);
-        return Formula::make_binary(formula.kind(), left, right);
-    }
-    return formula;
+    return out;
 }
 
 }  // namespace
 
+// One rule is applied at the drawn site and the rest of the formula is kept,
+// so the result is the formula with that one subtree replaced: the site is
+// copied out once, and Formula::replace costs the formula's size, where
+// rebuilding every node on the way down cost O(n * d).
 Formula monotone_rewrite(const Formula& formula, MonotoneDirection direction,
                          const std::vector<std::string>& atoms,
                          const RandomSource& random_source) {
     assert(!atoms.empty());
-    std::vector<Polarity> polarities;
-    collect_polarities(formula, Polarity::Positive, polarities);
+    const std::vector<Site> all_sites = collect_sites(formula);
     std::vector<std::size_t> sites;
-    for (std::size_t index = 0; index < polarities.size(); ++index) {
-        if (polarities[index] != Polarity::Indeterminate) {
+    for (std::size_t index = 0; index < all_sites.size(); ++index) {
+        if (all_sites[index].m_polarity != Polarity::Indeterminate) {
             sites.push_back(index);
         }
     }
@@ -354,9 +333,17 @@ Formula monotone_rewrite(const Formula& formula, MonotoneDirection direction,
         // monotone move and is returned as it stands.
         return formula;
     }
-    const std::size_t site = random_source.next_index(sites.size());
-    std::size_t next = 0;
-    return rewrite_at_site(formula, Polarity::Positive, sites[site], next,
-                           direction == MonotoneDirection::Weaken, atoms,
-                           random_source);
+    const Site& target =
+        all_sites[sites[random_source.next_index(sites.size())]];
+    // A weaker subformula weakens the whole only where it occurs positively;
+    // under a negation the dual rule is what moves the whole formula the way
+    // the caller asked for.
+    const bool weaken_here = (target.m_polarity == Polarity::Positive) ==
+                             (direction == MonotoneDirection::Weaken);
+    const Formula subtree = target.m_node.formula();
+    const std::vector<MonotoneRule> rules = rules_at(subtree, weaken_here);
+    const std::size_t choice = random_source.next_index(rules.size());
+    return formula.replace(
+        target.m_node, apply_monotone_rule(subtree, rules[choice], weaken_here,
+                                           atoms, random_source));
 }

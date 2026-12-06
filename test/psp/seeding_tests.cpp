@@ -216,4 +216,33 @@ TEST(psp_seeded_edits_are_deterministic) {
     }
 }
 
+// The occurrence walk and its rebuild recursed once per level and copied the
+// operands at every level. A field as deep as it is long, with two atom
+// occurrences among its constants, now seeds on a small stack.
+TEST(psp_seeded_edits_survive_a_deep_field) {
+    constexpr std::size_t k_depth = 20000;
+    Formula::Builder out;
+    out.push(Formula::make_atom("set"));
+    for (std::size_t index = 0; index < k_depth; ++index) {
+        out.push(Formula::make_atom("true"));
+    }
+    out.push(
+        Formula::make_unary(Formula::Kind::Not, Formula::make_atom("brake")));
+    for (std::size_t index = 0; index <= k_depth; ++index) {
+        out.binary(Formula::Kind::And);
+    }
+    const Specification spec(
+        {},
+        {Requirement(psp::pattern::Universality{}, PspScopeKind::Globally,
+                     std::nullopt, out.pop())},
+        {"set", "brake"}, {"cruise"});
+    run_on_small_stack(std::size_t{256} * 1024, [&spec] {
+        std::size_t flips = 0;
+        for (const SeededEdit& edit : psp::guarantee_edits(spec, 0)) {
+            flips += edit.m_edit == "flip-literal" ? 1 : 0;
+        }
+        expect(flips == 2, "one flip-literal per atom occurrence");
+    });
+}
+
 }  // namespace
