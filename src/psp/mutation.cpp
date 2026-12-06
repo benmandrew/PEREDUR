@@ -173,14 +173,15 @@ PspScopeKind move_scope(PspScopeKind scope, PatternCell cell,
 }
 
 // The count arm: halved or doubled, or a donated count, in the direction's
-// sense. Bounded invariance strengthens as its count grows and the other
-// three weaken.
+// sense. Bounded invariance and minimum duration strengthen as their count
+// grows and the others weaken, as count_implies in implication.cpp has it.
 Pattern move_count(const Pattern& pattern, Direction direction,
                    const std::vector<std::size_t>& counts,
                    const RandomSource& random_source) {
     const std::size_t count = pattern_count(pattern).value_or(1);
     const bool grows_weaker =
-        !std::holds_alternative<pattern::BoundedInvariance>(pattern);
+        !std::holds_alternative<pattern::BoundedInvariance>(pattern) &&
+        !std::holds_alternative<pattern::MinDuration>(pattern);
     const bool grows = (direction == Direction::Weaken) == grows_weaker;
     std::vector<std::size_t> candidates;
     const std::size_t scaled = grows ? std::min(count * 2, k_max_count)
