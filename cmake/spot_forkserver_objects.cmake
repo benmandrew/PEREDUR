@@ -2,7 +2,7 @@
 # by cmake/spot.cmake before it deletes that tree. See "Tool subprocesses" in
 # docs/dev/performance.md for what the server is.
 #
-# Spot's tools were written as separate programs, so linking four of them into
+# Spot's tools were written as separate programs, so linking five of them into
 # one binary has two hazards, and this file deals with both:
 #
 # - Each defines `main`. Each copy is renamed to <tool>_main.
@@ -19,7 +19,7 @@
 
 include_guard(GLOBAL)
 
-set(SPOT_FORKSERVER_TOOLS ltlsynt ltlfilt ltl2tgba autfilt)
+set(SPOT_FORKSERVER_TOOLS ltlsynt ltlfilt ltl2tgba ltlf2dfa autfilt)
 
 # Weak symbols that every tool may define, being instantiated from headers the
 # tools share: entities of Spot's namespace, of BuDDy's global `bdd` class, of

@@ -104,18 +104,16 @@ Count count_traces(const TransferSystem& system, std::size_t step_count) {
     const CountMatrix& weighted_transition = system.m_transition_matrix;
     assert(weighted_transition.rows() == weighted_transition.cols());
     assert(weighted_transition.rows() != 0);
+    assert(system.m_accepting_weights.rows() == weighted_transition.rows());
+    if (step_count == 0) {
+        return 0;  // LTLf has no empty trace.
+    }
     const CountMatrix propagated =
-        matrix_power(weighted_transition, step_count);
+        matrix_power(weighted_transition, step_count - 1);
     CountVector start(weighted_transition.rows());
     start.setZero();
     start(0) = 1;
-    CountVector final_mask(weighted_transition.rows());
-    if (system.m_final_state_mask.size() == 0) {
-        final_mask.setOnes();
-    } else {
-        final_mask = system.m_final_state_mask;
-    }
-    const CountVector propagated_mask =
-        checked_matrix_vector_multiply(propagated, final_mask);
-    return checked_dot_product(start, propagated_mask);
+    const CountVector propagated_accepting =
+        checked_matrix_vector_multiply(propagated, system.m_accepting_weights);
+    return checked_dot_product(start, propagated_accepting);
 }

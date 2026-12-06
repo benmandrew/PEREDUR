@@ -33,9 +33,19 @@ std::string ltlsynt_path();
 /// Returns the full filesystem path to the ltl2tgba binary.
 std::string ltl2tgba_path();
 
-/// Runs ltl2tgba with -D (deterministic), -S (state-based acceptance), and
-/// -H (HOA output) on the given LTL formula and returns the raw HOA text.
+/// Returns the full filesystem path to the ltlf2dfa binary.
+std::string ltlf2dfa_path();
+
+/// Runs ltlf2dfa with -H (HOA output) on the given formula, read as LTLf
+/// (finite traces, weak next), and returns the raw HOA text: a deterministic
+/// automaton with transition-based acceptance, whose accepted words of length
+/// k are the length-k traces satisfying the formula (see count_traces).
 /// Asserts that the binary is accessible; the result is memoised by formula.
+///
+/// The counting path ran `ltl2tgba -D -S` before 2026-12-06. That gives a
+/// nondeterministic automaton wherever no deterministic Buchi one exists
+/// (`F G p`), and its count then summed runs rather than traces; ltlf2dfa's
+/// automaton is always deterministic.
 ///
 /// None of the three non-clean exits is an assertion. A non-zero exit throws
 /// `std::runtime_error`, which drops the individual, unless a signal killed
@@ -44,10 +54,11 @@ std::string ltl2tgba_path();
 /// similarity terms catch and score as unknown. SPOT's exit 2 on a tautology is
 /// neither: the universal automaton is substituted for it, because a formula
 /// accepting every trace is a correct answer rather than a scoring failure (PR
-/// #29 — still unfixed upstream).
-std::string run_ltl2tgba_for_counting(const std::string& formula);
+/// #29). The stats, the exception and the timeout keep their ltl2tgba names,
+/// which the config key and `run.json` carry.
+std::string run_ltlf2dfa_for_counting(const std::string& formula);
 
-/// Raised by run_ltl2tgba_for_counting when the construction overruns its
+/// Raised by run_ltlf2dfa_for_counting when the construction overruns its
 /// budget or a signal kills it, and again on every later call for the same
 /// formula, since the abandonment is memoised. Distinct from the other failures
 /// so that a caller can score the comparison as unknown and leave the
@@ -57,7 +68,7 @@ class Ltl2tgbaAbandoned : public std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-/// Per-call wall-clock budget for the ltl2tgba counting exec (process-global,
+/// Per-call wall-clock budget for the ltlf2dfa counting exec (process-global,
 /// like RealizabilityChecker's ltlsynt timeout). A call exceeding it is killed
 /// and raised as an error, so the offending individual is dropped rather than
 /// stalling the run on an unbounded deterministic-automaton blowup. Zero (the
@@ -72,8 +83,8 @@ struct Ltl2tgbaStats {
     /// Child-process CPU time (user+sys), from wait4(); unlike total_time_s
     /// (wall) it excludes time the parent spends blocked waiting on the child.
     inline static double total_cpu_s = 0.0;
-    /// ltl2tgba exit-2-on-tautology results substituted with the universal
-    /// automaton (see run_ltl2tgba_for_counting) rather than raised as errors.
+    /// Exit-2-on-tautology results substituted with the universal
+    /// automaton (see run_ltlf2dfa_for_counting) rather than raised as errors.
     inline static std::size_t n_tautology_substitutions = 0;
     /// Counting calls abandoned at the per-call timeout (raised as
     /// Ltl2tgbaAbandoned, which scores the pair as unknown). Counts execs, not

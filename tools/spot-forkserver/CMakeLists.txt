@@ -1,4 +1,4 @@
-# spot-forkserver: Spot's ltlsynt, ltlfilt, ltl2tgba and autfilt linked into
+# spot-forkserver: Spot's ltlsynt, ltlfilt, ltl2tgba, ltlf2dfa and autfilt linked into
 # one binary that forks a child per request. See spot_forkserver.cpp, and
 # "Tool subprocesses" in docs/dev/performance.md.
 

@@ -351,9 +351,9 @@ bool configure_spot_server(bool enabled, bool warn) {
         set_tool_server({});
         return false;
     }
-    set_tool_server(
-        {server.m_path,
-         {ltlsynt_path(), ltlfilt_path(), ltl2tgba_path(), autfilt_path()}});
+    set_tool_server({server.m_path,
+                     {ltlsynt_path(), ltlfilt_path(), ltl2tgba_path(),
+                      ltlf2dfa_path(), autfilt_path()}});
     return true;
 }
 
@@ -382,18 +382,20 @@ void set_ltl2tgba_timeout(std::chrono::milliseconds timeout) {
 
 std::string ltl2tgba_path() { return spot_bin_dir() + "/ltl2tgba"; }
 
-std::string run_ltl2tgba_for_counting(const std::string& formula) {
+std::string ltlf2dfa_path() { return spot_bin_dir() + "/ltlf2dfa"; }
+
+std::string run_ltlf2dfa_for_counting(const std::string& formula) {
     // No `ltlfilt --simplify` pre-pass here, unlike the black caller.
-    // ltl2tgba simplifies internally, so it is redundant -- and ltlfilt
+    // The translator simplifies internally, so it is redundant -- and ltlfilt
     // --simplify blows up super-exponentially on the deeply nested-X
     // conjunctions this path builds for atom-rich, deep-horizon requirement
     // pairs (e.g. WithinTicks(20) over ~10 atoms): ~1s at 12 ticks, ~21s at
-    // 15, unbounded by 20, where ltl2tgba yields the identical automaton from
-    // the raw formula in milliseconds. Passing the formula straight through
-    // avoids that cliff.
-    // The canonical key, not the renamed one: the value is an automaton whose
-    // transitions are labelled with the atoms themselves, so a caller reading
-    // it back needs its own names on those labels (see formula_key.hpp).
+    // 15, unbounded by 20, where the translator yields the identical automaton
+    // from the raw formula in milliseconds. Passing the formula straight
+    // through avoids that cliff. The canonical key, not the renamed one: the
+    // value is an automaton whose transitions are labelled with the atoms
+    // themselves, so a caller reading it back needs its own names on those
+    // labels (see formula_key.hpp).
     const std::string& key = formula_key::canonical(formula);
     static std::unordered_map<std::string, std::string> cache;
     // Formulae whose determinization was abandoned at the budget or killed.
@@ -414,17 +416,21 @@ std::string run_ltl2tgba_for_counting(const std::string& formula) {
             // Same error as the exec would have raised, so a caller sees one
             // behaviour whether or not this formula has been tried before.
             Ltl2tgbaStats::n_cache_hits++;
-            throw Ltl2tgbaAbandoned("ltl2tgba abandoned for formula: " +
+            throw Ltl2tgbaAbandoned("ltlf2dfa abandoned for formula: " +
                                     formula);
         }
         Ltl2tgbaStats::n_cache_misses++;
     }
-    const std::string binary = ltl2tgba_path();
+    const std::string binary = ltlf2dfa_path();
     assert(access(binary.c_str(), F_OK) == 0);
     const auto timeout =
         std::chrono::milliseconds(g_ltl2tgba_timeout_ms.load());
+    // ltlf2dfa, not `ltl2tgba -D`: its automaton is always deterministic, so a
+    // count of its words is a count of traces, and it reads the formula over
+    // finite traces, under which a conjunction never counts more traces than
+    // either conjunct (see count_traces).
     const ProcessResult result = execute_and_capture_with_input(
-        {binary, "-D", "-S", "-H", "-F", "-"}, spot_formula_line(key), timeout);
+        {binary, "-H", "-F", "-"}, spot_formula_line(key), timeout);
     if (result.m_timed_out) {
         // The determinization did not finish within budget. The similarity
         // term that asked scores it as unknown, rather than caching a partial
@@ -435,7 +441,7 @@ std::string run_ltl2tgba_for_counting(const std::string& formula) {
             record_exec<Ltl2tgbaStats>(result);
             timed_out.insert(key);
         }
-        throw Ltl2tgbaAbandoned("ltl2tgba timed out for formula: " + formula);
+        throw Ltl2tgbaAbandoned("ltlf2dfa timed out for formula: " + formula);
     }
     if (is_tautology_print_error(result)) {
         // The formula is a tautology: it accepts every trace, so the universal
@@ -459,14 +465,14 @@ std::string run_ltl2tgba_for_counting(const std::string& formula) {
             Ltl2tgbaStats::n_killed++;
             timed_out.insert(key);
         }
-        throw Ltl2tgbaAbandoned("ltl2tgba killed by signal " +
+        throw Ltl2tgbaAbandoned("ltlf2dfa killed by signal " +
                                 std::to_string(result.m_exit_code - 128) +
                                 " for formula: " + formula);
     }
     if (result.m_exit_code != 0) {
         // A non-zero exit here (e.g. a subprocess spawn failure under heavy
         // concurrent forking) must not be cached as a successful result
-        throw std::runtime_error("ltl2tgba exited with code " +
+        throw std::runtime_error("ltlf2dfa exited with code " +
                                  std::to_string(result.m_exit_code) +
                                  " for formula: " + formula);
     }
@@ -533,7 +539,7 @@ bool RealizabilityChecker::reuse_pays() const {
 std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     const std::string& ltl_formula, const std::vector<std::string>& inputs,
     const std::vector<std::string>& outputs, const SpecificationSides& sides) {
-    // No `ltlfilt --simplify` pre-pass, matching run_ltl2tgba_for_counting:
+    // No `ltlfilt --simplify` pre-pass, matching run_ltlf2dfa_for_counting:
     // ltlsynt simplifies internally, and the specification formula is a
     // conjunction of the guarantees, which reproduces the deeply nested-X
     // shape that hangs ltlfilt --simplify for multi-guarantee deep-horizon

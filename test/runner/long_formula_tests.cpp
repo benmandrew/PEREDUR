@@ -79,20 +79,20 @@ TEST(test_ltlsynt_decides_a_formula_over_the_argv_limit) {
            "long-formula: requiring G(input) should be unrealizable");
 }
 
-TEST(test_ltl2tgba_translates_a_formula_over_the_argv_limit) {
+TEST(test_ltlf2dfa_translates_a_formula_over_the_argv_limit) {
     const std::string formula = "F(" + conjunction(long_atoms()) + ")";
     std::string hoa;
     try {
-        hoa = run_ltl2tgba_for_counting(formula);
+        hoa = run_ltlf2dfa_for_counting(formula);
     } catch (const std::exception& error) {
-        fail(std::string("long-formula: ltl2tgba threw instead of "
+        fail(std::string("long-formula: ltlf2dfa threw instead of "
                          "translating: ") +
              error.what());
         return;
     }
     expect(hoa.find("HOA: v1") != std::string::npos &&
                hoa.find("--END--") != std::string::npos,
-           "long-formula: ltl2tgba should return a whole automaton");
+           "long-formula: ltlf2dfa should return a whole automaton");
 }
 
 TEST(test_ltlfilt_decides_a_formula_over_the_argv_limit) {

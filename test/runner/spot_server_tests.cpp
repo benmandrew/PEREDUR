@@ -171,6 +171,8 @@ TEST(test_server_answers_each_tool_as_its_exec) {
         // Exits 1 with no output: the exit code has to come back too.
         {{tool("ltlfilt"), "--satisfiable", "-F", "-"}, "a & !a\n"},
         {{tool("ltl2tgba"), "-D", "-S", "-H", "-F", "-"}, "GF a & GF b\n"},
+        // The counting path's call.
+        {{tool("ltlf2dfa"), "-H", "-F", "-"}, "GF a & G(a -> X b)\n"},
         {{tool("autfilt"), "--product=" + product_file, "-"},
          execed({tool("ltl2tgba"), "-H", "-F", "-"}, "F b\n").m_output},
     };

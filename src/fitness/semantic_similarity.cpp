@@ -73,20 +73,19 @@ std::size_t timing_horizon(const Timing& timing) {
         timing);
 }
 
-// A bounded timing compiles to a safety automaton (ltl2tgba emits
-// "acc-name: all") that rejects by running out of transitions at its deadline;
-// Eventually compiles to a complete Buchi automaton where rejection rides
-// entirely on the accepting mask. Counting k-step traces asks both the same
-// question only once k reaches the bounded operand's deadline -- below it the
-// safety automaton still counts traces that already missed the deadline, which
-// breaks conjunction_count <= min(individual counts) and lets the similarity
-// ratio exceed 1. Raising k to the horizon costs almost nothing (the bound
-// barely moves wall time, which is dominated by black/ltlsynt), so prefer it.
+// Counts are taken over finite traces, where a next past the trace's end is
+// weak (see count_traces), so below a bounded timing's deadline a trace that
+// will miss the deadline still counts: the window has not closed. Raising k to
+// the horizon lets the count see every deadline the pair imposes. Raising it
+// costs almost nothing (the bound barely moves wall time, which is dominated
+// by black/ltlsynt), so prefer it. Before 2026-12-06 the bound also guarded
+// conjunction_count <= min(individual counts), which the finite-trace count
+// now keeps at every k.
 //
 // The ceiling wins ties: a k past max_representable_step_count would overflow
 // Count. Clamping there can land back under the horizon for atom-rich
-// requirements, which reopens the ratio defect -- a wrong-but-bounded score is
-// preferred to a silently saturated count.
+// requirements, which leaves a deadline unseen -- a coarser score is preferred
+// to a silently saturated count.
 std::size_t effective_step_count(const Requirement& requirement,
                                  const Requirement& other_requirement,
                                  std::size_t step_count, std::size_t n_atoms) {
@@ -102,8 +101,7 @@ SemanticSimilarityCounts count_semantic_similarity_terms(
     std::size_t step_count) {
     // All three systems must use the same atom universe so that the
     // conjunction count is always <= each individual count, keeping
-    // the similarity ratio in [0, 1]. A shared universe is necessary but not
-    // sufficient: see effective_step_count for the bound's role.
+    // the similarity ratio in [0, 1].
     const std::size_t n_atoms =
         count_joint_atoms(requirement, other_requirement);
     const std::size_t steps = effective_step_count(

@@ -15,8 +15,9 @@
 
 /// The three trace counts a requirement pair yields over a shared atom
 /// universe and bound. @c m_conjunction_count counts traces satisfying both
-/// requirements; mathematically it is at most either individual count, but
-/// only up to floating-point rounding now that @c Count is a float.
+/// requirements; it is at most either individual count at every bound (see
+/// count_traces), but only up to floating-point rounding now that @c Count is
+/// a float.
 struct SemanticSimilarityCounts {
     Count m_requirement_count;
     Count m_other_requirement_count;
