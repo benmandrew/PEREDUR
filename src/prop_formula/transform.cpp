@@ -133,9 +133,7 @@ Formula Formula::make_atom(const std::string& atom) { return Formula(atom); }
 
 Formula Formula::from_node_arena(
     std::vector<prop_formula_internal::Node> nodes) {
-    Formula result;
-    result.m_impl = std::make_shared<Impl>(std::move(nodes));
-    return result;
+    return Formula(std::make_shared<const Impl>(std::move(nodes)));
 }
 
 Formula Formula::make_unary(Kind kind, const Formula& child) {
@@ -174,6 +172,10 @@ Formula::Builder::Builder() = default;
 Formula::Builder::~Builder() = default;
 Formula::Builder::Builder(Builder&&) noexcept = default;
 Formula::Builder& Formula::Builder::operator=(Builder&&) noexcept = default;
+
+void Formula::Builder::reserve(std::size_t n_nodes) {
+    m_nodes.reserve(n_nodes);
+}
 
 void Formula::Builder::push(const Formula& formula) {
     m_starts.push_back(

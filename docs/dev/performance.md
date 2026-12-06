@@ -242,3 +242,7 @@ The verdicts were checked three ways. On 1,482 benchmark queries the tool agreed
 Read wall time against per-thread CPU time. A site with high wall time and near-zero CPU is waiting on a child process, as `proc/read` shows at a cpu/wall ratio of about 0.01.
 
 The profiler is in-process because `kernel.perf_event_paranoid=4` and yama `ptrace_scope` rule out `perf` and `gdb` on the dev box, and `strace` can only launch a process, never attach. The site registry and the intern table behind its names are deliberately leaked so that they outlive the `atexit` report that prints them.
+
+On av2, `ptrace_scope` is 0 and `perf_event_paranoid` is 2, so `gdb -p` and `perf` attach to a running process of your own. `perf record -g` still fails there, because by default it asks for kernel call chains too; `perf record -e cpu-clock:u --call-graph fp --user-callchains -p PID` works. The system libstdc++ has no frame pointers, so a frame-pointer call chain often stops inside it, and inclusive percentages are lower bounds.
+
+To count heap allocations by call site, run a `relwithdebinfo` build under DHAT (`valgrind --tool=dhat`) on the dev box. The system valgrind (3.18) cannot read the DWARF 5 that clang 22 writes and gives up; `nix shell nixpkgs#valgrind` gives 3.27, which can. DHAT traces only the process itself, not the tools it runs. On 2026-12-06, with seed 1 and default settings, `fsm` made 2.74 M allocations, `psp-cruise` 3.37 M and `lift` 33.3 M; most of them were in the formula layer, from parsing, printing, canonicalising and copying subtrees out of formulae.

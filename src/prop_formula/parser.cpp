@@ -47,7 +47,7 @@ class Parser {
         // arena -- erase shifts every later node down one without remapping the
         // m_left/m_right indices pointing at them. Assert it instead.
         assert(m_nodes.empty() || root == m_nodes.size() - 1);
-        return m_nodes;
+        return std::move(m_nodes);
     }
 
    private:
