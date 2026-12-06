@@ -55,9 +55,11 @@ const std::string& renamed(const std::string& ltl);
 /// The atoms of @p ltl in the order `renamed` numbers them: entry i becomes
 /// `fk<i>`. The order is fixed by the formula's shape, refining each atom
 /// by the contexts it occurs in, so renaming the atoms of @p ltl renames the
-/// order with them. Atoms that refinement cannot separate are ordered by
-/// name; the key depends on that choice only when no symmetry of the formula
-/// swaps them. Empty for a formula that does not parse.
+/// order with them. Where refinement leaves atoms tied, one atom at a time is
+/// singled out and refinement repeated, keeping the order whose key is
+/// smallest. Above 16 atoms, or past a work budget, the remaining ties are
+/// broken by name, which can only cost a cache hit. Empty for a formula that
+/// does not parse.
 std::vector<std::string> renaming(const std::string& ltl);
 
 /// A canonical key for a realizability query. The renaming preserves the

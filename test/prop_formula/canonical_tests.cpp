@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -202,6 +203,91 @@ TEST(test_renaming_ignores_the_order_names_sort_in) {
                formula_key::realizability("(a0) & (!(fk0))", {"a0"}, {"fk0"}),
            "formula-key: renaming within each side must keep the "
            "realizability key");
+}
+
+// The formula with its atoms a, b, c and d renamed by every permutation of
+// those letters, each moved to a fresh name.
+std::vector<std::string> permuted_renamings(const std::string& formula) {
+    constexpr std::string_view k_atoms = "abcd";
+    std::string letters(k_atoms);
+    std::vector<std::string> out;
+    do {
+        std::string renamed;
+        for (const char each : formula) {
+            const std::size_t slot = k_atoms.find(each);
+            if (slot == std::string_view::npos) {
+                renamed += each;
+            } else {
+                renamed += "v_";
+                renamed += letters[slot];
+            }
+        }
+        out.push_back(renamed);
+    } while (std::next_permutation(letters.begin(), letters.end()));
+    return out;
+}
+
+// Fuzzer finds: in each, an automorphism swaps two pairs of atoms, so
+// refinement stops with classes tied, and breaking every tie by name made the
+// key depend on the names. Breaking one tie at a time and keeping the
+// smallest leaf gives every renaming one key.
+TEST(test_renaming_breaks_symmetric_ties_without_names) {
+    const std::vector<std::string> formulae = {
+        "((a) U (b)) & ((c) U (d))",
+        "((a) | (b)) <-> ((c) | (d))",
+        "((((a) -> (b)) <-> ((c) -> (d))) & (d)) & (b)",
+        "(!((a) <-> (b))) & (!((c) <-> (d)))",
+        "((((a) <-> (b)) <-> ((c) <-> (d))) | (d)) | (b)",
+        "(((!((a) & (b))) & (!((c) & (d)))) & (c)) & (b)",
+        "(a <-> (b <-> a)) | !(b <-> c) | ((c <-> d) <-> d)",
+    };
+    for (const std::string& formula : formulae) {
+        const std::string& key = formula_key::renamed(formula);
+        for (const std::string& renamed : permuted_renamings(formula)) {
+            std::string message = "formula-key: ";
+            message += renamed;
+            message += " renames ";
+            message += formula;
+            message += " but keys ";
+            message += formula_key::renamed(renamed);
+            message += " against ";
+            message += key;
+            expect(formula_key::renamed(renamed) == key, message);
+        }
+    }
+}
+
+TEST(test_realizability_key_breaks_symmetric_ties_without_names) {
+    const std::string& key = formula_key::realizability(
+        "((a) U (b)) & ((c) U (d))", {"a", "c"}, {"b", "d"});
+    for (const std::string& renamed :
+         {formula_key::realizability("((c) U (d)) & ((a) U (b))", {"c", "a"},
+                                     {"d", "b"}),
+          formula_key::realizability("((x) U (q)) & ((y) U (p))", {"x", "y"},
+                                     {"q", "p"}),
+          formula_key::realizability("((y) U (p)) & ((x) U (q))", {"x", "y"},
+                                     {"q", "p"})}) {
+        std::string message = "formula-key: realizability keys differ: ";
+        message += renamed;
+        message += " against ";
+        message += key;
+        expect(renamed == key, message);
+    }
+}
+
+// Every atom of a flat chain is interchangeable, the most symmetry a search
+// can meet, and pruning against the first leaf keeps it to about n^2 / 2
+// leaves.
+TEST(test_renaming_a_symmetric_chain_agrees) {
+    constexpr std::size_t k_atoms = 16;
+    std::string forward = "a0";
+    std::string backward = "b" + std::to_string(k_atoms - 1);
+    for (std::size_t i = 1; i < k_atoms; ++i) {
+        forward += " & a" + std::to_string(i);
+        backward += " & b" + std::to_string(k_atoms - 1 - i);
+    }
+    expect(formula_key::renamed(forward) == formula_key::renamed(backward),
+           "formula-key: two spellings of a 16-atom chain should share a key");
 }
 
 // The renamed key is unusable wherever the cached value names atoms, because
