@@ -229,6 +229,33 @@ TEST(psp_mutator_count_arm_weakens_by_count) {
     }
 }
 
+// Minimum duration strengthens as its count grows, so a weakening count move
+// lowers it and a strengthening one raises it.
+TEST(psp_mutator_count_arm_moves_min_duration_down_to_weaken) {
+    const Requirement req(psp::pattern::MinDuration{2}, PspScopeKind::Globally,
+                          Formula("grant"), std::nullopt);
+    const Specification spec({}, {req}, {"req"}, {"grant"});
+    const psp::MutationPoolData pools = psp::mutation_pool_data(spec);
+    Config cfg = psp_arms_off();
+    cfg.psp_p_count = 1.0;
+    for (std::size_t seed = 0; seed < 8; ++seed) {
+        const Requirement weaker = psp::mutate_requirement(
+            req, pools, Direction::Weaken, make_random_source_from_seed(seed),
+            cfg, nullptr);
+        expect(psp::pattern_count(weaker.m_pattern) == std::size_t{1},
+               "mutate_requirement: minimum duration weakens downwards");
+        expect(psp::requirement_implies(req, weaker),
+               "mutate_requirement: a weakening count move is implied");
+        const Requirement stronger = psp::mutate_requirement(
+            req, pools, Direction::Strengthen,
+            make_random_source_from_seed(seed), cfg, nullptr);
+        expect(psp::pattern_count(stronger.m_pattern).value_or(0) > 2,
+               "mutate_requirement: minimum duration strengthens upwards");
+        expect(psp::requirement_implies(stronger, req),
+               "mutate_requirement: a strengthening count move implies");
+    }
+}
+
 TEST(psp_mutator_donates_the_fields_a_move_newly_reads) {
     // Universality reads S alone and the globally scope neither Q nor R, so
     // any move to a pattern that reads P, or to a scope that reads Q or R,
