@@ -478,6 +478,34 @@ TEST(test_remove_guarantee_tombstones_in_place) {
            "remove-guarantee: later guarantees do not shift");
 }
 
+// A live guarantee may copy a tombstone, since the flag tells them apart.
+// Tombstoning it then makes two equal tombstones, which the Specification
+// constructor once merged, shifting every later slot down by one.
+TEST(test_remove_guarantee_never_merges_two_tombstones) {
+    Requirement tombstone(Formula("a"), Formula("b"), timing::immediately());
+    tombstone.m_removed = true;
+    const Requirement copy(Formula("a"), Formula("b"), timing::immediately());
+    const Requirement last(Formula("c"), Formula("d"), timing::immediately());
+    const Specification spec({}, {tombstone, copy, last}, {"a", "c"},
+                             {"b", "d"});
+    expect(spec.m_guarantees.size() == 3,
+           "remove-guarantee: a live copy of a tombstone is its own slot");
+    Config cfg;
+    cfg.p_add_assumption = 0.0;
+    cfg.p_remove_guarantee = 1.0;
+    const Specification result =
+        mutate_specification(spec, make_source({}, 0), cfg);
+    expect(result.m_guarantees.size() == 3,
+           "remove-guarantee: two equal tombstones keep both slots");
+    if (result.m_guarantees.size() == 3) {
+        expect(result.m_guarantees[0] == tombstone &&
+                   result.m_guarantees[1] == tombstone,
+               "remove-guarantee: the copy in slot 1 is tombstoned in place");
+        expect(result.m_guarantees[2] == last,
+               "remove-guarantee: the last slot keeps its index");
+    }
+}
+
 TEST(test_remove_guarantee_keeps_the_last_live_one) {
     const Specification spec(
         {}, {Requirement(Formula("a"), Formula("b"), timing::immediately())},

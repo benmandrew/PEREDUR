@@ -21,8 +21,9 @@ struct Specification {
     std::vector<std::string> m_in_atoms;
     std::vector<std::string> m_out_atoms;
 
-    /// Drops a requirement repeated within one list, keeping the first, as
-    /// the FRETISH constructor does.
+    /// Drops a live requirement repeated within one list, keeping the first,
+    /// as the FRETISH constructor does. Tombstones are all kept, since slots
+    /// pair by index.
     explicit Specification(std::vector<Requirement> assumptions = {},
                            std::vector<Requirement> guarantees = {},
                            std::vector<std::string> in_atoms = {},

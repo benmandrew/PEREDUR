@@ -404,7 +404,8 @@ Specification::Specification(std::vector<Requirement> assumptions,
         std::set<Requirement> seen;
         std::vector<Requirement> unique;
         for (Requirement& req : reqs) {
-            if (seen.insert(req).second) {
+            // A tombstone holds its slot, so two equal ones are both kept.
+            if (req.m_removed || seen.insert(req).second) {
                 unique.push_back(std::move(req));
             }
         }
