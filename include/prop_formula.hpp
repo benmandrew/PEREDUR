@@ -4,6 +4,7 @@
 /// @brief Propositional formula AST with parsing, simplification, DIMACS
 ///        conversion, and syntactic similarity.
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -108,6 +109,45 @@ class Formula {
     /// @return      A formula of the form left op right
     static Formula make_binary(Kind kind, const Formula& left,
                                const Formula& right);
+
+    /// Builds formulae bottom-up on one node arena, as a stack machine:
+    /// push() places an operand on the stack, unary() and binary() replace
+    /// the top one or two with a new node over them. Each call costs the
+    /// nodes it adds. make_unary() and make_binary() instead copy their
+    /// operands, so nesting a formula d deep with them costs O(d^2).
+    ///
+    /// The arena comes out as make_unary() and make_binary() would lay it
+    /// out, so the result hashes and compares the same.
+    class Builder {
+       public:
+        Builder();
+        ~Builder();
+        Builder(const Builder&) = delete;
+        Builder& operator=(const Builder&) = delete;
+        Builder(Builder&&) noexcept;
+        Builder& operator=(Builder&&) noexcept;
+
+        /// Pushes a copy of @p formula; costs its size.
+        void push(const Formula& formula);
+        /// Replaces the top operand with op(top).
+        /// @param kind A unary kind, as for make_unary()
+        void unary(Kind kind);
+        /// Replaces the top two operands, `lhs` below `rhs`, with
+        /// `lhs` op `rhs`.
+        /// @param kind A binary kind, as for make_binary()
+        void binary(Kind kind);
+        /// Removes the top operand and returns it.
+        Formula pop();
+        /// Number of operands on the stack.
+        [[nodiscard]] std::size_t size() const noexcept;
+
+       private:
+        // Post-order, so each operand on the stack is a contiguous run and
+        // the top one is the arena's tail.
+        std::vector<prop_formula_internal::Node> m_nodes;
+        // Index in m_nodes where each operand on the stack starts.
+        std::vector<std::size_t> m_starts;
+    };
 
     /// Removes all double negations (!!A → A) from this formula in-place.
     void remove_double_negation();

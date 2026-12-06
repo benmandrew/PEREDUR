@@ -229,7 +229,7 @@ TEST(test_error_cases) {
 
 // A fuzzed file of a few thousand `(` overflowed the stack when each rule
 // was one recursive call. On a 256 KiB stack, recursion fails at a depth of
-// a few hundred; the explicit stack parses each nesting rule 5000 deep.
+// a few hundred; the explicit stack parses each nesting rule 20000 deep.
 TEST(test_deep_nesting_parses_without_overflow) {
     auto first = [](const std::string& body) {
         return tlsf::parse(
@@ -244,9 +244,9 @@ TEST(test_deep_nesting_parses_without_overflow) {
         }
         return out;
     };
-    constexpr std::size_t k_depth = 5000;
-    // Each node copies its operands' arenas, so build time is quadratic in
-    // the depth; past 5000 the suite slows under ASan for no extra cover.
+    // Deep enough that building with make_binary, which copied the operands
+    // at every level, took minutes under ASan.
+    constexpr std::size_t k_depth = 20000;
     run_on_small_stack(std::size_t{256} * 1024, [&] {
         expect(first(repeat(k_depth, "(") + "g" + repeat(k_depth, ")")) ==
                    first("g"),

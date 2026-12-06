@@ -154,6 +154,68 @@ Formula Formula::make_binary(Kind kind, const Formula& left,
     __builtin_unreachable();
 }
 
+Formula::Builder::Builder() = default;
+Formula::Builder::~Builder() = default;
+Formula::Builder::Builder(Builder&&) noexcept = default;
+Formula::Builder& Formula::Builder::operator=(Builder&&) noexcept = default;
+
+void Formula::Builder::push(const Formula& formula) {
+    const std::vector<prop_formula_internal::Node>& nodes =
+        formula.m_impl->m_nodes;
+    assert(!nodes.empty());
+    const std::size_t offset = m_nodes.size();
+    m_starts.push_back(offset);
+    for (prop_formula_internal::Node node : nodes) {
+        if (prop_formula_internal::is_unary_node(node.m_type)) {
+            node.m_left += offset;
+        } else if (prop_formula_internal::is_binary_node(node.m_type)) {
+            node.m_left += offset;
+            node.m_right += offset;
+        }
+        m_nodes.push_back(std::move(node));
+    }
+}
+
+void Formula::Builder::unary(Kind kind) {
+    assert(prop_formula_internal::is_unary_node(kind));
+    assert(!m_starts.empty());
+    const std::size_t child_root = m_nodes.size() - 1;
+    m_nodes.push_back(prop_formula_internal::Node{kind, "", child_root, 0});
+}
+
+void Formula::Builder::binary(Kind kind) {
+    assert(prop_formula_internal::is_binary_node(kind));
+    assert(m_starts.size() >= 2);
+    const std::size_t right_start = m_starts.back();
+    m_starts.pop_back();
+    const std::size_t left_root = right_start - 1;
+    const std::size_t right_root = m_nodes.size() - 1;
+    m_nodes.push_back(
+        prop_formula_internal::Node{kind, "", left_root, right_root});
+}
+
+Formula Formula::Builder::pop() {
+    assert(!m_starts.empty());
+    const std::size_t start = m_starts.back();
+    m_starts.pop_back();
+    std::vector<prop_formula_internal::Node> nodes;
+    nodes.reserve(m_nodes.size() - start);
+    for (std::size_t i = start; i < m_nodes.size(); ++i) {
+        prop_formula_internal::Node node = std::move(m_nodes[i]);
+        if (prop_formula_internal::is_unary_node(node.m_type)) {
+            node.m_left -= start;
+        } else if (prop_formula_internal::is_binary_node(node.m_type)) {
+            node.m_left -= start;
+            node.m_right -= start;
+        }
+        nodes.push_back(std::move(node));
+    }
+    m_nodes.resize(start);
+    return Formula::from_node_arena(std::move(nodes));
+}
+
+std::size_t Formula::Builder::size() const noexcept { return m_starts.size(); }
+
 Formula::Kind Formula::kind() const {
     assert(!m_impl->m_nodes.empty());
     return m_impl->m_nodes.back().m_type;
