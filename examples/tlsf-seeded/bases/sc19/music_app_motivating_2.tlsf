@@ -1,0 +1,28 @@
+INFO {
+  TITLE:       "Converted TSL Specification: musicappmotivating"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermresumeappdsysb;
+    ptermplaybuttondsysb;
+    ptermpausebuttondsysb;
+    ptermmusicplayingdmpinb;
+    ptermleaveappdsysb;
+  }
+  OUTPUTS {
+    utermmpoutplaydtrtrackposdmpinbb;
+    utermmpoutpausedmpinb;
+    utermmpoutmpout;
+  }
+  ASSERT {
+    (! (((utermmpoutpausedmpinb) && (! ((utermmpoutplaydtrtrackposdmpinbb) || (utermmpoutmpout)))) <-> ((! (((utermmpoutplaydtrtrackposdmpinbb) && (! (utermmpoutmpout))) <-> ((utermmpoutmpout) && (! (utermmpoutplaydtrtrackposdmpinbb))))) && (! (utermmpoutpausedmpinb)))));
+  }
+  GUARANTEE {
+    ((((((G ((ptermleaveappdsysb) -> (((! (ptermplaybuttondsysb)) && (! (ptermpausebuttondsysb))) W (ptermresumeappdsysb)))) && (G (! ((ptermplaybuttondsysb) && (ptermpausebuttondsysb))))) && (G (! ((ptermleaveappdsysb) && (ptermresumeappdsysb))))) && (G ((utermmpoutplaydtrtrackposdmpinbb) -> (X ((ptermmusicplayingdmpinb) W (utermmpoutpausedmpinb)))))) && (G ((utermmpoutpausedmpinb) -> (X ((! (ptermmusicplayingdmpinb)) W (utermmpoutplaydtrtrackposdmpinbb)))))) -> (((((((G ((ptermplaybuttondsysb) -> (utermmpoutplaydtrtrackposdmpinbb))) && (G ((ptermpausebuttondsysb) -> (utermmpoutpausedmpinb)))) && (G ((utermmpoutpausedmpinb) -> ((ptermleaveappdsysb) || (ptermpausebuttondsysb))))) && (G ((ptermleaveappdsysb) -> ((! (utermmpoutplaydtrtrackposdmpinbb)) W (ptermresumeappdsysb))))) && (G ((ptermpausebuttondsysb) -> ((! (utermmpoutplaydtrtrackposdmpinbb)) W (ptermplaybuttondsysb))))) && (G (((ptermmusicplayingdmpinb) && (ptermleaveappdsysb)) -> (utermmpoutpausedmpinb)))) && (G (((ptermmusicplayingdmpinb) && (ptermleaveappdsysb)) -> ((! (ptermresumeappdsysb)) W ((ptermresumeappdsysb) && ((ptermpausebuttondsysb) || (utermmpoutplaydtrtrackposdmpinbb))))))));
+  }
+}
+

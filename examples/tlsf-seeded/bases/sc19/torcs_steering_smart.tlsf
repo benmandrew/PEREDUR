@@ -1,0 +1,32 @@
+INFO {
+  TITLE:       "Converted TSL Specification: torcssteeringsmart"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermstraightdangleb;
+    ptermclosetobenddtrackb;
+    ptermclearroaddtrackb;
+    ptermatsidedtrackposb;
+  }
+  OUTPUTS {
+    utermxx;
+    utermxturningdb;
+    utermsteerturnmoddtrackb;
+    utermsteerstraightendangleb;
+    utermsteersteersidedtrackb;
+    utermsteersteer;
+  }
+  ASSERT {
+    (! (((! (((utermsteerstraightendangleb) && (! (utermsteersteer))) <-> ((utermsteersteer) && (! (utermsteerstraightendangleb))))) && (! ((utermsteerturnmoddtrackb) || (utermsteersteersidedtrackb)))) <-> ((! (((utermsteerturnmoddtrackb) && (! (utermsteersteersidedtrackb))) <-> ((utermsteersteersidedtrackb) && (! (utermsteerturnmoddtrackb))))) && (! ((utermsteerstraightendangleb) || (utermsteersteer))))));
+    (! (((utermxturningdb) && (! (utermxx))) <-> ((utermxx) && (! (utermxturningdb)))));
+  }
+  GUARANTEE {
+    ((! (utermxturningdb)) W (! (ptermclearroaddtrackb)));
+    (G (((! (utermxturningdb)) && (X (! (ptermclearroaddtrackb)))) -> (X ((((utermxturningdb) && (utermsteersteersidedtrackb)) W (ptermatsidedtrackposb)) && ((F (ptermatsidedtrackposb)) -> ((! (ptermatsidedtrackposb)) U ((ptermatsidedtrackposb) && ((((utermxturningdb) && (utermsteerstraightendangleb)) W (ptermstraightdangleb)) && ((F (ptermstraightdangleb)) -> ((! (ptermstraightdangleb)) U ((ptermstraightdangleb) && ((((utermxturningdb) && (utermsteersteer)) W (ptermclosetobenddtrackb)) && ((F (ptermclosetobenddtrackb)) -> ((! (ptermclosetobenddtrackb)) U ((ptermclosetobenddtrackb) && ((((utermxturningdb) && (utermsteerturnmoddtrackb)) W (ptermclearroaddtrackb)) && ((F (ptermclearroaddtrackb)) -> ((! (ptermclearroaddtrackb)) U ((ptermclearroaddtrackb) && ((! (utermxturningdb)) W (! (ptermclearroaddtrackb))))))))))))))))))))));
+  }
+}
+

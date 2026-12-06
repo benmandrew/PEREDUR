@@ -333,7 +333,7 @@ with (SYNTECH_DIR / "manifest.csv").open(newline="") as _f:
         if r["eval_candidate"] == "True"
         and "syntech-" + r["spec"] in PSP_SYNTECH_SPECS)
 
-# The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_psp.py):
+# The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_corpus.py):
 # each subject is a realisable base with one guarantee strengthened or moved
 # sideways (sample-mutants --psp-seeded), with the base as its one ideal.
 # Unlike the FRETISH corpora it is tracked; selected.txt names the subjects

@@ -1,40 +1,40 @@
 # The realisable bases of the PSP seeded corpus, one per line: id, path from
-# the repository root, source, and optionally max_candidates (how many
-# candidates scripts/seed_psp.py draws; set on the SYNTECH17 lines, where each
-# check costs a whole-specification realize). The SYNTECH17 lines are the
-# realisable imports that realize decides in at most 1 s and that have a
+# the repository root, cluster and source. The cluster is the system: the
+# hand-written example, or the SYNTECH17 project. The SYNTECH17 lines are
+# the realisable imports that realize decides in at most 1 s and that have a
 # weakenable guarantee, 26 of the 51. Their ids carry the prefix
 # syntech-lift-, since they are the imports after state constraints were
-# lifted to patterns.
-id	path	source	max_candidates
-psp-arbiter	examples/psp-arbiter/fixes/grant-follows-request.psp	hand-written
-psp-cruise	examples/psp-cruise/fixes/close-on-fault.psp	hand-written
-psp-crossing	examples/psp-crossing/fixes/exclusion-before-fault.psp	hand-written
-psp-patrol	examples/psp-patrol/fixes/base-until-next-mission.psp	hand-written
-psp-minepump	examples/psp-minepump/fixes/respond-before-methane.psp	hand-written
-syntech-lift-AirportShuttleProject_AirportShuttle1_AirportShuttle_163	examples/psp-syntech/specs/AirportShuttleProject_AirportShuttle1_AirportShuttle_163.psp	SYNTECH17	40
-syntech-lift-AirportShuttleProject_AirportShuttle1_AirportShuttle_169	examples/psp-syntech/specs/AirportShuttleProject_AirportShuttle1_AirportShuttle_169.psp	SYNTECH17	40
-syntech-lift-AirportShuttleProject_AirportShuttle1_AirportShuttle_174	examples/psp-syntech/specs/AirportShuttleProject_AirportShuttle1_AirportShuttle_174.psp	SYNTECH17	40
-syntech-lift-AirportShuttle_AirportShuttle_49	examples/psp-syntech/specs/AirportShuttle_AirportShuttle_49.psp	SYNTECH17	40
-syntech-lift-ParkingModule_ParkingSpec_168	examples/psp-syntech/specs/ParkingModule_ParkingSpec_168.psp	SYNTECH17	40
-syntech-lift-ParkingModule_ParkingSpec_173	examples/psp-syntech/specs/ParkingModule_ParkingSpec_173.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle2_VehicleSpec_103	examples/psp-syntech/specs/SimpleVehicle2_VehicleSpec_103.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_101	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_101.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_21	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_21.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_22	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_22.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_24	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_24.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_33	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_33.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_39	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_39.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_52	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_52.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_56	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_56.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_6	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_6.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_63	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_63.psp	SYNTECH17	40
-syntech-lift-SimpleVehicle_VehicleSpec_70	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_70.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_223	examples/psp-syntech/specs/roboticarm_Robot_223.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_225	examples/psp-syntech/specs/roboticarm_Robot_225.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_227	examples/psp-syntech/specs/roboticarm_Robot_227.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_231	examples/psp-syntech/specs/roboticarm_Robot_231.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_234	examples/psp-syntech/specs/roboticarm_Robot_234.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_74	examples/psp-syntech/specs/roboticarm_Robot_74.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_82	examples/psp-syntech/specs/roboticarm_Robot_82.psp	SYNTECH17	40
-syntech-lift-roboticarm_Robot_87	examples/psp-syntech/specs/roboticarm_Robot_87.psp	SYNTECH17	40
+# lifted to patterns. scripts/seed_corpus.py seeds a base with 3 to 20 live
+# guarantees.
+id	path	cluster	source
+psp-arbiter	examples/psp-arbiter/fixes/grant-follows-request.psp	arbiter	hand-written
+psp-cruise	examples/psp-cruise/fixes/close-on-fault.psp	cruise	hand-written
+psp-crossing	examples/psp-crossing/fixes/exclusion-before-fault.psp	crossing	hand-written
+psp-patrol	examples/psp-patrol/fixes/base-until-next-mission.psp	patrol	hand-written
+psp-minepump	examples/psp-minepump/fixes/respond-before-methane.psp	minepump	hand-written
+syntech-lift-AirportShuttleProject_AirportShuttle1_AirportShuttle_163	examples/psp-syntech/specs/AirportShuttleProject_AirportShuttle1_AirportShuttle_163.psp	AirportShuttle	SYNTECH17
+syntech-lift-AirportShuttleProject_AirportShuttle1_AirportShuttle_169	examples/psp-syntech/specs/AirportShuttleProject_AirportShuttle1_AirportShuttle_169.psp	AirportShuttle	SYNTECH17
+syntech-lift-AirportShuttleProject_AirportShuttle1_AirportShuttle_174	examples/psp-syntech/specs/AirportShuttleProject_AirportShuttle1_AirportShuttle_174.psp	AirportShuttle	SYNTECH17
+syntech-lift-AirportShuttle_AirportShuttle_49	examples/psp-syntech/specs/AirportShuttle_AirportShuttle_49.psp	AirportShuttle	SYNTECH17
+syntech-lift-ParkingModule_ParkingSpec_168	examples/psp-syntech/specs/ParkingModule_ParkingSpec_168.psp	ParkingModule	SYNTECH17
+syntech-lift-ParkingModule_ParkingSpec_173	examples/psp-syntech/specs/ParkingModule_ParkingSpec_173.psp	ParkingModule	SYNTECH17
+syntech-lift-SimpleVehicle2_VehicleSpec_103	examples/psp-syntech/specs/SimpleVehicle2_VehicleSpec_103.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_101	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_101.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_21	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_21.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_22	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_22.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_24	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_24.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_33	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_33.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_39	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_39.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_52	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_52.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_56	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_56.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_6	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_6.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_63	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_63.psp	SimpleVehicle	SYNTECH17
+syntech-lift-SimpleVehicle_VehicleSpec_70	examples/psp-syntech/specs/SimpleVehicle_VehicleSpec_70.psp	SimpleVehicle	SYNTECH17
+syntech-lift-roboticarm_Robot_223	examples/psp-syntech/specs/roboticarm_Robot_223.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_225	examples/psp-syntech/specs/roboticarm_Robot_225.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_227	examples/psp-syntech/specs/roboticarm_Robot_227.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_231	examples/psp-syntech/specs/roboticarm_Robot_231.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_234	examples/psp-syntech/specs/roboticarm_Robot_234.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_74	examples/psp-syntech/specs/roboticarm_Robot_74.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_82	examples/psp-syntech/specs/roboticarm_Robot_82.psp	roboticarm	SYNTECH17
+syntech-lift-roboticarm_Robot_87	examples/psp-syntech/specs/roboticarm_Robot_87.psp	roboticarm	SYNTECH17
