@@ -115,7 +115,8 @@ struct OrderedLanguage<Specification> {
     }
 
     /// A specification with @p shape's atoms and modes and the given slots.
-    /// The constructor merges equal entries, so the result can have fewer.
+    /// The constructor merges equal live entries, so the result can have
+    /// fewer; it keeps every tombstone.
     static Specification with_slots(const Specification& shape,
                                     std::vector<Requirement> new_assumptions,
                                     std::vector<Requirement> new_guarantees) {

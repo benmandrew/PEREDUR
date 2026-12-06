@@ -299,6 +299,8 @@ struct Specification {
     /// enum atoms.
     std::vector<std::string> m_modes;
 
+    /// Drops a live requirement repeated within one list, keeping the first.
+    /// Tombstones are all kept, since slots pair by index.
     explicit Specification(std::vector<Requirement> assumptions = {},
                            std::vector<Requirement> guarantees = {},
                            std::vector<std::string> in_atoms = {},

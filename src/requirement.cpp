@@ -770,8 +770,9 @@ Specification::Specification(std::vector<Requirement> assumptions,
         std::set<Requirement> seen;
         std::vector<Requirement> unique;
         for (auto& req : reqs) {
-            auto [seen_iter, inserted] = seen.insert(req);
-            if (inserted) {
+            // A tombstone holds its slot, so two equal ones are both kept:
+            // merging them would shift every later slot off its index.
+            if (req.m_removed || seen.insert(req).second) {
                 unique.push_back(std::move(req));
             }
         }

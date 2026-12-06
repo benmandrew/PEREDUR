@@ -160,6 +160,24 @@ TEST(psp_steps_towards_restore_and_drop) {
            "steps_towards: an appended assumption is dropped");
 }
 
+// Slots pair by index, so the constructor keeps every tombstone, even two
+// equal ones, while it still merges a repeated live requirement.
+TEST(psp_constructor_keeps_equal_tombstones) {
+    const Specification original = arbiter();
+    Requirement tombstone = original.m_guarantees[0];
+    tombstone.m_removed = true;
+    const Requirement last = original.m_guarantees[1];
+    const Specification kept(original.m_assumptions,
+                             {tombstone, tombstone, last}, original.m_in_atoms,
+                             original.m_out_atoms);
+    expect(kept.m_guarantees.size() == 3 && kept.m_guarantees[2] == last,
+           "constructor: two equal tombstones keep both slots");
+    const Specification merged(original.m_assumptions, {last, last},
+                               original.m_in_atoms, original.m_out_atoms);
+    expect(merged.m_guarantees.size() == 1,
+           "constructor: a repeated live requirement is still merged");
+}
+
 // Eq. 8 of the paper, as on FRETISH and TLSF: the semantic score is a mean over
 // every slot of either side. An unchanged slot scores 1 with no model count,
 // and an added assumption or a guarantee removed on one side alone scores 0.
