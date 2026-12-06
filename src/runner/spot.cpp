@@ -327,7 +327,7 @@ const ToolPath& spot_server_path_source() {
     return k_path;
 }
 
-bool configure_spot_server(bool enabled) {
+bool configure_spot_server(bool enabled, bool warn) {
     if (!enabled) {
         set_tool_server({});
         return false;
@@ -344,8 +344,10 @@ bool configure_spot_server(bool enabled) {
         refusal = server.m_path + " cannot be run";
     }
     if (!refusal.empty()) {
-        std::cerr << "peredur: runtime.spot_server is on, but " << refusal
-                  << "; running the Spot tools as execs\n";
+        if (warn) {
+            std::cerr << "peredur: runtime.spot_server is on, but " << refusal
+                      << "; running the Spot tools as execs\n";
+        }
         set_tool_server({});
         return false;
     }

@@ -168,6 +168,24 @@ TEST(test_config_io_maximality_removal_without_demotion_throws) {
         "maximality_removal");
 }
 
+// The default asks for the server quietly, so that a build without one falls
+// back to execs without a warning; only a config that sets the key warns.
+TEST(test_config_io_spot_server_defaults_on_and_records_an_explicit_key) {
+    expect(Config{}.spot_server && !Config{}.spot_server_explicit,
+           "config_io: spot_server should default to on, unset by the user");
+    const Config omitted = config_from_toml_string("[runtime]\nparallel = 2\n");
+    expect(omitted.spot_server && !omitted.spot_server_explicit,
+           "config_io: a config without spot_server keeps the quiet default");
+    const Config explicit_on =
+        config_from_toml_string("[runtime]\nspot_server = true\n");
+    expect(explicit_on.spot_server && explicit_on.spot_server_explicit,
+           "config_io: spot_server = true should be recorded as explicit");
+    const Config explicit_off =
+        config_from_toml_string("[runtime]\nspot_server = false\n");
+    expect(!explicit_off.spot_server && explicit_off.spot_server_explicit,
+           "config_io: spot_server = false should be parsed from TOML");
+}
+
 TEST(test_config_io_novelty_with_novelty_tiebreak_throws) {
     expect(!Config{}.novelty_tiebreak,
            "config_io: novelty_tiebreak should default to off");

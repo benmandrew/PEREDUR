@@ -341,6 +341,9 @@ Config apply_toml(const toml::table& tbl) {
             require_one_novelty_mode(cfg);
         }
     }
+    if (const toml::table* runtime = find_section(tbl, "runtime")) {
+        cfg.spot_server_explicit = (*runtime)["spot_server"].is_boolean();
+    }
     return cfg;
 }
 
@@ -388,5 +391,5 @@ void apply_tool_timeouts(const Config& cfg) {
         cfg.realizability_backend == RealizabilityBackend::Shadow);
     RealizabilityChecker::set_symbolic_timeout(cfg.symbolic_timeout);
     // Here because every driver that reads a config calls this.
-    configure_spot_server(cfg.spot_server);
+    configure_spot_server(cfg.spot_server, cfg.spot_server_explicit);
 }

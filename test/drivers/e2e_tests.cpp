@@ -547,6 +547,11 @@ TEST_IN("driver_peredur", test_peredur_survives_a_killed_ltl2tgba) {
     unsetenv("PEREDUR_SPOT_BIN_DIR");
     expect(run.m_exit_code == 0,
            "peredur: a run whose ltl2tgba is killed exits zero");
+    // The server is on by default, and refused here because the tools come
+    // from PEREDUR_SPOT_BIN_DIR alone; a config that never asked for it must
+    // not warn.
+    expect(!contains(run.m_output, "runtime.spot_server is on, but"),
+           "peredur: the default server falls back to execs quietly");
     expect(contains(run.m_output, "Done in"),
            "peredur: a run whose ltl2tgba is killed reaches its closing line");
     const nlohmann::json manifest =
