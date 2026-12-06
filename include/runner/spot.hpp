@@ -15,9 +15,11 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "requirement.hpp"
+#include "runner/decided_index.hpp"
 
 /// Returns the directory containing SPOT tool binaries: `PEREDUR_SPOT_BIN_DIR`
 /// when that environment variable is set and non-empty, and otherwise the
@@ -417,6 +419,19 @@ class RealizabilityChecker {
         bool m_realizable = false;
     };
 
+    /// The decided queries of one scope, in the order they were decided, and
+    /// the index the subsumption passes read them through.
+    struct DecidedTable {
+        std::vector<Decided> m_entries;
+        DecidedIndex m_index;
+
+        void push(Decided entry) {
+            m_index.add(entry.m_assumptions, entry.m_guarantees,
+                        entry.m_realizable);
+            m_entries.push_back(std::move(entry));
+        }
+    };
+
     /// The symbolic backend's verdict, or nullopt when it is off, the sides
     /// have no roles, or the query goes to ltlsynt.
     std::optional<bool> decide_symbolically(
@@ -499,7 +514,7 @@ class RealizabilityChecker {
     /// Decided queries by scope. Two queries over different atom partitions,
     /// or different TLSF semantics, are over different formula shapes, and
     /// nothing follows from one about the other, so they never meet.
-    std::unordered_map<std::string, std::vector<Decided>> m_decided;
+    std::unordered_map<std::string, DecidedTable> m_decided;
     /// Undecided (nullopt) is memoised alongside the decided verdicts, as
     /// black's satisfiability cache does: ltlsynt is deterministic and its
     /// call durations are sharply bimodal, so a formula that blew the budget
@@ -521,7 +536,7 @@ class RealizabilityChecker {
 
     /// The unrealizable queries proved_unrealizable reads, by scope, and the
     /// cache keys already among them. Both under m_cache_mutex.
-    std::unordered_map<std::string, std::vector<Decided>> m_witnesses;
+    std::unordered_map<std::string, DecidedTable> m_witnesses;
     std::unordered_set<std::string> m_witness_keys;
 
     /// The controller store. When ltlsynt decides a large FRETISH query

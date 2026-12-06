@@ -632,7 +632,7 @@ bool RealizabilityChecker::settled_by_controller(const ReuseQuery& query,
     // Recorded as a decided verdict, since it is one. Its controller is not
     // stored: the one that answered it already is.
     m_cache.emplace(cache_key, true);
-    m_decided[query.m_scope].push_back(
+    m_decided[query.m_scope].push(
         Decided{query.m_assumptions, query.m_guarantees,
                 signature_of(query.m_assumptions),
                 signature_of(query.m_guarantees), true});

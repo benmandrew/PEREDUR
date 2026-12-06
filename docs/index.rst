@@ -86,6 +86,7 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    :caption: Runners
 
    api/runner/black
+   api/runner/decided_index
    api/runner/formaliser
    api/runner/ganak
    api/runner/ltlfilt

@@ -145,6 +145,7 @@ target_sources(peredur_fitness PRIVATE
     src/runner/atom_names.cpp
     src/runner/black.cpp
     src/runner/controller_store.cpp
+    src/runner/decided_index.cpp
     src/runner/ganak.cpp
     src/runner/ltlfilt.cpp
     src/runner/process.cpp
