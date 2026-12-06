@@ -68,9 +68,13 @@ EXTRA_FLAGS = {
 
 # Check keys skipped from the start, for defects already reported, so a run
 # does not spend its first crash on each. Remove a key once its defect is
-# fixed. None is open. PEREDUR_FUZZ_SKIP in the environment adds to these on
-# every target.
-KNOWN_DEFECTS: dict[str, list[str]] = {}
+# fixed. PEREDUR_FUZZ_SKIP in the environment adds to these on every target.
+KNOWN_DEFECTS: dict[str, list[str]] = {
+    # Spot 2.16.3's ltlf2dfa builds a wrong automaton for `a R X(a & Ga)`,
+    # so count_traces miscounts it (2.14.5 is correct). Accepted until a
+    # Spot release fixes spot/spot#670.
+    "counting": ["count_traces-full-LTL-count"],
+}
 
 # The line fuzz::fail prints ahead of its report.
 CHECK_FAILED = re.compile(r"^fuzz check failed: ([A-Za-z0-9_:.-]+)$", re.MULTILINE)
