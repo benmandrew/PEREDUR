@@ -27,9 +27,6 @@
 //   determinism             the same draws give the same offspring
 //
 // A broken contract or an undecided Spot call aborts with a report.
-// PEREDUR_FUZZ_SKIP lists the checks to turn off, by the keys at their sites
-// (`tlsf-initial`, `zero-tick`, `psp-min-duration`, `slot-merge`), so that a
-// run can look past a contract already known broken.
 
 #include <algorithm>
 #include <array>
@@ -129,20 +126,6 @@ void check_order(const char* claim, MoveOrder order, const std::string& parent,
             break;
     }
 }
-
-// Whether the comma-separated list in PEREDUR_FUZZ_SKIP names @p check, so
-// that a run can look past a contract already known broken. Unset skips
-// nothing.
-bool skipped(const std::string& check) {
-    static const std::string k_list = [] {
-        const char* env = std::getenv("PEREDUR_FUZZ_SKIP");
-        return env == nullptr ? std::string() : "," + std::string(env) + ",";
-    }();
-    return k_list.find("," + check + ",") != std::string::npos;
-}
-
-// Thrown where a skipped check would have failed and the input cannot go on.
-struct KnownBroken {};
 
 bool is_constant(const std::string& atom) {
     return atom == "true" || atom == "false";
@@ -429,15 +412,11 @@ void fret_check_requirement(const Requirement& req, const std::string& where,
         return;
     }
     // `within 0` and `for 0` mean `immediately` to the loader, and
-    // timing_implies asserts that it never sees one. `zero-tick` drops the
-    // input instead, since every later rule call would abort on it.
+    // timing_implies asserts that it never sees one.
     if (const auto* within = std::get_if<timing::WithinTicks>(&req.m_timing);
         (within != nullptr && within->m_ticks == 0) ||
         (std::holds_alternative<timing::ForTicks>(req.m_timing) &&
          std::get<timing::ForTicks>(req.m_timing).m_ticks == 0)) {
-        if (skipped("zero-tick")) {
-            throw KnownBroken{};
-        }
         fail(where + ": zero-tick bound in timing", context);
     }
     check_formula(req.m_condition, k_all_atoms, true, where + " condition",
@@ -463,13 +442,7 @@ void check_shape(const Spec& parent, const Spec& child, Operator op,
         child.m_out_atoms != parent.m_out_atoms) {
         fail("offspring changed the signals", context);
     }
-    // `slot-merge` drops an input whose offspring lost a slot: the
-    // Specification constructor merges a guarantee tombstoned into a copy of
-    // an existing tombstone.
     if (child.m_guarantees.size() != parent.m_guarantees.size()) {
-        if (skipped("slot-merge")) {
-            throw KnownBroken{};
-        }
         fail("offspring changed the number of guarantee slots", context);
     }
     const std::size_t n_parent = parent.m_assumptions.size();
@@ -886,13 +859,6 @@ void psp_requirement_case(ByteConsumer& bytes, const Draws& base) {
     if (free_rewrite || out.m_ltl == req.m_ltl) {
         return;
     }
-    // `psp-min-duration` skips minimum duration, whose count the count arm
-    // moves the wrong way.
-    if (skipped("psp-min-duration") &&
-        (std::holds_alternative<psp::pattern::MinDuration>(req.m_pattern) ||
-         std::holds_alternative<psp::pattern::MinDuration>(out.m_pattern))) {
-        return;
-    }
     check_valid("directed psp::mutate_requirement",
                 direction == Direction::Weaken
                     ? implication(req.m_ltl, out.m_ltl)
@@ -1085,11 +1051,8 @@ void tlsf_check_offspring(const tlsf::Specification& parent,
                      context);
             }
         }
-        // `tlsf-initial` skips the propositional check on INITIALLY and
-        // PRESET, which tlsf_crossover breaks by joining under U or W.
-        const bool initial =
-            !skipped("tlsf-initial") && (kind == tlsf::SectionKind::Initially ||
-                                         kind == tlsf::SectionKind::Preset);
+        const bool initial = kind == tlsf::SectionKind::Initially ||
+                             kind == tlsf::SectionKind::Preset;
         const std::vector<std::string>& allowed =
             kind == tlsf::SectionKind::Initially
                 ? parent.m_inputs
@@ -1204,29 +1167,25 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     ByteConsumer bytes(data, size);
     Draws draws{bytes, input_seed(data, size), false};
     draws.seeded = bytes.next(4) == 0;
-    try {
-        switch (bytes.next(6)) {
-            case 0:
-                monotone_case(bytes, draws);
-                break;
-            case 1:
-                fret_requirement_case(bytes, draws);
-                break;
-            case 2:
-                psp_requirement_case(bytes, draws);
-                break;
-            case 3:
-                fret_case(bytes, draws);
-                break;
-            case 4:
-                psp_case(bytes, draws);
-                break;
-            default:
-                tlsf_case(bytes, draws);
-                break;
-        }
-    } catch (const KnownBroken&) {
-        // A skipped check fired; the input says nothing more.
+    switch (bytes.next(6)) {
+        case 0:
+            monotone_case(bytes, draws);
+            break;
+        case 1:
+            fret_requirement_case(bytes, draws);
+            break;
+        case 2:
+            psp_requirement_case(bytes, draws);
+            break;
+        case 3:
+            fret_case(bytes, draws);
+            break;
+        case 4:
+            psp_case(bytes, draws);
+            break;
+        default:
+            tlsf_case(bytes, draws);
+            break;
     }
     return 0;
 }
