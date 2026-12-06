@@ -14,11 +14,15 @@
 
 name: Docker image
 
+# Not on pull requests. CI already builds and tests the tree on every pull
+# request, so a Dockerfile break is the only thing this run would add there,
+# at two runners for about five minutes each. A break is found on the push to
+# main, before the image is published, since a failed smoke test stops the
+# push.
 on:
   push:
     branches: [main]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:
 
 env:
@@ -40,12 +44,10 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     env:
-      # Publishing is for a push to main or a v* tag and nothing else. A pull
-      # request and a manual dispatch both build, smoke-test and stop, which
-      # still catches a Dockerfile or an image that no longer works. Gated on
-      # the event rather than on whether secrets happen to be readable: a pull
-      # request from a branch in this repository does get them, and only a
-      # fork's does not.
+      # Publishing is for a push to main or a v* tag and nothing else. A manual
+      # dispatch builds, smoke-tests and stops, which still catches a Dockerfile
+      # or an image that no longer works. Gated on the event rather than on
+      # whether secrets happen to be readable, since a dispatch gets them too.
       PUSH: ${{ github.event_name == 'push' }}
     steps:
       - name: Check out repository
@@ -103,7 +105,7 @@ jobs:
       # else in the tree reuses it.
       #
       # Only a push writes that cache, which is why cache-to sits on the push
-      # step alone; a pull request reads it and exports nothing. `mode=max`
+      # step alone; a manual dispatch reads it and exports nothing. `mode=max`
       # exports every layer of every stage, and this Dockerfile is one stage
       # per fetched dependency, so each export is a
       # ~2.8GB generation per architecture -- which is what took the store past
@@ -111,7 +113,7 @@ jobs:
       # fell on the CI third-party caches rather than here. Writing on pushes
       # alone bounds how fast generations accumulate without giving up the Spot
       # layer, which `mode=min` would drop and which is the reason the stages
-      # are split at all. A pull request still hits main's cache; only a branch
+      # are split at all. A dispatch still hits main's cache; only a branch
       # that changes cmake/spot.cmake pays for Spot, which is the case that
       # would miss either way.
       - name: Push by digest
