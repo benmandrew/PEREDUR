@@ -33,7 +33,7 @@ using fuzz::generate_formula;
 // Bounds tick counts to keep the bounded-operator expansions (both
 // requirement_to_ltl's X-chains and the CLI's F[a,b]/G[a,b] forms) small.
 constexpr std::size_t kMaxTicks = 8;
-constexpr int kMaxFormulaDepth = 3;
+constexpr int kMaxFormulaDepth = 8;
 
 // The bare mode no generated formula mentions.
 constexpr const char* kFreshMode = "m";
@@ -114,8 +114,10 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         return 0;
     }
     ByteConsumer bytes(data, size);
-    // fretish_sweep has covered every structure, so wider cases add little.
-    bytes.draw_atom_count(2, 4);
+    // Sizes from an A/B on av2 with full-length inputs: past depth 8 and odds
+    // of 1 in 5, exec/s fell by 30% or more for no more features.
+    bytes.draw_atom_count(2, 10);
+    bytes.set_stop_odds(5, 5);
     // The structure is drawn before the formulae. Reading past the input
     // yields 0, so the other order spends a short input on formulae and
     // leaves almost every case Global and `immediately`.

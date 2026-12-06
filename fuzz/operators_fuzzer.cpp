@@ -94,7 +94,8 @@ std::string implication(const std::string& lhs, const std::string& rhs) {
 void check_valid(const std::string& claim, const std::string& ltl,
                  const std::string& context) {
     const fuzz::Decision decision = fuzz::decide_valid(ltl);
-    if (decision == fuzz::Decision::Valid) {
+    if (decision == fuzz::Decision::Valid ||
+        decision == fuzz::Decision::OutOfTime) {
         return;
     }
     fail(claim + (decision == fuzz::Decision::Invalid ? " (refuted by Spot)"

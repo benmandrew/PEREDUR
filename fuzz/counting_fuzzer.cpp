@@ -58,6 +58,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "fitness/dnf_count.hpp"
@@ -87,7 +88,9 @@ constexpr std::array<const char*, 8> k_guard_atoms = {"p", "q", "r", "w",
 // exponent.
 constexpr std::size_t k_max_word_bits = 16;
 constexpr std::size_t k_max_x_depth = 3;
-constexpr std::size_t k_trace_atoms = fuzz::k_atoms.size();
+// Four, so 2^(n_atoms * bound) stays well inside a Count's exact range.
+constexpr std::size_t k_trace_atoms = 4;
+static_assert(k_trace_atoms < fuzz::k_atoms.size());
 
 [[noreturn]] void report(const std::string& what, const std::string& context) {
     std::cerr << "counting_fuzzer: " << what << "\n" << context;

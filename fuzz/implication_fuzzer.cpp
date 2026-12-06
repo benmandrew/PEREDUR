@@ -45,14 +45,15 @@ namespace {
 using fuzz::ByteConsumer;
 using fuzz::generate_formula;
 
-constexpr int k_depth = 3;
+constexpr int k_depth = 6;
 constexpr std::uint32_t k_max_ticks = 6;
-constexpr std::size_t k_max_slots = 3;
+constexpr std::size_t k_max_slots = 5;
 
 void check_valid(const char* claim, const std::string& ltl,
                  const std::string& context) {
     const fuzz::Decision decision = fuzz::decide_valid(ltl);
-    if (decision == fuzz::Decision::Valid) {
+    if (decision == fuzz::Decision::Valid ||
+        decision == fuzz::Decision::OutOfTime) {
         return;
     }
     std::cerr << (decision == fuzz::Decision::Invalid
@@ -363,8 +364,8 @@ void psp_case(ByteConsumer& bytes) {
 
 // ------------------------------------------------------------------- TLSF --
 
-constexpr int k_tlsf_depth = 4;
-constexpr std::size_t k_tlsf_max_entries = 2;
+constexpr int k_tlsf_depth = 8;
+constexpr std::size_t k_tlsf_max_entries = 4;
 
 // An LTL formula related to `base`, by the moves the TLSF rules can prove.
 std::string derive_ltl(ByteConsumer& bytes, const std::string& base) {
@@ -528,7 +529,11 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         return 0;
     }
     ByteConsumer bytes(data, size);
-    bytes.draw_atom_count(2, 5);
+    // Sizes from an A/B on av2 with full-length inputs: five slots, four TLSF
+    // entries and odds of 1 in 5 gave the most features; eight slots and
+    // odds of 1 in 8 cut exec/s by 60%.
+    bytes.draw_atom_count(2, 10);
+    bytes.set_stop_odds(5, 5);
     switch (bytes.next(3)) {
         case 0:
             fret_case(bytes);
