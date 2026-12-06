@@ -401,7 +401,7 @@ void test_one_input(const std::uint8_t* bytes, std::size_t size) {
                     std::string::npos) {
                     throw;
                 }
-                return 0;
+                return;
             }
             decided = true;
         }
