@@ -262,7 +262,8 @@ class StreamingMaximalFilter {
         // Drawn over the members and the batch together rather than kept per
         // member: the table's model words are those of the specs it is drawn
         // over, so a member's old fingerprint lacks the batch's. The models
-        // themselves are memoised, so a member costs black one call in all.
+        // and each formula's bit on each word are memoised, so a member costs
+        // black one call in all and is evaluated only on the new words.
         std::vector<fingerprint::PackedFingerprint> prints;
         if (m_rules.fingerprints) {
             prints = m_rules.fingerprints(specs);

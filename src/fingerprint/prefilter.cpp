@@ -116,12 +116,129 @@ Lowered lowered(const Spec& spec, ImplicationOrder order) {
             {std::move(assumptions), std::move(guarantees)}};
 }
 
-// The bits of each formula in @p formulas over @p words, formula by formula.
-std::vector<bool> bits_over(const std::vector<std::string>& formulas,
-                            const std::vector<LassoWord>& words) {
+// The bits each formula has already been given, process-wide. The streaming
+// filter redraws its table over the whole maximal set at every batch, and
+// without this re-parsed and re-evaluated every member on every word each
+// time. A word's bit depends on the formula and the word alone, so a stored
+// bit is the one a fresh evaluation would give. The sampled words are fixed by
+// the family (the signals and the number of sides); a model word is named by
+// its model formula's canonical key, whose stored string lives as long as the
+// process, since the model memo gives that key one model and so one word.
+class BitsMemo {
+   public:
+    struct Bits {
+        std::optional<std::vector<bool>> sampled;
+        std::unordered_map<const std::string*, bool> model;
+    };
+
+    std::optional<std::vector<bool>> sampled(const std::string& key) {
+        const std::scoped_lock lock(m_mutex);
+        const auto found = m_bits.find(key);
+        return found == m_bits.end() ? std::nullopt : found->second.sampled;
+    }
+
+    void store_sampled(const std::string& key, const std::vector<bool>& bits) {
+        const std::scoped_lock lock(m_mutex);
+        Bits& stored = m_bits[key];
+        if (!stored.sampled.has_value()) {
+            stored.sampled = bits;
+        }
+    }
+
+    // The stored bit of each word in @p words, or nullopt where none is.
+    std::vector<std::optional<bool>> model(
+        const std::string& key, const std::vector<const std::string*>& words) {
+        std::vector<std::optional<bool>> bits(words.size());
+        const std::scoped_lock lock(m_mutex);
+        const auto found = m_bits.find(key);
+        if (found == m_bits.end()) {
+            return bits;
+        }
+        for (std::size_t idx = 0; idx < words.size(); ++idx) {
+            const auto bit = found->second.model.find(words[idx]);
+            if (bit != found->second.model.end()) {
+                bits[idx] = bit->second;
+            }
+        }
+        return bits;
+    }
+
+    void store_model(const std::string& key,
+                     const std::vector<const std::string*>& words,
+                     const std::vector<bool>& bits) {
+        assert(words.size() == bits.size());
+        const std::scoped_lock lock(m_mutex);
+        Bits& stored = m_bits[key];
+        for (std::size_t idx = 0; idx < words.size(); ++idx) {
+            stored.model.emplace(words[idx], bits[idx]);
+        }
+    }
+
+   private:
+    std::mutex m_mutex;
+    std::unordered_map<std::string, Bits> m_bits;
+};
+
+BitsMemo& bits_memo() {
+    static BitsMemo memo;
+    return memo;
+}
+
+std::string bits_key(const std::string& family, const std::string& formula) {
+    return family + "\x1e" + formula;
+}
+
+// The bits of each formula in @p formulas over the sampled words, formula by
+// formula. @p sampled draws the words, and runs only if a formula is new.
+template <typename Draw>
+std::vector<bool> sampled_bits(const std::vector<std::string>& formulas,
+                               const std::string& family, Draw& sampled) {
     std::vector<bool> bits;
     for (const std::string& formula : formulas) {
-        const std::vector<bool> part = fingerprint_of(formula, words);
+        const std::string key = bits_key(family, formula);
+        std::optional<std::vector<bool>> part = bits_memo().sampled(key);
+        if (!part.has_value()) {
+            part = fingerprint_of(formula, sampled());
+            bits_memo().store_sampled(key, *part);
+        }
+        bits.insert(bits.end(), part->begin(), part->end());
+    }
+    return bits;
+}
+
+// The bits of each formula in @p formulas over @p words, formula by formula,
+// where @p names names each word for the memo.
+std::vector<bool> model_bits(const std::vector<std::string>& formulas,
+                             const std::string& family,
+                             const std::vector<LassoWord>& words,
+                             const std::vector<const std::string*>& names) {
+    std::vector<bool> bits;
+    for (const std::string& formula : formulas) {
+        const std::string key = bits_key(family, formula);
+        const std::vector<std::optional<bool>> known =
+            bits_memo().model(key, names);
+        std::vector<bool> part(words.size(), false);
+        std::vector<std::size_t> missing;
+        std::vector<LassoWord> missing_words;
+        std::vector<const std::string*> missing_names;
+        for (std::size_t idx = 0; idx < words.size(); ++idx) {
+            const std::optional<bool>& bit = known[idx];
+            if (bit.has_value()) {
+                part[idx] = *bit;
+            } else {
+                missing.push_back(idx);
+                missing_words.push_back(words[idx]);
+                missing_names.push_back(names[idx]);
+            }
+        }
+        if (!missing.empty()) {
+            const std::vector<bool> evaluated =
+                fingerprint_of(formula, missing_words);
+            bits_memo().store_model(key, missing_names, evaluated);
+            for (std::size_t slot = 0; slot < missing.size(); ++slot) {
+                part[missing[slot]] = evaluated[slot];
+            }
+        }
         bits.insert(bits.end(), part.begin(), part.end());
     }
     return bits;
@@ -151,15 +268,26 @@ std::vector<PackedFingerprint> fingerprints_over(
         lowerings.push_back(lowered(spec, order));
     }
     const std::size_t n_sides = lowerings.front().bits.size();
+    std::string family = std::to_string(n_sides);
+    for (const std::string& signal : signals) {
+        family += "\x1f" + signal;
+    }
     // The sampled bits first, which also proves every lowering reparses
-    // before black is asked about any of them.
-    const std::vector<LassoWord> sampled = sample_words(
-        signals, k_words / n_sides, k_seed, k_max_prefix, k_max_cycle);
+    // before black is asked about any of them: a memoised formula parsed when
+    // it was stored.
+    std::optional<std::vector<LassoWord>> sampled;
+    const auto draw = [&]() -> const std::vector<LassoWord>& {
+        if (!sampled.has_value()) {
+            sampled = sample_words(signals, k_words / n_sides, k_seed,
+                                   k_max_prefix, k_max_cycle);
+        }
+        return *sampled;
+    };
     std::vector<PackedFingerprint> prints;
     prints.reserve(specs.size());
     for (const Lowered& lowering : lowerings) {
         try {
-            prints.push_back(pack(bits_over(lowering.bits, sampled)));
+            prints.push_back(pack(sampled_bits(lowering.bits, family, draw)));
         } catch (const std::exception&) {
             return {};
         }
@@ -175,14 +303,18 @@ std::vector<PackedFingerprint> fingerprints_over(
         }
     }
     std::vector<LassoWord> model_words;
-    for (const std::optional<LassoModel>& model :
-         models_of(model_formulas, priority)) {
+    std::vector<const std::string*> model_names;
+    const std::vector<std::optional<LassoModel>> models =
+        models_of(model_formulas, priority);
+    for (std::size_t idx = 0; idx < models.size(); ++idx) {
+        const std::optional<LassoModel>& model = models[idx];
         if (!model.has_value()) {
             continue;
         }
         std::optional<LassoWord> word = word_of_model(*model, signals);
         if (word.has_value()) {
             model_words.push_back(std::move(*word));
+            model_names.push_back(&formula_key::canonical(model_formulas[idx]));
         }
     }
     ImplicationFilterStats::n_model_words.fetch_add(model_words.size(),
@@ -192,8 +324,8 @@ std::vector<PackedFingerprint> fingerprints_over(
     }
     for (std::size_t idx = 0; idx < specs.size(); ++idx) {
         // Every lowering already parsed above, so this cannot throw.
-        const PackedFingerprint tail =
-            pack(bits_over(lowerings[idx].bits, model_words));
+        const PackedFingerprint tail = pack(
+            model_bits(lowerings[idx].bits, family, model_words, model_names));
         prints[idx].insert(prints[idx].end(), tail.begin(), tail.end());
     }
     return prints;
