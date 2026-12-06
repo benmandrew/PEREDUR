@@ -1,0 +1,15 @@
+{
+  "base": "sc19-loadfull3",
+  "cluster": "load-balancer",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[2] ;; GUARANTEE[1]",
+  "edits": "swap-signal,next-to-eventually",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(F(G((request2) & (X(!(grant2)))))) ;; !(F(G((request1) & (X(!(grant1))))))",
+  "after": "!(F(G((idle) & (X(!(grant2)))))) ;; !(F(G((request1) & (F(!(grant1))))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/loadfull3.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

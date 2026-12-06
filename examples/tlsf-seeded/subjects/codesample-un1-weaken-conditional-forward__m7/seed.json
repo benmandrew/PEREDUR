@@ -1,0 +1,15 @@
+{
+  "base": "codesample-un1-weaken-conditional-forward",
+  "cluster": "codesample",
+  "source": "ideal",
+  "slots": "ASSERT[0] ;; PRESET[0] ;; PRESET[0]",
+  "edits": "drop-disjunct,swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(((((obstacle) | (!(lmot_0))) | (lmot_1)) | (!(rmot_0))) | (rmot_1)) ;; (((!(lmot_0)) & (!(lmot_1))) & (!(rmot_0))) & (!(rmot_1)) ;; (((!(lmot_0)) & (!(lmot_1))) & (!(rmot_0))) & (!(rmot_0))",
+  "after": "G((!(rmot_0)) | (rmot_1)) ;; (((!(lmot_0)) & (!(lmot_1))) & (!(rmot_0))) & (!(rmot_0)) ;; (((!(lmot_0)) & (lmot_1)) & (!(rmot_0))) & (!(rmot_0))",
+  "base_path": "examples/codesample-un1/fixes/weaken-conditional-forward.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

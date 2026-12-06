@@ -1,0 +1,15 @@
+{
+  "base": "gyro-var2-gyro-ltl-var3",
+  "cluster": "gyro",
+  "source": "ideal",
+  "slots": "PRESET[0] ;; ASSERT[1] ;; ASSUME[4]",
+  "edits": "narrow-literal,narrow-literal,drop-assumption",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "((!(balancer_0)) & (!(balancer_1))) & (!(balancer_2)) ;; G((((!(frontdistsense)) | (!(balancer_0))) | (balancer_1)) | (balancer_2)) ;; G(F(isready))",
+  "after": "(((!(balancer_0)) & (!(balancer_2))) & (!(balancer_1))) & (!(balancer_2)) ;; G(((((!(frontdistsense)) & (!(balancer_1))) | (!(balancer_0))) | (balancer_1)) | (balancer_2)) ;; (dropped)",
+  "base_path": "examples/gyro-var2/fixes/gyro-ltl-var3.tlsf",
+  "stratum": "headline",
+  "p1": 0.0048,
+  "p2": 0.0034
+}

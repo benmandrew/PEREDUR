@@ -1,0 +1,15 @@
+{
+  "base": "sc19-zoo5",
+  "cluster": "zoo",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[2] ;; ASSERT[2]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(((utermvalueincdvalueb) & (!(utermvaluevalue))) <-> ((utermvaluevalue) & (!(utermvalueincdvalueb)))) ;; !(((utermvalueincdvalueb) & (!(utermvaluevalue))) <-> ((utermvaluevalue) & (!(utermtoggleoffdb))))",
+  "after": "!(((utermvalueincdvalueb) & (!(utermvaluevalue))) <-> ((utermvaluevalue) & (!(utermtoggleoffdb)))) ;; !(((utermvalueincdvalueb) & (!(utermcounterbuttoncounterbutton))) <-> ((utermvaluevalue) & (!(utermtoggleoffdb))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/zoo5.tlsf",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0002
+}

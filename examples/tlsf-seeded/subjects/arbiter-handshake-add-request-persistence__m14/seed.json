@@ -1,0 +1,15 @@
+{
+  "base": "arbiter-handshake-add-request-persistence",
+  "cluster": "arbiter-handshake",
+  "source": "ideal",
+  "slots": "GUARANTEE[3] ;; GUARANTEE[1]",
+  "edits": "widen-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((r0) -> (F(g0))) ;; G((g0) -> (r0))",
+  "after": "G(((r0) | (!(r1))) -> (F(g0))) ;; G((g0) -> (r1))",
+  "base_path": "examples/arbiter-handshake/fixes/add-request-persistence.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

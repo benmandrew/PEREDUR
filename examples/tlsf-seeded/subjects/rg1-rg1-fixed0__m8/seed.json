@@ -1,0 +1,15 @@
+{
+  "base": "rg1-rg1-fixed0",
+  "cluster": "rg1",
+  "source": "ideal",
+  "slots": "ASSUME[1] ;; GUARANTEE[2]",
+  "edits": "drop-assumption,widen-literal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "G((!(valid_signal_high)) -> (X(!(cancel_signal_high)))) ;; G((cancel_signal_high) -> (!(valid_signal_high)))",
+  "after": "(dropped) ;; G(((cancel_signal_high) | (request)) -> (!(valid_signal_high)))",
+  "base_path": "examples/rg1/fixes/rg1-fixed0.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc19-Automata",
+  "cluster": "automata",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[10] ;; GUARANTEE[9] ;; GUARANTEE[3]",
+  "edits": "flip-literal,narrow-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((u0out0f1dconst71b) -> (X((p0b0wait) R (((p0b0wait) -> (u0out0f1dconst81b)) & ((!(p0b0wait)) -> (u0out0f1dnone1b)))))) ;; G((u0out0f1dconst61b) -> (X((p0b0wait) R (((p0b0wait) -> (u0out0f1dconst71b)) & ((!(p0b0wait)) -> (u0out0f1dnone1b)))))) ;; (u0out0f1dconst81b) R (u0finished0p1dbf1b)",
+  "after": "G((u0out0f1dconst71b) -> (X((!(p0b0wait)) R (((p0b0wait) -> (u0out0f1dconst81b)) & ((!(p0b0wait)) -> (u0out0f1dnone1b)))))) ;; G((u0out0f1dconst61b) -> (X(((p0b0wait) & (!(p0b0start))) R (((p0b0wait) -> (u0out0f1dconst71b)) & ((!(p0b0wait)) -> (u0out0f1dnone1b)))))) ;; (!(u0out0f1dconst81b)) R (u0finished0p1dbf1b)",
+  "base_path": "examples/tlsf-seeded/bases/sc19/Automata.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

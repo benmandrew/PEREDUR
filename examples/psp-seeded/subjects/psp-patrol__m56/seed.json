@@ -1,12 +1,15 @@
 {
   "base": "psp-patrol",
+  "cluster": "patrol",
   "source": "hand-written",
-  "edit": "flip-literal",
-  "field": "p",
+  "slots": "guarantee[1] ;; guarantee[2]",
+  "edits": "swap-signal,flip-literal",
   "rule": "sideways",
   "relation": "incomparable",
-  "before": "Globally, it is always the case that if at_goal holds, then start previously held.",
-  "after": "Globally, it is always the case that if (!(at_goal)) holds, then start previously held.",
-  "slot": 3,
-  "base_path": "examples/psp-patrol/fixes/base-until-next-mission.psp"
+  "before": "After low until ((stop) | (start)), it is always the case that at_base holds. ;; Globally, it is never the case that ((at_goal) & (at_base)) holds.",
+  "after": "After low until ((stop) | (start)), it is always the case that at_goal holds. ;; Globally, it is never the case that ((at_goal) & (!(at_base))) holds.",
+  "base_path": "examples/psp-patrol/fixes/base-until-next-mission.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
 }

@@ -1,0 +1,15 @@
+{
+  "base": "lily15-weaken-default-grant-handoff",
+  "cluster": "lily15",
+  "source": "ideal",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[0] ;; ASSERT[2]",
+  "edits": "swap-signal,strong-until,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(a2) W ((r2) | (a1)) ;; (a1) W ((r1) | (a2)) ;; !((a1) & (a2))",
+  "after": "(a2) W ((r1) | (a1)) ;; (a1) U ((r1) | (a2)) ;; !((a1) & ((a2) | (r1)))",
+  "base_path": "examples/lily15/fixes/weaken-default-grant-handoff.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

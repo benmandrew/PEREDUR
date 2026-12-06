@@ -1,0 +1,15 @@
+{
+  "base": "psp-minepump",
+  "cluster": "minepump",
+  "source": "hand-written",
+  "slots": "guarantee[2] ;; guarantee[1] ;; guarantee[0] ;; assumption[0]",
+  "edits": "pattern-swap,scope-swap,scope-swap,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Between reset and methane, transitions to states in which pump holds occur at most 2 times. ;; After methane until reset, it is always the case that (!(pump)) holds. ;; Before methane, it is always the case that if high holds, then pump eventually holds. ;; Globally, it is always the case that (!((methane) & (reset))) holds.",
+  "after": "Between reset and methane, it is always the case that once pump becomes satisfied, it remains so for less than 2 time units. ;; Before reset, it is always the case that (!(pump)) holds. ;; Globally, it is always the case that if high holds, then pump eventually holds. ;; (dropped)",
+  "base_path": "examples/psp-minepump/fixes/respond-before-methane.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc19-round_robin_arbiter_2",
+  "cluster": "round-robin-arbiter",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[0] ;; GUARANTEE[1] ;; ASSUME[0] ;; GUARANTEE[0]",
+  "edits": "narrow-literal,swap-signal,drop-assumption,tighten-eventually",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((!(g_0)) & (true)) | ((true) & (!(g_1))) ;; G((r_1) -> (F(g_1))) ;; G((((((r_0) & (!(g_0))) -> (X(r_0))) & (((!(r_0)) & (g_0)) -> (X(!(r_0))))) & (F(!((r_0) & (g_0))))) & (((((r_1) & (!(g_1))) -> (X(r_1))) & (((!(r_1)) & (g_1)) -> (X(!(r_1))))) & (F(!((r_1) & (g_1)))))) ;; G((r_0) -> (F(g_0)))",
+  "after": "((!(g_0)) & (true)) | ((true) & ((!(g_1)) & (r_1))) ;; G((r_0) -> (F(g_1))) ;; (dropped) ;; G((r_0) -> (X(g_0)))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/round_robin_arbiter_2.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

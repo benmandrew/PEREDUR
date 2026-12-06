@@ -26,9 +26,8 @@
       "scope": "globally"
     },
     {
-      "count": 2,
       "p": "slow",
-      "pattern": "bounded-response",
+      "pattern": "precedence",
       "q": "set",
       "r": "brake",
       "s": "throttle",

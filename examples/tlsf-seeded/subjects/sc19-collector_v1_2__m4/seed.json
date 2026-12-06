@@ -1,0 +1,15 @@
+{
+  "base": "sc19-collector_v1_2",
+  "cluster": "collector",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[2] ;; ASSERT[0] ;; ASSERT[2] ;; ASSERT[2]",
+  "edits": "reverse-implication,narrow-literal,reverse-implication,drop-antecedent",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "(allFinished) -> (X((!(allFinished)) W (finished_1))) ;; (G(!(allFinished))) -> ((G(!(finished_0))) | (G(!(finished_1)))) ;; (X((!(allFinished)) W (finished_1))) -> (allFinished) ;; (allFinished) -> (X((!(allFinished)) W (finished_1)))",
+  "after": "(X((!(allFinished)) W (finished_1))) -> (allFinished) ;; (G(!(allFinished))) -> ((G((!(finished_0)) & (allFinished))) | (G(!(finished_1)))) ;; (allFinished) -> (X((!(allFinished)) W (finished_1))) ;; X((!(allFinished)) W (finished_1))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/collector_v1_2.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

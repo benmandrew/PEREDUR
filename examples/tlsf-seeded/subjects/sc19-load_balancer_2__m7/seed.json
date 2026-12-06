@@ -1,0 +1,15 @@
+{
+  "base": "sc19-load_balancer_2",
+  "cluster": "load-balancer",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[2] ;; ASSERT[1]",
+  "edits": "flip-literal,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(X(grant_1)) -> (request_1) ;; (X(grant_0)) -> (request_0)",
+  "after": "(X(grant_1)) -> (!(request_1)) ;; (request_0) -> (X(grant_0))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/load_balancer_2.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

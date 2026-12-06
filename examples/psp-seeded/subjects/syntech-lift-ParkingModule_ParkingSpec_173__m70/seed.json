@@ -1,0 +1,15 @@
+{
+  "base": "syntech-lift-ParkingModule_ParkingSpec_173",
+  "cluster": "ParkingModule",
+  "source": "SYNTECH17",
+  "slots": "guarantee[6] ;; assumption[6] ;; assumption[7]",
+  "edits": "swap-signal,drop-assumption,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if true holds, then ((s_mode__b0) & (s_mode__b1)) eventually holds. ;; Globally, it is always the case that if ((((!(s_drive_motor__b0)) & (s_drive_motor__b1)) & (!(s_drive_motor__b2))) & ((((!(s_steering_motor__b0)) & (s_steering_motor__b1)) & (s_steering_motor__b2)) | (((s_steering_motor__b0) & (s_steering_motor__b1)) & (s_steering_motor__b2)))) holds, then ((((e_color__b0) & (!(e_color__b1))) | ((!(e_color__b0)) & (e_color__b1))) | (!((((!(s_drive_motor__b0)) & (s_drive_motor__b1)) & (!(s_drive_motor__b2))) & ((((!(s_steering_motor__b0)) & (s_steering_motor__b1)) & (s_steering_motor__b2)) | (((s_steering_motor__b0) & (s_steering_motor__b1)) & (s_steering_motor__b2)))))) eventually holds. ;; Globally, it is always the case that if true holds, then (((((!(e_status__b0)) & (!(e_status__b1))) | ((e_status__b0) & (!(e_status__b1)))) & (e_color__b0)) & (!(e_color__b1))) eventually holds.",
+  "after": "Globally, it is always the case that if true holds, then ((s_mode__b0) & (s_steering_motor__b1)) eventually holds. ;; (dropped) ;; (dropped)",
+  "base_path": "examples/psp-syntech/specs/ParkingModule_ParkingSpec_173.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

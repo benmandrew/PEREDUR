@@ -1,0 +1,15 @@
+{
+  "base": "round-robin-arbiter-drop-simultaneous-grant",
+  "cluster": "round-robin-arbiter",
+  "source": "ideal",
+  "slots": "GUARANTEE[1] ;; ASSERT[0]",
+  "edits": "tighten-eventually,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G((r_1) -> (F(g_1))) ;; (!(g_0)) | (!(g_1))",
+  "after": "G((r_1) -> (X(g_1))) ;; (!(g_0)) | (!(g_0))",
+  "base_path": "examples/round-robin-arbiter/fixes/drop-simultaneous-grant.tlsf",
+  "stratum": "headline",
+  "p1": 0.0074,
+  "p2": 0.002
+}

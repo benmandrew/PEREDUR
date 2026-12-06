@@ -1,0 +1,15 @@
+{
+  "base": "psp-minepump",
+  "cluster": "minepump",
+  "source": "hand-written",
+  "slots": "guarantee[1] ;; guarantee[1]",
+  "edits": "swap-delimiters,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "After methane until reset, it is always the case that (!(pump)) holds. ;; After reset until methane, it is always the case that (!(pump)) holds.",
+  "after": "After reset until methane, it is always the case that (!(pump)) holds. ;; After reset until ((methane) & (high)), it is always the case that (!(pump)) holds.",
+  "base_path": "examples/psp-minepump/fixes/respond-before-methane.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

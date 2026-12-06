@@ -1,0 +1,26 @@
+INFO {
+  TITLE:       "Converted TSL Specification: escalatornon-counting"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermexiteventdtopb;
+    ptermentereventdbottomb;
+  }
+  OUTPUTS {
+    utermstepsstopdb;
+    utermstepssteps;
+    utermstepsmovedb;
+  }
+  ASSERT {
+    (! (((utermstepssteps) && (! ((utermstepsstopdb) || (utermstepsmovedb)))) <-> ((! (((utermstepsstopdb) && (! (utermstepsmovedb))) <-> ((utermstepsmovedb) && (! (utermstepsstopdb))))) && (! (utermstepssteps)))));
+  }
+  GUARANTEE {
+    (G (((ptermentereventdbottomb) && (! (ptermexiteventdtopb))) <-> (utermstepsmovedb)));
+    (G (((ptermexiteventdtopb) && (! (ptermentereventdbottomb))) <-> (utermstepsstopdb)));
+  }
+}
+

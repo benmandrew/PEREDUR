@@ -1,0 +1,15 @@
+{
+  "base": "pcar-v2-888-drop-idle-policy-locks",
+  "cluster": "pcar-v2-888",
+  "source": "ideal",
+  "slots": "PRESET[1] ;; ASSERT[7]",
+  "edits": "swap-signal,narrow-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "(((((obstacle) | (!(parkresult))) | (!(spec_policy_0))) | (spec_policy_1)) | (spec_policy_2)) | (((((((!(throttle_0)) & (throttle_1)) & (!(steer_0))) & (!(steer_1))) & (parkcommand_0)) & (!(parkcommand_1))) & (X(((!(spec_policy_0)) & (spec_policy_1)) & (!(spec_policy_2))))) ;; G(((!(obstacle)) | ((((spec_policy_0) | (spec_policy_1)) | (spec_policy_2)) & (((!(spec_policy_0)) | (spec_policy_1)) | (spec_policy_2)))) | (((X(!(spec_policy_0))) & (X(!(spec_policy_1)))) & (X(!(spec_policy_2)))))",
+  "after": "(((((obstacle) | (!(parkresult))) | (!(spec_policy_0))) | (spec_policy_1)) | (spec_policy_2)) | (((((((!(throttle_1)) & (throttle_1)) & (!(steer_0))) & (!(steer_1))) & (parkcommand_0)) & (!(parkcommand_1))) & (X(((!(spec_policy_0)) & (spec_policy_1)) & (!(spec_policy_2))))) ;; G(((!(obstacle)) | ((((spec_policy_0) | (spec_policy_1)) | ((spec_policy_2) & (!(sidesense)))) & (((!(spec_policy_0)) | (spec_policy_1)) | (spec_policy_2)))) | (((X(!(spec_policy_0))) & (X(!(spec_policy_1)))) & (X(!(spec_policy_2)))))",
+  "base_path": "examples/pcar-v2-888/fixes/drop-idle-policy-locks.tlsf",
+  "stratum": "headline",
+  "p1": 0.0006,
+  "p2": 0.0002
+}

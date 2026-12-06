@@ -1,0 +1,15 @@
+{
+  "base": "lily02-lilydemo07",
+  "cluster": "lily02",
+  "source": "ideal",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[2] ;; GUARANTEE[1]",
+  "edits": "widen-literal,swap-signal,drop-antecedent",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((cancel) -> (X((!(grant)) U (go)))) ;; G((req) -> (((grant) | (cancel)) | (X(((grant) | (cancel)) | (X(((grant) | (cancel)) | (X((grant) | (cancel))))))))) ;; G((grant) -> (X(!(grant))))",
+  "after": "G(((cancel) | (!(grant))) -> (X((!(grant)) U (go)))) ;; G((req) -> (((grant) | (cancel)) | (X(((grant) | (cancel)) | (X(((grant) | (go)) | (X((grant) | (cancel))))))))) ;; G(X(!(grant)))",
+  "base_path": "examples/lily02/fixes/lilydemo07.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

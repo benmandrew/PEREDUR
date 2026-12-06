@@ -1,0 +1,33 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "p": "high",
+      "pattern": "response",
+      "s": "pump",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "r": "reset",
+      "s": "!(pump)",
+      "scope": "before"
+    },
+    {
+      "count": 2,
+      "p": "pump",
+      "pattern": "max-duration",
+      "q": "reset",
+      "r": "methane",
+      "scope": "between"
+    }
+  ],
+  "in_atoms": [
+    "high",
+    "methane",
+    "reset"
+  ],
+  "out_atoms": [
+    "pump"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "base": "humanoid-503-assume-movemode-2-requested",
+  "cluster": "humanoid",
+  "source": "ideal",
+  "slots": "ASSERT[10] ;; ASSERT[3]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(((((obstacle) | (!(inputmovemode_0))) | (!(inputmovemode_1))) | (inputmovemode_2)) | (((!(spec_outputmovemode_0)) & (!(spec_outputmovemode_1))) & (!(spec_outputmovemode_2)))) ;; G(((((((inputmovemode_0) & (inputmovemode_1)) & (!(inputmovemode_2))) | (X(obstacle))) | (X(button))) | (X((((((!(leftmotor_0)) & (!(leftmotor_1))) & (!(leftmotor_2))) & (!(rightmotor_0))) & (!(rightmotor_1))) & (!(rightmotor_2))))) | (X(((inputmovemode_0) | (inputmovemode_1)) | (inputmovemode_2))))",
+  "after": "G(((((obstacle) | (!(inputmovemode_0))) | (!(inputmovemode_1))) | (noise)) | (((!(spec_outputmovemode_0)) & (!(spec_outputmovemode_1))) & (!(spec_outputmovemode_2)))) ;; G(((((((inputmovemode_0) & (inputmovemode_2)) & (!(inputmovemode_2))) | (X(obstacle))) | (X(button))) | (X((((((!(leftmotor_0)) & (!(leftmotor_1))) & (!(leftmotor_2))) & (!(rightmotor_0))) & (!(rightmotor_1))) & (!(rightmotor_2))))) | (X(((inputmovemode_0) | (inputmovemode_1)) | (inputmovemode_2))))",
+  "base_path": "examples/humanoid-503/fixes/assume-movemode-2-requested.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

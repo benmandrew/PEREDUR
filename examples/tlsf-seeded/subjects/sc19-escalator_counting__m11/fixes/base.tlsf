@@ -1,0 +1,33 @@
+INFO {
+  TITLE:       "Converted TSL Specification: escalatorcounting"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermzerodusersb;
+    ptermexiteventdtopb;
+    ptermentereventdbottomb;
+  }
+  OUTPUTS {
+    utermusersusers;
+    utermusersincdusersb;
+    utermusersdecdusersb;
+    utermstepsstopdb;
+    utermstepssteps;
+    utermstepsmovedb;
+  }
+  ASSERT {
+    (! (((utermstepssteps) && (! ((utermstepsstopdb) || (utermstepsmovedb)))) <-> ((! (((utermstepsstopdb) && (! (utermstepsmovedb))) <-> ((utermstepsmovedb) && (! (utermstepsstopdb))))) && (! (utermstepssteps)))));
+    (! (((utermusersincdusersb) && (! ((utermusersusers) || (utermusersdecdusersb)))) <-> ((! (((utermusersusers) && (! (utermusersdecdusersb))) <-> ((utermusersdecdusersb) && (! (utermusersusers))))) && (! (utermusersincdusersb)))));
+  }
+  GUARANTEE {
+    (G (((ptermentereventdbottomb) && (! (ptermexiteventdtopb))) <-> (utermusersincdusersb)));
+    (G (((ptermexiteventdtopb) && (! (ptermentereventdbottomb))) <-> (utermusersdecdusersb)));
+    (G (((ptermzerodusersb) && (ptermentereventdbottomb)) <-> (utermstepsmovedb)));
+    (G ((((! (ptermzerodusersb)) && (X (ptermzerodusersb))) && (X (! (ptermentereventdbottomb)))) <-> (X (utermstepsstopdb))));
+  }
+}
+

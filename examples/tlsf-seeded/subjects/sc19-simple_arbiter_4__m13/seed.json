@@ -1,0 +1,15 @@
+{
+  "base": "sc19-simple_arbiter_4",
+  "cluster": "simple-arbiter",
+  "source": "syntcomp2019",
+  "slots": "ASSERT[0] ;; GUARANTEE[2] ;; GUARANTEE[3] ;; GUARANTEE[1]",
+  "edits": "drop-disjunct,tighten-eventually,swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(((!(g_0)) & (!(g_1))) & (((!(g_2)) & (true)) | ((true) & (!(g_3))))) | ((((!(g_0)) & (true)) | ((true) & (!(g_1)))) & ((!(g_2)) & (!(g_3)))) ;; G((r_2) -> (F(g_2))) ;; G((r_3) -> (F(g_3))) ;; G((r_1) -> (F(g_1)))",
+  "after": "(((!(g_0)) & (!(g_1))) & ((true) & (!(g_3)))) | ((((!(g_0)) & (true)) | ((true) & (!(g_1)))) & ((!(g_2)) & (!(g_3)))) ;; G((r_2) -> (X(g_2))) ;; G((r_1) -> (F(g_3))) ;; G((r_1) -> (F(!(g_1))))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/simple_arbiter_4.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

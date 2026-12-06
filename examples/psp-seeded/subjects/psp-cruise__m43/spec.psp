@@ -1,30 +1,22 @@
 {
-  "assumptions": [
-    {
-      "pattern": "universality",
-      "s": "!((set) & (brake))",
-      "scope": "globally"
-    }
-  ],
+  "assumptions": [],
   "guarantees": [
     {
       "pattern": "universality",
-      "q": "set",
       "r": "(brake) | (fault)",
       "s": "cruise",
-      "scope": "afteruntil"
+      "scope": "before"
     },
     {
-      "p": "(fault) | (!(slow))",
+      "p": "fault",
       "pattern": "response",
       "s": "!(cruise)",
       "scope": "globally"
     },
     {
-      "p": "cruise",
+      "p": "(cruise) | (throttle)",
       "pattern": "absence",
-      "r": "set",
-      "scope": "before"
+      "scope": "globally"
     },
     {
       "count": 2,

@@ -1,0 +1,15 @@
+{
+  "base": "sc19-amba_decomposed_encode_4",
+  "cluster": "amba",
+  "source": "syntcomp2019",
+  "slots": "ASSUME[0] ;; ASSERT[1]",
+  "edits": "drop-assumption,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((((!(hgrant_0)) & (!(hgrant_1))) & (((!(hgrant_2)) & (true)) | ((true) & (!(hgrant_3))))) | ((((!(hgrant_0)) & (true)) | ((true) & (!(hgrant_1)))) & ((!(hgrant_2)) & (!(hgrant_3))))) ;; (hready) -> ((X(((true) & (!(hmaster_1))) & (hmaster_0))) <-> (hgrant_1))",
+  "after": "(dropped) ;; (!(hready)) -> ((X(((true) & (!(hmaster_1))) & (hmaster_0))) <-> (hgrant_1))",
+  "base_path": "examples/tlsf-seeded/bases/sc19/amba_decomposed_encode_4.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

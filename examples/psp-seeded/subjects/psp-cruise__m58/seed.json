@@ -1,12 +1,15 @@
 {
   "base": "psp-cruise",
+  "cluster": "cruise",
   "source": "hand-written",
-  "edit": "flip-literal",
-  "field": "s",
+  "slots": "guarantee[3] ;; guarantee[3] ;; guarantee[0]",
+  "edits": "pattern-swap,scope-swap,scope-swap",
   "rule": "sideways",
   "relation": "incomparable",
-  "before": "Globally, it is always the case that if fault holds, then (!(cruise)) eventually holds.",
-  "after": "Globally, it is always the case that if fault holds, then cruise eventually holds.",
-  "slot": 1,
-  "base_path": "examples/psp-cruise/fixes/close-on-fault.psp"
+  "before": "Between set and brake, it is always the case that if slow holds, then throttle holds after at most 2 time units. ;; Between set and brake, it is always the case that if slow holds, then throttle previously held. ;; After set until ((brake) | (fault)), it is always the case that cruise holds.",
+  "after": "Between set and brake, it is always the case that if slow holds, then throttle previously held. ;; Before brake, it is always the case that if slow holds, then throttle previously held. ;; Before ((brake) | (fault)), it is always the case that cruise holds.",
+  "base_path": "examples/psp-cruise/fixes/close-on-fault.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
 }

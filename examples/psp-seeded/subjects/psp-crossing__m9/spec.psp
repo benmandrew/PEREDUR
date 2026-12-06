@@ -9,7 +9,7 @@
   "guarantees": [
     {
       "pattern": "universality",
-      "q": "(near) | (fault)",
+      "q": "near",
       "r": "gone",
       "s": "down",
       "scope": "between"
@@ -17,12 +17,13 @@
     {
       "p": "down",
       "pattern": "absence",
+      "q": "fault",
       "r": "near",
-      "scope": "before"
+      "scope": "between"
     },
     {
       "pattern": "universality",
-      "q": "fault",
+      "q": "near",
       "s": "alarm",
       "scope": "after"
     },

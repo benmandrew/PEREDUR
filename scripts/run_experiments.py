@@ -334,19 +334,31 @@ with (SYNTECH_DIR / "manifest.csv").open(newline="") as _f:
         and "syntech-" + r["spec"] in PSP_SYNTECH_SPECS)
 
 # The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_corpus.py):
-# each subject is a realisable base with one guarantee strengthened or moved
-# sideways (sample-mutants --psp-seeded), with the base as its one ideal.
-# Unlike the FRETISH corpora it is tracked; selected.txt names the subjects
-# to run, at most 8 per hand-written base and 4 per SYNTECH17 base.
+# each subject is a realisable base with 2 to 4 composed faults
+# (sample-mutants --psp-seeded --edit-sizes), with the base as its one ideal,
+# as in the FRETISH sideways corpus. Unlike the FRETISH corpora it is tracked;
+# selected.txt names the subjects to run, the headline ones and 10 trivially
+# reverted controls, as the FRETISH choose.py selects them.
 PSP_SEEDED_DIR = EXAMPLES_DIR / "psp-seeded"
 PSP_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
     PSP_SEEDED_DIR, ext="psp")
+
+# The TLSF seeded corpus (examples/tlsf-seeded, written by
+# scripts/seed_corpus.py): each subject is a realisable base (a TLSF ideal or a
+# SYNTCOMP 2019 realisable instance) with 2 to 4 composed faults
+# (sample-mutants --tlsf-seeded --edit-sizes), with the base as its one ideal.
+# Tracked and selected like the PSP corpus. Names carry the prefix "ts-",
+# since a base id repeats a TLSF family's name.
+TLSF_SEEDED_DIR = EXAMPLES_DIR / "tlsf-seeded"
+TLSF_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
+    TLSF_SEEDED_DIR, prefix="ts-", ext="tlsf")
 
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
-                                     **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS}
+                                     **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS,
+                                     **TLSF_SEEDED_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and

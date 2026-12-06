@@ -9,15 +9,14 @@
   "guarantees": [
     {
       "pattern": "universality",
-      "q": "set",
       "r": "(brake) | (fault)",
       "s": "cruise",
-      "scope": "afteruntil"
+      "scope": "before"
     },
     {
       "p": "fault",
       "pattern": "response",
-      "s": "cruise",
+      "s": "!(cruise)",
       "scope": "globally"
     },
     {
@@ -27,13 +26,11 @@
       "scope": "before"
     },
     {
-      "count": 2,
       "p": "slow",
-      "pattern": "bounded-response",
-      "q": "set",
+      "pattern": "precedence",
       "r": "brake",
       "s": "throttle",
-      "scope": "between"
+      "scope": "before"
     }
   ],
   "in_atoms": [

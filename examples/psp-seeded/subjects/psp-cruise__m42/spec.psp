@@ -15,9 +15,9 @@
       "scope": "afteruntil"
     },
     {
-      "p": "(fault) | (slow)",
+      "p": "fault",
       "pattern": "response",
-      "s": "!(cruise)",
+      "s": "cruise",
       "scope": "globally"
     },
     {
@@ -31,7 +31,7 @@
       "p": "slow",
       "pattern": "bounded-response",
       "q": "set",
-      "r": "brake",
+      "r": "!(brake)",
       "s": "throttle",
       "scope": "between"
     }

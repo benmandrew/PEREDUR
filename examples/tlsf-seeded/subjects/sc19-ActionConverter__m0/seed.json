@@ -1,0 +1,15 @@
+{
+  "base": "sc19-ActionConverter",
+  "cluster": "syntroids",
+  "source": "syntcomp2019",
+  "slots": "GUARANTEE[2] ;; GUARANTEE[2] ;; GUARANTEE[2]",
+  "edits": "swap-signal,swap-signal,drop-disjunct",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G((u0shot0f1dtop1b) | (u0shot0f1dbot1b)) ;; G((u0shot0f1dtop1b) | (u0shot0f1dtop1b)) ;; G((u0shot0f1dbot1b) | (u0shot0f1dtop1b))",
+  "after": "G((u0shot0f1dtop1b) | (u0shot0f1dtop1b)) ;; G((u0shot0f1dbot1b) | (u0shot0f1dtop1b)) ;; G(u0shot0f1dbot1b)",
+  "base_path": "examples/tlsf-seeded/bases/sc19/ActionConverter.tlsf",
+  "stratum": "headline",
+  "p1": 0.0028,
+  "p2": 0.0018
+}

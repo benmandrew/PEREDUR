@@ -1,11 +1,5 @@
 {
-  "assumptions": [
-    {
-      "pattern": "universality",
-      "s": "!((set) & (brake))",
-      "scope": "globally"
-    }
-  ],
+  "assumptions": [],
   "guarantees": [
     {
       "pattern": "universality",
@@ -15,7 +9,7 @@
       "scope": "afteruntil"
     },
     {
-      "p": "(fault) | (!(brake))",
+      "p": "slow",
       "pattern": "response",
       "s": "!(cruise)",
       "scope": "globally"
@@ -31,9 +25,8 @@
       "p": "slow",
       "pattern": "bounded-response",
       "q": "set",
-      "r": "brake",
       "s": "throttle",
-      "scope": "between"
+      "scope": "after"
     }
   ],
   "in_atoms": [

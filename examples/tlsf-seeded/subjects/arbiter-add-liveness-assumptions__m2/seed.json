@@ -1,0 +1,15 @@
+{
+  "base": "arbiter-add-liveness-assumptions",
+  "cluster": "arbiter",
+  "source": "ideal",
+  "slots": "GUARANTEE[2] ;; GUARANTEE[4] ;; GUARANTEE[0] ;; GUARANTEE[1]",
+  "edits": "flip-literal,eventually-to-always,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!((g0) & (g1))) ;; G(F(g1)) ;; G((g0) -> (r0)) ;; G((g1) -> (r1))",
+  "after": "G(!((g0) & (!(g1)))) ;; G(G(g1)) ;; G((g0) -> (!(r0))) ;; G((!(g1)) -> (r1))",
+  "base_path": "examples/arbiter/fixes/add-liveness-assumptions.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

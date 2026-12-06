@@ -1,0 +1,15 @@
+{
+  "base": "psp-minepump",
+  "cluster": "minepump",
+  "source": "hand-written",
+  "slots": "guarantee[2] ;; guarantee[0]",
+  "edits": "pattern-step,pattern-step",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Between reset and methane, transitions to states in which pump holds occur at most 2 times. ;; Before methane, it is always the case that if high holds, then pump eventually holds.",
+  "after": "Between reset and methane, it is never the case that pump holds. ;; Before methane, it is always the case that if high holds, then pump holds after at most 1 time units.",
+  "base_path": "examples/psp-minepump/fixes/respond-before-methane.psp",
+  "stratum": "trivial",
+  "p1": 0.0204,
+  "p2": 0.02
+}

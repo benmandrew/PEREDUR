@@ -10,11 +10,12 @@
     {
       "pattern": "universality",
       "q": "set",
+      "r": "(brake) | (fault)",
       "s": "cruise",
-      "scope": "after"
+      "scope": "afteruntil"
     },
     {
-      "p": "fault",
+      "p": "set",
       "pattern": "response",
       "s": "!(cruise)",
       "scope": "globally"
@@ -26,9 +27,8 @@
       "scope": "before"
     },
     {
-      "count": 2,
       "p": "slow",
-      "pattern": "bounded-response",
+      "pattern": "precedence",
       "q": "set",
       "r": "brake",
       "s": "throttle",

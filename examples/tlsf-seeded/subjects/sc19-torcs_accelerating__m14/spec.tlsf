@@ -1,0 +1,29 @@
+INFO {
+  TITLE:       "Converted TSL Specification: torcsaccelerating"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermslowdspeedb;
+    ptermclearaheaddtrackb;
+  }
+  OUTPUTS {
+    utermbrakesoffbrakesdb;
+    utermbrakeshitbrakesdb;
+    utermbrakesbrakes;
+    utermaccelspeedupdb;
+    utermacceldeacceldb;
+    utermaccelaccel;
+  }
+  ASSERT {
+    !(((!(utermacceldeacceldb)) && (!((utermaccelspeedupdb) || (utermaccelaccel)))) <-> ((!(((utermaccelspeedupdb) && (!(utermaccelaccel))) <-> ((utermaccelaccel) && (!(utermaccelspeedupdb))))) && (!(utermacceldeacceldb))));
+    !(((utermbrakeshitbrakesdb) && (!((utermbrakesoffbrakesdb) || (utermbrakesbrakes)))) <-> ((!(((utermbrakesoffbrakesdb) && (!(utermbrakesbrakes))) <-> ((utermbrakesbrakes) && (!(utermbrakesoffbrakesdb))))) && (!(utermbrakeshitbrakesdb))));
+  }
+  GUARANTEE {
+    G(((utermacceldeacceldb) && (!(utermbrakeshitbrakesdb))) W ((ptermslowdspeedb) || (ptermclearaheaddtrackb)));
+    G(((utermaccelspeedupdb) && (utermbrakesoffbrakesdb)) -> (ptermclearaheaddtrackb));
+  }
+}

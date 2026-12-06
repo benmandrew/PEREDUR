@@ -10,9 +10,8 @@
     {
       "pattern": "universality",
       "q": "set",
-      "r": "((brake) | (fault)) & (!(slow))",
       "s": "cruise",
-      "scope": "afteruntil"
+      "scope": "after"
     },
     {
       "p": "fault",
@@ -23,7 +22,7 @@
     {
       "p": "cruise",
       "pattern": "absence",
-      "r": "set",
+      "r": "brake",
       "scope": "before"
     },
     {
