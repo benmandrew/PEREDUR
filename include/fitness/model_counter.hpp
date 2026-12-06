@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file model_counter.hpp
-/// @brief Trace counting via transfer matrix exponentiation: counts the number
+/// @brief Trace counting over a weighted automaton: counts the number
 ///        of valid bounded traces in a requirement automaton.
 
 #include <cstddef>
@@ -24,9 +24,11 @@
 /// The automaton is the deterministic one ltlf2dfa builds, so each trace has
 /// one run and a count of runs is a count of traces. With T the weighted
 /// transition matrix and a @c TransferSystem::m_accepting_weights, the count
-/// is e_0^T * T^(k-1) * a for k >= 1, where e_0 selects matrix index 0 -- the
+/// is e_0^T * T^(k-1) * a for k >= 1, where e_0 selects state 0 -- the
 /// initial state, which build_transfer_system_from_hoa permutes there. It is 0
-/// for k = 0, LTLf having no empty trace.
+/// for k = 0, LTLf having no empty trace. The product is formed by stepping
+/// the vector e_0^T over the edges k-1 times, in O(k * edges) time and
+/// O(states) memory, without building T.
 ///
 /// This is the core model-counting operation used in semantic similarity
 /// computation.

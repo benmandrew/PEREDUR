@@ -4,8 +4,6 @@
 /// @brief TransferSystem type and construction: finite-state automaton
 ///        (via ltlf2dfa + Ganak) used for bounded trace model counting.
 
-#include <Eigen/Dense>
-
 #include <cassert>
 #include <cctype>
 #include <cfloat>
@@ -14,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 #include "requirement.hpp"
 
@@ -44,14 +43,6 @@ static_assert(std::is_floating_point_v<Count>, "Count must be floating-point");
     "range is ~16x shallower and scores lose ~3 digits. Supported, "  \
     "but atom-rich deep-horizon specs are bound-limited.")
 #endif
-
-/// Alias for a dense matrix of Count values, used to represent transition
-/// matrices in automata for model counting.
-using CountMatrix = Eigen::Matrix<Count, Eigen::Dynamic, Eigen::Dynamic>;
-
-/// Alias for a dense vector of Count values, used to represent valuation
-/// counts and trace counts in model counting computations.
-using CountVector = Eigen::Matrix<Count, Eigen::Dynamic, 1>;
 
 /// Checks for overflow when adding two Count values and stores the result
 /// if no overflow occurs.
@@ -93,18 +84,30 @@ inline Count parse_count_decimal_or_throw(std::string_view text) {
     return value;
 }
 
-/// An automaton representation for model counting: the weighted transition
-/// matrix of a finite-state automaton for a requirement, from which the number
-/// of satisfying traces follows by matrix exponentiation. The state count is
-/// the matrix's dimension.
+/// One weighted transition of a TransferSystem: m_weight valuations take
+/// state m_from to state m_to.
+struct TransferEdge {
+    std::size_t m_from = 0;
+    std::size_t m_to = 0;
+    Count m_weight = 0;
+};
+
+/// An automaton representation for model counting: the weighted transitions
+/// of a finite-state automaton for a requirement, from which the number of
+/// satisfying traces follows by stepping a vector of per-state counts. State 0
+/// is the initial state. The edges are kept as a list: ltlf2dfa can return
+/// some 16,000 states with few transitions each, whose dense matrix of long
+/// doubles would need 4 GiB.
 struct TransferSystem {
-    /// Transition matrix T where T[i][j] is the number of valuations taking
-    /// state i to state j.
-    CountMatrix m_transition_matrix;
+    /// The number of states.
+    std::size_t m_n_states = 0;
+    /// The transitions, in any order. Two edges may join the same pair of
+    /// states; their weights add.
+    std::vector<TransferEdge> m_edges;
     /// Accepting weights a, where a[i] is the number of valuations taking
     /// state i along an accepting transition: those that end an accepted
-    /// trace there. Same length as T's rows.
-    CountVector m_accepting_weights;
+    /// trace there. One entry per state.
+    std::vector<Count> m_accepting_weights;
 };
 
 /// Returns the number of unique atoms across all four formulas of two

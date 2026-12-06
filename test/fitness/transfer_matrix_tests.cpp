@@ -319,15 +319,12 @@ TEST(test_transfer_system_vs_oracle) {
 }
 
 TEST(test_count_traces_formula) {
-    CountMatrix weighted(2, 2);
-    weighted << 1, 2, 3, 4;
-
-    CountVector accepting(2);
-    accepting << 3, 7;  // Every transition accepts.
-    const TransferSystem system{weighted, accepting};
+    // T = [[1, 2], [3, 4]], with every transition accepting.
+    const TransferSystem system{
+        2, {{0, 0, 1}, {0, 1, 2}, {1, 0, 3}, {1, 1, 4}}, {3, 7}};
 
     // e_0 . T^(k-1) . a, and none at k = 0, LTLf having no empty trace.
-    const std::vector<Count> expected = {0, 3, 17};
+    const std::vector<Count> expected = {0, 3, 17, 91};
     for (std::size_t k = 0; k < expected.size(); ++k) {
         expect(count_traces(system, k) == expected[k],
                "start-state trace count for k=" + std::to_string(k));
