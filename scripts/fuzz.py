@@ -53,6 +53,18 @@ EXTRA_FLAGS = {
     "parser": ["-max_len=65536"],
 }
 
+# Checks that fail on a defect already reported, turned off so that a long run
+# looks past them instead of stopping on the same input again. Remove an entry
+# once its defect is fixed. The operators keys are the four reported with that
+# target; the counting two are count_traces summing runs over a
+# nondeterministic automaton, and a Buchi conjunct counting fewer prefixes
+# than its conjunction with a safety formula.
+KNOWN_DEFECTS = {
+    "PEREDUR_FUZZ_SKIP": "tlsf-initial,zero-tick,psp-min-duration,slot-merge",
+    "PEREDUR_FUZZ_COUNTING_SKIP_NONDET": "1",
+    "PEREDUR_FUZZ_COUNTING_SKIP_CONJUNCTION": "1",
+}
+
 # Parser seeds: the first byte picks the parser (see fuzz/parser_fuzzer.cpp).
 SEED_SELECTORS = {".tlsf": 1, ".psp": 2, ".json": 3}
 MAX_SEED_BYTES = 65535
@@ -225,6 +237,7 @@ def run_worker(
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 cwd=work,
+                env={**KNOWN_DEFECTS, **os.environ},
             )
             if proc.returncode == 0:
                 return
