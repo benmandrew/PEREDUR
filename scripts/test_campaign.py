@@ -2756,12 +2756,21 @@ try:
         [sys.executable, str(CAMPAIGN_PY), "tick",
          "--root", str(repo), "--lock", str(lock), "--host", "local"],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    # Wait for the stub to record its call, not for the entry to read
+    # `running`: the tick writes `running` before it spawns the runner (and
+    # also while it stages), so a kill on that alone can land before any
+    # attempt exists, leaving one invocation where the check below wants two.
     deadline = time.time() + 60
-    while time.time() < deadline and only_entry()["state"] != "running":
+    while time.time() < deadline and not (
+            calls.exists() and calls.read_text().count("\n") >= 1):
         time.sleep(0.1)
     check(only_entry()["state"], "running", "the tick marks the entry running")
     child.send_signal(signal.SIGKILL)
     child.wait(timeout=30)
+    # The stub outlives the tick that spawned it; stop it so it does not sleep
+    # on into the checks below.
+    with contextlib.suppress(ProcessLookupError, ValueError):
+        os.kill(int((control_dir / "runner.pid").read_text()), signal.SIGKILL)
     check(only_entry()["state"], "running",
           "and a killed tick leaves it that way")
 
