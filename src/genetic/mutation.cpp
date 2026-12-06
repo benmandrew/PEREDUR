@@ -153,33 +153,27 @@ Formula mutate_formula(const Formula& formula,
                        const RandomSource& random_source) {
     assert(random_source);
     const std::size_t n_subformulas = formula.n_subformulae();
+    // Views, not copies: a subtree is copied only where a draw fires, so the
+    // walk is linear in the formula rather than in the sum of subtree sizes.
     const auto mutation_function =
-        [&](const Formula& subtree) -> std::optional<Formula> {
+        [&](const Formula::Subtree& subtree) -> std::optional<Formula> {
         if (random_source.next_index(n_subformulas) != 0) {
             return std::nullopt;
         }
         switch (subtree.kind()) {
             case Formula::Kind::Atom:
-                return mutate_atom_formula(subtree, atoms, random_source);
-            case Formula::Kind::Not: {
-                auto child_opt = subtree.unary_child();
-                if (!child_opt.has_value()) {
-                    assert(false);
-                    __builtin_unreachable();
-                }
-                return mutate_not_subtree(*child_opt, atoms, random_source);
-            }
+                return mutate_atom_formula(subtree.formula(), atoms,
+                                           random_source);
+            case Formula::Kind::Not:
+                return mutate_not_subtree(subtree.child().formula(), atoms,
+                                          random_source);
             case Formula::Kind::And:
             case Formula::Kind::Or:
             case Formula::Kind::Implies:
-            case Formula::Kind::Iff: {
-                const auto children_opt = subtree.binary_children();
-                if (!children_opt.has_value()) {
-                    assert(false);
-                    __builtin_unreachable();
-                }
-                return mutate_binary_subtree(*children_opt, random_source);
-            }
+            case Formula::Kind::Iff:
+                return mutate_binary_subtree(
+                    {subtree.left().formula(), subtree.right().formula()},
+                    random_source);
             // FRETISH formulae are propositional; temporal operators never
             // occur here. Leave any such subtree unmutated.
             case Formula::Kind::Next:
@@ -192,7 +186,7 @@ Formula mutate_formula(const Formula& formula,
         }
         return std::nullopt;
     };
-    auto mutated = formula.rewrite_post_order(mutation_function);
+    auto mutated = formula.rewrite_subtrees(mutation_function);
     mutated.remove_double_negation();
     return mutated;
 }
