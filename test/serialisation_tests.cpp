@@ -559,6 +559,38 @@ TEST(test_malformed_formula_fields_are_rejected) {
     }
 }
 
+// requirement_to_ltl asserts that the condition, response and stop are
+// propositional, so a temporal one is rejected at load. parser_fuzzer found a
+// temporal response that reached the assert.
+TEST(test_temporal_formula_fields_are_rejected) {
+    const auto spec = [](const std::string& condition,
+                         const std::string& response, const std::string& stop) {
+        return nlohmann::json{
+            {"assumptions", nlohmann::json::array()},
+            {"guarantees",
+             {{{"condition", condition},
+               {"condition-type", "continual"},
+               {"response", response},
+               {"timing", {{"type", "Until"}, {"stop", stop}}}}}},
+            {"in_atoms", {"a", "c"}},
+            {"out_atoms", {"b"}}};
+    };
+    for (const auto& [condition, response, stop, field] :
+         std::vector<std::array<std::string, 4>>{
+             {"X a", "b", "c", "condition"},
+             {"a", "b | X(b)", "c", "response"},
+             {"a", "b", "G c", "stop"}}) {
+        const auto err =
+            validate_specification_json(spec(condition, response, stop));
+        expect(err.has_value() &&
+                   err->find("." + field + ": not a propositional formula") !=
+                       std::string::npos,
+               "validate_specification_json: a temporal " + field +
+                   " must be rejected naming the field, got " +
+                   err.value_or("no error"));
+    }
+}
+
 // FRET's `never r` loads as `always !r`, so it validates like any timing and
 // reaches the engine as a kind the grammar already has.
 TEST(test_never_loads_as_always_over_a_negated_response) {
