@@ -3,8 +3,8 @@ runner/spot.hpp
 
 Wrappers for two SPOT tools:
 
-``ltl2tgba`` (via ``run_ltl2tgba_for_counting``)
-  Converts an LTL formula to a deterministic, state-based HOA automaton used by ``build_transfer_system_from_ltl``. Results are memoised by formula string via ``Ltl2tgbaStats`` counters.
+``ltlf2dfa`` (via ``run_ltlf2dfa_for_counting``)
+  Converts a formula, read over finite traces, to a deterministic HOA automaton with transition-based acceptance, used by ``build_transfer_system_from_ltl``. Results are memoised by formula string via ``Ltl2tgbaStats`` counters, which keep the name of the tool this path ran before 2026-12-06.
 
 ``ltlsynt`` (via ``RealizabilityChecker``)
   Checks whether a specification is realisable by running ``ltlsynt`` on the conjunction of its assumption and guarantee LTL formulae. Results are memoised by full formula string. ``global_real_checker()`` returns the process-lifetime instance shared by all callers.

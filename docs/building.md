@@ -102,7 +102,7 @@ Six paths are compiled in, and each takes an environment variable that wins over
 
 | Variable | Overrides |
 |---|---|
-| `PEREDUR_SPOT_BIN_DIR` | the directory holding `ltlsynt`, `ltl2tgba`, `ltlfilt` and `autfilt` |
+| `PEREDUR_SPOT_BIN_DIR` | the directory holding `ltlsynt`, `ltl2tgba`, `ltlf2dfa`, `ltlfilt` and `autfilt` |
 | `PEREDUR_SPOT_SERVER_PATH` | the `spot-forkserver` binary, read only when `runtime.spot_server` is on, its default (Linux builds only) |
 | `PEREDUR_SYMGAME_PATH` | the `symgame` binary, read only when `runtime.realizability_backend` is `symbolic` or `shadow` |
 | `PEREDUR_GANAK_PATH` | the `ganak` binary |

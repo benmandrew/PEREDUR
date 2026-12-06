@@ -72,7 +72,7 @@ class ScopedLtl2tgbaTimeout {
 
 bool counting_succeeds(const std::string& formula) {
     try {
-        run_ltl2tgba_for_counting(formula);
+        run_ltlf2dfa_for_counting(formula);
     } catch (const std::exception&) {
         return false;
     }
@@ -628,8 +628,9 @@ TEST(test_controller_reuse_gate_skips_small_queries) {
 
 // SPOT 2.15.1 and 2.16.1's ltl2tgba exit 2 with "print_hoa(): automaton is
 // complete but prop_complete()==false" on formulae that reduce to a tautology.
-// 2.16.3 prints the universal automaton itself. The wrapper must return that
-// automaton either way rather than re-raise the exit as a scoring error, so a
+// 2.16.3 prints the universal automaton itself, and so does ltlf2dfa, which
+// the counting path runs now. The wrapper must return a universal automaton
+// either way rather than re-raise the exit as a scoring error, so a
 // genuinely-true formula never counts against the run's scoring-failure
 // tolerance.
 TEST(test_tautology_yields_universal_automaton) {
@@ -638,19 +639,20 @@ TEST(test_tautology_yields_universal_automaton) {
     const std::size_t before = Ltl2tgbaStats::n_tautology_substitutions;
     std::string hoa;
     try {
-        hoa = run_ltl2tgba_for_counting(tautology);
+        hoa = run_ltlf2dfa_for_counting(tautology);
     } catch (const std::exception& e) {
-        fail(std::string("run_ltl2tgba_for_counting threw on a tautology "
+        fail(std::string("run_ltlf2dfa_for_counting threw on a tautology "
                          "instead of returning the universal automaton: ") +
              e.what());
         return;
     }
-    expect(hoa == spot_internal::k_universal_hoa,
-           "spot-runner: a tautology should yield the universal automaton");
+    expect(hoa.find("AP: 0") != std::string::npos &&
+               hoa.find(" complete") != std::string::npos,
+           "spot-runner: a tautology should yield a universal automaton");
     expect(Ltl2tgbaStats::n_tautology_substitutions == before,
-           "spot-runner: the pinned ltl2tgba prints a tautology's automaton "
+           "spot-runner: the pinned ltlf2dfa prints a tautology's automaton "
            "itself, so nothing should be substituted");
-    expect(run_ltl2tgba_for_counting(tautology) == hoa,
+    expect(run_ltlf2dfa_for_counting(tautology) == hoa,
            "spot-runner: a tautology's automaton should be memoised");
 }
 

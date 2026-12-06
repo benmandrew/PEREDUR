@@ -516,22 +516,23 @@ TEST_IN("driver_peredur", test_peredur_repairs_fretish) {
     }
 }
 
-// A Spot directory whose ltl2tgba kills itself with SIGKILL, as the kernel's
-// out-of-memory kill does to a determinisation that exhausts a campaign's
-// memory cap. Every other tool is the real one. Each counting call is killed,
-// so every changed requirement pair, the original's own included, comes back
-// unknown. Raised as an error, that dropped the whole generation and aborted
-// the run at max_scoring_failure_rate.
-TEST_IN("driver_peredur", test_peredur_survives_a_killed_ltl2tgba) {
-    const TempDir dir("e2e_peredur_killed_ltl2tgba");
+// A Spot directory whose ltlf2dfa, the counting path's translator, kills
+// itself with SIGKILL, as the kernel's out-of-memory kill does to a
+// determinisation that exhausts a campaign's memory cap. Every other tool is
+// the real one. Each counting call is killed, so every changed requirement
+// pair, the original's own included, comes back unknown. Raised as an error,
+// that dropped the whole generation and aborted the run at
+// max_scoring_failure_rate.
+TEST_IN("driver_peredur", test_peredur_survives_a_killed_ltlf2dfa) {
+    const TempDir dir("e2e_peredur_killed_ltlf2dfa");
     const std::filesystem::path bin = dir.path() / "spot-bin";
     std::filesystem::create_directories(bin);
-    for (const char* tool : {"ltlsynt", "ltlfilt", "autfilt"}) {
+    for (const char* tool : {"ltlsynt", "ltlfilt", "autfilt", "ltl2tgba"}) {
         std::filesystem::create_symlink(
             std::filesystem::path(spot_bin_dir()) / tool, bin / tool);
     }
     const std::filesystem::path fake =
-        write_text(bin / "ltl2tgba", "#!/bin/sh\nkill -KILL $$\n");
+        write_text(bin / "ltlf2dfa", "#!/bin/sh\nkill -KILL $$\n");
     std::filesystem::permissions(fake, std::filesystem::perms::owner_all);
     const std::string input =
         write_text(dir.path() / "spec.json", k_fretish).string();
@@ -546,18 +547,18 @@ TEST_IN("driver_peredur", test_peredur_survives_a_killed_ltl2tgba) {
                                "--config", config, "--seed", "5"});
     unsetenv("PEREDUR_SPOT_BIN_DIR");
     expect(run.m_exit_code == 0,
-           "peredur: a run whose ltl2tgba is killed exits zero");
+           "peredur: a run whose ltlf2dfa is killed exits zero");
     // The server is on by default, and refused here because the tools come
     // from PEREDUR_SPOT_BIN_DIR alone; a config that never asked for it must
     // not warn.
     expect(!contains(run.m_output, "runtime.spot_server is on, but"),
            "peredur: the default server falls back to execs quietly");
     expect(contains(run.m_output, "Done in"),
-           "peredur: a run whose ltl2tgba is killed reaches its closing line");
+           "peredur: a run whose ltlf2dfa is killed reaches its closing line");
     const nlohmann::json manifest =
         expect_run_manifest(out, input, 5, "peredur/fretish");
     expect(manifest.at("tool_calls").at("ltl2tgba").at("killed").get<int>() > 0,
-           "peredur: run.json counts the killed ltl2tgba execs");
+           "peredur: run.json counts the killed ltlf2dfa execs");
 }
 
 // The run's Spot calls through spot-forkserver. Each tool child starts from

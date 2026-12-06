@@ -2,7 +2,7 @@
 
 /// @file transfer_matrix.hpp
 /// @brief TransferSystem type and construction: finite-state automaton
-///        (via ltl2tgba + Ganak) used for bounded trace model counting.
+///        (via ltlf2dfa + Ganak) used for bounded trace model counting.
 
 #include <Eigen/Dense>
 
@@ -101,9 +101,10 @@ struct TransferSystem {
     /// Transition matrix T where T[i][j] is the number of valuations taking
     /// state i to state j.
     CountMatrix m_transition_matrix;
-    /// Optional mask of valid final states (1 = valid, 0 = invalid).
-    /// Empty means all states are valid final states.
-    CountVector m_final_state_mask;
+    /// Accepting weights a, where a[i] is the number of valuations taking
+    /// state i along an accepting transition: those that end an accepted
+    /// trace there. Same length as T's rows.
+    CountVector m_accepting_weights;
 };
 
 /// Returns the number of unique atoms across all four formulas of two
@@ -112,9 +113,10 @@ struct TransferSystem {
 std::size_t count_joint_atoms(const Requirement& req1, const Requirement& req2);
 
 /// Constructs a TransferSystem directly from an LTL formula string via
-/// ltl2tgba, given the total atom universe size used for transition
-/// weighting. Exposed so callers (e.g. semantic similarity) can cache the
-/// resulting trace counts on the same (ltl, n_total_atoms) key used here,
-/// rather than only on the requirement objects themselves.
+/// ltlf2dfa, which reads the formula over finite traces, given the total atom
+/// universe size used for transition weighting. Exposed so callers (e.g.
+/// semantic similarity) can cache the resulting trace counts on the same (ltl,
+/// n_total_atoms) key used here, rather than only on the requirement objects
+/// themselves.
 TransferSystem build_transfer_system_from_ltl(const std::string& ltl,
                                               std::size_t n_total_atoms);

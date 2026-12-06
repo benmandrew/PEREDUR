@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstddef>
@@ -91,32 +92,21 @@ bool satisfies_for_ticks(const Trace& trace, std::size_t ticks) {
     return true;
 }
 
+// FRET: after n res = (for n !res) & (within (n+1) res) = !res at t..t+n and
+// res at t+n+1, read over the finite trace: a step past its end constrains
+// nothing (LTLf's weak next), so a re-trigger that will clash with a pending
+// obligation only after the trace ends is no violation yet.
 bool satisfies_after_ticks(const Trace& trace, std::size_t ticks) {
-    std::size_t countdown = 0;
-    for (const auto& [trigger, response] : trace) {
-        if (countdown == 0) {
-            if (!trigger) {
-                continue;
-            }
-            if (response) {
+    for (std::size_t start = 0; start < trace.size(); ++start) {
+        if (!trace[start].first) {
+            continue;
+        }
+        const std::size_t last = std::min(start + ticks + 1, trace.size() - 1);
+        for (std::size_t step = start; step <= last; ++step) {
+            const bool due = step == start + ticks + 1;
+            if (trace[step].second != due) {
                 return false;
             }
-            // FRET: after n res = (for n !res) & (within (n+1) res)
-            // = !res at t=0..n, res at t=n+1, so n+1 waiting steps.
-            countdown = ticks + 1;
-        } else if (countdown == 1) {
-            if (!response || trigger) {
-                return false;
-            }
-            countdown = 0;
-        } else {
-            // Re-triggering during the waiting period is a violation: the
-            // SPOT automaton for G(P -> body) reaches a dead state when P
-            // fires while an obligation is already pending.
-            if (response || trigger) {
-                return false;
-            }
-            --countdown;
         }
     }
     return true;
@@ -332,13 +322,113 @@ TEST(test_count_traces_formula) {
     CountMatrix weighted(2, 2);
     weighted << 1, 2, 3, 4;
 
-    TransferSystem system;
-    system.m_transition_matrix = weighted;
+    CountVector accepting(2);
+    accepting << 3, 7;  // Every transition accepts.
+    const TransferSystem system{weighted, accepting};
 
-    const std::vector<Count> expected = {1, 3, 17};
+    // e_0 . T^(k-1) . a, and none at k = 0, LTLf having no empty trace.
+    const std::vector<Count> expected = {0, 3, 17};
     for (std::size_t k = 0; k < expected.size(); ++k) {
         expect(count_traces(system, k) == expected[k],
                "start-state trace count for k=" + std::to_string(k));
+    }
+}
+
+// A trace over two atoms {p, q}, one valuation per step.
+using AtomTrace = std::vector<std::array<bool, 2>>;
+
+// Enumerates the 2^(n k) traces over the first n_atoms of {p, q} and counts
+// those the predicate accepts.
+template <typename Predicate>
+Count brute_force_count(std::size_t n_atoms, std::size_t step_count,
+                        Predicate accepts) {
+    Count count = 0;
+    const std::size_t total = std::size_t{1} << (n_atoms * step_count);
+    for (std::size_t mask = 0; mask < total; ++mask) {
+        AtomTrace trace(step_count, {false, false});
+        for (std::size_t step = 0; step < step_count; ++step) {
+            for (std::size_t atom = 0; atom < n_atoms; ++atom) {
+                trace[step][atom] =
+                    ((mask >> ((n_atoms * step) + atom)) & 1U) != 0U;
+            }
+        }
+        if (accepts(trace)) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+// G F a over a finite trace: every step has an a at or after it.
+bool always_eventually(const AtomTrace& trace, std::size_t atom) {
+    for (std::size_t start = 0; start < trace.size(); ++start) {
+        bool seen = false;
+        for (std::size_t step = start; step < trace.size(); ++step) {
+            seen = seen || trace[step][atom];
+        }
+        if (!seen) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// F G p has no deterministic Buchi automaton, and `ltl2tgba -D` answered it
+// with a nondeterministic one, over which the count summed runs: 15 at k = 4
+// over {p}, where 8 traces satisfy it. Counted on the literal reading, some
+// step from which p holds to the end of the trace.
+TEST(test_count_traces_counts_traces_not_runs) {
+    const auto eventually_always_p = [](const AtomTrace& trace) {
+        for (std::size_t start = 0; start < trace.size(); ++start) {
+            bool holds = true;
+            for (std::size_t step = start; step < trace.size(); ++step) {
+                holds = holds && trace[step][0];
+            }
+            if (holds) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (std::size_t n_atoms = 1; n_atoms <= 2; ++n_atoms) {
+        const TransferSystem system =
+            build_transfer_system_from_ltl("F G p", n_atoms);
+        for (std::size_t k = 1; k <= 6; ++k) {
+            expect_exact_count(
+                count_traces(system, k),
+                brute_force_count(n_atoms, k, eventually_always_p),
+                "F G p over " + std::to_string(n_atoms) +
+                    " atom(s), k=" + std::to_string(k));
+        }
+    }
+}
+
+// A conjunction counts at most either conjunct. Counting the prefixes that end
+// in an accepting state broke this wherever the conjunction's automaton put
+// its marks elsewhere: the degeneralised automaton for G F p & G F q counted
+// 192 traces at k = 4 against 128 for G F p alone.
+TEST(test_conjunction_counts_at_most_either_conjunct) {
+    const TransferSystem gf_p = build_transfer_system_from_ltl("G F p", 2);
+    const TransferSystem gf_q = build_transfer_system_from_ltl("G F q", 2);
+    const TransferSystem both =
+        build_transfer_system_from_ltl("(G F p) & (G F q)", 2);
+    const auto p_recurs = [](const AtomTrace& trace) {
+        return always_eventually(trace, 0);
+    };
+    const auto both_recur = [](const AtomTrace& trace) {
+        return always_eventually(trace, 0) && always_eventually(trace, 1);
+    };
+    for (std::size_t k = 1; k <= 6; ++k) {
+        const std::string bound = " k=" + std::to_string(k);
+        const Count count_p = count_traces(gf_p, k);
+        const Count count_q = count_traces(gf_q, k);
+        const Count count_both = count_traces(both, k);
+        expect_exact_count(count_p, brute_force_count(2, k, p_recurs),
+                           "G F p" + bound);
+        expect_exact_count(count_both, brute_force_count(2, k, both_recur),
+                           "G F p & G F q" + bound);
+        expect(count_both <= count_p && count_both <= count_q,
+               "the conjunction should count at most either conjunct" + bound);
     }
 }
 
@@ -347,7 +437,7 @@ TEST(test_count_traces_formula) {
 // automaton with self-loop weight W counts exactly W^k traces. Every case below
 // asserts a value past 2^128, i.e. one that a 128-bit Count could not hold --
 // which is the regime the long double Count exists for, and the one the rest of
-// this file (expected counts of 1, 3, 17) never reaches.
+// this file (expected counts of 3 and 17) never reaches.
 Count exact_power_of_two(int exponent) {
     return std::ldexp(Count{1}, exponent);
 }
