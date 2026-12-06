@@ -251,9 +251,13 @@ spot::formula whole_formula(const Case& query) {
 }
 
 // Spot's synthesis on the whole formula: every atom outside the outputs is an
-// input, as ltlsynt reads --outs.
+// input, as ltlsynt reads --outs. Spot 2.16.3's MTBDD obligation translation
+// (new-oblig) builds wrong deterministic automata for some obligations with
+// nested X, so it is off, as in symgame and ltlsynt_command. ltlsynt's own
+// obligation synthesis, the other road to it, is not part of ltl_to_game.
 bool oracle(const Case& query) {
     spot::synthesis_info info;
+    info.opt.set("new-oblig", 0);
     const spot::twa_graph_ptr arena =
         spot::ltl_to_game(whole_formula(query), query.m_outputs, info);
     return spot::solve_game(arena, info);
