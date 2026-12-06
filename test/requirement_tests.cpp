@@ -355,4 +355,33 @@ TEST(test_add_atom_prefix_ltl_regression_gf) {
            "regression: LTL should contain no bare 'GF' operator token");
 }
 
+// The X chain is written in one pass. Wrapping the string once per tick, as it
+// once was, copied the whole of it each time: at this count that took 1.9 s
+// for the three timings under ASan, where one pass takes about 1 ms.
+TEST(test_long_tick_chains_expand_in_one_pass) {
+    constexpr std::size_t k_ticks = 8000;
+    const auto chain = [](const std::string& head,
+                          const std::string& connective,
+                          const std::string& last, std::size_t count) {
+        std::string expected;
+        for (std::size_t i = 0; i < count; ++i) {
+            expected += head + connective + "X(";
+        }
+        return expected + last + std::string(count, ')');
+    };
+    const std::string within = ltl_continual(Formula("t"), Formula("r"),
+                                             timing::within_ticks(k_ticks));
+    expect(within == "G((t) -> (" + chain("(r)", " | ", "(r)", k_ticks) + "))",
+           "requirement_to_ltl: a long within chain should nest every tick");
+    const std::string for_ltl =
+        ltl_continual(Formula("t"), Formula("r"), timing::for_ticks(k_ticks));
+    expect(for_ltl == "G((t) -> (" + chain("(r)", " & ", "(r)", k_ticks) + "))",
+           "requirement_to_ltl: a long for chain should nest every tick");
+    const std::string after =
+        ltl_continual(Formula("t"), Formula("r"), timing::after_ticks(k_ticks));
+    expect(
+        after == "G((t) -> (" + chain("!(r)", " & ", "(r)", k_ticks + 1) + "))",
+        "requirement_to_ltl: a long after chain should nest every tick");
+}
+
 }  // namespace

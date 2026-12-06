@@ -356,6 +356,10 @@ inline std::optional<std::string> validate_timing_json(
     if (!timing.contains("ticks") || !timing.at("ticks").is_number_unsigned()) {
         return path + ".ticks: must be a non-negative integer";
     }
+    if (timing.at("ticks").get<std::size_t>() > timing::k_max_ticks) {
+        return path + ".ticks: must be at most " +
+               std::to_string(timing::k_max_ticks);
+    }
     return std::nullopt;
 }
 

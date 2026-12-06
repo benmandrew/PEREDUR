@@ -374,4 +374,39 @@ TEST(test_keys_of_a_deep_chain_do_not_recurse) {
     });
 }
 
+// The `r | X(r | X(...))` nesting a FRETISH `within n` lowers to. Each
+// level's canonical form was once an arena of its own, so a level whose long
+// operand sorted second copied it: 15 s at this depth under ASan, against
+// 0.03 s now.
+TEST(test_canonical_of_a_long_tick_chain_is_linear) {
+    constexpr std::size_t k_depth = 8000;
+    // @p atom_first puts the atom on the left of every disjunction.
+    const auto nested = [](bool atom_first) {
+        Formula::Builder builder;
+        if (atom_first) {
+            for (std::size_t i = 0; i <= k_depth; ++i) {
+                builder.push(Formula::make_atom("r"));
+            }
+            for (std::size_t i = 0; i < k_depth; ++i) {
+                builder.unary(Formula::Kind::Next);
+                builder.binary(Formula::Kind::Or);
+            }
+        } else {
+            builder.push(Formula::make_atom("r"));
+            for (std::size_t i = 0; i < k_depth; ++i) {
+                builder.unary(Formula::Kind::Next);
+                builder.push(Formula::make_atom("r"));
+                builder.binary(Formula::Kind::Or);
+            }
+        }
+        return builder.pop();
+    };
+    const Formula atom_first = nested(true);
+    const Formula atom_last = nested(false);
+    expect(atom_first.canonical() == atom_first,
+           "canonical: a tick chain with each atom first is already canonical");
+    expect(atom_last.canonical() == atom_first,
+           "canonical: a tick chain should sort each atom before its X");
+}
+
 }  // namespace

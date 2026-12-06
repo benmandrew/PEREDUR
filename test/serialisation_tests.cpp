@@ -506,6 +506,37 @@ TEST(test_undeclared_mode_is_rejected) {
            "be rejected");
 }
 
+// A count expands into an X chain as long as itself, so past
+// timing::k_max_ticks one is refused at load, as TLSF and PSP refuse theirs.
+TEST(test_load_rejects_ticks_past_the_cap) {
+    const auto spec = [](const char* type, std::size_t ticks) {
+        return nlohmann::json{
+            {"assumptions", nlohmann::json::array()},
+            {"guarantees",
+             {{{"condition", "a"},
+               {"condition-type", "continual"},
+               {"response", "b"},
+               {"timing", {{"type", type}, {"ticks", ticks}}}}}},
+            {"in_atoms", {"a"}},
+            {"out_atoms", {"b"}}};
+    };
+    for (const char* type : {"WithinTicks", "ForTicks", "AfterTicks"}) {
+        expect(!validate_specification_json(spec(type, timing::k_max_ticks))
+                    .has_value(),
+               std::string("validate_specification_json: ") + type +
+                   " at the tick cap must load");
+        const auto err =
+            validate_specification_json(spec(type, timing::k_max_ticks + 1));
+        expect(
+            err.has_value() && err->find("must be at most " +
+                                         std::to_string(timing::k_max_ticks)) !=
+                                   std::string::npos,
+            std::string("validate_specification_json: ") + type +
+                " past the tick cap must be rejected, got " +
+                err.value_or("no error"));
+    }
+}
+
 TEST(test_stop_timing_without_stop_is_rejected) {
     for (const char* type : {"Until", "Before"}) {
         const nlohmann::json jobj = {{"assumptions", nlohmann::json::array()},

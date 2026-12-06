@@ -222,6 +222,12 @@ bool draws_large(double base, double scale, const RandomSource& random_source) {
 constexpr double k_half = 0.5;
 constexpr double k_two_thirds = 2.0 / 3.0;
 
+// A grown tick count, held at timing::k_max_ticks. The step is drawn first and
+// then clamped, so a count at the cap takes the same draws as one below it.
+std::size_t grown_ticks(std::size_t ticks) {
+    return std::min(ticks, timing::k_max_ticks);
+}
+
 Timing weaken_for_timing(const timing::ForTicks& for_ticks,
                          const RandomSource& random_source, StepScale scale) {
     if (for_ticks.m_ticks == 1) {
@@ -244,19 +250,19 @@ Timing weaken_within_timing(const timing::WithinTicks& within_ticks,
                             StepScale scale) {
     if (scale.m_factor.has_value()) {
         if (!draws_large(k_two_thirds, *scale.m_factor, random_source)) {
-            return timing::within_ticks(within_ticks.m_ticks + 1);
+            return timing::within_ticks(grown_ticks(within_ticks.m_ticks + 1));
         }
         return random_source.next_bool()
-                   ? timing::within_ticks(within_ticks.m_ticks * 2)
+                   ? timing::within_ticks(grown_ticks(within_ticks.m_ticks * 2))
                    : timing::eventually();
     }
     std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
-            return timing::within_ticks(within_ticks.m_ticks + 1);
+            return timing::within_ticks(grown_ticks(within_ticks.m_ticks + 1));
         case 1:
-            return timing::within_ticks(within_ticks.m_ticks * 2);
+            return timing::within_ticks(grown_ticks(within_ticks.m_ticks * 2));
         case 2:
             return timing::eventually();
         default:
@@ -270,19 +276,19 @@ Timing strengthen_for_timing(const timing::ForTicks& for_ticks,
                              StepScale scale) {
     if (scale.m_factor.has_value()) {
         if (!draws_large(k_two_thirds, *scale.m_factor, random_source)) {
-            return timing::for_ticks(for_ticks.m_ticks + 1);
+            return timing::for_ticks(grown_ticks(for_ticks.m_ticks + 1));
         }
         return random_source.next_bool()
-                   ? timing::for_ticks(for_ticks.m_ticks * 2)
+                   ? timing::for_ticks(grown_ticks(for_ticks.m_ticks * 2))
                    : timing::always();
     }
     std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
-            return timing::for_ticks(for_ticks.m_ticks + 1);
+            return timing::for_ticks(grown_ticks(for_ticks.m_ticks + 1));
         case 1:
-            return timing::for_ticks(for_ticks.m_ticks * 2);
+            return timing::for_ticks(grown_ticks(for_ticks.m_ticks * 2));
         case 2:
             return timing::always();
         default:
@@ -465,6 +471,11 @@ Timing weaken_timing(const Timing& timing,
         } else if constexpr (std::is_same_v<T, timing::ForTicks>) {
             return weaken_for_timing(value, random_source, scale);
         } else if constexpr (std::is_same_v<T, timing::AfterTicks>) {
+            // `within n` at the cap is not below `after n`, so a count at the
+            // cap stays where it is.
+            if (value.m_ticks >= timing::k_max_ticks) {
+                return value;
+            }
             return timing::within_ticks(value.m_ticks + 1);
         } else if constexpr (std::is_same_v<T, timing::WithinTicks>) {
             return weaken_within_timing(value, random_source, scale);

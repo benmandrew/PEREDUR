@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstddef>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -37,60 +38,205 @@ std::vector<std::size_t> chain_operands(const std::vector<Node>& nodes,
 
 using Arena = std::vector<Node>;
 
+// A canonical form, held as one node of a tree in a pool shared by every form
+// rather than as an arena of its own. An arena puts a node's left operand
+// before its right, so a form whose large operand sorts second could only be
+// built by copying that operand, and a nested `r | X(r | X(...))` copied its
+// whole tail at every level. In the pool a form costs the one node it adds,
+// and the arena is written once, at the end. Forms still order as their
+// arenas would.
+struct Form {
+    NodeType m_type = NodeType::Atom;
+    const std::string* m_variable = nullptr;  // an atom's name, else null
+    std::size_t m_left = 0;
+    std::size_t m_right = 0;
+    std::size_t m_size = 0;  // nodes in the form's arena
+};
+
+using Pool = std::vector<Form>;
+
+// One node of a form's arena, as the standalone arena would hold it.
+struct Emitted {
+    NodeType m_type = NodeType::Atom;
+    const std::string* m_variable = nullptr;
+    std::size_t m_left = 0;
+    std::size_t m_right = 0;
+};
+
+// Walks a form's arena in arena order, so that two forms are compared, and the
+// result written, without building the arenas in between. On an explicit
+// stack, since a form can be as deep as the formula.
+class ArenaWalk {
+   public:
+    ArenaWalk(const Pool& pool, std::size_t root) : m_pool(pool) {
+        m_stack.push_back(Frame{root, 0, false});
+    }
+
+    bool next(Emitted& out) {
+        while (!m_stack.empty()) {
+            const Frame frame = m_stack.back();
+            const Form& form = m_pool[frame.m_id];
+            if (form.m_type != NodeType::Atom && !frame.m_expanded) {
+                m_stack.back().m_expanded = true;
+                if (is_binary_node(form.m_type)) {
+                    m_stack.push_back(Frame{
+                        form.m_right,
+                        frame.m_offset + m_pool[form.m_left].m_size, false});
+                }
+                m_stack.push_back(Frame{form.m_left, frame.m_offset, false});
+                continue;
+            }
+            m_stack.pop_back();
+            out = Emitted{form.m_type, form.m_variable, 0, 0};
+            if (form.m_type != NodeType::Atom) {
+                const std::size_t left_size = m_pool[form.m_left].m_size;
+                out.m_left = frame.m_offset + left_size - 1;
+                if (is_binary_node(form.m_type)) {
+                    out.m_right = frame.m_offset + left_size +
+                                  m_pool[form.m_right].m_size - 1;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+   private:
+    struct Frame {
+        std::size_t m_id = 0;
+        std::size_t m_offset = 0;  // arena index of the subtree's first node
+        bool m_expanded = false;
+    };
+    const Pool& m_pool;
+    std::vector<Frame> m_stack;
+};
+
+const std::string& variable_of(const Emitted& node) {
+    static const std::string k_empty;
+    return node.m_variable == nullptr ? k_empty : *node.m_variable;
+}
+
+// Three-way comparison of two forms' arenas, as std::vector<Node> compares
+// them under Node's operator<: node by node, a prefix first.
+int compare_forms(const Pool& pool, std::size_t lhs, std::size_t rhs) {
+    if (lhs == rhs) {
+        return 0;
+    }
+    ArenaWalk left_walk(pool, lhs);
+    ArenaWalk right_walk(pool, rhs);
+    Emitted left{};
+    Emitted right{};
+    while (true) {
+        const bool has_left = left_walk.next(left);
+        const bool has_right = right_walk.next(right);
+        if (!has_left || !has_right) {
+            return static_cast<int>(has_left) - static_cast<int>(has_right);
+        }
+        if (left.m_type != right.m_type) {
+            return left.m_type < right.m_type ? -1 : 1;
+        }
+        const int variable = variable_of(left).compare(variable_of(right));
+        if (variable != 0) {
+            return variable < 0 ? -1 : 1;
+        }
+        if (left.m_left != right.m_left) {
+            return left.m_left < right.m_left ? -1 : 1;
+        }
+        if (left.m_right != right.m_right) {
+            return left.m_right < right.m_right ? -1 : 1;
+        }
+    }
+}
+
+// Adds an operator node over forms already in the pool; @p right is ignored
+// for a unary @p type.
+std::size_t add_form(Pool& pool, NodeType type, std::size_t left,
+                     std::size_t right) {
+    std::size_t size = 1 + pool[left].m_size;
+    if (is_binary_node(type)) {
+        size += pool[right].m_size;
+    }
+    pool.push_back(Form{type, nullptr, left, right, size});
+    return pool.size() - 1;
+}
+
 // Canonical operands of a chain head, from their canonical forms, flattened
 // again since a canonical operand can itself be a chain of the same kind:
 // `!!(a & b)` comes back as an And. Then sorted and deduplicated, and rebuilt
 // as a left-leaning chain, matching how the parser associates, so that
 // parse(render(canonical(f))) is canonical(f) rather than a re-association of
-// it. Appended in place: the same arena make_binary would build link by link,
-// without copying the growing chain at every link.
-Arena canonical_chain(NodeType kind, std::vector<Arena> forms) {
-    std::vector<Arena> operands;
-    for (Arena& form : forms) {
-        const std::size_t root = form.size() - 1;
-        if (form[root].m_type != kind) {
-            operands.push_back(std::move(form));
-            continue;
-        }
-        for (const std::size_t part : chain_operands(form, root, kind)) {
-            operands.push_back(
-                prop_formula_internal::extract_subtree(form, part));
+// it.
+std::size_t canonical_chain(Pool& pool, NodeType kind,
+                            const std::vector<std::size_t>& forms) {
+    std::vector<std::size_t> operands;
+    std::vector<std::size_t> stack;
+    for (const std::size_t form : forms) {
+        stack.push_back(form);
+        while (!stack.empty()) {
+            const std::size_t node = stack.back();
+            stack.pop_back();
+            if (pool[node].m_type == kind) {
+                stack.push_back(pool[node].m_right);
+                stack.push_back(pool[node].m_left);
+            } else {
+                operands.push_back(node);
+            }
         }
     }
-    std::sort(operands.begin(), operands.end());
-    operands.erase(std::unique(operands.begin(), operands.end()),
+    std::sort(operands.begin(), operands.end(),
+              [&pool](std::size_t lhs, std::size_t rhs) {
+                  return compare_forms(pool, lhs, rhs) < 0;
+              });
+    operands.erase(std::unique(operands.begin(), operands.end(),
+                               [&pool](std::size_t lhs, std::size_t rhs) {
+                                   return compare_forms(pool, lhs, rhs) == 0;
+                               }),
                    operands.end());
-    Arena chain = std::move(operands.front());
+    std::size_t chain = operands.front();
     for (std::size_t i = 1; i < operands.size(); ++i) {
-        prop_formula_internal::append_binary_arena(chain, kind, operands[i]);
+        chain = add_form(pool, kind, chain, operands[i]);
     }
     return chain;
 }
 
 // Canonical form of a unary node over its operand's canonical form.
-Arena canonical_unary(NodeType kind, const Arena& inner) {
+std::size_t canonical_unary(Pool& pool, NodeType kind, std::size_t inner) {
     // !!phi -> phi. The other three unary kinds have no such fold: X X phi is a
     // genuinely different formula, and G G phi / F F phi belong to simplify(),
     // which is a rewriter rather than a normal form.
-    if (kind == NodeType::Not && inner.back().m_type == NodeType::Not) {
-        return prop_formula_internal::extract_subtree(inner,
-                                                      inner.back().m_left);
+    if (kind == NodeType::Not && pool[inner].m_type == NodeType::Not) {
+        return pool[inner].m_left;
     }
-    return prop_formula_internal::build_unary_arena(kind, inner);
+    return add_form(pool, kind, inner, 0);
 }
 
 // Canonical form of a binary node other than an And/Or chain head. And, Or
 // and Iff are the commutative ones, whose operand order carries no meaning;
 // Implies and the three temporal binaries keep theirs.
-Arena canonical_binary(NodeType kind, const Arena& left, const Arena& right) {
+std::size_t canonical_binary(Pool& pool, NodeType kind, std::size_t left,
+                             std::size_t right) {
     // Iff is commutative and associative, but not idempotent -- `a <-> a` is
     // the constant true rather than `a` -- so its operands are ordered and
     // neither flattened nor deduplicated. Deduplicating there would change
     // what the formula says.
-    const bool ordered = kind != NodeType::Iff || !(right < left);
-    const Arena& first = ordered ? left : right;
-    const Arena& second = ordered ? right : left;
-    return prop_formula_internal::build_binary_arena(kind, first, second);
+    const bool ordered =
+        kind != NodeType::Iff || compare_forms(pool, right, left) >= 0;
+    const std::size_t first = ordered ? left : right;
+    const std::size_t second = ordered ? right : left;
+    return add_form(pool, kind, first, second);
+}
+
+// The arena of the form at @p root.
+Arena write_arena(const Pool& pool, std::size_t root) {
+    Arena nodes;
+    nodes.reserve(pool[root].m_size);
+    ArenaWalk walk(pool, root);
+    Emitted node{};
+    while (walk.next(node)) {
+        nodes.push_back(
+            Node{node.m_type, variable_of(node), node.m_left, node.m_right});
+    }
+    return nodes;
 }
 
 // Marks, from the root down, the nodes whose canonical form is needed: each
@@ -127,8 +273,8 @@ std::vector<bool> needed_nodes(const Arena& nodes,
 // one pass downwards marks the nodes whose canonical form is needed and one
 // pass upwards computes them, each from its operands' forms. The result is
 // what the recursive definition gave: canonicalisation is pure, so the order
-// the forms are computed in is immaterial. Forms are arenas, compared as
-// Formula compares them.
+// the forms are computed in is immaterial. Forms are compared as Formula
+// compares their arenas.
 //
 // The whole of an And/Or chain at once. Canonicalising each link would
 // flatten, sort and rebuild every operand below at each level of a
@@ -142,33 +288,33 @@ Formula Formula::canonical() const {
     }
     std::vector<std::vector<std::size_t>> chains(nodes.size());
     const std::vector<bool> needed = needed_nodes(nodes, chains);
-    // A form is moved out when its one parent reads it, so no more of them are
-    // alive at once than the recursion held.
-    std::vector<Arena> forms(nodes.size());
+    Pool pool;
+    pool.reserve(nodes.size());
+    // The pool id of each needed node's canonical form.
+    std::vector<std::size_t> forms(nodes.size(), 0);
     for (std::size_t index = 0; index < nodes.size(); ++index) {
         if (!needed[index]) {
             continue;
         }
         const Node& node = nodes[index];
         if (node.m_type == NodeType::Atom) {
-            forms[index] = {Node{NodeType::Atom, node.m_variable, 0, 0}};
+            pool.push_back(Form{NodeType::Atom, &node.m_variable, 0, 0, 1});
+            forms[index] = pool.size() - 1;
         } else if (is_unary_node(node.m_type)) {
-            forms[index] = canonical_unary(node.m_type, forms[node.m_left]);
-            forms[node.m_left] = Arena{};
+            forms[index] =
+                canonical_unary(pool, node.m_type, forms[node.m_left]);
         } else if (node.m_type == NodeType::And ||
                    node.m_type == NodeType::Or) {
-            std::vector<Arena> operands;
+            std::vector<std::size_t> operands;
             operands.reserve(chains[index].size());
             for (const std::size_t operand : chains[index]) {
-                operands.push_back(std::move(forms[operand]));
+                operands.push_back(forms[operand]);
             }
-            forms[index] = canonical_chain(node.m_type, std::move(operands));
+            forms[index] = canonical_chain(pool, node.m_type, operands);
         } else {
-            forms[index] = canonical_binary(node.m_type, forms[node.m_left],
-                                            forms[node.m_right]);
-            forms[node.m_left] = Arena{};
-            forms[node.m_right] = Arena{};
+            forms[index] = canonical_binary(
+                pool, node.m_type, forms[node.m_left], forms[node.m_right]);
         }
     }
-    return from_node_arena(std::move(forms.back()));
+    return from_node_arena(write_arena(pool, forms.back()));
 }
