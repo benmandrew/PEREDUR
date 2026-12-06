@@ -115,7 +115,7 @@ The second command lists both entries of the list, with the platform each was bu
 
 The stage layout is load-bearing. Spot dominates the dependency build by roughly two orders of magnitude over Ganak and black, so it gets a stage of its own that copies [`cmake/spot.cmake`](../cmake/spot.cmake) and nothing else, and its layer is keyed on that one file. Copying the whole `cmake/` directory instead would rebuild Spot whenever an unrelated module such as `lint.cmake` changed.
 
-black and Ganak get a stage each on the same argument, as do the four FetchContent dependencies: Eigen, cpptrace, nlohmann\_json and tomlplusplus. They depend on nothing but the shared toolchain stage, so BuildKit runs all four concurrently and a version bump to one cannot invalidate the others.
+black and Ganak get a stage each on the same argument, as do the three FetchContent dependencies: cpptrace, nlohmann\_json and tomlplusplus. They depend on nothing but the shared toolchain stage, so BuildKit runs all four concurrently and a version bump to one cannot invalidate the others.
 
 ```console
 $ docker build --target tools --build-arg BUILD_JOBS=8 .   # the four dependency stages, nothing else

@@ -1,8 +1,6 @@
 include(FetchContent)
 
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
-set(EIGEN_BUILD_PKGCONFIG OFF CACHE BOOL "" FORCE)
 set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
 
 # Each dependency is a release archive pinned by SHA-256, so a re-published
@@ -27,24 +25,10 @@ FetchContent_Declare(
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 
-FetchContent_Declare(
-    eigen
-    URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz
-    URL_HASH SHA256=8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-)
-
 # Must be set before FetchContent_MakeAvailable(cpptrace) so cpptrace's
 # CMakeLists sees the value when it first runs.
 set(CPPTRACE_UNWIND_WITH_LIBUNWIND ON CACHE BOOL "" FORCE)
 
-# Eigen's blas/ subdir unconditionally calls check_language(Fortran).
-# On macOS, gfortran hangs during the link test. Pre-setting this cache
-# variable to empty makes check_language return "not found" immediately
-# without running any compiler test, so enable_language(Fortran) is skipped.
-set(CMAKE_Fortran_COMPILER "" CACHE FILEPATH "" FORCE)
-FetchContent_MakeAvailable(eigen)
-unset(CMAKE_Fortran_COMPILER CACHE)
 FetchContent_MakeAvailable(cpptrace)
 
 FetchContent_Declare(
