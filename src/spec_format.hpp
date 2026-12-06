@@ -14,6 +14,7 @@
 #include "filter/implication_check.hpp"
 #include "filter/vacuity.hpp"
 #include "psp/filter.hpp"
+#include "psp/ordered_language.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
@@ -123,7 +124,8 @@ struct SpecFormat<tlsf::Specification> {
     static std::optional<bool> realisable(const tlsf::Specification& spec,
                                           RealizabilityChecker& real) {
         return real.check_realizability_ltl(spec.to_ltl(), spec.m_inputs,
-                                            spec.m_outputs);
+                                            spec.m_outputs,
+                                            tlsf::specification_sides(spec));
     }
 
     static bool has_valid_guarantee(const tlsf::Specification& spec,
@@ -156,7 +158,8 @@ struct SpecFormat<psp::Specification> {
     static std::optional<bool> realisable(const psp::Specification& spec,
                                           RealizabilityChecker& real) {
         return real.check_realizability_ltl(spec.to_ltl(), spec.m_in_atoms,
-                                            spec.m_out_atoms);
+                                            spec.m_out_atoms,
+                                            psp::specification_sides(spec));
     }
 
     static bool has_valid_guarantee(const psp::Specification& spec,
