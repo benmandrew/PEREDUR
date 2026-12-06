@@ -216,6 +216,29 @@ Formula Formula::Builder::pop() {
 
 std::size_t Formula::Builder::size() const noexcept { return m_starts.size(); }
 
+std::vector<Formula> Formula::chain_operands(Kind kind) const {
+    assert(prop_formula_internal::is_binary_node(kind));
+    const std::vector<prop_formula_internal::Node>& nodes = m_impl->m_nodes;
+    if (nodes.back().m_type != kind) {
+        return {*this};
+    }
+    std::vector<Formula> operands;
+    std::vector<std::size_t> stack{nodes.size() - 1};
+    while (!stack.empty()) {
+        const std::size_t index = stack.back();
+        stack.pop_back();
+        const prop_formula_internal::Node& node = nodes[index];
+        if (node.m_type == kind) {
+            stack.push_back(node.m_right);
+            stack.push_back(node.m_left);
+            continue;
+        }
+        operands.push_back(from_node_arena(
+            prop_formula_internal::extract_subtree(nodes, index)));
+    }
+    return operands;
+}
+
 Formula::Kind Formula::kind() const {
     assert(!m_impl->m_nodes.empty());
     return m_impl->m_nodes.back().m_type;

@@ -1,6 +1,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "prop_formula.hpp"
 #include "test_registry.hpp"
@@ -301,6 +302,24 @@ TEST(test_builder_matches_make) {
     const Formula joined = out.pop();
     expect(joined == Formula::make_binary(Kind::Or, prop_q, expected),
            "builder: push offsets a formula above an operand");
+}
+
+// chain_operands reads the chain off the arena. Equality compares arenas, so
+// the operands come out as standalone arenas, in order.
+TEST(test_chain_operands_match_binary_children) {
+    using Kind = Formula::Kind;
+    const Formula prop_p = atom("p");
+    const Formula prop_q = atom("q");
+    const Formula either = Formula::make_binary(Kind::Or, prop_q, prop_p);
+    const Formula next = Formula::make_unary(Kind::Next, prop_p);
+    const Formula chain = Formula::make_binary(
+        Kind::And, Formula::make_binary(Kind::And, prop_p, either),
+        Formula::make_binary(Kind::And, next, prop_q));
+    const std::vector<Formula> operands = chain.chain_operands(Kind::And);
+    expect(operands == std::vector<Formula>{prop_p, either, next, prop_q},
+           "chain operands: a nested And chain, left to right");
+    expect(chain.chain_operands(Kind::Or) == std::vector<Formula>{chain},
+           "chain operands: a root of another kind is its own operand");
 }
 
 }  // namespace

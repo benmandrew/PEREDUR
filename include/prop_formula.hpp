@@ -174,6 +174,14 @@ class Formula {
     [[nodiscard]] std::optional<std::pair<Formula, Formula>> binary_children()
         const;
 
+    /// Returns the operands of the chain of @p kind nodes at this formula's
+    /// root, left to right: `a & (b | c) & d` under Kind::And gives `a`,
+    /// `b | c` and `d`. A formula whose root is not @p kind is its own one
+    /// operand. Costs time linear in the size of the formula, where walking
+    /// the chain with binary_children() costs quadratic time on a deep one.
+    /// @param kind A binary kind
+    [[nodiscard]] std::vector<Formula> chain_operands(Kind kind) const;
+
     /// Rewrites this formula using a post-order callback.
     /// Children are rewritten before their parent; if the callback returns a
     /// replacement, that replacement is used for the current subtree.
