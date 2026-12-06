@@ -61,8 +61,14 @@ struct FretishScorers {
         const std::vector<std::size_t> positions = conflict_degree_order(
             slots.size(), [&original_spec, &slots,
                            &real](const std::vector<std::size_t>& indices) {
-                Specification subset = original_spec;
-                subset.m_guarantees.clear();
+                // As with_guarantee_subset in status.cpp builds it.
+                static_assert(sizeof(Specification) ==
+                              5 * sizeof(std::vector<int>));
+                Specification subset;
+                subset.m_assumptions = original_spec.m_assumptions;
+                subset.m_in_atoms = original_spec.m_in_atoms;
+                subset.m_out_atoms = original_spec.m_out_atoms;
+                subset.m_modes = original_spec.m_modes;
                 subset.m_guarantees.reserve(indices.size());
                 for (const std::size_t index : indices) {
                     subset.m_guarantees.push_back(

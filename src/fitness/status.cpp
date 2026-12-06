@@ -508,8 +508,14 @@ namespace {
 Specification with_guarantee_subset(const Specification& specification,
                                     const std::vector<std::size_t>& slots,
                                     const std::vector<std::size_t>& indices) {
-    Specification subset = specification;
-    subset.m_guarantees.clear();
+    // Copied field by field, so that the guarantees the subset drops are never
+    // copied. The assert fails when Specification gains a field this misses.
+    static_assert(sizeof(Specification) == 5 * sizeof(std::vector<int>));
+    Specification subset;
+    subset.m_assumptions = specification.m_assumptions;
+    subset.m_in_atoms = specification.m_in_atoms;
+    subset.m_out_atoms = specification.m_out_atoms;
+    subset.m_modes = specification.m_modes;
     subset.m_guarantees.reserve(indices.size());
     for (const std::size_t index : indices) {
         assert(index < slots.size());
