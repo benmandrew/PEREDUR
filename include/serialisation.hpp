@@ -473,7 +473,12 @@ inline std::optional<std::string> validate_modes_json(
             if (!req.contains("scope") || !req.at("scope").contains("mode")) {
                 continue;
             }
-            const auto mode = req.at("scope").at("mode").get<std::string>();
+            // Classify the mode as from_json(Scope) will store it: a padded
+            // or parenthesised name loads as the bare name, so it must be
+            // declared in modes. validate_requirement_json has already
+            // rejected a mode that canonical_mode cannot parse.
+            const std::string mode =
+                canonical_mode(req.at("scope").at("mode").get<std::string>());
             const std::string where = std::string(field) + "[" +
                                       std::to_string(i) + "].scope.mode: '";
             if (is_bare_mode(mode)) {
@@ -482,7 +487,7 @@ inline std::optional<std::string> validate_modes_json(
                 }
                 continue;
             }
-            const Scope scope{ScopeKind::In, canonical_mode(mode)};
+            const Scope scope{ScopeKind::In, mode};
             for (const std::string& atom : scope_mode_atoms(scope)) {
                 if (!is_signal(atom)) {
                     return where + atom +
