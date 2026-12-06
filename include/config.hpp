@@ -446,9 +446,10 @@ struct Config {
     /// Run ltlsynt, ltlfilt, ltl2tgba and autfilt through spot-forkserver, one
     /// forked child of the tool's own code per call, in place of an exec
     /// each. Same answers, without the 4-5 ms of start-up a call; see "Tool
-    /// subprocesses" in docs/dev/performance.md. Off by default: a faster
-    /// call decides some timeout-bounded queries an exec would not.
-    bool spot_server = false;
+    /// subprocesses" in docs/dev/performance.md. On by default since
+    /// 2026-12-05; off reproduces an earlier archive, since a faster call
+    /// decides some timeout-bounded queries an exec would not.
+    bool spot_server = true;
     /// Which engine decides realizability queries; see RealizabilityBackend
     /// and "Symbolic realizability backend" in docs/dev/performance.md.
     RealizabilityBackend realizability_backend = RealizabilityBackend::Ltlsynt;

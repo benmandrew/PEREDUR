@@ -170,8 +170,13 @@ int replay(const fs::path& run_dir, std::size_t orders, bool formula_sites,
     cfg.climb_output = true;
     cfg.climb_orders = orders;
     cfg.climb_formula_sites = formula_sites;
-    apply_tool_timeouts(cfg);
-    set_thread_pool_size(cfg.parallel);
+    // The run's parallel was its share of the host it ran on (run_experiments
+    // divides the CPUs among its jobs), not a property of the run, so a
+    // replay's pool takes the CPUs it has. The config itself stays as
+    // recorded, since the replay checks it against the run's.
+    Config solvers = cfg;
+    solvers.parallel = available_parallelism();
+    start_solvers(solvers);
 
     const fs::path spec_path =
         spec_arg.has_value()

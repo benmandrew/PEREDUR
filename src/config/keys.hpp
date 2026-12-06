@@ -631,9 +631,10 @@ inline constexpr std::array<ConfigKey, 76> k_config_keys{{
      "Run ltlsynt, ltlfilt, ltl2tgba and autfilt through spot-forkserver, "
      "which forks one child of the tool's own code per call, in place of an "
      "exec each. Answers are the tools' own; each call skips 4-5 ms of "
-     "start-up. Off by default, because faster calls decide some queries an "
-     "exec would time out on, which changes a run's output where many calls "
-     "time out. Ignored with a warning where the build has no server.",
+     "start-up. On by default since 2026-12-05. Faster calls decide some "
+     "queries an exec would time out on, so set it to false to reproduce an "
+     "earlier archive where many calls time out. Ignored with a warning "
+     "where the build has no server.",
      "Spot tool calls through spot-forkserver instead of an exec each.\n"
      "Same answers, 4-5 ms less start-up a call.\n"},
     {"runtime", "realizability_backend", &Config::realizability_backend,

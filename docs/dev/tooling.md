@@ -16,6 +16,7 @@ cmake --build build --target lint-cpplint
 cmake --build build --target lint-clang-tidy
 cmake --build build --target lint-cppcheck
 cmake --build build --target lint-config-schema
+cmake --build build --target lint-solver-entry   # drivers go through start_solvers
 
 cmake --build build --target format        # apply clang-format in-place
 cmake --build build --target format-ci     # dry-run (fails if unformatted)

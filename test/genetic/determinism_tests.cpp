@@ -191,8 +191,9 @@ Config golden_config() {
     cfg.implication_order = ImplicationOrder::Pair;
     cfg.assumption_vacuity = true;
     cfg.parallel = 1;
-    // Off, its default. A faster Spot call decides some timeout-bounded
-    // queries an exec does not, so a later default flip must fail here.
+    // Off, though on is the default since 2026-12-05: the goldens were
+    // recorded with execs, and a faster Spot call decides some
+    // timeout-bounded queries an exec does not.
     cfg.spot_server = false;
     // The PSP arms, at 0. A FRETISH golden never reaches them; pinned so that
     // a golden that does fails here rather than re-recording.
