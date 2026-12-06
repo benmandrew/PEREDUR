@@ -633,8 +633,9 @@ inline constexpr std::array<ConfigKey, 76> k_config_keys{{
      "exec each. Answers are the tools' own; each call skips 4-5 ms of "
      "start-up. On by default since 2026-12-05. Faster calls decide some "
      "queries an exec would time out on, so set it to false to reproduce an "
-     "earlier archive where many calls time out. Ignored with a warning "
-     "where the build has no server.",
+     "earlier archive where many calls time out. Where the build has no "
+     "server, runs as execs, with a warning only when the key is set "
+     "explicitly.",
      "Spot tool calls through spot-forkserver instead of an exec each.\n"
      "Same answers, 4-5 ms less start-up a call.\n"},
     {"runtime", "realizability_backend", &Config::realizability_backend,

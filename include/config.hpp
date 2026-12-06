@@ -450,6 +450,10 @@ struct Config {
     /// 2026-12-05; off reproduces an earlier archive, since a faster call
     /// decides some timeout-bounded queries an exec would not.
     bool spot_server = true;
+    /// Whether the config file set runtime.spot_server itself. Not a key:
+    /// where the server cannot run, only an explicit request warns, and the
+    /// default falls back to execs quietly.
+    bool spot_server_explicit = false;
     /// Which engine decides realizability queries; see RealizabilityBackend
     /// and "Symbolic realizability backend" in docs/dev/performance.md.
     RealizabilityBackend realizability_backend = RealizabilityBackend::Ltlsynt;

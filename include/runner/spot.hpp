@@ -127,13 +127,15 @@ std::string autfilt_path();
 /// set_tool_server. The server is `PEREDUR_SPOT_SERVER_PATH` when that is set
 /// and non-empty, and otherwise the `spot-forkserver` this build made.
 ///
-/// Turning it on is refused, with a warning on stderr, where there is no
-/// server: on a platform the build makes none for, when the binary cannot be
-/// run, and when `PEREDUR_SPOT_BIN_DIR` points the tools elsewhere without a
+/// Turning it on is refused where there is no server: on a platform the build
+/// makes none for, when the binary cannot be run, and when
+/// `PEREDUR_SPOT_BIN_DIR` points the tools elsewhere without a
 /// `PEREDUR_SPOT_SERVER_PATH` beside it, since a server answers with the code
-/// of the Spot it was linked from, whatever version the tools are. Returns
-/// whether the server is on.
-bool configure_spot_server(bool enabled);
+/// of the Spot it was linked from, whatever version the tools are. A refusal
+/// warns on stderr only when `warn` is set, as for a config that asked for
+/// the server; the default falls back to execs quietly. Returns whether the
+/// server is on.
+bool configure_spot_server(bool enabled, bool warn = true);
 
 /// What the symbolic realizability backend (`runtime.realizability_backend`,
 /// tools/symgame) did. Guarded by RealizabilityChecker's lock. See "Symbolic
