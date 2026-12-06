@@ -258,7 +258,7 @@ TEST(test_renaming_breaks_symmetric_ties_without_names) {
 }
 
 TEST(test_realizability_key_breaks_symmetric_ties_without_names) {
-    const std::string& key = formula_key::realizability(
+    const std::string key = formula_key::realizability(
         "((a) U (b)) & ((c) U (d))", {"a", "c"}, {"b", "d"});
     for (const std::string& renamed :
          {formula_key::realizability("((c) U (d)) & ((a) U (b))", {"c", "a"},
