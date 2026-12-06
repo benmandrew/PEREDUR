@@ -679,13 +679,14 @@ namespace {
 Formula without_constants(const Formula& formula) {
     const Formula fresh = Formula::make_atom("psp_gutting_constant");
     const Formula negated = Formula::make_unary(Formula::Kind::Not, fresh);
-    return formula.rewrite_post_order(
-        [&fresh, &negated](const Formula& sub) -> std::optional<Formula> {
-            const std::optional<std::string> name = sub.atom_name();
-            if (name == std::optional<std::string>("true")) {
+    return formula.rewrite_subtrees(
+        [&fresh,
+         &negated](const Formula::Subtree& sub) -> std::optional<Formula> {
+            const std::string* name = sub.atom_name();
+            if (name != nullptr && *name == "true") {
                 return Formula::make_binary(Formula::Kind::Or, fresh, negated);
             }
-            if (name == std::optional<std::string>("false")) {
+            if (name != nullptr && *name == "false") {
                 return Formula::make_binary(Formula::Kind::And, fresh, negated);
             }
             return std::nullopt;

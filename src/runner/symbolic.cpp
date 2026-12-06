@@ -175,19 +175,19 @@ bool screened_out(const Conjunct& conjunct) {
         return false;
     }
     // G F G p is F G p, which has no deterministic Büchi automaton.
-    std::optional<Formula> formula = parsed;
-    while (formula.has_value() && formula->kind() == Formula::Kind::Globally) {
-        formula = formula->unary_child();
+    // Views, so peeling a run of G costs nothing per level.
+    Formula::Subtree node = parsed->root();
+    while (node.kind() == Formula::Kind::Globally) {
+        node = node.child();
     }
-    if (!formula.has_value() || formula->kind() != Formula::Kind::Eventually) {
+    if (node.kind() != Formula::Kind::Eventually) {
         return false;
     }
-    const std::optional<Formula> inner = formula->unary_child();
-    if (!inner.has_value() || inner->kind() != Formula::Kind::Globally) {
+    const Formula::Subtree inner = node.child();
+    if (inner.kind() != Formula::Kind::Globally) {
         return false;
     }
-    const std::optional<Formula> body = inner->unary_child();
-    return body.has_value() && is_nonconstant_boolean(*body);
+    return is_nonconstant_boolean(inner.child().formula());
 }
 
 std::string decline_key(const Conjunct& conjunct) {

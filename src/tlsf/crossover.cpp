@@ -39,23 +39,43 @@ bool is_temporal(Formula::Kind kind) {
 // never a bare propositional fragment. It is a set rather than a list, so a
 // subformula occurring twice is no likelier to be drawn than one occurring
 // once; the dedup here keeps that.
+//
+// Walked on an explicit stack over views, so only a subformula that joins the
+// set is copied out, and a formula as deep as it is long cannot overflow the
+// stack.
 void collect_temporal(const Formula& formula, std::vector<Formula>& out) {
-    if (const auto child = formula.unary_child(); child.has_value()) {
-        collect_temporal(*child, out);
-    } else if (const auto children = formula.binary_children();
-               children.has_value()) {
-        collect_temporal(children->first, out);
-        collect_temporal(children->second, out);
-    }
-    if (!is_temporal(formula.kind())) {
-        return;
-    }
-    for (const Formula& seen : out) {
-        if (seen == formula) {
-            return;
+    std::vector<std::pair<Formula::Subtree, bool>> stack{
+        {formula.root(), false}};
+    while (!stack.empty()) {
+        const auto [node, children_done] = stack.back();
+        stack.pop_back();
+        const Formula::Kind kind = node.kind();
+        if (!children_done && kind != Formula::Kind::Atom) {
+            stack.emplace_back(node, true);
+            if (kind == Formula::Kind::Not || kind == Formula::Kind::Next ||
+                kind == Formula::Kind::Eventually ||
+                kind == Formula::Kind::Globally) {
+                stack.emplace_back(node.child(), false);
+            } else {
+                stack.emplace_back(node.right(), false);
+                stack.emplace_back(node.left(), false);
+            }
+            continue;
+        }
+        if (!is_temporal(kind)) {
+            continue;
+        }
+        bool seen_before = false;
+        for (const Formula& seen : out) {
+            if (node.equals(seen)) {
+                seen_before = true;
+                break;
+            }
+        }
+        if (!seen_before) {
+            out.push_back(node.formula());
         }
     }
-    out.push_back(formula);
 }
 
 // Where AuRUS finds no temporal subformula it abandons the merge and drops the
@@ -84,10 +104,10 @@ std::vector<Formula> graft_sites(const Formula& formula) {
 Formula replace_first(const Formula& subject, const Formula& pattern,
                       const Formula& replacement) {
     bool replaced = false;
-    return subject.rewrite_post_order(
+    return subject.rewrite_subtrees(
         [&pattern, &replacement,
-         &replaced](const Formula& subtree) -> std::optional<Formula> {
-            if (replaced || !(subtree == pattern)) {
+         &replaced](const Formula::Subtree& subtree) -> std::optional<Formula> {
+            if (replaced || !subtree.equals(pattern)) {
                 return std::nullopt;
             }
             replaced = true;

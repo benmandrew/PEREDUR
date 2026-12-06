@@ -45,15 +45,11 @@ std::vector<std::size_t> live_slots(const std::vector<Requirement>& reqs) {
 }
 
 void collect_atoms(const Formula& formula, std::set<std::string>& atoms) {
-    (void)formula.rewrite_post_order(
-        [&atoms](const Formula& sub) -> std::optional<Formula> {
-            if (const auto name = sub.atom_name()) {
-                if (*name != "true" && *name != "false") {
-                    atoms.insert(*name);
-                }
-            }
-            return std::nullopt;
-        });
+    formula.visit_post_order([&atoms](Formula::Kind, const std::string* name) {
+        if (name != nullptr && *name != "true" && *name != "false") {
+            atoms.insert(*name);
+        }
+    });
 }
 
 std::size_t count_joint_atoms(const Requirement& lhs, const Requirement& rhs) {
