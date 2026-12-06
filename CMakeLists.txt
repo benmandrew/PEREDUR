@@ -213,8 +213,6 @@ target_include_directories(peredur_fitness PUBLIC include)
 # "fingerprint/lasso.hpp", which lives under src/ because it is not published.
 target_include_directories(peredur_fitness PRIVATE src)
 target_link_libraries(peredur_fitness PUBLIC peredur_core tomlplusplus::tomlplusplus)
-# Include Eigen as a system directory so clang-tidy skips warnings inside it.
-target_include_directories(peredur_fitness SYSTEM PUBLIC ${eigen_SOURCE_DIR})
 target_compile_definitions(peredur_fitness PRIVATE
     GANAK_EXECUTABLE_PATH="${GANAK_EXECUTABLE}"
     SPOT_BIN_DIR="${SPOT_BIN_DIR}"

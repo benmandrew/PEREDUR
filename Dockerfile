@@ -89,9 +89,9 @@ RUN cmake -S . -B "${BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         ${BUILD_JOBS:+-DCMAKE_BUILD_PARALLEL_LEVEL=${BUILD_JOBS}} \
     && cmake --build "${BUILD_DIR}" ${BUILD_JOBS:+--parallel ${BUILD_JOBS}}
 
-# Eigen, cpptrace, nlohmann_json and tomlplusplus. FetchContent populates at
+# cpptrace, nlohmann_json and tomlplusplus. FetchContent populates at
 # configure time into ${CMAKE_BINARY_DIR}/_deps, and re-reads the stamps it
-# leaves there, so staging them here keeps five archive downloads out of the
+# leaves there, so staging them here keeps four archive downloads out of the
 # loop that every source edit re-enters.
 FROM toolchain AS deps
 ARG BUILD_DIR

@@ -65,7 +65,6 @@ function(peredur_add_fuzzer name)
                 "-I${CMAKE_SOURCE_DIR}/include"
                 "-I${CMAKE_SOURCE_DIR}/src"
                 -isystem "${nlohmann_json_SOURCE_DIR}/include"
-                -isystem "${eigen_SOURCE_DIR}"
                 "${_source}"
                 "$<TARGET_FILE:peredur_formaliser>"
                 "$<TARGET_FILE:peredur_fitness>"

@@ -15,9 +15,8 @@
 # Every rule here is in the `peredur` component, so that
 # `cmake --install <dir> --component peredur` stages this project alone.
 # FetchContent brings its dependencies in with add_subdirectory, which brings
-# their install rules with them, and an unqualified install writes Eigen's
-# headers and cpptrace's cmake config beside the binaries, neither of which
-# belongs to this project.
+# their install rules with them, and an unqualified install writes cpptrace's cmake
+# config beside the binaries, which does not belong to this project.
 
 include(GNUInstallDirs)
 

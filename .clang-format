@@ -6,7 +6,7 @@ IncludeCategories:
   # C and POSIX system headers (ending in .h)
   - Regex: '^<[^>]+\.h>'
     Priority: 1
-  # Extension-less headers with path separator (e.g. <Eigen/Dense>)
+  # Extension-less headers with path separator (e.g. <foo/bar>)
   - Regex: '^<[^>]+/[^.>]+>'
     Priority: 1
   # Standard C++ headers (no path separator, no .h)

@@ -490,8 +490,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ github.event.repository.name }}-${{ matrix.compiler || 'clang' }}-third-party-ninja-v4-
 
-      # FetchContent's trees are compiled with the preset's own flags -- Eigen
-      # and cpptrace go into the binaries -- so unlike the tools above these
+      # FetchContent's trees are compiled with the preset's own flags --
+      # cpptrace goes into the binaries -- so unlike the tools above these
       # cannot be shared and the key keeps the preset. The generator is part of
       # it too: FetchContent subbuild caches bake in the generator, so a
       # Makefiles-era cache cannot be restored into a Ninja configure

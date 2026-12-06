@@ -66,7 +66,7 @@ These are obtained by CMake regardless of workflow, so they need no manual insta
 | [Ganak](https://github.com/meelgroup/ganak) | pre-built binary — [`cmake/ganak.cmake`](../cmake/ganak.cmake) |
 | [Spot](https://spot.lre.epita.fr) | built from source — [`cmake/spot.cmake`](../cmake/spot.cmake) |
 | [Black](https://www.black-sat.org) | pre-built `.deb` (Ubuntu 24.04 x86\_64) or built from source — [`cmake/black.cmake`](../cmake/black.cmake) |
-| Eigen, nlohmann\_json, tomlplusplus, cpptrace | FetchContent, header-only — [`cmake/dependencies.cmake`](../cmake/dependencies.cmake) |
+| nlohmann\_json, tomlplusplus, cpptrace | FetchContent — [`cmake/dependencies.cmake`](../cmake/dependencies.cmake) |
 
 Building Spot from source dominates the first configure. Subsequent configures reuse it.
 
