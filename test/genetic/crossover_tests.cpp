@@ -49,6 +49,35 @@ TEST(test_timing_crossover_can_swap_parameters) {
            "crossover: parameter crossover should be able to swap ticks");
 }
 
+// `after 0` is the only timing with a zero count. Swapping it into `within`
+// or `for` must not build `within 0` or `for 0`, which timing_implies asserts
+// it never sees; the offspring takes `immediately`, as the loader reads both.
+TEST(test_timing_crossover_never_builds_a_zero_tick_bound) {
+    const Requirement after_zero{Formula("P"), Formula("Q"),
+                                 timing::after_ticks(0)};
+    for (const Timing& bounded :
+         {timing::within_ticks(3), timing::for_ticks(3)}) {
+        const Requirement other{Formula("P"), Formula("Q"), bounded};
+        // Selector 2 gives the first parent's kind the second's count, and
+        // selector 3 the second's kind the first's count.
+        const Requirement first_kind = crossover_requirements(
+            other, after_zero, make_source({0, 0, 0, 0, 0, 0, 0, 0, 2}, 0));
+        const Requirement second_kind = crossover_requirements(
+            after_zero, other, make_source({0, 0, 0, 0, 0, 0, 0, 0, 3}, 0));
+        expect(first_kind.m_timing == timing::immediately(),
+               "crossover: a zero count lent to within/for gives immediately");
+        expect(second_kind.m_timing == timing::immediately(),
+               "crossover: a zero count lent to within/for gives immediately");
+    }
+    // The other direction still builds `after 3`.
+    const Requirement within_three{Formula("P"), Formula("Q"),
+                                   timing::within_ticks(3)};
+    const Requirement after_three = crossover_requirements(
+        after_zero, within_three, make_source({0, 0, 0, 0, 0, 0, 0, 0, 2}, 0));
+    expect(after_three.m_timing == timing::after_ticks(3),
+           "crossover: after 0 still takes a donated count");
+}
+
 // Condition type and scope each come whole from one parent, on the tenth and
 // eleventh draws, after the two formula fields' eight and the timing's one.
 // Each coin is independent, so either field can come from the second parent

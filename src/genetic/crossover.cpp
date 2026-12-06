@@ -122,8 +122,17 @@ Formula crossover_formula(const Formula& first_parent,
 
 namespace {
 
+// Only `after 0` carries a zero count, and lending it to `within` or `for`
+// would build `within 0` or `for 0`. The loader reads both as `immediately`
+// and timing_implies asserts it never sees them, so the swap builds
+// `immediately` directly, the timing a written repair would reload as.
 template <typename TimingVariant>
 Timing make_parameterized_timing(std::size_t ticks) {
+    if constexpr (!std::is_same_v<TimingVariant, timing::AfterTicks>) {
+        if (ticks == 0) {
+            return timing::immediately();
+        }
+    }
     if constexpr (std::is_same_v<TimingVariant, timing::WithinTicks>) {
         return timing::within_ticks(ticks);
     } else if constexpr (std::is_same_v<TimingVariant, timing::AfterTicks>) {

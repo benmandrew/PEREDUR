@@ -12,6 +12,8 @@ The donor's slot is unrelated to the target's, so material moves between slots. 
 
 Deleted and non-weakenable requirements are never target or donor. AuRUS's `≤ 2 temporal operators` rejection is dropped, the bloat cap doing that job. On TLSF a conjunct with no temporal subformula offers itself as its graft site, since INITIALLY, PRESET, REQUIRE and ASSERT are routinely propositional and crossover would otherwise be a no-op over most of a specification. FRETISH fields are propositional, so that path joins under ∧, ∨, →, ↔ rather than ∧, ∨, U, W.
 
+Two timings that both carry a tick count (`within`, `for`, `after`) can swap counts. `after 0` is the only zero count, and lent to `within` or `for` it gives `immediately`, which is how the loader reads `within 0` and `for 0`; `timing_implies` asserts it never sees either.
+
 The condition type and the scope are each taken whole from one parent on a coin after the timing's draw: two ungated draws per crossover. `test_generation_draw_sequence_is_pinned` holds the stream at 179 draws. The scope keeps its mode, which is sound because `crossover_specifications` refuses parents whose declared modes differ.
 
 ### Order crossover
