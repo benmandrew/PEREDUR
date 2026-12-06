@@ -37,9 +37,9 @@ std::string unprefix_atom_name(const std::string& name) {
 Formula rewrite_atom_names(
     const Formula& formula,
     const std::function<std::string(const std::string&)>& transform) {
-    return formula.rewrite_post_order(
-        [&transform](const Formula& node) -> std::optional<Formula> {
-            if (const std::optional<std::string> name = node.atom_name()) {
+    return formula.rewrite_subtrees(
+        [&transform](const Formula::Subtree& node) -> std::optional<Formula> {
+            if (const std::string* name = node.atom_name()) {
                 return Formula::make_atom(transform(*name));
             }
             return std::nullopt;
@@ -57,30 +57,33 @@ std::vector<std::string> transform_atom_vector(
     return result;
 }
 
+// @p count copies of `head op X(`, then @p last, then @p count closing
+// brackets: the nesting head op X(head op X(... op X(last))). Written in one
+// pass rather than by wrapping the string once per tick, which copied the
+// whole of it every time.
+std::string expand_chain(const std::string& head, const char* connective,
+                         const std::string& last, std::size_t count) {
+    std::string link = head;
+    link += connective;
+    link += "X(";
+    std::string result;
+    result.reserve((count * (link.size() + 1)) + last.size());
+    for (std::size_t i = 0; i < count; ++i) {
+        result += link;
+    }
+    result += last;
+    result.append(count, ')');
+    return result;
+}
+
 // Expands F[0..n] R as R | X(R | X(... | X R)) (n nestings of X).
 std::string expand_within(const std::string& response, std::size_t ticks) {
-    std::string inner = response;
-    for (std::size_t i = 0; i < ticks; ++i) {
-        std::string next = response;
-        next += " | X(";
-        next += inner;
-        next += ")";
-        inner = std::move(next);
-    }
-    return inner;
+    return expand_chain(response, " | ", response, ticks);
 }
 
 // Expands G[0..n] R as R & X(R & X(... & X R)) (n nestings of X).
 std::string expand_for(const std::string& response, std::size_t ticks) {
-    std::string inner = response;
-    for (std::size_t i = 0; i < ticks; ++i) {
-        std::string next = response;
-        next += " & X(";
-        next += inner;
-        next += ")";
-        inner = std::move(next);
-    }
-    return inner;
+    return expand_chain(response, " & ", response, ticks);
 }
 
 // Expands G[0..n](!R) & F[n+1..n+1] R as !R & X(!R & X(... & X R))
@@ -89,17 +92,7 @@ std::string expand_for(const std::string& response, std::size_t ticks) {
 // !R & X(R): R must not hold at the condition tick, but must hold at the
 // next one.
 std::string expand_after(const std::string& response, std::size_t ticks) {
-    std::string not_response = "!";
-    not_response += response;
-    std::string inner = response;
-    for (std::size_t i = 0; i <= ticks; ++i) {
-        std::string next = not_response;
-        next += " & X(";
-        next += inner;
-        next += ")";
-        inner = std::move(next);
-    }
-    return inner;
+    return expand_chain("!" + response, " & ", response, ticks + 1);
 }
 
 // --- Scopes ---------------------------------------------------------------

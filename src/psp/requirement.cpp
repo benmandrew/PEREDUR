@@ -57,9 +57,9 @@ std::string unprefix_atom_name(const std::string& name) {
 }
 
 Formula rewrite_atoms(const Formula& formula, const AtomTransform& transform) {
-    return formula.rewrite_post_order(
-        [&transform](const Formula& node) -> std::optional<Formula> {
-            if (const std::optional<std::string> name = node.atom_name()) {
+    return formula.rewrite_subtrees(
+        [&transform](const Formula::Subtree& node) -> std::optional<Formula> {
+            if (const std::string* name = node.atom_name()) {
                 return Formula::make_atom(transform(*name));
             }
             return std::nullopt;

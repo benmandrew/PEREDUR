@@ -169,7 +169,7 @@ TEST(test_full_subset_keeps_strict_semantics) {
 // A guarantee is commonly one G over a wide conjunction, and that conjunction
 // is a chain as deep as it is wide, which the recursive split overflowed.
 TEST(test_splits_a_wide_conjunction_without_recursing) {
-    constexpr std::size_t k_width = 3000;
+    constexpr std::size_t k_width = 20000;
     std::string conjunction = "a0";
     for (std::size_t i = 1; i < k_width; ++i) {
         conjunction += " & a" + std::to_string(i);

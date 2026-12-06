@@ -722,4 +722,59 @@ TEST(test_end_to_end_evolution) {
     }
 }
 
+// `F a & (F b & (F a & ...))`, @p depth conjunctions deep: a guarantee as
+// deep as it is wide, built without the recursion parsing it would take.
+Formula deep_guarantee(std::size_t depth) {
+    const Formula eventually_a =
+        Formula::make_unary(Formula::Kind::Eventually, Formula::make_atom("a"));
+    const Formula eventually_b =
+        Formula::make_unary(Formula::Kind::Eventually, Formula::make_atom("b"));
+    Formula::Builder out;
+    for (std::size_t index = 0; index <= depth; ++index) {
+        out.push(index % 2 == 0 ? eventually_a : eventually_b);
+    }
+    for (std::size_t index = 0; index < depth; ++index) {
+        out.binary(Formula::Kind::And);
+    }
+    return out.pop();
+}
+
+// Both mutation rewrites and the graft recursed once per level and rebuilt
+// every level with copies of its operands, which overflowed a small stack and
+// cost O(n * d). They now walk on explicit stacks and build on one arena.
+TEST(test_mutation_and_crossover_survive_a_deep_guarantee) {
+    constexpr std::size_t k_depth = 20000;
+    tlsf::Specification spec =
+        parse_main("INPUTS { a; } OUTPUTS { b; } GUARANTEE { b; }");
+    spec.m_guarantee.front().m_formula = deep_guarantee(k_depth);
+    tlsf::Specification donor = spec;
+    donor.m_guarantee.front().m_formula = deep_guarantee(k_depth / 2);
+    const std::size_t size = spec.m_guarantee.front().m_formula.n_subformulae();
+    run_on_small_stack(std::size_t{256} * 1024, [&] {
+        for (const double p_temporal : {0.0, 1.0}) {
+            Config cfg;
+            cfg.tlsf_p_temporal = p_temporal;
+            cfg.p_monotone = 0.0;
+            for (std::size_t seed = 0; seed < 4; ++seed) {
+                const RandomSource rng = make_random_source_from_seed(seed);
+                const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
+                expect(mutated.m_guarantee.size() == 1,
+                       "deep mutation: the guarantee survives");
+                if (p_temporal == 0.0) {
+                    expect(
+                        mutated.m_guarantee.front().m_formula.n_subformulae() >=
+                            size / 2,
+                        "deep mutation: the temporal skeleton is kept");
+                }
+            }
+        }
+        for (std::size_t seed = 0; seed < 4; ++seed) {
+            const RandomSource rng = make_random_source_from_seed(seed);
+            const tlsf::Specification child = tlsf_crossover(spec, donor, rng);
+            expect(child.m_guarantee.size() == 1,
+                   "deep crossover: the guarantee survives");
+        }
+    });
+}
+
 }  // namespace

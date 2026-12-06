@@ -83,6 +83,46 @@ std::vector<Node> build_binary_arena(NodeType type,
 /// Copies the subtree rooted at @p root_index into a standalone arena.
 std::vector<Node> extract_subtree(const std::vector<Node>& nodes,
                                   std::size_t root_index);
+/// Appends a copy of @p source to @p nodes, offsetting its child indices so
+/// they point into @p nodes, and returns the offset.
+std::size_t append_arena(std::vector<Node>& nodes,
+                         const std::vector<Node>& source);
+
+/// Calls @p finish on each node of @p nodes in post-order (children before
+/// their parent, left before right), as the recursive walk would.
+///
+/// It keeps its own stack rather than recursing. A formula's depth is
+/// unbounded where it comes from a tool: one ltl2tgba guard label on
+/// SYNTCOMP's jarvis-gideon is a flat disjunction about 105,000 nodes deep,
+/// and the recursive walk overflowed a 16 MiB worker stack on it.
+///
+/// A frame is visited twice: first to schedule its children, then, once they
+/// are done, to finish the node itself. The right child is pushed before the
+/// left so the left subtree finishes first.
+template <typename Finish>
+void walk_post_order(const std::vector<Node>& nodes, Finish&& finish) {
+    struct Frame {
+        std::size_t m_index = 0;
+        bool m_children_done = false;
+    };
+    std::vector<Frame> stack{{nodes.size() - 1, false}};
+    while (!stack.empty()) {
+        const Frame frame = stack.back();
+        stack.pop_back();
+        const Node& node = nodes[frame.m_index];
+        if (frame.m_children_done || node.m_type == NodeType::Atom) {
+            finish(node);
+            continue;
+        }
+        stack.push_back({frame.m_index, true});
+        if (is_unary_node(node.m_type)) {
+            stack.push_back({node.m_left, false});
+        } else {
+            stack.push_back({node.m_right, false});
+            stack.push_back({node.m_left, false});
+        }
+    }
+}
 
 }  // namespace prop_formula_internal
 

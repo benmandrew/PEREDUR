@@ -1,6 +1,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "prop_formula.hpp"
 #include "test_registry.hpp"
@@ -255,6 +256,70 @@ TEST(test_rewrite_preserves_temporal_skeleton) {
     expect(rewritten.to_string() == "G((z) & (b))",
            "temporal: rewrite replaces a propositional leaf under G, keeping "
            "the temporal skeleton");
+}
+
+// Builder must lay the arena out as make_unary/make_binary do, since hash()
+// and operator< read the arena itself. Equal formulae with unequal arenas
+// would hash apart in every cache keyed on them.
+TEST(test_builder_matches_make) {
+    using Kind = Formula::Kind;
+    const Formula prop_p = atom("p");
+    const Formula prop_q = atom("q");
+    const Formula expected = Formula::make_binary(
+        Kind::Until,
+        Formula::make_binary(Kind::And, Formula::make_unary(Kind::Not, prop_p),
+                             prop_q),
+        Formula::make_unary(
+            Kind::Next,
+            Formula::make_binary(Kind::Implies, prop_q,
+                                 Formula::make_unary(Kind::Globally, prop_p))));
+    Formula::Builder out;
+    out.push(prop_p);
+    out.unary(Kind::Not);
+    out.push(prop_q);
+    out.binary(Kind::And);
+    out.push(prop_q);
+    out.push(prop_p);
+    out.unary(Kind::Globally);
+    out.binary(Kind::Implies);
+    out.unary(Kind::Next);
+    out.binary(Kind::Until);
+    expect(out.size() == 1, "builder: one operand left");
+    const Formula built = out.pop();
+    expect(built == expected && built.hash() == expected.hash(),
+           "builder: same arena as make_unary/make_binary");
+    expect(out.size() == 0, "builder: pop empties the stack");
+
+    // pop() from above another operand rebases the popped run to 0, and
+    // pushing a built formula back offsets it again.
+    out.push(prop_q);
+    out.push(expected);
+    const Formula popped = out.pop();
+    expect(popped == expected && popped.hash() == expected.hash(),
+           "builder: pop from above an operand rebases its indices");
+    out.push(popped);
+    out.binary(Kind::Or);
+    const Formula joined = out.pop();
+    expect(joined == Formula::make_binary(Kind::Or, prop_q, expected),
+           "builder: push offsets a formula above an operand");
+}
+
+// chain_operands reads the chain off the arena. Equality compares arenas, so
+// the operands come out as standalone arenas, in order.
+TEST(test_chain_operands_match_binary_children) {
+    using Kind = Formula::Kind;
+    const Formula prop_p = atom("p");
+    const Formula prop_q = atom("q");
+    const Formula either = Formula::make_binary(Kind::Or, prop_q, prop_p);
+    const Formula next = Formula::make_unary(Kind::Next, prop_p);
+    const Formula chain = Formula::make_binary(
+        Kind::And, Formula::make_binary(Kind::And, prop_p, either),
+        Formula::make_binary(Kind::And, next, prop_q));
+    const std::vector<Formula> operands = chain.chain_operands(Kind::And);
+    expect(operands == std::vector<Formula>{prop_p, either, next, prop_q},
+           "chain operands: a nested And chain, left to right");
+    expect(chain.chain_operands(Kind::Or) == std::vector<Formula>{chain},
+           "chain operands: a root of another kind is its own operand");
 }
 
 }  // namespace

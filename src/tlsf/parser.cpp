@@ -1,5 +1,6 @@
 #include "tlsf/parser.hpp"
 
+#include <cassert>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
@@ -316,37 +317,39 @@ class Parser {
         std::uint8_t m_stage = 0;
         After m_after = After::Start;
         Formula::Kind m_kind = Formula::Kind::Atom;
-        Formula m_lhs;
         std::size_t m_lower = 0;
         std::size_t m_upper = 0;
     };
 
+    // Operands go on one Formula::Builder: a frame leaves its result on top,
+    // and a binary rule's left operand waits below its right one. Building
+    // with make_binary instead copied the operands at every level, which cost
+    // time quadratic in the nesting depth.
     Formula parse_expr() {
         std::vector<Frame> stack(1);
-        // The value the frame just popped returned, which its caller reads
-        // when it resumes.
-        Formula value;
+        Formula::Builder out;
         while (!stack.empty()) {
-            const std::optional<Rule> callee = step(stack.back(), value);
+            const std::optional<Rule> callee = step(stack.back(), out);
             if (callee) {
                 Frame frame;
                 frame.m_rule = *callee;
-                stack.push_back(std::move(frame));
+                stack.push_back(frame);
             } else {
                 stack.pop_back();
             }
         }
-        return value;
+        assert(out.size() == 1);
+        return out.pop();
     }
 
     // Advances @p frame until it calls a rule or returns. Returns the rule to
     // call, having recorded in the frame where to resume; or std::nullopt
-    // with the frame's result in @p value. On resumption @p value holds what
-    // the callee returned.
-    std::optional<Rule> step(Frame& frame, Formula& value) {
+    // with the frame's result on top of @p out. On resumption the callee's
+    // result is on top of @p out.
+    std::optional<Rule> step(Frame& frame, Formula::Builder& out) {
         switch (frame.m_rule) {
             case Rule::Iff:
-                return step_left_chain(frame, value, Rule::Implies,
+                return step_left_chain(frame, out, Rule::Implies,
                                        Formula::Kind::Iff,
                                        [this] { return accept(Tok::Iff); });
             case Rule::Implies:
@@ -356,27 +359,25 @@ class Parser {
                 }
                 if (frame.m_stage == 1) {
                     if (accept(Tok::Implies)) {
-                        frame.m_lhs = std::move(value);
                         frame.m_stage = 2;
                         return Rule::Implies;
                     }
                     return std::nullopt;
                 }
-                value = Formula::make_binary(Formula::Kind::Implies,
-                                             frame.m_lhs, value);
+                out.binary(Formula::Kind::Implies);
                 return std::nullopt;
             case Rule::Or:
                 return step_left_chain(
-                    frame, value, Rule::And, Formula::Kind::Or,
+                    frame, out, Rule::And, Formula::Kind::Or,
                     [this] { return accept_either(Tok::Or, Tok::OrOr); });
             case Rule::And:
                 return step_left_chain(
-                    frame, value, Rule::Until, Formula::Kind::And,
+                    frame, out, Rule::Until, Formula::Kind::And,
                     [this] { return accept_either(Tok::And, Tok::AndAnd); });
             case Rule::Until:
-                return step_until(frame, value);
+                return step_until(frame, out);
             case Rule::Unary:
-                return step_unary(frame, value);
+                return step_unary(frame, out);
         }
         __builtin_unreachable();
     }
@@ -410,33 +411,31 @@ class Parser {
 
     // A left-associative chain: operand (connective operand)*.
     template <typename Connective>
-    static std::optional<Rule> step_left_chain(Frame& frame, Formula& value,
+    static std::optional<Rule> step_left_chain(Frame& frame,
+                                               Formula::Builder& out,
                                                Rule operand, Formula::Kind kind,
                                                Connective connective) {
         if (frame.m_stage == 0) {
             frame.m_stage = 1;
             return operand;
         }
-        if (frame.m_stage == 1) {
-            frame.m_lhs = std::move(value);
-        } else {
-            frame.m_lhs = Formula::make_binary(kind, frame.m_lhs, value);
+        if (frame.m_stage == 2) {
+            out.binary(kind);
         }
         if (connective()) {
             frame.m_stage = 2;
             return operand;
         }
-        value = std::move(frame.m_lhs);
         return std::nullopt;
     }
 
-    std::optional<Rule> step_until(Frame& frame, Formula& value) {
+    std::optional<Rule> step_until(Frame& frame, Formula::Builder& out) {
         if (frame.m_stage == 0) {
             frame.m_stage = 1;
             return Rule::Unary;
         }
         if (frame.m_stage == 2) {
-            value = Formula::make_binary(frame.m_kind, frame.m_lhs, value);
+            out.binary(frame.m_kind);
             return std::nullopt;
         }
         if (peek().m_type == Tok::Ident &&
@@ -449,26 +448,24 @@ class Parser {
             } else if (op_text == "W") {
                 frame.m_kind = Formula::Kind::WeakUntil;
             }
-            frame.m_lhs = std::move(value);
             frame.m_stage = 2;
             return Rule::Until;
         }
         return std::nullopt;
     }
 
-    std::optional<Rule> step_unary(Frame& frame, Formula& value) {
+    std::optional<Rule> step_unary(Frame& frame, Formula::Builder& out) {
         switch (frame.m_after) {
             case After::Start:
-                return start_unary(frame, value);
+                return start_unary(frame, out);
             case After::Unary:
-                value = Formula::make_unary(frame.m_kind, value);
+                out.unary(frame.m_kind);
                 return std::nullopt;
             case After::NextN:
-                value = nest_next(value, frame.m_lower);
+                nest_next(out, frame.m_lower);
                 return std::nullopt;
             case After::Bounded:
-                value = expand_bounded(frame.m_kind, value, frame.m_lower,
-                                       frame.m_upper);
+                expand_bounded(out, frame.m_kind, frame.m_lower, frame.m_upper);
                 return std::nullopt;
             case After::Paren:
                 expect(Tok::RParen, "')'");
@@ -477,7 +474,7 @@ class Parser {
         __builtin_unreachable();
     }
 
-    std::optional<Rule> start_unary(Frame& frame, Formula& value) {
+    std::optional<Rule> start_unary(Frame& frame, Formula::Builder& out) {
         reject_unsupported_operand();
         if (accept(Tok::Not)) {
             frame.m_kind = Formula::Kind::Not;
@@ -504,7 +501,7 @@ class Parser {
             frame.m_after = After::Paren;
             return Rule::Iff;
         }
-        value = parse_operand();
+        out.push(parse_operand());
         return std::nullopt;
     }
 
@@ -543,18 +540,27 @@ class Parser {
         frame.m_after = After::Bounded;
     }
 
-    static Formula expand_bounded(Formula::Kind unary_kind,
-                                  const Formula& operand, std::size_t lower,
-                                  std::size_t upper) {
+    // Replaces the operand on top of @p out with its expansion, the X-chains
+    // of lengths lower..upper joined left to right.
+    static void expand_bounded(Formula::Builder& out, Formula::Kind unary_kind,
+                               std::size_t lower, std::size_t upper) {
         const Formula::Kind combine = (unary_kind == Formula::Kind::Globally)
                                           ? Formula::Kind::And
                                           : Formula::Kind::Or;
-        Formula result = nest_next(operand, lower);
-        for (std::size_t i = lower + 1; i <= upper; ++i) {
-            result =
-                Formula::make_binary(combine, result, nest_next(operand, i));
+        if (lower == upper) {
+            // One chain: extend the operand in place rather than copy it,
+            // which would cost its size at every level of `F[1] F[1] ...`.
+            nest_next(out, lower);
+            return;
         }
-        return result;
+        const Formula operand = out.pop();
+        for (std::size_t i = lower; i <= upper; ++i) {
+            out.push(operand);
+            nest_next(out, i);
+            if (i > lower) {
+                out.binary(combine);
+            }
+        }
     }
 
     std::size_t parse_bound_number() {
@@ -575,12 +581,10 @@ class Parser {
         return value;
     }
 
-    static Formula nest_next(const Formula& operand, std::size_t count) {
-        Formula result = operand;
+    static void nest_next(Formula::Builder& out, std::size_t count) {
         for (std::size_t i = 0; i < count; ++i) {
-            result = Formula::make_unary(Formula::Kind::Next, result);
+            out.unary(Formula::Kind::Next);
         }
-        return result;
     }
 
     // An operand that is not parenthesised: a constant or a signal.

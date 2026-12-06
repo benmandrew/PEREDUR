@@ -394,6 +394,67 @@ TEST(test_formula_sites_stay_strictly_between) {
            "formula sites: a field equal to the original's has none");
 }
 
+// `p<first> & ... & p<last>`, folded to the left, with @p bottom in place of
+// the first operand where it is given.
+Formula and_chain(std::size_t first, std::size_t last,
+                  const std::optional<Formula>& bottom = std::nullopt) {
+    Formula::Builder out;
+    out.push(bottom.value_or(Formula::make_atom("p" + std::to_string(first))));
+    for (std::size_t idx = first + 1; idx <= last; ++idx) {
+        out.push(Formula::make_atom("p" + std::to_string(idx)));
+        out.binary(Formula::Kind::And);
+    }
+    return out.pop();
+}
+
+// The candidates of a field one wide conjunction away from the original are
+// built in time linear in their size: folding the operand list again for
+// every skipped operand made this cubic in the width.
+TEST(test_formula_sites_drop_from_a_wide_conjunction) {
+    constexpr std::size_t k_width = 2000;
+    const Formula current = and_chain(0, k_width - 1);
+    const Formula original = Formula::make_atom("q");
+    const Formula join =
+        Formula::make_binary(Formula::Kind::Or, current, original);
+    // Accepts every drop: no candidate implies the field or is implied by the
+    // original, and each implies the join.
+    const FormulaImplication implies =
+        [&join](const Formula&, const Formula& weaker) -> std::optional<bool> {
+        return weaker == join;
+    };
+    const std::vector<Formula> candidates = formula_site_candidates(
+        current, original, MonotoneDirection::Weaken, implies);
+    expect(candidates.size() == k_width,
+           "wide conjunction: one candidate per dropped operand, got " +
+               std::to_string(candidates.size()));
+    expect(candidates.front() == and_chain(1, k_width - 1),
+           "wide conjunction: the first candidate drops the first operand");
+    expect(candidates[1] == and_chain(1, k_width - 1, Formula::make_atom("p0")),
+           "wide conjunction: the second candidate drops the second operand");
+    expect(candidates.back() == and_chain(0, k_width - 2),
+           "wide conjunction: the last candidate drops the last operand");
+}
+
+// A field that differs from the original only at its deepest leaf has a site
+// at every level of the chain. Building each site's candidates by copying
+// every level above it made this quartic in the depth.
+TEST(test_formula_sites_reach_down_a_deep_chain) {
+    constexpr std::size_t k_depth = 400;
+    const Formula current = and_chain(0, k_depth - 1);
+    const Formula original = and_chain(0, k_depth - 1, Formula::make_atom("q"));
+    std::size_t asked = 0;
+    const FormulaImplication implies = [&asked](const Formula&,
+                                                const Formula&) {
+        ++asked;
+        return std::optional<bool>{};
+    };
+    expect(formula_site_candidates(current, original,
+                                   MonotoneDirection::Strengthen, implies)
+               .empty(),
+           "deep chain: an undecided check keeps nothing");
+    expect(asked > 0, "deep chain: the candidates reach the check");
+}
+
 // A gate that refuses the response step all the way to `a & b & c` still lets
 // the climb reach `a & b` through a Site step, and only with the key on.
 TEST(test_site_steps_move_a_refused_field_part_of_the_way) {

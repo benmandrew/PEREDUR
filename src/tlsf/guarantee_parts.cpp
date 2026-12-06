@@ -19,50 +19,48 @@ constexpr std::size_t k_preset = 1;
 constexpr std::size_t k_assert = 4;
 constexpr std::size_t k_guarantee = 5;
 
-// split_into is total: whatever it is handed comes back as one or more parts
-// covering it. So a node whose kind says it has operands but which does not
-// carry them is an indivisible part rather than a case to assert on, and the
-// checks below say that rather than documenting a precondition an NDEBUG build
-// would drop. The kind tests do make the operands present; what the checks buy
-// is that a violation is a slightly worse partition instead of a dereference
-// of an empty optional.
-//
 // Walked on an explicit stack, left part before right, since a wide
-// conjunction is a chain as deep as it is wide.
+// conjunction is a chain as deep as it is wide. The stack holds views of
+// @p formula, each under a G or not, so a part is copied out once, when it is
+// emitted; taking the operands apart as formulae copied the rest of the chain
+// at every level, O(n * d).
 void split_into(const Formula& formula, std::vector<Formula>& out) {
-    std::vector<Formula> pending{formula};
+    // A view, and whether the part it stands for is G over it.
+    struct Pending {
+        Formula::Subtree m_node;
+        bool m_globally = false;
+    };
+    std::vector<Pending> pending{{formula.root(), false}};
     // Pushes the two halves so that the left one comes off first.
-    const auto push_halves = [&pending](Formula left, Formula right) {
-        pending.push_back(std::move(right));
-        pending.push_back(std::move(left));
+    const auto push_halves = [&pending](const Formula::Subtree& conjunction,
+                                        bool globally) {
+        pending.push_back({conjunction.right(), globally});
+        pending.push_back({conjunction.left(), globally});
     };
     while (!pending.empty()) {
-        const Formula current = std::move(pending.back());
+        const Pending current = pending.back();
         pending.pop_back();
-        if (current.kind() == Formula::Kind::And) {
-            if (auto children = current.binary_children()) {
-                push_halves(std::move(children->first),
-                            std::move(children->second));
-                continue;
-            }
+        const Formula::Subtree& node = current.m_node;
+        if (!current.m_globally && node.kind() == Formula::Kind::And) {
+            push_halves(node, false);
+            continue;
         }
-        if (current.kind() == Formula::Kind::Globally) {
-            const auto child = current.unary_child();
-            if (child && child->kind() == Formula::Kind::And) {
-                // G distributes over conjunction, so this rewrite preserves
-                // the language. It is the one that matters in practice: a TLSF
-                // GUARANTEE is commonly a single G over a wide conjunction.
-                if (const auto inner = child->binary_children()) {
-                    Formula left = Formula::make_unary(Formula::Kind::Globally,
-                                                       inner->first);
-                    Formula right = Formula::make_unary(Formula::Kind::Globally,
-                                                        inner->second);
-                    push_halves(std::move(left), std::move(right));
-                    continue;
-                }
-            }
+        // G distributes over conjunction, so this rewrite preserves the
+        // language. It is the one that matters in practice: a TLSF GUARANTEE
+        // is commonly a single G over a wide conjunction.
+        if (current.m_globally && node.kind() == Formula::Kind::And) {
+            push_halves(node, true);
+            continue;
         }
-        out.push_back(current);
+        if (!current.m_globally && node.kind() == Formula::Kind::Globally &&
+            node.child().kind() == Formula::Kind::And) {
+            push_halves(node.child(), true);
+            continue;
+        }
+        out.push_back(
+            current.m_globally
+                ? Formula::make_unary(Formula::Kind::Globally, node.formula())
+                : node.formula());
     }
 }
 

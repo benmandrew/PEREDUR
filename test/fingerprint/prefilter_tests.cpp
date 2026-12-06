@@ -290,6 +290,49 @@ TEST(test_sampled_bits_are_unchanged) {
     }
 }
 
+// The bits are memoised per formula and word, as the streaming filter redraws
+// its table over its members at every batch. Signals no other test uses, so
+// the first call evaluates every bit, and the later calls must read back what
+// it computed: the same table over the same set, and over a subset the
+// sampled bits and the subset's own model words' bits.
+TEST(test_memoised_bits_match_a_fresh_evaluation) {
+    const std::vector<std::string> ins{"memo_a", "memo_b"};
+    const std::vector<std::string> outs{"memo_c"};
+    const std::vector<Specification> specs{
+        Specification({}, {g_req("memo_c")}, ins, outs),
+        Specification({}, {f_req("memo_c")}, ins, outs),
+        Specification({g_req("memo_a")}, {g_req("memo_c"), f_req("memo_b")},
+                      ins, outs),
+    };
+    const std::vector<PackedFingerprint> fresh =
+        prefilter::fingerprints_of(specs, ImplicationOrder::Implication);
+    expect(fresh.size() == specs.size() &&
+               fresh.front().size() == prefilter::k_sampled_elements + 1,
+           "prefilter memo: three model words follow the sampled ones");
+    expect(prefilter::fingerprints_of(specs, ImplicationOrder::Implication) ==
+               fresh,
+           "prefilter memo: a redrawn table reads the same bits");
+    const std::vector<Specification> subset{specs[0], specs[1]};
+    const std::vector<PackedFingerprint> partial =
+        prefilter::fingerprints_of(subset, ImplicationOrder::Implication);
+    expect(partial.size() == subset.size(), "prefilter memo: no table");
+    for (std::size_t idx = 0; idx < subset.size(); ++idx) {
+        expect(
+            partial[idx].size() == fresh[idx].size() &&
+                std::equal(fresh[idx].begin(),
+                           fresh[idx].begin() + prefilter::k_sampled_elements,
+                           partial[idx].begin()),
+            "prefilter memo: the sampled bits are unchanged");
+        // The subset's two model words are the first two of the full set.
+        const std::uint64_t first_two = 0b11;
+        expect((partial[idx].back() & first_two) ==
+                   (fresh[idx].back() & first_two),
+               "prefilter memo: the model-word bits are unchanged");
+        expect((partial[idx].back() & ~first_two) == 0,
+               "prefilter memo: no third model word");
+    }
+}
+
 // The TLSF route, under strict semantics so the ASSERT section lowers to a W
 // and the model comes back through the weak-operator rewrite. No ASSUME
 // section, whose violation would hand every candidate the same vacuous model.

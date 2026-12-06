@@ -984,4 +984,75 @@ TEST(test_add_assumption_disabled_by_zero_probability) {
            "add-assumption: none added when p_add_assumption is zero");
 }
 
+// A grown tick count stops at timing::k_max_ticks, the most the loader
+// accepts, and the step that would cross it takes the draws a step below the
+// cap takes, so the cap moves no other draw in the stream.
+TEST(test_mutation_holds_ticks_at_the_cap) {
+    constexpr std::size_t k_cap = timing::k_max_ticks;
+    const auto ticks_of = [](const Timing& timing) {
+        return std::visit(
+            [](const auto& value) -> std::size_t {
+                using T = std::decay_t<decltype(value)>;
+                if constexpr (std::is_same_v<T, timing::WithinTicks> ||
+                              std::is_same_v<T, timing::ForTicks> ||
+                              std::is_same_v<T, timing::AfterTicks>) {
+                    return value.m_ticks;
+                } else {
+                    return 0;
+                }
+            },
+            timing);
+    };
+    const auto counted = [](std::size_t value, std::size_t& calls) {
+        return RandomSource([value, &calls](std::size_t upper_bound) {
+            ++calls;
+            return value % upper_bound;
+        });
+    };
+    struct Case {
+        Timing m_below;
+        Timing m_at;
+        Direction m_direction;
+    };
+    const std::vector<Case> cases = {
+        {timing::within_ticks(k_cap - 1), timing::within_ticks(k_cap),
+         Direction::Weaken},
+        {timing::within_ticks((k_cap / 2) + 1), timing::within_ticks(k_cap),
+         Direction::Weaken},
+        {timing::for_ticks(k_cap - 1), timing::for_ticks(k_cap),
+         Direction::Strengthen},
+        {timing::for_ticks((k_cap / 2) + 1), timing::for_ticks(k_cap),
+         Direction::Strengthen},
+        {timing::after_ticks(k_cap - 1), timing::after_ticks(k_cap),
+         Direction::Weaken},
+    };
+    for (const Case& test_case : cases) {
+        for (std::size_t draw = 0; draw < 3; ++draw) {
+            for (const Timing& start : {test_case.m_below, test_case.m_at}) {
+                std::size_t calls = 0;
+                const Timing moved =
+                    mutate_timing(start, test_case.m_direction,
+                                  ScopeKind::Global, {}, counted(draw, calls));
+                expect(ticks_of(moved) <= k_cap,
+                       "mutation: " + to_string(start) + " grew to " +
+                           to_string(moved) + ", past the tick cap");
+                std::size_t below_calls = 0;
+                mutate_timing(test_case.m_below, test_case.m_direction,
+                              ScopeKind::Global, {},
+                              counted(draw, below_calls));
+                expect(calls == below_calls,
+                       "mutation: " + to_string(start) +
+                           " should take the draws a count below the cap "
+                           "takes");
+            }
+        }
+    }
+    const Timing after_at_cap =
+        mutate_timing(timing::after_ticks(k_cap), Direction::Weaken,
+                      ScopeKind::Global, {}, make_source({}, 0U));
+    expect(after_at_cap == timing::after_ticks(k_cap),
+           "mutation: after at the cap has no weakening within the cap, got " +
+               to_string(after_at_cap));
+}
+
 }  // namespace

@@ -20,6 +20,14 @@
 
 namespace timing {
 
+/// The largest tick count a `within`, `for` or `after` timing may carry. The
+/// lowering expands a count into an `X` chain as long as the count, so a
+/// larger one is refused at load and mutation never grows a count past it.
+/// The largest count in any tracked specification is 16 and in any archived
+/// repair 160; `tlsf::k_max_bound_expansion` and `psp::k_max_count` cap the
+/// other two languages.
+inline constexpr std::size_t k_max_ticks = 1024;
+
 /// Response must hold immediately when condition is true.
 struct Immediately {};
 

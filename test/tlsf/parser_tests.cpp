@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -229,7 +230,7 @@ TEST(test_error_cases) {
 
 // A fuzzed file of a few thousand `(` overflowed the stack when each rule
 // was one recursive call. On a 256 KiB stack, recursion fails at a depth of
-// a few hundred; the explicit stack parses each nesting rule 5000 deep.
+// a few hundred; the explicit stack parses each nesting rule 20000 deep.
 TEST(test_deep_nesting_parses_without_overflow) {
     auto first = [](const std::string& body) {
         return tlsf::parse(
@@ -244,9 +245,9 @@ TEST(test_deep_nesting_parses_without_overflow) {
         }
         return out;
     };
-    constexpr std::size_t k_depth = 5000;
-    // Each node copies its operands' arenas, so build time is quadratic in
-    // the depth; past 5000 the suite slows under ASan for no extra cover.
+    // Deep enough that building with make_binary, which copied the operands
+    // at every level, took minutes under ASan.
+    constexpr std::size_t k_depth = 20000;
     run_on_small_stack(std::size_t{256} * 1024, [&] {
         expect(first(repeat(k_depth, "(") + "g" + repeat(k_depth, ")")) ==
                    first("g"),
@@ -263,6 +264,29 @@ TEST(test_deep_nesting_parses_without_overflow) {
     });
     expect(first("((g -> h) U X[2] (h))") == first("(g -> h) U (X (X (h)))"),
            "depth: the frames resume each rule where it left off");
+}
+
+// A section is folded into one conjunction in time linear in its size:
+// folding with make_binary copied the conjunction so far at every conjunct.
+TEST(test_wide_section_lowers_to_a_left_fold) {
+    constexpr std::size_t k_width = 20000;
+    tlsf::Specification spec;
+    spec.m_outputs = {"o"};
+
+    Formula::Builder fold;
+    for (std::size_t idx = 0; idx < k_width; ++idx) {
+        const Formula conjunct = Formula::make_atom("p" + std::to_string(idx));
+        spec.m_guarantee.emplace_back(conjunct);
+        fold.push(conjunct);
+        if (idx > 0) {
+            fold.binary(Formula::Kind::And);
+        }
+    }
+    const Formula expected = fold.pop();
+    expect(spec.to_ltl_formula() == expected,
+           "lowering: a wide GUARANTEE section is its left-folded conjunction");
+    expect(spec.guarantee_ltl() == expected.to_string(),
+           "lowering: guarantee_ltl renders the same conjunction");
 }
 
 TEST(test_to_ltl_standard_lowering) {

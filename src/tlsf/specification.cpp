@@ -113,16 +113,23 @@ std::size_t count_live_guarantees(const Specification& spec) {
 namespace {
 
 /// Folds a section into a single Formula with left-associative And. An empty
-/// section is the constant `true`; a singleton is returned unchanged.
+/// section is the constant `true`; a singleton is returned unchanged. Built on
+/// one arena, since folding with make_binary copies the conjunction so far at
+/// every step.
 Formula conj(const std::vector<Formula>& section) {
     if (section.empty()) {
         return Formula("true");
     }
-    Formula result = section.front();
-    for (std::size_t idx = 1; idx < section.size(); ++idx) {
-        result = Formula::make_binary(Formula::Kind::And, result, section[idx]);
+    if (section.size() == 1) {
+        return section.front();
     }
-    return result;
+    Formula::Builder out;
+    out.push(section.front());
+    for (std::size_t idx = 1; idx < section.size(); ++idx) {
+        out.push(section[idx]);
+        out.binary(Formula::Kind::And);
+    }
+    return out.pop();
 }
 
 /// G(conj(section)); the caller guarantees the section is non-empty.

@@ -49,33 +49,34 @@ std::size_t largest_count(const Timing& lhs, const Timing& rhs) {
         {1, tick_count(lhs).value_or(0), tick_count(rhs).value_or(0)});
 }
 
-void push_unique(std::vector<Timing>& timings, Timing timing) {
-    // std::find would reach std's variant comparison, which needs one on
-    // each alternative, rather than the Timing operator== in requirement.hpp.
-    const bool present =
-        std::any_of(timings.begin(), timings.end(),
-                    [&timing](const Timing& other) { return other == timing; });
-    if (!present) {
-        timings.push_back(std::move(timing));
-    }
-}
-
 // The inputs first, so that one of them wins a tie over an enumerated timing.
 // One tick past the largest count reaches the meet of two `after` timings,
-// `after n` and `after m` both implying `within max(n, m) + 1`.
+// `after n` and `after m` both implying `within max(n, m) + 1`. The enumerated
+// timings are distinct, so only an input can repeat one; comparing each with
+// the two inputs, rather than with the whole list, keeps this linear in the
+// count. Held at timing::k_max_ticks, past which no timing is built.
 std::vector<Timing> timing_candidates(const Timing& lhs, const Timing& rhs) {
-    std::vector<Timing> candidates;
-    push_unique(candidates, lhs);
-    push_unique(candidates, rhs);
-    push_unique(candidates, timing::immediately());
-    push_unique(candidates, timing::next_timepoint());
-    const std::size_t limit = largest_count(lhs, rhs) + 1;
-    for (std::size_t ticks = 1; ticks <= limit; ++ticks) {
-        push_unique(candidates, timing::within_ticks(ticks));
-        push_unique(candidates, timing::for_ticks(ticks));
+    std::vector<Timing> candidates{lhs};
+    if (!(rhs == lhs)) {
+        candidates.push_back(rhs);
     }
-    push_unique(candidates, timing::eventually());
-    push_unique(candidates, timing::always());
+    // std::find would reach std's variant comparison, which needs one on
+    // each alternative, rather than the Timing operator== in requirement.hpp.
+    const auto push_new = [&](Timing timing) {
+        if (!(timing == lhs) && !(timing == rhs)) {
+            candidates.push_back(std::move(timing));
+        }
+    };
+    push_new(timing::immediately());
+    push_new(timing::next_timepoint());
+    const std::size_t limit =
+        std::min(largest_count(lhs, rhs) + 1, timing::k_max_ticks);
+    for (std::size_t ticks = 1; ticks <= limit; ++ticks) {
+        push_new(timing::within_ticks(ticks));
+        push_new(timing::for_ticks(ticks));
+    }
+    push_new(timing::eventually());
+    push_new(timing::always());
     return candidates;
 }
 
@@ -178,15 +179,30 @@ std::optional<Timing> bound_timing(const Timing& lhs, const Timing& rhs,
                    ? above(candidate, other) && !above(other, candidate)
                    : above(other, candidate) && !above(candidate, other);
     };
+    // The first admissible candidate that none is closer than. The order is
+    // transitive, so a candidate is extreme exactly when no extreme one is
+    // closer, and the extremes are found in one pass that keeps them in list
+    // order: a pass costs the count times the number of extremes, a handful,
+    // rather than the count squared.
+    std::vector<const Timing*> extremes;
     for (const Timing& candidate : admissible) {
-        const bool extreme = std::none_of(
-            admissible.begin(), admissible.end(),
-            [&](const Timing& other) { return closer(other, candidate); });
-        if (extreme) {
-            return candidate;
+        const bool dominated = std::any_of(
+            extremes.begin(), extremes.end(),
+            [&](const Timing* other) { return closer(*other, candidate); });
+        if (dominated) {
+            continue;
         }
+        extremes.erase(std::remove_if(extremes.begin(), extremes.end(),
+                                      [&](const Timing* other) {
+                                          return closer(candidate, *other);
+                                      }),
+                       extremes.end());
+        extremes.push_back(&candidate);
     }
-    return std::nullopt;
+    if (extremes.empty()) {
+        return std::nullopt;
+    }
+    return *extremes.front();
 }
 
 // The field-wise combination of two incomparable requirements, unchecked.

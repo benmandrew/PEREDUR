@@ -12,53 +12,43 @@
 
 namespace {
 
+// Descends from the root on views, a coin at each node deciding whether to
+// stop there, so only the subformula chosen is copied out.
 Formula select_subformula(const Formula& formula,
                           const RandomSource& random_source) {
-    switch (formula.kind()) {
-        case Formula::Kind::Atom:
-            return formula;
-        case Formula::Kind::Not: {
-            const auto child_opt = formula.unary_child();
-            if (!child_opt.has_value()) {
-                assert(false);
-                __builtin_unreachable();
-            }
-            const Formula& child = *child_opt;
-            if (!random_source.next_bool()) {
-                return formula;
-            }
-            return select_subformula(child, random_source);
+    Formula::Subtree node = formula.root();
+    while (true) {
+        switch (node.kind()) {
+            case Formula::Kind::Atom:
+                return node.formula();
+            case Formula::Kind::Not:
+                if (!random_source.next_bool()) {
+                    return node.formula();
+                }
+                node = node.child();
+                continue;
+            case Formula::Kind::And:
+            case Formula::Kind::Or:
+            case Formula::Kind::Implies:
+            case Formula::Kind::Iff:
+                if (!random_source.next_bool()) {
+                    return node.formula();
+                }
+                node = random_source.next_bool() ? node.right() : node.left();
+                continue;
+            // FRETISH formulae are propositional; temporal operators never
+            // occur here. Treat any such subtree as an opaque leaf.
+            case Formula::Kind::Next:
+            case Formula::Kind::Eventually:
+            case Formula::Kind::Globally:
+            case Formula::Kind::Until:
+            case Formula::Kind::Release:
+            case Formula::Kind::WeakUntil:
+                return node.formula();
         }
-        case Formula::Kind::And:
-        case Formula::Kind::Or:
-        case Formula::Kind::Implies:
-        case Formula::Kind::Iff: {
-            const auto children_opt = formula.binary_children();
-            if (!children_opt.has_value()) {
-                assert(false);
-                __builtin_unreachable();
-            }
-            const auto& children = *children_opt;
-            if (!random_source.next_bool()) {
-                return formula;
-            }
-            if (!random_source.next_bool()) {
-                return select_subformula(children.first, random_source);
-            }
-            return select_subformula(children.second, random_source);
-        }
-        // FRETISH formulae are propositional; temporal operators never occur
-        // here. Treat any such subtree as an opaque leaf.
-        case Formula::Kind::Next:
-        case Formula::Kind::Eventually:
-        case Formula::Kind::Globally:
-        case Formula::Kind::Until:
-        case Formula::Kind::Release:
-        case Formula::Kind::WeakUntil:
-            return formula;
+        assert(false);
+        __builtin_unreachable();
     }
-    assert(false);
-    __builtin_unreachable();
 }
 
 // The graft site is drawn uniformly over the subject's nodes, as the TLSF path
@@ -73,12 +63,12 @@ Formula graft_at_uniform_site(
     const std::function<Formula(const Formula&)>& merge) {
     const std::size_t site = random_source.next_index(formula.n_subformulae());
     std::size_t visited = 0;
-    return formula.rewrite_post_order(
-        [&](const Formula& subtree) -> std::optional<Formula> {
+    return formula.rewrite_subtrees(
+        [&](const Formula::Subtree& subtree) -> std::optional<Formula> {
             if (visited++ != site) {
                 return std::nullopt;
             }
-            return merge(subtree);
+            return merge(subtree.formula());
         });
 }
 

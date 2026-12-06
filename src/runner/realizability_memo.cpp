@@ -133,9 +133,9 @@ void RealizabilityChecker::record_witness(const std::string& cache_key,
         intern_side(sides.m_guarantees, sides.m_guarantee_requirements);
     const std::uint64_t assumption_signature = signature_of(assumptions);
     const std::uint64_t guarantee_signature = signature_of(guarantees);
-    m_witnesses[scope].push_back(
-        Decided{std::move(assumptions), std::move(guarantees),
-                assumption_signature, guarantee_signature, false});
+    m_witnesses[scope].push(Decided{std::move(assumptions),
+                                    std::move(guarantees), assumption_signature,
+                                    guarantee_signature, false});
 }
 
 bool RealizabilityChecker::proved_unrealizable(
@@ -183,9 +183,14 @@ bool RealizabilityChecker::proved_unrealizable(
     }
     const std::uint64_t assumption_signature = signature_of(assumptions);
     const std::uint64_t guarantee_signature = signature_of(guarantees);
+    // Every witness is unrealizable, so the index's candidates are exactly the
+    // witnesses holding every query assumption.
+    const DecidedTable& table = bucket->second;
+    const std::vector<std::size_t> candidates =
+        table.m_index.subsumption_candidates(assumptions, guarantees);
     return std::any_of(
-        bucket->second.begin(), bucket->second.end(),
-        [&](const Decided& witness) {
+        candidates.begin(), candidates.end(), [&](std::size_t entry) {
+            const Decided& witness = table.m_entries[entry];
             return (assumption_signature & ~witness.m_assumption_signature) ==
                        0 &&
                    (witness.m_guarantee_signature & ~guarantee_signature) ==
@@ -204,9 +209,9 @@ void RealizabilityChecker::remember_verdict(
     // like any other, but it carries no direction, so nothing follows from it
     // about any other query.
     if (have_sides && verdict.has_value()) {
-        m_decided[scope].push_back(
-            Decided{assumption_ids, guarantee_ids, signature_of(assumption_ids),
-                    signature_of(guarantee_ids), *verdict});
+        m_decided[scope].push(Decided{assumption_ids, guarantee_ids,
+                                      signature_of(assumption_ids),
+                                      signature_of(guarantee_ids), *verdict});
     }
 }
 
@@ -251,7 +256,12 @@ std::optional<bool> RealizabilityChecker::subsumed_verdict(
     if (bucket == m_decided.end()) {
         return std::nullopt;
     }
-    for (const Decided& entry : bucket->second) {
+    // The index passes, in order, every entry the tests below can accept, so
+    // the first one accepted is the one a scan of every entry finds first.
+    const DecidedTable& table = bucket->second;
+    for (const std::size_t index :
+         table.m_index.subsumption_candidates(assumptions, guarantees)) {
+        const Decided& entry = table.m_entries[index];
         if (entry.m_realizable) {
             // realizable(A, G) => realizable(A', G') for A' superset A and
             // G' subset G: the same strategy still wins when the system owes
@@ -317,7 +327,12 @@ std::optional<bool> RealizabilityChecker::rule_subsumed_verdict(
     std::vector<int> query_assumptions;
     std::vector<int> entry_guarantees;
     std::vector<int> query_guarantees;
-    for (const Decided& entry : bucket->second) {
+    // Only the entries within k_rule_difference_cap of the query on every
+    // side, which are those bounded_difference accepts, in the same order.
+    const DecidedTable& table = bucket->second;
+    for (const std::size_t index : table.m_index.near_candidates(
+             assumptions, guarantees, k_rule_difference_cap)) {
+        const Decided& entry = table.m_entries[index];
         if (!bounded_difference(entry.m_assumptions,
                                 entry.m_assumption_signature, assumptions,
                                 assumption_signature, entry_assumptions) ||

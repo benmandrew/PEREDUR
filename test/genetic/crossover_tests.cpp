@@ -226,4 +226,37 @@ TEST(test_crossover_accepts_unequal_lengths) {
            "crossover: parents of different guarantee counts still breed");
 }
 
+// `a0 & (a1 | (a2 & ...))`, @p depth deep, built bottom-up on a Builder.
+Formula deep_condition(std::size_t depth) {
+    Formula::Builder out;
+    for (std::size_t index = 0; index <= depth; ++index) {
+        out.push(Formula::make_atom("a" + std::to_string(index % 5)));
+    }
+    for (std::size_t index = 0; index < depth; ++index) {
+        out.binary(index % 2 == 0 ? Formula::Kind::And : Formula::Kind::Or);
+    }
+    return out.pop();
+}
+
+// The graft rebuilt every node with copies of its operands and the atom
+// prefix is rewritten on every to_json, both O(n * d) before. Both now build
+// on one arena; the depth and the small stack check that.
+TEST(test_crossover_and_prefix_survive_a_deep_formula) {
+    constexpr std::size_t k_depth = 20000;
+    const Formula first = deep_condition(k_depth);
+    const Formula second = deep_condition(k_depth / 2);
+    run_on_small_stack(std::size_t{256} * 1024, [&] {
+        for (std::size_t seed = 0; seed < 8; ++seed) {
+            const RandomSource rng = make_random_source_from_seed(seed);
+            const Formula child = crossover_formula(first, second, rng);
+            expect(child.n_subformulae() > 1,
+                   "deep crossover: the offspring is a formula");
+        }
+        const Requirement prefixed = add_atom_prefix(
+            Requirement(first, Formula("r"), timing::immediately()));
+        expect(strip_atom_prefix(prefixed).m_condition == first,
+               "deep prefix: stripping the prefix gives the formula back");
+    });
+}
+
 }  // namespace

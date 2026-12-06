@@ -153,33 +153,27 @@ Formula mutate_formula(const Formula& formula,
                        const RandomSource& random_source) {
     assert(random_source);
     const std::size_t n_subformulas = formula.n_subformulae();
+    // Views, not copies: a subtree is copied only where a draw fires, so the
+    // walk is linear in the formula rather than in the sum of subtree sizes.
     const auto mutation_function =
-        [&](const Formula& subtree) -> std::optional<Formula> {
+        [&](const Formula::Subtree& subtree) -> std::optional<Formula> {
         if (random_source.next_index(n_subformulas) != 0) {
             return std::nullopt;
         }
         switch (subtree.kind()) {
             case Formula::Kind::Atom:
-                return mutate_atom_formula(subtree, atoms, random_source);
-            case Formula::Kind::Not: {
-                auto child_opt = subtree.unary_child();
-                if (!child_opt.has_value()) {
-                    assert(false);
-                    __builtin_unreachable();
-                }
-                return mutate_not_subtree(*child_opt, atoms, random_source);
-            }
+                return mutate_atom_formula(subtree.formula(), atoms,
+                                           random_source);
+            case Formula::Kind::Not:
+                return mutate_not_subtree(subtree.child().formula(), atoms,
+                                          random_source);
             case Formula::Kind::And:
             case Formula::Kind::Or:
             case Formula::Kind::Implies:
-            case Formula::Kind::Iff: {
-                const auto children_opt = subtree.binary_children();
-                if (!children_opt.has_value()) {
-                    assert(false);
-                    __builtin_unreachable();
-                }
-                return mutate_binary_subtree(*children_opt, random_source);
-            }
+            case Formula::Kind::Iff:
+                return mutate_binary_subtree(
+                    {subtree.left().formula(), subtree.right().formula()},
+                    random_source);
             // FRETISH formulae are propositional; temporal operators never
             // occur here. Leave any such subtree unmutated.
             case Formula::Kind::Next:
@@ -192,7 +186,7 @@ Formula mutate_formula(const Formula& formula,
         }
         return std::nullopt;
     };
-    auto mutated = formula.rewrite_post_order(mutation_function);
+    auto mutated = formula.rewrite_subtrees(mutation_function);
     mutated.remove_double_negation();
     return mutated;
 }
@@ -222,6 +216,12 @@ bool draws_large(double base, double scale, const RandomSource& random_source) {
 constexpr double k_half = 0.5;
 constexpr double k_two_thirds = 2.0 / 3.0;
 
+// A grown tick count, held at timing::k_max_ticks. The step is drawn first and
+// then clamped, so a count at the cap takes the same draws as one below it.
+std::size_t grown_ticks(std::size_t ticks) {
+    return std::min(ticks, timing::k_max_ticks);
+}
+
 Timing weaken_for_timing(const timing::ForTicks& for_ticks,
                          const RandomSource& random_source, StepScale scale) {
     if (for_ticks.m_ticks == 1) {
@@ -244,19 +244,19 @@ Timing weaken_within_timing(const timing::WithinTicks& within_ticks,
                             StepScale scale) {
     if (scale.m_factor.has_value()) {
         if (!draws_large(k_two_thirds, *scale.m_factor, random_source)) {
-            return timing::within_ticks(within_ticks.m_ticks + 1);
+            return timing::within_ticks(grown_ticks(within_ticks.m_ticks + 1));
         }
         return random_source.next_bool()
-                   ? timing::within_ticks(within_ticks.m_ticks * 2)
+                   ? timing::within_ticks(grown_ticks(within_ticks.m_ticks * 2))
                    : timing::eventually();
     }
     std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
-            return timing::within_ticks(within_ticks.m_ticks + 1);
+            return timing::within_ticks(grown_ticks(within_ticks.m_ticks + 1));
         case 1:
-            return timing::within_ticks(within_ticks.m_ticks * 2);
+            return timing::within_ticks(grown_ticks(within_ticks.m_ticks * 2));
         case 2:
             return timing::eventually();
         default:
@@ -270,19 +270,19 @@ Timing strengthen_for_timing(const timing::ForTicks& for_ticks,
                              StepScale scale) {
     if (scale.m_factor.has_value()) {
         if (!draws_large(k_two_thirds, *scale.m_factor, random_source)) {
-            return timing::for_ticks(for_ticks.m_ticks + 1);
+            return timing::for_ticks(grown_ticks(for_ticks.m_ticks + 1));
         }
         return random_source.next_bool()
-                   ? timing::for_ticks(for_ticks.m_ticks * 2)
+                   ? timing::for_ticks(grown_ticks(for_ticks.m_ticks * 2))
                    : timing::always();
     }
     std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
-            return timing::for_ticks(for_ticks.m_ticks + 1);
+            return timing::for_ticks(grown_ticks(for_ticks.m_ticks + 1));
         case 1:
-            return timing::for_ticks(for_ticks.m_ticks * 2);
+            return timing::for_ticks(grown_ticks(for_ticks.m_ticks * 2));
         case 2:
             return timing::always();
         default:
@@ -465,6 +465,11 @@ Timing weaken_timing(const Timing& timing,
         } else if constexpr (std::is_same_v<T, timing::ForTicks>) {
             return weaken_for_timing(value, random_source, scale);
         } else if constexpr (std::is_same_v<T, timing::AfterTicks>) {
+            // `within n` at the cap is not below `after n`, so a count at the
+            // cap stays where it is.
+            if (value.m_ticks >= timing::k_max_ticks) {
+                return value;
+            }
             return timing::within_ticks(value.m_ticks + 1);
         } else if constexpr (std::is_same_v<T, timing::WithinTicks>) {
             return weaken_within_timing(value, random_source, scale);

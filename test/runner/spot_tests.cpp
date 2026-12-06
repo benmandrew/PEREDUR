@@ -1,7 +1,11 @@
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
+#include <iterator>
 #include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -9,6 +13,7 @@
 
 #include "requirement.hpp"
 #include "runner/atom_names.hpp"
+#include "runner/decided_index.hpp"
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
 #include "runner/spot_internal.hpp"
@@ -942,6 +947,112 @@ TEST(test_atom_names_reject_empty_name) {
     const std::optional<std::string> unsafe =
         runner::first_unsafe_atom_name({"a", ""}, {"b"});
     expect(unsafe.has_value(), "atom-names: an empty name is rejected");
+}
+
+// The ids of @p lhs missing from @p rhs, both sorted.
+std::size_t count_missing(const std::vector<int>& lhs,
+                          const std::vector<int>& rhs) {
+    std::vector<int> out;
+    std::set_difference(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(),
+                        std::back_inserter(out));
+    return out.size();
+}
+
+struct IndexedEntry {
+    std::vector<int> assumptions;
+    std::vector<int> guarantees;
+    bool realizable = false;
+};
+
+// What the subsumption pass can accept: a realizable entry holding every
+// query guarantee, or an unrealizable one holding every query assumption.
+bool may_subsume(const IndexedEntry& entry, const std::vector<int>& assumptions,
+                 const std::vector<int>& guarantees) {
+    return entry.realizable
+               ? count_missing(guarantees, entry.guarantees) == 0
+               : count_missing(assumptions, entry.assumptions) == 0;
+}
+
+// What the rule pass can accept: within four ids of the query each way.
+bool is_near(const IndexedEntry& entry, const std::vector<int>& assumptions,
+             const std::vector<int>& guarantees) {
+    return count_missing(assumptions, entry.assumptions) <= 4 &&
+           count_missing(entry.assumptions, assumptions) <= 4 &&
+           count_missing(guarantees, entry.guarantees) <= 4 &&
+           count_missing(entry.guarantees, guarantees) <= 4;
+}
+
+TEST(test_decided_index_matches_a_full_scan) {
+    // NOLINTNEXTLINE(bugprone-random-generator-seed): a fixed case set
+    std::mt19937 rng(7);
+    // A sorted id set: mostly the first few ids, which every set shares as
+    // the unmutated conjuncts of one original do, plus a few drawn from 200,
+    // past the 64 a signature tells apart.
+    const auto random_ids = [&rng] {
+        std::vector<int> ids;
+        for (int core = 0; core < 6; ++core) {
+            if (rng() % 5 != 0) {
+                ids.push_back(core);
+            }
+        }
+        const std::size_t extra = rng() % 5;
+        for (std::size_t idx = 0; idx < extra; ++idx) {
+            ids.push_back(static_cast<int>(rng() % 200));
+        }
+        std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        return ids;
+    };
+    DecidedIndex index;
+    std::vector<IndexedEntry> entries;
+    expect(index.subsumption_candidates({}, {}).empty() &&
+               index.near_candidates({1}, {2}, 4).empty(),
+           "decided-index: an empty index has no candidates");
+    // 300 entries end part-way through a 64-entry word.
+    for (int added = 0; added < 300; ++added) {
+        std::vector<int> assumptions = random_ids();
+        std::vector<int> guarantees = random_ids();
+        const bool decided_realizable = rng() % 2 == 0;
+        IndexedEntry entry{std::move(assumptions), std::move(guarantees),
+                           decided_realizable};
+        index.add(entry.assumptions, entry.guarantees, entry.realizable);
+        entries.push_back(std::move(entry));
+    }
+    expect(index.size() == entries.size(), "decided-index: size counts adds");
+    std::size_t n_subsumed = 0;
+    std::size_t n_near = 0;
+    for (int query = 0; query < 400; ++query) {
+        std::vector<int> assumptions = random_ids();
+        std::vector<int> guarantees = random_ids();
+        if (query % 4 == 0) {
+            // An id no entry holds, past every row.
+            guarantees.push_back(1000);
+        }
+        std::vector<std::size_t> subsumed;
+        std::vector<std::size_t> near;
+        for (std::size_t idx = 0; idx < entries.size(); ++idx) {
+            if (may_subsume(entries[idx], assumptions, guarantees)) {
+                subsumed.push_back(idx);
+            }
+            if (is_near(entries[idx], assumptions, guarantees)) {
+                near.push_back(idx);
+            }
+        }
+        n_subsumed += subsumed.size();
+        n_near += near.size();
+        expect(
+            index.subsumption_candidates(assumptions, guarantees) == subsumed,
+            "decided-index: subsumption candidates are the entries "
+            "holding the query's side, in order");
+        expect(index.near_candidates(assumptions, guarantees, 4) == near,
+               "decided-index: near candidates are the entries within four "
+               "ids each way, in order");
+    }
+    // Both predicates are exercised, and neither passes everything.
+    expect(n_subsumed > 0 && n_subsumed < 400 * entries.size(),
+           "decided-index: the subsumption cases are mixed");
+    expect(n_near > 0 && n_near < 400 * entries.size(),
+           "decided-index: the near cases are mixed");
 }
 
 }  // namespace
