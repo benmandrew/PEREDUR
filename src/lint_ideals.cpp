@@ -40,6 +40,7 @@
 #include <vector>
 
 #include "driver_support.hpp"
+#include "filter/implication_relation.hpp"
 #include "filter/well_separation.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
@@ -254,23 +255,16 @@ std::vector<std::filesystem::path> ideal_paths(
 // some repair implies some ideal, so where A implies B the weaker B always
 // governs and A cannot change the score. Equivalent pairs are duplication and
 // are called out separately, since one of the two is simply dead weight.
-template <typename Spec>
+// @p implies(i, j) is whether ideal i implies ideal j.
+template <typename Implies>
 void report_redundancy(const std::vector<std::string>& names,
-                       const std::vector<Spec>& specs,
-                       SatisfiabilityChecker& sat, ImplicationOrder order) {
-    for (std::size_t i = 0; i < specs.size(); ++i) {
-        for (std::size_t j = 0; j < specs.size(); ++j) {
-            if (i == j) {
+                       const Implies& implies) {
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        for (std::size_t j = 0; j < names.size(); ++j) {
+            if (i == j || !implies(i, j).value_or(false)) {
                 continue;
             }
-            const std::optional<bool> forward =
-                SpecFormat<Spec>::implies(specs[i], specs[j], sat, order);
-            const std::optional<bool> backward =
-                SpecFormat<Spec>::implies(specs[j], specs[i], sat, order);
-            if (!forward.value_or(false)) {
-                continue;
-            }
-            if (backward.value_or(false)) {
+            if (implies(j, i).value_or(false)) {
                 // Equivalent. Report once, from the lexicographically first.
                 if (i < j) {
                     std::cout << "  " << names[i] << " is equivalent to "
@@ -321,14 +315,35 @@ std::size_t lint_subject(const std::filesystem::path& dir,
     std::cout << subject_name(dir) << " (" << paths.size() << " ideals)\n";
     print_header();
 
-    std::vector<Spec> ideals;
+    // The specification first, then its ideals, in one relation: every
+    // direction this subject asks goes out as one parallel batch.
+    std::vector<Spec> specs{spec};
     std::vector<std::string> names;
-    std::size_t failures = 0;
     for (const auto& path : paths) {
-        const Spec ideal = Format::load(path.string(), "cannot read file");
+        specs.push_back(Format::load(path.string(), "cannot read file"));
+        names.push_back(path.filename().string());
+    }
+    const std::size_t n_specs = specs.size();
+    std::vector<typename ImplicationRelation<Spec>::Direction> directions;
+    for (std::size_t lhs = 0; lhs < n_specs; ++lhs) {
+        for (std::size_t rhs = 1; rhs < n_specs; ++rhs) {
+            directions.emplace_back(lhs, rhs);
+        }
+    }
+    const std::vector<std::optional<bool>> verdicts =
+        ImplicationRelation<Spec>(specs, sat, order).implies(directions);
+    // Ideal i is specs[i + 1]; the specification is specs[0].
+    const auto implies = [&verdicts, n_specs](std::size_t lhs,
+                                              std::size_t rhs) {
+        return verdicts[(lhs * (n_specs - 1)) + rhs - 1];
+    };
+
+    std::size_t failures = 0;
+    for (std::size_t idx = 0; idx < names.size(); ++idx) {
+        const Spec& ideal = specs[idx + 1];
         Verdict verdict;
-        verdict.name = path.filename().string();
-        verdict.weakening = Format::implies(spec, ideal, sat, order);
+        verdict.name = names[idx];
+        verdict.weakening = implies(0, idx + 1);
         verdict.realisable = Format::realisable(ideal, real);
         verdict.separated = !specification_is_not_well_separated(ideal, real);
         verdict.nontrivial = !Format::has_valid_guarantee(ideal, sat);
@@ -338,10 +353,10 @@ std::size_t lint_subject(const std::filesystem::path& dir,
             failed(verdict.weakening) || failed(verdict.realisable) ||
             failed(verdict.separated) || failed(verdict.nontrivial) ||
             !verdict.reachable);
-        ideals.push_back(ideal);
-        names.push_back(verdict.name);
     }
-    report_redundancy(names, ideals, sat, order);
+    report_redundancy(names, [&implies](std::size_t lhs, std::size_t rhs) {
+        return implies(lhs + 1, rhs + 1);
+    });
     return failures;
 }
 

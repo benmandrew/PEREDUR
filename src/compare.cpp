@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -8,7 +7,6 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -17,15 +15,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "bounded_async.hpp"
 #include "driver_support.hpp"
+#include "filter/implication_relation.hpp"
 #include "psp/specification.hpp"
 #include "repair/manifest.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "serialisation.hpp"
 #include "spec_format.hpp"
-#include "thread_pool.hpp"
 #include "tlsf/specification.hpp"
 
 namespace {
@@ -37,13 +34,13 @@ struct Args {
     OfflineSolvers solvers;
 };
 
-constexpr SolverFlags k_flags{SolverFlags::Timeout::Black, false};
+constexpr SolverFlags k_flags{SolverFlags::Timeout::Black, true};
 
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
-        << " --repairs <dir> --ideals <dir> [--timeout S] [--order O]\n"
-        << "       [--no-spot-server]\n"
+        << " --repairs <dir> --ideals <dir> [--timeout S] [--jobs N]\n"
+        << "       [--order O] [--no-spot-server]\n"
         << "\n"
         << "Compares each repair in the repairs directory against every\n"
         << "ideal in the ideals directory and reports whether the found\n"
@@ -238,72 +235,92 @@ Relation classify(std::optional<bool> fwd, std::optional<bool> rev) {
     return Relation::Timeout;
 }
 
+// The forward (repair implies ideal) and reverse verdicts of every pair, the
+// pairs in row-major order over repairs and then ideals.
+//
+// COMPARE_DIRECTIONS=fwd|rev skips the other direction, which the caller
+// (scripts/compare_pairs.py's dirs column) has already refuted on a sampled
+// word; a skipped direction reports 0.
+template <typename Spec>
+std::vector<std::pair<std::optional<bool>, std::optional<bool>>> grid_verdicts(
+    const std::vector<Entry<Spec>>& repairs,
+    const std::vector<Entry<Spec>>& ideals, SatisfiabilityChecker& checker,
+    ImplicationOrder order) {
+    const std::size_t n_repairs = repairs.size();
+    const std::size_t n_ideals = ideals.size();
+    const char* dirs_env = std::getenv("COMPARE_DIRECTIONS");
+    const std::string dirs = dirs_env != nullptr ? dirs_env : "both";
+    const bool do_fwd = dirs != "rev";
+    const bool do_rev = dirs != "fwd";
+
+    // Repairs first, then ideals, in one relation, so the fingerprints draw
+    // model words from both sides.
+    std::vector<Spec> specs;
+    specs.reserve(n_repairs + n_ideals);
+    for (const Entry<Spec>& entry : repairs) {
+        specs.push_back(entry.spec);
+    }
+    for (const Entry<Spec>& entry : ideals) {
+        specs.push_back(entry.spec);
+    }
+    std::vector<typename ImplicationRelation<Spec>::Direction> directions;
+    for (std::size_t rep = 0; rep < n_repairs; ++rep) {
+        for (std::size_t ide = 0; ide < n_ideals; ++ide) {
+            if (do_fwd) {
+                directions.emplace_back(rep, n_repairs + ide);
+            }
+            if (do_rev) {
+                directions.emplace_back(n_repairs + ide, rep);
+            }
+        }
+    }
+    const std::vector<std::optional<bool>> verdicts =
+        ImplicationRelation<Spec>(specs, checker, order).implies(directions);
+    std::vector<std::pair<std::optional<bool>, std::optional<bool>>> grid;
+    grid.reserve(n_repairs * n_ideals);
+    std::size_t next = 0;
+    for (std::size_t pair = 0; pair < n_repairs * n_ideals; ++pair) {
+        const std::optional<bool> fwd = do_fwd ? verdicts[next++] : false;
+        const std::optional<bool> rev = do_rev ? verdicts[next++] : false;
+        grid.emplace_back(fwd, rev);
+    }
+    return grid;
+}
+
 // Runs the n_repairs x n_ideals implication grid and prints, for each repair,
-// its strongest relation to any ideal plus a summary.
+// its strongest relation to any ideal plus a summary. Every pair's
+// per-direction verdicts go to stderr as DIR lines, since the relation alone
+// cannot say which direction an undecided pair lacks.
 template <typename Spec>
 void run_and_report(const std::vector<Entry<Spec>>& repairs,
                     const std::vector<Entry<Spec>>& ideals,
                     SatisfiabilityChecker& checker, ImplicationOrder order) {
     const std::size_t n_repairs = repairs.size();
     const std::size_t n_ideals = ideals.size();
-    const std::size_t n_tasks = n_repairs * n_ideals;
-    const std::size_t max_in_flight = dispatch_window();
-
-    struct BestResult {
-        Relation rel = Relation::Timeout;
-        std::size_t ideal_idx = 0;
-    };
-    std::vector<BestResult> best_per_repair(n_repairs);
-
-    // COMPARE_DIRECTIONS=fwd|rev skips the other direction, which the caller
-    // (scripts/compare_pairs.py's dirs column) has already refuted on a
-    // sampled word; a skipped direction reports 0. Every pair's per-direction
-    // verdicts go to stderr as DIR lines, since the relation alone cannot say
-    // which direction an undecided pair lacks.
-    const char* dirs_env = std::getenv("COMPARE_DIRECTIONS");
-    const std::string dirs = dirs_env != nullptr ? dirs_env : "both";
-    const bool do_fwd = dirs != "rev";
-    const bool do_rev = dirs != "fwd";
-    std::mutex dir_mutex;
+    const auto grid = grid_verdicts(repairs, ideals, checker, order);
     const auto tri = [](std::optional<bool> verdict) {
         if (!verdict.has_value()) {
             return "?";
         }
         return *verdict ? "1" : "0";
     };
-
-    run_bounded_async(
-        n_tasks, max_in_flight,
-        [&](std::size_t task_idx) {
-            const std::size_t rep = task_idx / n_ideals;
-            const std::size_t ide = task_idx % n_ideals;
-            return [&, rep, ide] {
-                const std::optional<bool> fwd =
-                    do_fwd ? SpecFormat<Spec>::implies(repairs[rep].spec,
-                                                       ideals[ide].spec,
-                                                       checker, order)
-                           : std::optional<bool>(false);
-                const std::optional<bool> rev =
-                    do_rev ? SpecFormat<Spec>::implies(ideals[ide].spec,
-                                                       repairs[rep].spec,
-                                                       checker, order)
-                           : std::optional<bool>(false);
-                {
-                    const std::scoped_lock lock(dir_mutex);
-                    std::cerr << "DIR\t" << repairs[rep].name << "\t"
-                              << ideals[ide].name << "\t" << tri(fwd) << "\t"
-                              << tri(rev) << "\n";
-                }
-                return classify(fwd, rev);
-            };
-        },
-        [&](std::size_t task_idx, Relation rel) {
-            const std::size_t rep = task_idx / n_ideals;
-            const std::size_t ide = task_idx % n_ideals;
+    struct BestResult {
+        Relation rel = Relation::Timeout;
+        std::size_t ideal_idx = 0;
+    };
+    std::vector<BestResult> best_per_repair(n_repairs);
+    for (std::size_t rep = 0; rep < n_repairs; ++rep) {
+        for (std::size_t ide = 0; ide < n_ideals; ++ide) {
+            const auto [fwd, rev] = grid[(rep * n_ideals) + ide];
+            std::cerr << "DIR\t" << repairs[rep].name << "\t"
+                      << ideals[ide].name << "\t" << tri(fwd) << "\t"
+                      << tri(rev) << "\n";
+            const Relation rel = classify(fwd, rev);
             if (rel > best_per_repair[rep].rel) {
                 best_per_repair[rep] = {rel, ide};
             }
-        });
+        }
+    }
 
     std::array<std::size_t, k_relation_info.size()> counts{};
     for (std::size_t idx = 0; idx < n_repairs; ++idx) {

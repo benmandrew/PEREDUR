@@ -5,7 +5,7 @@ Drivers that applied solver settings, or asked solver questions, through
 their own copy of a layer drifted apart: compare skipped the implication
 prefilter, and realize and mucs ran ltlsynt with no limit and no
 decomposition re-ask. Each rule below names a call and the only files that
-may make it; every driver goes through those files instead. Comments are
+may make it; every other file goes through those files instead. Comments are
 ignored, and test/ is not checked.
 
 Usage: check_solver_entry.py [--root DIR]
@@ -42,6 +42,19 @@ RULES = [
         "set_controller_reuse_min_",
         {"src/config_io.cpp"},
         "start_solvers / start_offline_solvers (src/driver_support.hpp)",
+    ),
+    # Matches tlsf_spec_implies and psp::spec_implies too. The files that
+    # define them may call them; everything else asks through the dispatch.
+    (
+        "spec_implies(",
+        {
+            "src/filter/implication.cpp",
+            "src/filter/implication_check.cpp",
+            "src/tlsf/filter.cpp",
+            "src/psp/filter.cpp",
+        },
+        "implication_verdict (include/filter/implication.hpp), or "
+        "ImplicationRelation (src/filter/implication_relation.hpp) for a set",
     ),
 ]
 

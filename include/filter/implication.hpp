@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstddef>
 #include <functional>
+#include <optional>
 
 #include "config.hpp"
 #include "genetic/generation.hpp"
@@ -61,13 +62,41 @@ struct ImplicationFilterStats {
     /// Requirements a rule proved implied while `spec_implies` built a
     /// residual: an assumption of the source implied by the destination's in
     /// its slot, or a guarantee of the destination implied by the source's.
-    /// Identical lowerings are not counted. FRETISH only.
+    /// Identical lowerings are not counted. On TLSF, the conjuncts a rule
+    /// proved implied by one conjunct of the same section, under either
+    /// order (`tlsf_spec_implies`).
     inline static std::atomic<std::size_t> n_rule_covered{0};
 };
 
 /// Ranks candidates within one equivalence class, higher surviving. Returning
 /// the same value for two specs is allowed; the filter breaks the remaining
 /// ties on the specification's `operator<` so the survivor stays deterministic.
+namespace tlsf {
+struct Specification;
+}  // namespace tlsf
+namespace psp {
+struct Specification;
+}  // namespace psp
+
+/// Whether @p from implies @p dest under @p order, in the language of the
+/// two specifications; nullopt when the solver could not decide. The one place
+/// a language's implication call is chosen: the filters, the output gate and
+/// `ImplicationRelation` all ask through it.
+std::optional<bool> implication_verdict(const Specification& from,
+                                        const Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order);
+/// The TLSF twin.
+std::optional<bool> implication_verdict(const tlsf::Specification& from,
+                                        const tlsf::Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order);
+/// The PSP twin.
+std::optional<bool> implication_verdict(const psp::Specification& from,
+                                        const psp::Specification& dest,
+                                        SatisfiabilityChecker& checker,
+                                        ImplicationOrder order);
+
 template <typename Spec>
 using SimilarityKeyT = std::function<double(const Spec&)>;
 

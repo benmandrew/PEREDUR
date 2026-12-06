@@ -89,13 +89,6 @@ struct SpecFormat<Specification> {
                lhs.m_out_atoms == rhs.m_out_atoms && lhs.m_modes == rhs.m_modes;
     }
 
-    static std::optional<bool> implies(const Specification& from,
-                                       const Specification& dest,
-                                       SatisfiabilityChecker& checker,
-                                       ImplicationOrder order) {
-        return spec_implies(from, dest, checker, order);
-    }
-
     static std::optional<bool> realisable(const Specification& spec,
                                           RealizabilityChecker& real) {
         return real.check_realizability(spec);
@@ -125,13 +118,6 @@ struct SpecFormat<tlsf::Specification> {
     static bool same_alphabet(const tlsf::Specification& lhs,
                               const tlsf::Specification& rhs) {
         return lhs.m_inputs == rhs.m_inputs && lhs.m_outputs == rhs.m_outputs;
-    }
-
-    static std::optional<bool> implies(const tlsf::Specification& from,
-                                       const tlsf::Specification& dest,
-                                       SatisfiabilityChecker& checker,
-                                       ImplicationOrder order) {
-        return tlsf_spec_implies(from, dest, checker, order);
     }
 
     static std::optional<bool> realisable(const tlsf::Specification& spec,
@@ -165,13 +151,6 @@ struct SpecFormat<psp::Specification> {
                               const psp::Specification& rhs) {
         return lhs.m_in_atoms == rhs.m_in_atoms &&
                lhs.m_out_atoms == rhs.m_out_atoms;
-    }
-
-    static std::optional<bool> implies(const psp::Specification& from,
-                                       const psp::Specification& dest,
-                                       SatisfiabilityChecker& checker,
-                                       ImplicationOrder order) {
-        return psp::spec_implies(from, dest, checker, order);
     }
 
     static std::optional<bool> realisable(const psp::Specification& spec,

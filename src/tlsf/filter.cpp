@@ -14,6 +14,7 @@
 #include "prop_formula.hpp"
 #include "runner/black.hpp"
 #include "thread_pool.hpp"
+#include "tlsf/implication.hpp"
 #include "tlsf/specification.hpp"
 
 bool tlsf_is_trivially_vacuous(const tlsf::Specification& spec) {
@@ -94,15 +95,41 @@ std::vector<std::string> sorted_live(const tlsf::Section& section) {
     return rendered;
 }
 
-// Marks removed each live conjunct of @p dest that @p from also carries, and
+// Whether @p stronger covers @p conjunct, the live entry of the weaker
+// section in @p slot: by a live entry rendered the same (@p carried, from
+// sorted_live), or by one that formula_implies_syntactically proves implies
+// it, the entry in the same slot asked first. Only the rule's covers are
+// counted, in ImplicationFilterStats::n_rule_covered.
+bool covered(const tlsf::Section& stronger,
+             const std::vector<std::string>& carried, std::size_t slot,
+             const Formula& conjunct) {
+    if (std::binary_search(carried.begin(), carried.end(),
+                           conjunct.to_string())) {
+        return true;
+    }
+    const auto proves = [&conjunct](const tlsf::SectionEntry& entry) {
+        return !entry.m_removed &&
+               tlsf::formula_implies_syntactically(entry.m_formula, conjunct);
+    };
+    bool proved = slot < stronger.size() && proves(stronger[slot]);
+    for (std::size_t idx = 0; !proved && idx < stronger.size(); ++idx) {
+        proved = idx != slot && proves(stronger[idx]);
+    }
+    if (proved) {
+        ImplicationFilterStats::n_rule_covered.fetch_add(
+            1, std::memory_order_relaxed);
+    }
+    return proved;
+}
+
+// Marks removed each live conjunct of @p dest that @p from covers, and
 // reports whether it marked any.
-bool drop_shared(const tlsf::Section& from, tlsf::Section& dest) {
+bool drop_covered(const tlsf::Section& from, tlsf::Section& dest) {
     const std::vector<std::string> carried = sorted_live(from);
     bool dropped = false;
-    for (tlsf::SectionEntry& entry : dest) {
-        if (!entry.m_removed &&
-            std::binary_search(carried.begin(), carried.end(),
-                               entry.m_formula.to_string())) {
+    for (std::size_t slot = 0; slot < dest.size(); ++slot) {
+        tlsf::SectionEntry& entry = dest[slot];
+        if (!entry.m_removed && covered(from, carried, slot, entry.m_formula)) {
             entry.m_removed = true;
             dropped = true;
         }
@@ -122,10 +149,10 @@ std::optional<tlsf::Specification> tlsf_residual_destination(
     }
     tlsf::Specification residual = dest;
     // Each call runs, not just the first to drop something.
-    const bool dropped_preset = drop_shared(from.m_preset, residual.m_preset);
-    const bool dropped_assert = drop_shared(from.m_assert, residual.m_assert);
+    const bool dropped_preset = drop_covered(from.m_preset, residual.m_preset);
+    const bool dropped_assert = drop_covered(from.m_assert, residual.m_assert);
     const bool dropped_guarantee =
-        drop_shared(from.m_guarantee, residual.m_guarantee);
+        drop_covered(from.m_guarantee, residual.m_guarantee);
     if (!dropped_preset && !dropped_assert && !dropped_guarantee) {
         return std::nullopt;
     }
@@ -176,17 +203,21 @@ std::vector<std::string> live_strings(const tlsf::Section& section) {
 }
 
 // One section's query: @p stronger's conjunction against @p weaker's live
-// conjuncts that @p stronger does not also carry. Sets @p dropped where one
-// was shared.
+// conjuncts that @p stronger does not cover. Sets @p dropped where one was
+// covered.
 SideImplication section_side(const tlsf::Section& stronger,
                              const tlsf::Section& weaker, bool& dropped) {
     const std::vector<std::string> carried = sorted_live(stronger);
     std::vector<std::string> open;
-    for (const std::string& conjunct : live_strings(weaker)) {
-        if (std::binary_search(carried.begin(), carried.end(), conjunct)) {
+    for (std::size_t slot = 0; slot < weaker.size(); ++slot) {
+        const tlsf::SectionEntry& entry = weaker[slot];
+        if (entry.m_removed) {
+            continue;
+        }
+        if (covered(stronger, carried, slot, entry.m_formula)) {
             dropped = true;
         } else {
-            open.push_back(conjunct);
+            open.push_back(entry.m_formula.to_string());
         }
     }
     return {side_conjunction(live_strings(stronger)),

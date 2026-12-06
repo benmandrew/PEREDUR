@@ -5,9 +5,9 @@
 ///
 /// One definition of the sampling, because two fingerprints are only a test
 /// of implication against each other when they were drawn from the same
-/// words. The pairwise sweeps in filter.cpp on both paths and the equivalence
-/// quotient in maximal.cpp all prefilter, and their fingerprints have to
-/// agree.
+/// words. The antichain sweep (`src/filter/antichain.hpp`) and
+/// `ImplicationRelation` (`src/filter/implication_relation.hpp`) both
+/// prefilter through it.
 
 #include <chrono>
 #include <cstddef>
@@ -77,13 +77,19 @@ std::optional<LassoWord> word_of_model(const LassoModel& model,
 /// `formula_key::canonical`, since a model names atoms, and black is asked in
 /// parallel on @p priority's queue.
 ///
+/// @p model_of, where not empty, has one entry per specification, and black
+/// is asked only for those it marks. A model refutes only implications from
+/// its own specification, so a caller asking few of those from a member
+/// saves the call.
+///
 /// Empty where the specifications declare no signals to sample over, or where
 /// one lowering is not a string this codebase's own parser reads back. Losing
 /// the whole table costs speed and nothing else, where a partial one would
 /// need a per-entry guard at every use.
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<tlsf::Specification>& specs, ImplicationOrder order,
-    TaskPriority priority = TaskPriority::Foreground);
+    TaskPriority priority = TaskPriority::Foreground,
+    const std::vector<bool>& model_of = {});
 
 /// The FRETISH twin. Modes join the sampled signals: a scoped requirement's
 /// mode is an atom of the lowered formula that may sit in no atom list
@@ -92,12 +98,14 @@ std::vector<PackedFingerprint> fingerprints_of(
 /// where its mode never holds.
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<Specification>& specs, ImplicationOrder order,
-    TaskPriority priority = TaskPriority::Foreground);
+    TaskPriority priority = TaskPriority::Foreground,
+    const std::vector<bool>& model_of = {});
 
 /// The PSP twin, over the declared inputs and outputs.
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<psp::Specification>& specs, ImplicationOrder order,
-    TaskPriority priority = TaskPriority::Foreground);
+    TaskPriority priority = TaskPriority::Foreground,
+    const std::vector<bool>& model_of = {});
 
 /// True when a model word refutes `lhs -> rhs` and no sampled word does: the
 /// pairs the model words alone took from the solver.

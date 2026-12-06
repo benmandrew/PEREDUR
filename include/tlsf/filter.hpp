@@ -72,8 +72,8 @@ bool tlsf_is_vacuous(const tlsf::Specification& spec,
 /// satisfiable, nullopt when the black query times out. A complete
 /// whole-formula check, as `spec_implies` is on the FRETISH path.
 ///
-/// Where the two share their environment sections, conjuncts both carry in
-/// the same system section are dropped from `dest` first
+/// Where the two share their environment sections, conjuncts of `dest` that
+/// `from` covers in the same system section are dropped from `dest` first
 /// (tlsf_residual_destination), and a `dest` left with none is implied with no
 /// query.
 std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
@@ -95,8 +95,10 @@ std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
 /// order, since the lowering is monotone in each section: antitone in the
 /// three environment sections and monotone in the three system ones. REQUIRE
 /// and ASSERT are compared pointwise rather than under `G`, as the `W` guard
-/// reads them at each position. A conjunct both carry in one section drops
-/// out of the weaker side of that section's query.
+/// reads them at each position. A conjunct of the weaker side of a section's
+/// query drops out of it where the stronger side carries it too, or where
+/// tlsf::formula_implies_syntactically proves that one live conjunct of the
+/// stronger side implies it, the stronger side then implying it on its own.
 std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
                                       const tlsf::Specification& dest,
                                       SatisfiabilityChecker& checker,
@@ -115,8 +117,12 @@ bool tlsf_has_guarantee_valid_under_assumptions(const tlsf::Specification& spec,
                                                 SatisfiabilityChecker& checker);
 
 /// `dest` with every live PRESET, ASSERT and GUARANTEE conjunct that `from`
-/// carries in the same section marked removed, or nothing where that would
-/// change the implication query's answer or drop nothing.
+/// covers in the same section marked removed, or nothing where that would
+/// change the implication query's answer or drop nothing. A conjunct is
+/// covered when `from` carries it, or when
+/// tlsf::formula_implies_syntactically proves that one live conjunct of the
+/// same section of `from` implies it; those are counted in
+/// ImplicationFilterStats::n_rule_covered.
 ///
 /// The answer is unchanged when the two have the same semantics and the same
 /// live INITIALLY, REQUIRE and ASSUME conjuncts. Every system section then
@@ -125,6 +131,8 @@ bool tlsf_has_guarantee_valid_under_assumptions(const tlsf::Specification& spec,
 /// side, and GUARANTEE under `(G ψ_e & φ_e)`. A conjunct `from` supplies
 /// under a premise is one `dest` gets under the same premise, and `W`
 /// distributes over a conjunction on its left, so `from & !dest` and
-/// `from & !residual` hold on the same traces.
+/// `from & !residual` hold on the same traces. The lowering of a section is
+/// monotone in each conjunct (raw, under `G`, or left of `W`), so a conjunct
+/// `from` implies is one `from` supplies under the same premise too.
 std::optional<tlsf::Specification> tlsf_residual_destination(
     const tlsf::Specification& from, const tlsf::Specification& dest);
