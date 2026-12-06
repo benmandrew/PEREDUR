@@ -1,0 +1,27 @@
+INFO {
+  TITLE:       "Converted TSL Specification: torcssteeringsimple"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermturningrightdangleb;
+    ptermturningleftdangleb;
+    ptermrightofcenterdtrackposb;
+    ptermleftofcenterdtrackposb;
+  }
+  OUTPUTS {
+    utermsteersteerrightdb;
+    utermsteersteerleftdb;
+    utermsteersteer;
+  }
+  ASSERT {
+    (! (((utermsteersteerleftdb) && (! ((utermsteersteerrightdb) || (utermsteersteer)))) <-> ((! (((utermsteersteerrightdb) && (! (utermsteersteer))) <-> ((utermsteersteer) && (! (utermsteersteerrightdb))))) && (! (utermsteersteerleftdb)))));
+  }
+  GUARANTEE {
+    (((((G ((ptermrightofcenterdtrackposb) -> (! (ptermleftofcenterdtrackposb)))) && (G ((ptermleftofcenterdtrackposb) -> (! (ptermrightofcenterdtrackposb))))) && (G ((ptermturningleftdangleb) -> (! (ptermturningrightdangleb))))) && (G ((ptermturningrightdangleb) -> (! (ptermturningleftdangleb))))) -> (((G ((ptermrightofcenterdtrackposb) -> (utermsteersteerleftdb))) && (G ((ptermleftofcenterdtrackposb) -> (utermsteersteerrightdb)))) && (G (((! (ptermrightofcenterdtrackposb)) && (! (ptermleftofcenterdtrackposb))) -> (((ptermturningleftdangleb) <-> (utermsteersteerleftdb)) && ((ptermturningrightdangleb) <-> (utermsteersteerrightdb)))))));
+  }
+}
+

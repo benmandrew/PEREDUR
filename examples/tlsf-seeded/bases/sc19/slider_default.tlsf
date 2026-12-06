@@ -1,0 +1,25 @@
+INFO {
+  TITLE:       "Converted TSL Specification: sliderdefault"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermrightmostdposb;
+    ptermleftmostdposb;
+  }
+  OUTPUTS {
+    utermpossubdposvelb;
+    utermpospos;
+    utermposadddposvelb;
+  }
+  ASSERT {
+    (! (((utermpospos) && (! ((utermpossubdposvelb) || (utermposadddposvelb)))) <-> ((! (((utermpossubdposvelb) && (! (utermposadddposvelb))) <-> ((utermposadddposvelb) && (! (utermpossubdposvelb))))) && (! (utermpospos)))));
+  }
+  GUARANTEE {
+    (((G ((utermposadddposvelb) -> (X (! (ptermleftmostdposb))))) && (G ((utermpossubdposvelb) -> (X (! (ptermrightmostdposb)))))) -> (((((G ((ptermleftmostdposb) -> (F (utermposadddposvelb)))) && (G ((ptermrightmostdposb) -> (F (utermpossubdposvelb))))) && (G (((! (ptermleftmostdposb)) && (! (ptermrightmostdposb))) -> (F ((utermpossubdposvelb) || (utermposadddposvelb)))))) && (G ((ptermleftmostdposb) -> ((! (utermpossubdposvelb)) W (ptermrightmostdposb))))) && (G ((ptermrightmostdposb) -> ((! (utermposadddposvelb)) W (ptermleftmostdposb))))));
+  }
+}
+

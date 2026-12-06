@@ -1,0 +1,42 @@
+INFO {
+  TITLE:       "Load Balancing  -  3 Clients"
+  DESCRIPTION: "One of the Acacia+ Example files"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    request2;
+    request1;
+    request0;
+    idle;
+  }
+  OUTPUTS {
+    grant2;
+    grant1;
+    grant0;
+  }
+  ASSUME {
+    (G (F (idle)));
+    (G ((! ((((idle) && (X (! (grant0)))) && (X (! (grant1)))) && (X (! (grant2))))) || (X (idle))));
+    (G ((X (! (grant0))) || (X (((! (request0)) && (! (idle))) U ((! (request0)) && (idle))))));
+  }
+  ASSERT {
+    ((X (! (grant0))) || (request0));
+    ((X (! (grant1))) || (request1));
+    ((X (! (grant2))) || (request2));
+    ((X (! (grant0))) || (X (! (grant1))));
+    ((X (! (grant0))) || (X (! (grant2))));
+    ((X (! (grant1))) || (X (! (grant2))));
+    ((! (request0)) || (X (! (grant1))));
+    ((! (request0)) || (X (! (grant2))));
+    ((((X (! (grant0))) && (X (! (grant1)))) && (X (! (grant2)))) || (idle));
+  }
+  GUARANTEE {
+    (! (F (G ((request0) && (X (! (grant0)))))));
+    (! (F (G ((request1) && (X (! (grant1)))))));
+    (! (F (G ((request2) && (X (! (grant2)))))));
+  }
+}
+

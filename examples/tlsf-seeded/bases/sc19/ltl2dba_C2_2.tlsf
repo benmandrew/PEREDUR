@@ -1,0 +1,20 @@
+INFO {
+  TITLE:       "LTL -> DBA  -  Formula C2 From LtlNfBa Paper"
+  DESCRIPTION: "Conversion of LTL to Deterministic Buchi Automaton"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    p_0;
+    p_1;
+  }
+  OUTPUTS {
+    acc;
+  }
+  GUARANTEE {
+    (((G (F (p_0))) && (G (F (p_1)))) <-> (G (F (acc))));
+  }
+}
+

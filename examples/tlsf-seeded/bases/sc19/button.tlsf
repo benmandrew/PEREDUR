@@ -1,0 +1,27 @@
+INFO {
+  TITLE:       "Converted TSL Specification: button"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    ptermeventdclickb;
+  }
+  OUTPUTS {
+    utermpicrenderbuttondcountb;
+    utermpicpic;
+    utermcountincrementdcountb;
+    utermcountcount;
+  }
+  ASSERT {
+    (! (((utermcountcount) && (! (utermcountincrementdcountb))) <-> ((utermcountincrementdcountb) && (! (utermcountcount)))));
+    (! (((utermpicpic) && (! (utermpicrenderbuttondcountb))) <-> ((utermpicrenderbuttondcountb) && (! (utermpicpic)))));
+  }
+  GUARANTEE {
+    (G ((ptermeventdclickb) <-> (utermcountincrementdcountb)));
+    (G (utermpicrenderbuttondcountb));
+  }
+}
+
