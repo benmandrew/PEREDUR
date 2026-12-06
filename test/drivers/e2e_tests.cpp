@@ -757,8 +757,8 @@ TEST_IN("driver_compare", test_compare_orders_repairs_against_ideals) {
            "compare: a repairs directory that is not there is refused");
 }
 
-// --no-spot-server only moves where the Spot calls run, so compare and
-// realize print what they print through the server.
+// --no-spot-server only moves where the Spot calls run, so compare, realize
+// and mucs print what they print through the server.
 TEST_IN("driver_compare", test_spot_server_flag_keeps_the_answers) {
     if (spot_server_path_source().m_path.empty()) {
         return;
@@ -788,6 +788,12 @@ TEST_IN("driver_compare", test_spot_server_flag_keeps_the_answers) {
     expect(real_served.m_output == real_plain.m_output &&
                contains(real_plain.m_output, "UNREALIZABLE"),
            "realize: --no-spot-server prints the same verdict");
+
+    const DriverRun core_served = run_driver("mucs", {spec});
+    const DriverRun core_plain = run_driver("mucs", {"--no-spot-server", spec});
+    expect(core_plain.m_exit_code == 0 &&
+               core_plain.m_output == core_served.m_output,
+           "mucs: --no-spot-server extracts the same core");
 }
 
 TEST_IN("driver_lint_ideals", test_lint_ideals_checks_a_subject) {
@@ -1751,10 +1757,10 @@ TEST_IN("driver_realize", test_realize_timeout_keeps_the_verdict) {
 
     const DriverRun core = run_driver("mucs", {spec});
     const DriverRun core_unbounded =
-        run_driver("mucs", {"--timeout", "0", "--no-spot-server", spec});
+        run_driver("mucs", {"--timeout", "0", spec});
     expect(core_unbounded.m_exit_code == 0 &&
                core_unbounded.m_output == core.m_output,
-           "mucs: --timeout 0 --no-spot-server extracts the same core");
+           "mucs: --timeout 0 extracts the same core");
     const DriverRun core_bad = run_driver("mucs", {spec, "--timeout"});
     expect(core_bad.m_exit_code == 1,
            "mucs: a --timeout with no value is refused");
