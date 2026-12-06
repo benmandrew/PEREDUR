@@ -41,7 +41,7 @@ if(NOT APPLE)
     set(_fuzz_platform_libs -latomic)
 endif()
 
-set(PEREDUR_FUZZERS ltl_equivalence implication parser counting formula)
+set(PEREDUR_FUZZERS ltl_equivalence implication parser counting formula operators)
 
 function(peredur_add_fuzzer name)
     set(_binary "${CMAKE_CURRENT_BINARY_DIR}/${name}_fuzzer")
