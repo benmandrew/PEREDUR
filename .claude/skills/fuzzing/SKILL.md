@@ -31,7 +31,7 @@ The binaries land in `build-fuzz/fuzz/`. The older `cmake --preset debug -DPERED
 
 ## Run
 
-For anything longer than a quick check, use `scripts/fuzz.py`. It runs the sweep sharded over every core, then one long-lived worker per core on each target's shared corpus, and sets the skip variables for the defects already reported.
+For anything longer than a quick check, use `scripts/fuzz.py`. It runs the sweep sharded over every core, then one long-lived worker per core on each target's shared corpus, and, when a worker crashes on a keyed check, skips that key for the rest of the run.
 
 ```sh
 nice scripts/fuzz.py run --out ~/fuzz-run --seconds 3600 [--cores N] [--only parser,formula] [--no-sweep]
@@ -50,11 +50,11 @@ nice ./build-fuzz/fuzz/fretish_sweep 0 4     # shard 0 of 4
 
 Give `parser_fuzzer` a large `-max_len`. The default 4096 bytes caps a formula at about 2,000 levels of nesting, and the stack overflows of #276 needed 105,000.
 
-## Skip variables
+## Skip variable
 
-Each one turns off checks that fail on a known defect, so that a run looks past it. `fuzz.py` sets any listed in `KNOWN_DEFECTS`, which is empty while no defect is open; a value already in the environment wins. Remove an entry from `KNOWN_DEFECTS` when its defect is fixed.
+`PEREDUR_FUZZ_SKIP` is a comma-separated list of check keys, and every target reads it. A check reports through `fuzz::fail(key, report)` in `fuzz/fuzz_check.hpp`, which prints `fuzz check failed: <key>` on its own line ahead of the report and aborts. With the key in the list, `fail` throws `fuzz::Skipped` and the input is dropped. Formula keys are the check names, the first argument of `violation()`. Implication and operators key a refuted claim by the claim's name, with `-undecided` appended when Spot could not decide.
 
-- `PEREDUR_FUZZ_FORMULA_SKIP` (formula): comma-separated check names, the first argument of each `violation()`.
+`fuzz.py run` adds the key of each crashed check to that target's list, records the crash in `<out>/crashes.jsonl` and keeps the lists in `<out>/skips.json`. `--reset-skips` clears them. `KNOWN_DEFECTS` in the script lists the keys skipped from the start, empty while no defect is open; remove an entry when its defect is fixed. A crash inside the library has no key and cannot be skipped. A skipped check stays off for the rest of the run, so a second bug that fails the same check stays hidden until the key is cleared.
 
 `PEREDUR_FUZZ_SPOT_SERVER=0` makes the targets exec Spot instead of using the fork server.
 

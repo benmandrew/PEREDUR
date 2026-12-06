@@ -76,6 +76,7 @@ function(peredur_add_fuzzer name)
                 ${_fuzz_platform_libs}
                 -o "${_binary}"
         DEPENDS "${_source}" "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_support.hpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_check.hpp"
                 "${CMAKE_CURRENT_SOURCE_DIR}/fretish_check.hpp"
                 peredur_formaliser peredur_fitness peredur_spot_rules
                 peredur_core
@@ -117,6 +118,7 @@ else()
                 ${_fuzz_platform_libs}
                 -o "${_sweep_binary}"
         DEPENDS "${_sweep_source}" "${CMAKE_CURRENT_SOURCE_DIR}/fretish_check.hpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_check.hpp"
                 "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_support.hpp"
                 peredur_formaliser peredur_fitness peredur_spot_rules
                 peredur_core
@@ -146,6 +148,7 @@ add_custom_command(
             ${_fuzz_platform_libs}
             -o "${PEREDUR_SYMGAME_FUZZ_BINARY}"
     DEPENDS ${PEREDUR_SYMGAME_FUZZ_SOURCES}
+            "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_check.hpp"
             "${CMAKE_SOURCE_DIR}/tools/symgame/symgame.hpp"
     COMMENT "Building symgame_fuzzer with ${PEREDUR_FUZZ_CLANGXX} (libFuzzer)"
     VERBATIM

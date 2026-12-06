@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "filter/implication_check.hpp"
+#include "fuzz_check.hpp"
 #include "fuzz_support.hpp"
 #include "psp/implication.hpp"
 #include "psp/requirement.hpp"
@@ -56,12 +57,12 @@ void check_valid(const char* claim, const std::string& ltl,
         decision == fuzz::Decision::OutOfTime) {
         return;
     }
-    std::cerr << (decision == fuzz::Decision::Invalid
-                      ? "unsound implication rule: "
-                      : "ltlfilt could not decide: ")
-              << claim << "\n"
-              << context << "  checked: " << ltl << "\n";
-    std::abort();
+    const bool refuted = decision == fuzz::Decision::Invalid;
+    fuzz::fail(fuzz::key_from(refuted ? std::string(claim)
+                                      : std::string(claim) + " undecided"),
+               std::string(refuted ? "unsound implication rule: "
+                                   : "ltlfilt could not decide: ") +
+                   claim + "\n" + context + "  checked: " + ltl + "\n");
 }
 
 // A formula related to `base`: itself, a fresh one, or `base` strengthened or
@@ -534,16 +535,17 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     // odds of 1 in 8 cut exec/s by 60%.
     bytes.draw_atom_count(2, 10);
     bytes.set_stop_odds(5, 5);
-    switch (bytes.next(3)) {
-        case 0:
-            fret_case(bytes);
-            break;
-        case 1:
-            psp_case(bytes);
-            break;
-        default:
-            tlsf_case(bytes);
-            break;
-    }
-    return 0;
+    return fuzz::run([&] {
+        switch (bytes.next(3)) {
+            case 0:
+                fret_case(bytes);
+                break;
+            case 1:
+                psp_case(bytes);
+                break;
+            default:
+                tlsf_case(bytes);
+                break;
+        }
+    });
 }
