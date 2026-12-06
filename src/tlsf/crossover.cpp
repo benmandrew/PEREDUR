@@ -112,7 +112,14 @@ Formula replace_subformula(const Formula& into, const Formula& from,
 // from @p from under o ∈ {∧, ∨, U, W}, and the join takes its place. U and W
 // are not commutative, so which side the donor lands on is a further draw;
 // ∧ and ∨ take none, as in AuRUS.
+//
+// A @p propositional target, an INITIALLY or PRESET conjunct, joins under
+// {∧, ∨, →, ↔} instead, as the FRETISH graft does: U or W there would put a
+// temporal operator in a section basic TLSF requires to be propositional. →
+// and ↔ stand in for U and W and keep the side draw, so the draws are the
+// same whatever the section; under ↔ the side draw is idle.
 Formula combine_subformula(const Formula& into, const Formula& from,
+                           bool propositional,
                            const RandomSource& random_source) {
     const std::vector<Formula> sites = graft_sites(into);
     const std::vector<Formula> donors = graft_sites(from);
@@ -128,8 +135,11 @@ Formula combine_subformula(const Formula& into, const Formula& from,
             into, site_formula,
             Formula::make_binary(kind, site_formula, donor_formula));
     }
-    const Formula::Kind kind =
+    Formula::Kind kind =
         join_op == 2 ? Formula::Kind::Until : Formula::Kind::WeakUntil;
+    if (propositional) {
+        kind = join_op == 2 ? Formula::Kind::Implies : Formula::Kind::Iff;
+    }
     const bool donor_on_the_right = random_source.next_bool();
     const Formula& lhs = donor_on_the_right ? site_formula : donor_formula;
     const Formula& rhs = donor_on_the_right ? donor_formula : site_formula;
@@ -198,7 +208,8 @@ void cross_side(const std::vector<Slot>& targets, const DonorPools& pools,
     if (random_source.next_bool()) {
         into = replace_subformula(into, donors[donor], random_source);
     } else {
-        into = combine_subformula(into, donors[donor], random_source);
+        into = combine_subformula(into, donors[donor],
+                                  slot.m_section_index == 0, random_source);
     }
 }
 

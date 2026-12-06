@@ -624,6 +624,64 @@ TEST(test_crossover_skips_deleted_conjuncts) {
     }
 }
 
+bool has_temporal(const Formula& formula) {
+    switch (formula.kind()) {
+        case Formula::Kind::Next:
+        case Formula::Kind::Eventually:
+        case Formula::Kind::Globally:
+        case Formula::Kind::Until:
+        case Formula::Kind::Release:
+        case Formula::Kind::WeakUntil:
+            return true;
+        case Formula::Kind::Atom:
+        case Formula::Kind::Not:
+        case Formula::Kind::And:
+        case Formula::Kind::Or:
+        case Formula::Kind::Implies:
+        case Formula::Kind::Iff:
+            break;
+    }
+    if (const auto child = formula.unary_child(); child.has_value()) {
+        return has_temporal(*child);
+    }
+    if (const auto children = formula.binary_children(); children.has_value()) {
+        return has_temporal(children->first) || has_temporal(children->second);
+    }
+    return false;
+}
+
+// INITIALLY and PRESET must stay propositional. Before the fix the join
+// under U or W put a temporal operator there; the operators fuzzer found it.
+// Only the initial sections are live, so every merge targets one.
+TEST(test_crossover_keeps_initial_sections_propositional) {
+    const tlsf::Specification parent_a = parse_main(
+        "INPUTS { r; s; } OUTPUTS { g; h; } "
+        "INITIALLY { r; } PRESET { g; }");
+    const tlsf::Specification parent_b = parse_main(
+        "INPUTS { r; s; } OUTPUTS { g; h; } "
+        "INITIALLY { !s; } PRESET { !h; }");
+
+    bool saw_join = false;
+    for (std::size_t seed = 0; seed < 200; ++seed) {
+        const RandomSource rng = make_random_source_from_seed(seed);
+        const tlsf::Specification child =
+            tlsf_crossover(parent_a, parent_b, rng);
+        for (const tlsf::Section* section :
+             {&child.m_initially, &child.m_preset}) {
+            for (const tlsf::SectionEntry& entry : *section) {
+                expect(!has_temporal(entry.m_formula),
+                       "crossover: INITIALLY and PRESET stay propositional");
+                const Formula::Kind kind = entry.m_formula.kind();
+                saw_join = saw_join || kind == Formula::Kind::Implies ||
+                           kind == Formula::Kind::Iff;
+            }
+        }
+    }
+    expect(saw_join,
+           "crossover: an initial section joins under an implication or a "
+           "biconditional");
+}
+
 TEST(test_end_to_end_evolution) {
     Config cfg;
     cfg.population_size = 4;
