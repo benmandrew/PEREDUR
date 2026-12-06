@@ -76,7 +76,11 @@ std::vector<bool> spot_implications(const std::vector<Implication>& queries) {
 // seed.py's compare filter drops those; most faults are not among them.
 TEST(psp_seeded_edits_are_stronger_or_unproven) {
     const Specification base = cruise();
-    const std::vector<SeededEdit> edits = psp::seeded_edits(base);
+    std::vector<SeededEdit> edits = psp::seeded_edits(base);
+    edits.erase(std::remove_if(
+                    edits.begin(), edits.end(),
+                    [](const SeededEdit& edit) { return edit.m_assumption; }),
+                edits.end());
     expect(!edits.empty(), "the cruise fix has seeded faults");
     std::vector<Implication> queries;
     for (const SeededEdit& edit : edits) {
@@ -123,9 +127,10 @@ TEST(psp_seeded_edits_cover_every_fault_class) {
     for (const SeededEdit& edit : psp::seeded_edits(cruise())) {
         classes.insert(edit.m_edit);
     }
-    for (const char* name : {"pattern-step", "pattern-swap", "scope-step",
-                             "scope-swap", "swap-delimiters", "count-step",
-                             "narrow-field", "flip-literal", "swap-signal"}) {
+    for (const char* name :
+         {"pattern-step", "pattern-swap", "scope-step", "scope-swap",
+          "swap-delimiters", "count-step", "narrow-field", "flip-literal",
+          "swap-signal", "drop-assumption"}) {
         expect(classes.count(name) == 1,
                std::string("no seeded fault of class ") + name);
     }
@@ -159,15 +164,26 @@ TEST(psp_seeded_edits_move_the_expected_fields) {
     expect(before_as_after, "before set is read as after set");
 }
 
-// Assumptions, fixed, unweakenable and removed guarantees are never edited,
-// and apply_seeded_edit replaces exactly the edited slot.
+// Fixed, unweakenable and removed guarantees are never edited, an assumption
+// is only ever dropped, and apply_seeded_edit replaces exactly the edited
+// slot.
 TEST(psp_seeded_edits_leave_frozen_slots_alone) {
     Specification base = cruise();
     base.m_guarantees[1].m_weakenable = false;
     base.m_guarantees[2].m_removed = true;
     base.m_guarantees.push_back(Requirement::fixed(Formula("G F cruise")));
     std::map<std::size_t, std::size_t> per_slot;
+    std::size_t n_drops = 0;
     for (const SeededEdit& edit : psp::seeded_edits(base)) {
+        if (edit.m_assumption) {
+            ++n_drops;
+            const Specification mutant = psp::apply_seeded_edit(base, edit);
+            expect(edit.m_edit == "drop-assumption" &&
+                       mutant.m_guarantees == base.m_guarantees &&
+                       mutant.m_assumptions[edit.m_slot].m_removed,
+                   "a drop tombstones its assumption alone");
+            continue;
+        }
         ++per_slot[edit.m_slot];
         const Specification mutant = psp::apply_seeded_edit(base, edit);
         expect(mutant.m_assumptions == base.m_assumptions,
@@ -179,6 +195,7 @@ TEST(psp_seeded_edits_leave_frozen_slots_alone) {
                    "apply_seeded_edit replaces the edited slot alone");
         }
     }
+    expect(n_drops == base.m_assumptions.size(), "each assumption drops");
     expect(per_slot.count(0) == 1 && per_slot.count(3) == 1,
            "the weakenable slots are edited");
     expect(per_slot.count(1) == 0 && per_slot.count(2) == 0 &&
