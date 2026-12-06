@@ -122,7 +122,10 @@ class SectionConjunctions {
 
    private:
     const std::vector<OrderedSlot>& m_slots;
-    std::array<std::optional<std::optional<Formula>>, 6> m_built;
+    // One per SectionKind; Guarantee is its last value.
+    static constexpr std::size_t k_sections =
+        static_cast<std::size_t>(SectionKind::Guarantee) + 1;
+    std::array<std::optional<std::optional<Formula>>, k_sections> m_built;
 };
 
 // Whether the live entries of @p proving's section of @p target imply
