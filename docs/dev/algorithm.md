@@ -73,7 +73,7 @@ Report "best fitness" as the population maximum, never `population[0]`/`front()`
 
 `make_generation_pipeline` (`src/genetic/pipeline.cpp`) returns named `PipelineStage`s, and `run_generation_pipeline` reports each to an optional `StageObserver`, through which the `pipeline` suite reads every stage's name and population sizes. Breeding must stay a single stage, because mutation and crossover interleave per offspring slot and splitting them reorders the RNG draws; the `determinism` suite pins the draw stream. FRETISH mutation receives a `ParentContext` per offspring, built from the parent's `Scored` entry without a draw, and the original specification by pointer through `GenerationContext::m_original` (see "Blame-targeted slot choice" in `docs/dev/operators.md`).
 
-Two calls that both draw from the `RandomSource` must never be arguments of the same call, because gcc and clang evaluate arguments in opposite orders and seeds stop reproducing across compilers. Sequence each draw into its own local (as `rewrite_post_order` does); the CI gcc job catches this, the goldens being pinned under clang.
+Two calls that both draw from the `RandomSource` must never be arguments of the same call, because gcc and clang evaluate arguments in opposite orders and seeds stop reproducing across compilers. Sequence each draw into its own local (as `mutate_temporal` in `src/tlsf/mutation.cpp` does); the CI gcc job catches this, the goldens being pinned under clang.
 
 ## Parent-verdict stage
 
@@ -98,6 +98,6 @@ TLSF repair evolves the whole specification (`run_monolithic`, `src/tlsf/repair_
 - `Timing` — `std::variant<Immediately, NextTimepoint, WithinTicks, ForTicks, AfterTicks, Eventually, Always, Until, Before>` (see `requirement.hpp`). `Until` and `Before` hold a propositional stop condition `s`.
 - `ConditionType` — `enum class { Trigger, Continual }`: the condition activates a `Requirement` on its rising edge (Trigger) or wherever it holds (Continual).
 - `Requirement` — holds `m_condition`, `m_response`, `m_timing`, `m_condition_type`, the derived `m_ltl` string, and `m_weakenable`. A requirement with `m_weakenable` false is locked: never mutated, used as a crossover source, or simplified. The flag is part of `Requirement`'s identity (`operator<`/`==`/`hash`) and serialises as the optional JSON key `weakenable`, emitted only when `false`. `m_removed` is the removal tombstone (see "Removable guarantees").
-- `Formula` — propositional AST with `syntactic_similarity`, `rewrite_post_order`, `n_subformulae`.
+- `Formula` — propositional AST with `syntactic_similarity`, `rewrite_post_order`, `n_subformulae`. `Formula::Subtree` views a node without copying it, and `Formula::Builder` and `Formula::Assembler` build on one arena, so a walk or a rebuild over views costs time linear in the formula, where one through `unary_child`, `binary_children`, `make_unary` and `make_binary` copies at every level.
 - `TransferSystem` — weighted automaton transition matrix for bounded model counting.
 - `Count` — `long double` (x87 80-bit: integers exact to 2^64, exponent range to 2^16384). Trace counts are consumed only as ratios cast to `double`, so range matters more than integer width; `count_add_overflow`/`count_mul_overflow` report overflow as a non-finite result.

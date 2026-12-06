@@ -149,6 +149,90 @@ class Formula {
         std::vector<std::size_t> m_starts;
     };
 
+    /// A read-only view of one node of a formula and the subtree under it.
+    /// Moving to a child costs O(1), where unary_child() and
+    /// binary_children() copy the child out, so a walk over views is linear
+    /// in the formula's size. A view is valid while the formula it came from
+    /// is alive, or, in a rewrite_subtrees() callback, until the callback
+    /// returns.
+    class Subtree {
+       public:
+        /// The kind of this node.
+        [[nodiscard]] Kind kind() const;
+        /// The atom's name, or null where this node is not an atom.
+        [[nodiscard]] const std::string* atom_name() const;
+        /// The operand of a unary node.
+        [[nodiscard]] Subtree child() const;
+        /// The left operand of a binary node.
+        [[nodiscard]] Subtree left() const;
+        /// The right operand of a binary node.
+        [[nodiscard]] Subtree right() const;
+        /// The number of nodes in this subtree.
+        [[nodiscard]] std::size_t size() const;
+        /// This node's position in the arena it views: distinct for distinct
+        /// nodes of one formula, and less than its n_subformulae().
+        [[nodiscard]] std::size_t index() const;
+        /// A copy of this subtree, as unary_child() and binary_children()
+        /// give it. Costs its size.
+        [[nodiscard]] Formula formula() const;
+        /// Whether formula() would equal @p other, without the copy. A size
+        /// mismatch costs O(1); otherwise at most the size.
+        [[nodiscard]] bool equals(const Formula& other) const;
+
+       private:
+        friend class Formula;
+        friend class Assembler;
+        Subtree(const std::vector<prop_formula_internal::Node>* nodes,
+                std::size_t start, std::size_t root)
+            : m_nodes(nodes), m_start(start), m_root(root) {}
+
+        // Every arena is in post-order, so a subtree is the contiguous run
+        // [m_start, m_root] with its root last.
+        const std::vector<prop_formula_internal::Node>* m_nodes;
+        std::size_t m_start;
+        std::size_t m_root;
+    };
+
+    /// A view of this formula's root.
+    [[nodiscard]] Subtree root() const;
+
+    /// Builds a formula from nodes added in any order, each named by the Id
+    /// that adding it returns. Unlike Builder, an operand need not be on top
+    /// of a stack, so a parent can join operands built in a different order
+    /// from the one they appear in. build() lays the result out as
+    /// make_unary() and make_binary() would, so it hashes and compares the
+    /// same.
+    class Assembler {
+       public:
+        using Id = std::size_t;
+
+        Assembler();
+        ~Assembler();
+        Assembler(const Assembler&) = delete;
+        Assembler& operator=(const Assembler&) = delete;
+        Assembler(Assembler&&) noexcept;
+        Assembler& operator=(Assembler&&) noexcept;
+
+        /// Adds a copy of @p formula; costs its size.
+        Id add(const Formula& formula);
+        /// Adds a copy of @p subtree; costs its size.
+        Id add(const Subtree& subtree);
+        /// Adds op(@p child).
+        /// @param kind  A unary kind, as for make_unary()
+        /// @param child The operand
+        Id unary(Kind kind, Id child);
+        /// Adds @p left op @p right.
+        /// @param kind  A binary kind, as for make_binary()
+        /// @param left  The left operand
+        /// @param right The right operand
+        Id binary(Kind kind, Id left, Id right);
+        /// The formula rooted at @p root; costs its size.
+        [[nodiscard]] Formula build(Id root) const;
+
+       private:
+        std::vector<prop_formula_internal::Node> m_nodes;
+    };
+
     /// Removes all double negations (!!A → A) from this formula in-place.
     void remove_double_negation();
 
@@ -189,6 +273,28 @@ class Formula {
     /// @return                 The rewritten formula
     [[nodiscard]] Formula rewrite_post_order(
         const RewriteCallback& rewrite_callback) const;
+
+    using SubtreeCallback =
+        std::function<std::optional<Formula>(const Subtree&)>;
+
+    /// rewrite_post_order() with the callback given a view of each rewritten
+    /// subtree instead of a copy. A node costs O(1) plus what the callback
+    /// does, so a callback that copies a subtree only where it replaces one
+    /// makes the walk linear, where rewrite_post_order() costs the sum of the
+    /// subtree sizes.
+    /// @param rewrite_callback Callback that can replace a subtree
+    /// @return                 The rewritten formula
+    [[nodiscard]] Formula rewrite_subtrees(
+        const SubtreeCallback& rewrite_callback) const;
+
+    /// This formula with the subtree at @p site replaced by @p replacement,
+    /// as rebuilding each ancestor of the site with make_unary() and
+    /// make_binary() would give it. Costs the size of the result.
+    /// @param site        A view of this formula, not of a copy
+    /// @param replacement The subtree to put in its place
+    /// @return            The formula with the site replaced
+    [[nodiscard]] Formula replace(const Subtree& site,
+                                  const Formula& replacement) const;
 
     /// Visits every node in the order rewrite_post_order calls its callback
     /// (children before their parent, left before right) without building a

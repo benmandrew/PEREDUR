@@ -2,6 +2,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "prop_formula.hpp"
@@ -308,6 +309,287 @@ TEST(test_simplify_cascade) {
         Formula::make_binary(Formula::Kind::Implies, inner, Formula("false"));
     outer.simplify();
     expect(outer.to_string() == "A", "simplify: (A -> false) -> false -> A");
+}
+
+// --- views, rewrite_subtrees, replace and Assembler ---
+
+using Kind = Formula::Kind;
+
+Formula atom(const std::string& name) { return Formula::make_atom(name); }
+
+// `(!(a) & (b U c)) -> X((a) | (b))`: every arity, temporal and boolean.
+Formula mixed_formula() {
+    return Formula::make_binary(
+        Kind::Implies,
+        Formula::make_binary(
+            Kind::And, Formula::make_unary(Kind::Not, atom("a")),
+            Formula::make_binary(Kind::Until, atom("b"), atom("c"))),
+        Formula::make_unary(
+            Kind::Next, Formula::make_binary(Kind::Or, atom("a"), atom("b"))));
+}
+
+// Every node of @p formula as a view, in post-order.
+std::vector<Formula::Subtree> post_order_views(const Formula& formula) {
+    std::vector<Formula::Subtree> out;
+    std::vector<std::pair<Formula::Subtree, bool>> stack{
+        {formula.root(), false}};
+    while (!stack.empty()) {
+        const auto [node, children_done] = stack.back();
+        stack.pop_back();
+        if (children_done || node.kind() == Kind::Atom) {
+            out.push_back(node);
+        } else if (node.kind() == Kind::Not || node.kind() == Kind::Next ||
+                   node.kind() == Kind::Eventually ||
+                   node.kind() == Kind::Globally) {
+            stack.emplace_back(node, true);
+            stack.emplace_back(node.child(), false);
+        } else {
+            stack.emplace_back(node, true);
+            stack.emplace_back(node.right(), false);
+            stack.emplace_back(node.left(), false);
+        }
+    }
+    return out;
+}
+
+// A view's children copy out as unary_child() and binary_children() give
+// them, arena for arena.
+TEST(test_subtree_views_match_extracted_children) {
+    const Formula formula = mixed_formula();
+    const std::vector<Formula::Subtree> views = post_order_views(formula);
+    expect(views.size() == formula.n_subformulae(),
+           "subtree: one view per node");
+    std::vector<bool> seen(formula.n_subformulae(), false);
+    for (const Formula::Subtree& view : views) {
+        expect(view.index() < seen.size() && !seen[view.index()],
+               "subtree: index is distinct and in range");
+        seen[view.index()] = true;
+        const Formula copy = view.formula();
+        expect(copy.n_subformulae() == view.size(),
+               "subtree: size counts the subtree's nodes");
+        expect(view.equals(copy), "subtree: a view equals its own copy");
+        expect(copy.kind() == view.kind(), "subtree: kind");
+        if (const std::string* name = view.atom_name()) {
+            expect(copy.atom_name() == *name, "subtree: atom name");
+        } else if (const auto child = copy.unary_child()) {
+            const Formula from_view = view.child().formula();
+            expect(from_view == *child && from_view.hash() == child->hash(),
+                   "subtree: child() copies out as unary_child()");
+        } else if (const auto children = copy.binary_children()) {
+            const Formula left = view.left().formula();
+            const Formula right = view.right().formula();
+            expect(left == children->first &&
+                       left.hash() == children->first.hash() &&
+                       right == children->second &&
+                       right.hash() == children->second.hash(),
+                   "subtree: left() and right() copy out as "
+                   "binary_children()");
+            expect(!view.left().equals(children->second) ||
+                       children->first == children->second,
+                   "subtree: equals tells operands apart");
+        }
+    }
+    expect(formula.root().formula() == formula,
+           "subtree: the root's copy is the formula");
+}
+
+// rewrite_subtrees gives what rewrite_post_order gives, calling back in the
+// same order on the same subtrees.
+TEST(test_rewrite_subtrees_matches_rewrite_post_order) {
+    const Formula formula = mixed_formula();
+    for (std::size_t period = 1; period <= 4; ++period) {
+        std::vector<std::string> seen_by_copy;
+        std::size_t calls = 0;
+        const Formula by_copy = formula.rewrite_post_order(
+            [&](const Formula& sub) -> std::optional<Formula> {
+                seen_by_copy.push_back(sub.to_string());
+                if (calls++ % period != 0) {
+                    return std::nullopt;
+                }
+                return Formula::make_binary(Kind::WeakUntil, sub, atom("z"));
+            });
+        std::vector<std::string> seen_by_view;
+        calls = 0;
+        const Formula by_view = formula.rewrite_subtrees(
+            [&](const Formula::Subtree& sub) -> std::optional<Formula> {
+                seen_by_view.push_back(sub.formula().to_string());
+                if (calls++ % period != 0) {
+                    return std::nullopt;
+                }
+                return Formula::make_binary(Kind::WeakUntil, sub.formula(),
+                                            atom("z"));
+            });
+        expect(by_view == by_copy && by_view.hash() == by_copy.hash(),
+               "rewrite_subtrees: same result as rewrite_post_order");
+        expect(seen_by_view == seen_by_copy,
+               "rewrite_subtrees: same callbacks on the same subtrees");
+    }
+}
+
+// replace() at each node gives the arena that rebuilding every ancestor
+// with make_unary and make_binary gives.
+TEST(test_replace_matches_rebuild) {
+    const Formula formula = mixed_formula();
+    const Formula replacement = Formula::make_unary(
+        Kind::Globally,
+        Formula::make_binary(Kind::Release, atom("p"), atom("q")));
+    const std::vector<Formula::Subtree> views = post_order_views(formula);
+    for (std::size_t site = 0; site < views.size(); ++site) {
+        std::size_t visited = 0;
+        const Formula rebuilt = formula.rewrite_post_order(
+            [&](const Formula&) -> std::optional<Formula> {
+                if (visited++ != site) {
+                    return std::nullopt;
+                }
+                return replacement;
+            });
+        const Formula replaced = formula.replace(views[site], replacement);
+        expect(replaced == rebuilt && replaced.hash() == rebuilt.hash(),
+               "replace: same arena as the rebuild at site " +
+                   std::to_string(site));
+    }
+}
+
+// An Assembler joins operands added out of order, and lays the result out as
+// make_unary and make_binary do.
+TEST(test_assembler_matches_make) {
+    const Formula formula = mixed_formula();
+    Formula::Assembler out;
+    const Formula::Assembler::Id next =
+        out.unary(Kind::Next,
+                  out.binary(Kind::Or, out.add(atom("a")),
+                             out.add(formula.root().right().child().right())));
+    const Formula::Assembler::Id until = out.add(formula.root().left().right());
+    const Formula::Assembler::Id negation =
+        out.unary(Kind::Not, out.add(atom("a")));
+    const Formula::Assembler::Id root =
+        out.binary(Kind::Implies, out.binary(Kind::And, negation, until), next);
+    const Formula built = out.build(root);
+    expect(built == formula && built.hash() == formula.hash(),
+           "assembler: same arena as make_unary/make_binary");
+    expect(out.build(until) ==
+               Formula::make_binary(Kind::Until, atom("b"), atom("c")),
+           "assembler: builds any node it holds");
+}
+
+// A right-leaning chain `a0 & (a1 & (... & aN))`, which parsing would recurse
+// on, built bottom-up on a Builder.
+Formula right_chain(std::size_t depth, Kind kind) {
+    Formula::Builder out;
+    for (std::size_t index = 0; index <= depth; ++index) {
+        out.push(atom("a" + std::to_string(index % 7)));
+    }
+    for (std::size_t index = 0; index < depth; ++index) {
+        out.binary(kind);
+    }
+    return out.pop();
+}
+
+// `op op ... op a`, @p depth deep.
+Formula unary_chain(std::size_t depth, Kind kind, const Formula& body) {
+    Formula::Builder out;
+    out.push(body);
+    for (std::size_t index = 0; index < depth; ++index) {
+        out.unary(kind);
+    }
+    return out.pop();
+}
+
+constexpr std::size_t k_deep = 20000;
+
+// Each of these used to copy every subtree at every level, quadratic in the
+// depth; the depth here took minutes then and takes milliseconds now. The
+// small stack catches a return to recursion.
+TEST(test_rewrite_subtrees_is_linear_on_deep_formulae) {
+    for (const Formula& deep :
+         {deep_disjunction(k_deep, 7), right_chain(k_deep, Kind::And)}) {
+        run_on_small_stack(k_small_stack, [&deep] {
+            std::size_t calls = 0;
+            const Formula same = deep.rewrite_subtrees(
+                [&calls](const Formula::Subtree&) -> std::optional<Formula> {
+                    ++calls;
+                    return std::nullopt;
+                });
+            expect(same == deep && same.hash() == deep.hash(),
+                   "rewrite_subtrees: identity on a deep formula");
+            expect(calls == deep.n_subformulae(),
+                   "rewrite_subtrees: one call per node");
+            const Formula renamed = deep.rewrite_subtrees(
+                [](const Formula::Subtree& sub) -> std::optional<Formula> {
+                    const std::string* name = sub.atom_name();
+                    if (name == nullptr || *name != "a3") {
+                        return std::nullopt;
+                    }
+                    return Formula::make_unary(Kind::Not, atom("b"));
+                });
+            std::size_t occurrences = 0;
+            deep.visit_post_order(
+                [&occurrences](Kind, const std::string* name) {
+                    occurrences += name != nullptr && *name == "a3" ? 1 : 0;
+                });
+            expect(occurrences > 0 && renamed.n_subformulae() ==
+                                          deep.n_subformulae() + occurrences,
+                   "rewrite_subtrees: every a3 replaced");
+        });
+    }
+}
+
+TEST(test_simplify_is_linear_on_deep_formulae) {
+    run_on_small_stack(k_small_stack, [] {
+        for (const Formula& deep :
+             {deep_disjunction(k_deep, 7), right_chain(k_deep, Kind::And),
+              right_chain(k_deep, Kind::Until)}) {
+            Formula simplified = deep;
+            simplified.simplify();
+            expect(simplified == deep && simplified.hash() == deep.hash(),
+                   "simplify: nothing folds in a chain of distinct operands");
+            Formula stripped = deep;
+            stripped.remove_double_negation();
+            expect(stripped == deep,
+                   "remove_double_negation: nothing to strip");
+        }
+        const Formula body =
+            Formula::make_binary(Kind::And, atom("a"), atom("b"));
+        Formula negations = unary_chain(k_deep, Kind::Not, body);
+        negations.remove_double_negation();
+        expect(negations == body && negations.hash() == body.hash(),
+               "remove_double_negation: an even run of ! strips to its body");
+        negations = unary_chain(k_deep + 1, Kind::Not, body);
+        negations.simplify();
+        expect(negations == Formula::make_unary(Kind::Not, body),
+               "simplify: an odd run of ! strips to one");
+        Formula globally = unary_chain(k_deep, Kind::Globally, body);
+        globally.simplify();
+        expect(globally == Formula::make_unary(Kind::Globally, body),
+               "simplify: a run of G folds to one");
+        // `true & (true & (... & a))`: each level keeps its right operand.
+        Formula::Builder out;
+        for (std::size_t index = 0; index < k_deep; ++index) {
+            out.push(Formula::true_formula);
+        }
+        out.push(atom("a"));
+        for (std::size_t index = 0; index < k_deep; ++index) {
+            out.binary(Kind::And);
+        }
+        Formula identities = out.pop();
+        identities.simplify();
+        expect(identities == atom("a"), "simplify: true & ... & a folds to a");
+    });
+}
+
+TEST(test_replace_is_linear_on_deep_formulae) {
+    const Formula deep = right_chain(k_deep, Kind::Or);
+    run_on_small_stack(k_small_stack, [&deep] {
+        Formula::Subtree innermost = deep.root();
+        while (innermost.kind() == Kind::Or) {
+            innermost = innermost.right();
+        }
+        const Formula replaced = deep.replace(innermost, atom("zz"));
+        expect(replaced.n_subformulae() == deep.n_subformulae() &&
+                   replaced.to_string().size() == deep.to_string().size(),
+               "replace: one atom swapped at the bottom of a deep chain");
+        expect(!(replaced == deep), "replace: the result differs");
+    });
 }
 
 }  // namespace

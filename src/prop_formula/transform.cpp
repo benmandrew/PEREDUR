@@ -111,6 +111,22 @@ std::vector<Node> extract_subtree(const std::vector<Node>& nodes,
     return result;
 }
 
+std::size_t append_arena(std::vector<Node>& nodes,
+                         const std::vector<Node>& source) {
+    assert(!source.empty());
+    const std::size_t offset = nodes.size();
+    for (Node node : source) {
+        if (is_unary_node(node.m_type)) {
+            node.m_left += offset;
+        } else if (is_binary_node(node.m_type)) {
+            node.m_left += offset;
+            node.m_right += offset;
+        }
+        nodes.push_back(std::move(node));
+    }
+    return offset;
+}
+
 }  // namespace prop_formula_internal
 
 Formula Formula::make_atom(const std::string& atom) { return Formula(atom); }
@@ -160,20 +176,8 @@ Formula::Builder::Builder(Builder&&) noexcept = default;
 Formula::Builder& Formula::Builder::operator=(Builder&&) noexcept = default;
 
 void Formula::Builder::push(const Formula& formula) {
-    const std::vector<prop_formula_internal::Node>& nodes =
-        formula.m_impl->m_nodes;
-    assert(!nodes.empty());
-    const std::size_t offset = m_nodes.size();
-    m_starts.push_back(offset);
-    for (prop_formula_internal::Node node : nodes) {
-        if (prop_formula_internal::is_unary_node(node.m_type)) {
-            node.m_left += offset;
-        } else if (prop_formula_internal::is_binary_node(node.m_type)) {
-            node.m_left += offset;
-            node.m_right += offset;
-        }
-        m_nodes.push_back(std::move(node));
-    }
+    m_starts.push_back(
+        prop_formula_internal::append_arena(m_nodes, formula.m_impl->m_nodes));
 }
 
 void Formula::Builder::unary(Kind kind) {
@@ -237,6 +241,140 @@ std::vector<Formula> Formula::chain_operands(Kind kind) const {
             prop_formula_internal::extract_subtree(nodes, index)));
     }
     return operands;
+}
+
+// A subtree is the run [m_start, m_root] of a post-order arena, so a unary
+// node's operand ends just below it, and a binary node's right operand does
+// too, with its left operand ending just below that. The asserts check the
+// layout every construction path keeps.
+Formula::Kind Formula::Subtree::kind() const {
+    return (*m_nodes)[m_root].m_type;
+}
+
+const std::string* Formula::Subtree::atom_name() const {
+    const prop_formula_internal::Node& node = (*m_nodes)[m_root];
+    return node.m_type == Kind::Atom ? &node.m_variable : nullptr;
+}
+
+Formula::Subtree Formula::Subtree::child() const {
+    const prop_formula_internal::Node& node = (*m_nodes)[m_root];
+    assert(prop_formula_internal::is_unary_node(node.m_type));
+    assert(node.m_left + 1 == m_root);
+    return {m_nodes, m_start, node.m_left};
+}
+
+Formula::Subtree Formula::Subtree::left() const {
+    const prop_formula_internal::Node& node = (*m_nodes)[m_root];
+    assert(prop_formula_internal::is_binary_node(node.m_type));
+    assert(node.m_right + 1 == m_root && node.m_left < node.m_right);
+    return {m_nodes, m_start, node.m_left};
+}
+
+Formula::Subtree Formula::Subtree::right() const {
+    const prop_formula_internal::Node& node = (*m_nodes)[m_root];
+    assert(prop_formula_internal::is_binary_node(node.m_type));
+    assert(node.m_right + 1 == m_root && node.m_left < node.m_right);
+    return {m_nodes, node.m_left + 1, node.m_right};
+}
+
+std::size_t Formula::Subtree::size() const { return m_root - m_start + 1; }
+
+std::size_t Formula::Subtree::index() const { return m_root; }
+
+Formula Formula::Subtree::formula() const {
+    std::vector<prop_formula_internal::Node> nodes;
+    nodes.reserve(size());
+    for (std::size_t index = m_start; index <= m_root; ++index) {
+        prop_formula_internal::Node node = (*m_nodes)[index];
+        if (prop_formula_internal::is_unary_node(node.m_type)) {
+            node.m_left -= m_start;
+        } else if (prop_formula_internal::is_binary_node(node.m_type)) {
+            node.m_left -= m_start;
+            node.m_right -= m_start;
+        }
+        nodes.push_back(std::move(node));
+    }
+    return from_node_arena(std::move(nodes));
+}
+
+bool Formula::Subtree::equals(const Formula& other) const {
+    const std::vector<prop_formula_internal::Node>& theirs =
+        other.m_impl->m_nodes;
+    if (theirs.size() != size()) {
+        return false;
+    }
+    for (std::size_t offset = 0; offset < theirs.size(); ++offset) {
+        const prop_formula_internal::Node& mine = (*m_nodes)[m_start + offset];
+        const prop_formula_internal::Node& their = theirs[offset];
+        if (mine.m_type != their.m_type ||
+            mine.m_variable != their.m_variable) {
+            return false;
+        }
+        // As formula() would rebase them.
+        const bool unary = prop_formula_internal::is_unary_node(mine.m_type);
+        const bool binary = prop_formula_internal::is_binary_node(mine.m_type);
+        const std::size_t left =
+            unary || binary ? mine.m_left - m_start : mine.m_left;
+        const std::size_t right =
+            binary ? mine.m_right - m_start : mine.m_right;
+        if (left != their.m_left || right != their.m_right) {
+            return false;
+        }
+    }
+    return true;
+}
+
+Formula::Subtree Formula::root() const {
+    return {&m_impl->m_nodes, 0, m_impl->m_nodes.size() - 1};
+}
+
+Formula::Assembler::Assembler() = default;
+Formula::Assembler::~Assembler() = default;
+Formula::Assembler::Assembler(Assembler&&) noexcept = default;
+Formula::Assembler& Formula::Assembler::operator=(Assembler&&) noexcept =
+    default;
+
+Formula::Assembler::Id Formula::Assembler::add(const Formula& formula) {
+    (void)prop_formula_internal::append_arena(m_nodes, formula.m_impl->m_nodes);
+    return m_nodes.size() - 1;
+}
+
+Formula::Assembler::Id Formula::Assembler::add(const Subtree& subtree) {
+    const std::size_t offset = m_nodes.size();
+    for (std::size_t index = subtree.m_start; index <= subtree.m_root;
+         ++index) {
+        prop_formula_internal::Node node = (*subtree.m_nodes)[index];
+        if (prop_formula_internal::is_unary_node(node.m_type)) {
+            node.m_left = node.m_left - subtree.m_start + offset;
+        } else if (prop_formula_internal::is_binary_node(node.m_type)) {
+            node.m_left = node.m_left - subtree.m_start + offset;
+            node.m_right = node.m_right - subtree.m_start + offset;
+        }
+        m_nodes.push_back(std::move(node));
+    }
+    return m_nodes.size() - 1;
+}
+
+Formula::Assembler::Id Formula::Assembler::unary(Kind kind, Id child) {
+    assert(prop_formula_internal::is_unary_node(kind));
+    assert(child < m_nodes.size());
+    m_nodes.push_back(prop_formula_internal::Node{kind, "", child, 0});
+    return m_nodes.size() - 1;
+}
+
+Formula::Assembler::Id Formula::Assembler::binary(Kind kind, Id left,
+                                                  Id right) {
+    assert(prop_formula_internal::is_binary_node(kind));
+    assert(left < m_nodes.size() && right < m_nodes.size());
+    m_nodes.push_back(prop_formula_internal::Node{kind, "", left, right});
+    return m_nodes.size() - 1;
+}
+
+// extract_subtree lays the nodes reachable from the root out in post-order,
+// which is the layout make_unary and make_binary give.
+Formula Formula::Assembler::build(Id root) const {
+    return from_node_arena(
+        prop_formula_internal::extract_subtree(m_nodes, root));
 }
 
 Formula::Kind Formula::kind() const {

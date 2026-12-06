@@ -7,87 +7,65 @@
 
 #include "internal.hpp"
 
-namespace {
-
-using prop_formula_internal::is_binary_node;
+using prop_formula_internal::append_arena;
 using prop_formula_internal::is_unary_node;
 using prop_formula_internal::Node;
 using prop_formula_internal::NodeType;
+using prop_formula_internal::walk_post_order;
 
-// Both walks below keep their own stack rather than recursing. A formula's
-// depth is unbounded where it comes from a tool: one ltl2tgba guard label on
-// SYNTCOMP's jarvis-gideon is a flat disjunction about 105,000 nodes deep, and
-// the recursive walk overflowed a 16 MiB worker stack on it.
+// The rewritten formula is built on one arena, each operand a contiguous run
+// with its root last, as Formula::Builder lays it out. A node costs only
+// itself, and the callback sees it as a view of that run, so a walk whose
+// callback never copies its subtree is linear in the formula's size. Building
+// each node with make_unary/make_binary instead copied both operands at every
+// level, O(n * d) on a formula n nodes and d deep.
 //
-// A frame is visited twice: first to schedule its children, then, once they
-// are done, to finish the node itself. The right child is pushed before the
-// left so the left subtree finishes first, which keeps the order the callback
-// sees identical to the recursive walk's.
-struct Frame {
-    std::size_t m_index = 0;
-    bool m_children_done = false;
-};
-
-template <typename Finish>
-void walk_post_order(const std::vector<Node>& nodes, Finish&& finish) {
-    std::vector<Frame> stack{{nodes.size() - 1, false}};
-    while (!stack.empty()) {
-        const Frame frame = stack.back();
-        stack.pop_back();
-        const Node& node = nodes[frame.m_index];
-        if (frame.m_children_done || node.m_type == NodeType::Atom) {
-            finish(node);
-            continue;
-        }
-        stack.push_back({frame.m_index, true});
-        if (is_unary_node(node.m_type)) {
-            stack.push_back({node.m_left, false});
-        } else {
-            assert(is_binary_node(node.m_type));
-            stack.push_back({node.m_right, false});
-            stack.push_back({node.m_left, false});
-        }
+// The callback runs when its node finishes, in post-order, so a callback that
+// draws from a RandomSource draws in the order the recursive walk did.
+Formula Formula::rewrite_subtrees(
+    const SubtreeCallback& rewrite_callback) const {
+    if (!rewrite_callback) {
+        return *this;
     }
+    std::vector<Node> nodes;
+    nodes.reserve(m_impl->m_nodes.size());
+    // Index in nodes where each finished operand starts.
+    std::vector<std::size_t> starts;
+    walk_post_order(m_impl->m_nodes, [&](const Node& node) {
+        if (node.m_type == NodeType::Atom) {
+            starts.push_back(nodes.size());
+            nodes.push_back(Node{NodeType::Atom, node.m_variable, 0, 0});
+        } else if (is_unary_node(node.m_type)) {
+            nodes.push_back(Node{node.m_type, "", nodes.size() - 1, 0});
+        } else {
+            const std::size_t right_start = starts.back();
+            starts.pop_back();
+            nodes.push_back(
+                Node{node.m_type, "", right_start - 1, nodes.size() - 1});
+        }
+        std::optional<Formula> replacement =
+            rewrite_callback(Subtree(&nodes, starts.back(), nodes.size() - 1));
+        if (replacement.has_value()) {
+            nodes.resize(starts.back());
+            (void)append_arena(nodes, replacement->m_impl->m_nodes);
+        }
+    });
+    assert(starts.size() == 1 && starts.back() == 0);
+    return from_node_arena(std::move(nodes));
 }
 
-}  // namespace
-
-// Each rewritten child is held in a local of its own rather than passed
-// straight into make_unary/make_binary: a rewrite callback may draw from the
-// RandomSource, argument evaluation order is unspecified, and gcc and clang
-// pick opposite orders, so inlining the calls would stop a seed reproducing
-// across compilers (8d1f9bd). The explicit stack keeps that sequencing: each
-// callback runs when its node finishes, in post-order.
+// Each subtree is copied out for the callback, so this costs the sum of the
+// subtree sizes; rewrite_subtrees avoids that where the callback can work on
+// a view.
 Formula Formula::rewrite_post_order(
     const RewriteCallback& rewrite_callback) const {
     if (!rewrite_callback) {
         return *this;
     }
-
-    std::vector<Formula> done;
-    walk_post_order(m_impl->m_nodes, [&](const Node& node) {
-        const Formula::Kind kind = node.m_type;
-        Formula rewritten_subtree;
-        if (node.m_type == NodeType::Atom) {
-            rewritten_subtree = Formula::make_atom(node.m_variable);
-        } else if (is_unary_node(node.m_type)) {
-            const Formula child = std::move(done.back());
-            done.pop_back();
-            rewritten_subtree = Formula::make_unary(kind, child);
-        } else {
-            const Formula right = std::move(done.back());
-            done.pop_back();
-            const Formula left = std::move(done.back());
-            done.pop_back();
-            rewritten_subtree = Formula::make_binary(kind, left, right);
-        }
-        std::optional<Formula> replacement =
-            rewrite_callback(rewritten_subtree);
-        done.push_back(replacement.has_value() ? std::move(*replacement)
-                                               : std::move(rewritten_subtree));
-    });
-    assert(done.size() == 1);
-    return std::move(done.back());
+    return rewrite_subtrees(
+        [&rewrite_callback](const Subtree& subtree) -> std::optional<Formula> {
+            return rewrite_callback(subtree.formula());
+        });
 }
 
 void Formula::visit_post_order(const VisitCallback& visit) const {
@@ -95,4 +73,35 @@ void Formula::visit_post_order(const VisitCallback& visit) const {
         visit(node.m_type,
               node.m_type == NodeType::Atom ? &node.m_variable : nullptr);
     });
+}
+
+// The nodes before the site's run and after it keep their order, so the
+// result is the arena that rebuilding every ancestor with make_unary and
+// make_binary gives. Nodes after the run point either before it, which is
+// unchanged, or at its root or later, which moves by the change in size.
+Formula Formula::replace(const Subtree& site,
+                         const Formula& replacement) const {
+    const std::vector<Node>& nodes = m_impl->m_nodes;
+    assert(site.m_nodes == &nodes);
+    const std::vector<Node>& inserted = replacement.m_impl->m_nodes;
+    std::vector<Node> result;
+    result.reserve(nodes.size() - site.size() + inserted.size());
+    result.insert(result.end(), nodes.begin(),
+                  nodes.begin() + static_cast<std::ptrdiff_t>(site.m_start));
+    (void)append_arena(result, inserted);
+    const std::size_t new_root = result.size() - 1;
+    const auto moved = [&site, new_root](std::size_t index) {
+        return index < site.m_root ? index : index - site.m_root + new_root;
+    };
+    for (std::size_t index = site.m_root + 1; index < nodes.size(); ++index) {
+        Node node = nodes[index];
+        if (is_unary_node(node.m_type)) {
+            node.m_left = moved(node.m_left);
+        } else if (node.m_type != NodeType::Atom) {
+            node.m_left = moved(node.m_left);
+            node.m_right = moved(node.m_right);
+        }
+        result.push_back(std::move(node));
+    }
+    return from_node_arena(std::move(result));
 }
