@@ -351,9 +351,9 @@ bool configure_spot_server(bool enabled, bool warn) {
         set_tool_server({});
         return false;
     }
-    set_tool_server(
-        {server.m_path,
-         {ltlsynt_path(), ltlfilt_path(), ltl2tgba_path(), autfilt_path()}});
+    set_tool_server({server.m_path,
+                     {ltlsynt_path(), ltlfilt_path(), ltl2tgba_path(),
+                      ltlf2dfa_path(), autfilt_path()}});
     return true;
 }
 
@@ -428,7 +428,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
     // ltlf2dfa, not `ltl2tgba -D`: its automaton is always deterministic, so a
     // count of its words is a count of traces, and it reads the formula over
     // finite traces, under which a conjunction never counts more traces than
-    // either conjunct (see count_traces). spot-forkserver does not serve it.
+    // either conjunct (see count_traces).
     const ProcessResult result = execute_and_capture_with_input(
         {binary, "-H", "-F", "-"}, spot_formula_line(key), timeout);
     if (result.m_timed_out) {

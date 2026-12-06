@@ -1,4 +1,5 @@
-// spot-forkserver: runs Spot's own ltlsynt, ltlfilt, ltl2tgba and autfilt in a
+// spot-forkserver: runs Spot's own ltlsynt, ltlfilt, ltl2tgba, ltlf2dfa and
+// autfilt in a
 // forked child per request, so a query skips the exec and the tool's start-up,
 // most of which is building BuDDy's node table. The design, its measurements
 // and the reasons for the zygote are in "Tool subprocesses" in
@@ -82,6 +83,7 @@
 extern "C" int ltlsynt_main(int, char**);
 extern "C" int ltlfilt_main(int, char**);
 extern "C" int ltl2tgba_main(int, char**);
+extern "C" int ltlf2dfa_main(int, char**);
 extern "C" int autfilt_main(int, char**);
 
 #ifndef SYS_pidfd_open
@@ -125,6 +127,9 @@ ToolMain tool_for(std::string_view path) {
     }
     if (name == "ltl2tgba") {
         return ltl2tgba_main;
+    }
+    if (name == "ltlf2dfa") {
+        return ltlf2dfa_main;
     }
     if (name == "autfilt") {
         return autfilt_main;
