@@ -54,7 +54,7 @@ Give `parser_fuzzer` a large `-max_len`. The default 4096 bytes caps a formula a
 
 `PEREDUR_FUZZ_SKIP` is a comma-separated list of check keys, and every target reads it. A check reports through `fuzz::fail(key, report)` in `fuzz/fuzz_check.hpp`, which prints `fuzz check failed: <key>` on its own line ahead of the report and aborts. With the key in the list, `fail` throws `fuzz::Skipped` and the input is dropped. Formula keys are the check names, the first argument of `violation()`. Implication and operators key a refuted claim by the claim's name, with `-undecided` appended when Spot could not decide.
 
-`fuzz.py run` adds the key of each crashed check to that target's list, records the crash in `<out>/crashes.jsonl` and keeps the lists in `<out>/skips.json`. `--reset-skips` clears them. `KNOWN_DEFECTS` in the script lists the keys skipped from the start, empty while no defect is open; remove an entry when its defect is fixed. A crash inside the library has no key and cannot be skipped. A skipped check stays off for the rest of the run, so a second bug that fails the same check stays hidden until the key is cleared.
+`fuzz.py run` adds the key of each crashed check to that target's list, records the crash in `<out>/crashes.jsonl` and keeps the lists in `<out>/skips.json`. `--reset-skips` clears them. `KNOWN_DEFECTS` in the script lists the keys skipped from the start; remove an entry when its defect is fixed. A crash inside the library has no key and cannot be skipped. A skipped check stays off for the rest of the run, so a second bug that fails the same check stays hidden until the key is cleared.
 
 `PEREDUR_FUZZ_SPOT_SERVER=0` makes the targets exec Spot instead of using the fork server.
 

@@ -646,8 +646,10 @@ void full_ltl_trace_case(ByteConsumer& bytes) {
     const Count count = count_ltl(ltl, n, k);
     expect_within_trace_total("count_traces", count, n, k, context);
     if (n * k <= k_max_word_bits) {
-        expect_count("count_traces", count, enumerate_traces(*root, n, k),
-                     context);
+        // Its own key, apart from the X-only case's, so that KNOWN_DEFECTS in
+        // scripts/fuzz.py can skip it while Spot's ltlf2dfa miscounts.
+        expect_count("count_traces (full LTL)", count,
+                     enumerate_traces(*root, n, k), context);
     }
     expect_count("count_traces (renamed)", count_ltl(ltl_renamed, n, k), count,
                  context);
