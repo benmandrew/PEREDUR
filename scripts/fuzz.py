@@ -55,13 +55,8 @@ EXTRA_FLAGS = {
 
 # Checks that fail on a defect already reported, turned off so that a long run
 # looks past them instead of stopping on the same input again. Remove an entry
-# once its defect is fixed. The two are count_traces summing runs over a
-# nondeterministic automaton, and a Buchi conjunct counting fewer prefixes
-# than its conjunction with a safety formula.
-KNOWN_DEFECTS = {
-    "PEREDUR_FUZZ_COUNTING_SKIP_NONDET": "1",
-    "PEREDUR_FUZZ_COUNTING_SKIP_CONJUNCTION": "1",
-}
+# once its defect is fixed. None is open.
+KNOWN_DEFECTS: dict[str, str] = {}
 
 # Parser seeds: the first byte picks the parser (see fuzz/parser_fuzzer.cpp).
 SEED_SELECTORS = {".tlsf": 1, ".psp": 2, ".json": 3}
