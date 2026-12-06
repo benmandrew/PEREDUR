@@ -31,8 +31,8 @@ using fuzz::generate_formula;
 
 // Bounds tick counts to keep the bounded-operator expansions (both
 // requirement_to_ltl's X-chains and the CLI's F[a,b]/G[a,b] forms) small.
-constexpr std::size_t kMaxTicks = 5;
-constexpr int kMaxFormulaDepth = 2;
+constexpr std::size_t kMaxTicks = 8;
+constexpr int kMaxFormulaDepth = 3;
 
 // The bare mode no generated formula mentions.
 constexpr const char* kFreshMode = "m";

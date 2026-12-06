@@ -9,15 +9,18 @@
 //   spec_implies_by_rule(f, d)      f.to_ltl() -> d.to_ltl() is valid
 //   residual_destination(f, d) = r  (f -> d) <-> (f -> r) is valid
 //
-// for both the FRETISH rules (filter/implication_check.hpp, over
-// timing_implies and scope_implies) and the PSP ones (psp/implication.hpp,
-// over the tables transcribed from docs/dev/psp-orders.json). A claim ltlfilt
+// for the FRETISH rules (filter/implication_check.hpp, over timing_implies and
+// scope_implies), the PSP ones (psp/implication.hpp, over the tables
+// transcribed from docs/dev/psp-orders.json) and the TLSF ones
+// (tlsf/implication.hpp, over Spot's syntactic implication). For TLSF the
+// claims are checked section by section, as the pair order reads them, and on
+// the whole lowering, which the pair order implies. A claim ltlfilt
 // refutes or cannot decide aborts, and libFuzzer keeps the input. A rule that
 // proves nothing is never wrong, so incompleteness is not reported.
 //
-// One ltlfilt process per claim. Most inputs claim nothing, so this runs
-// faster than ltl_equivalence_fuzzer.
+// One Spot call per claim, through the fork server. Most inputs claim nothing.
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -33,15 +36,18 @@
 #include "psp/requirement.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
+#include "tlsf/implication.hpp"
+#include "tlsf/specification.hpp"
+#include "tlsf/writer.hpp"
 
 namespace {
 
 using fuzz::ByteConsumer;
 using fuzz::generate_formula;
 
-constexpr int k_depth = 2;
-constexpr std::uint32_t k_max_ticks = 4;
-constexpr std::size_t k_max_slots = 2;
+constexpr int k_depth = 3;
+constexpr std::uint32_t k_max_ticks = 6;
+constexpr std::size_t k_max_slots = 3;
 
 void check_valid(const char* claim, const std::string& ltl,
                  const std::string& context) {
@@ -355,6 +361,162 @@ void psp_case(ByteConsumer& bytes) {
     }
 }
 
+// ------------------------------------------------------------------- TLSF --
+
+constexpr int k_tlsf_depth = 2;
+constexpr std::size_t k_tlsf_max_entries = 2;
+
+// An LTL formula related to `base`, by the moves the TLSF rules can prove.
+std::string derive_ltl(ByteConsumer& bytes, const std::string& base) {
+    switch (bytes.next(9)) {
+        case 0:
+        case 1:
+            return base;
+        case 2:
+            return fuzz::generate_ltl(bytes, k_tlsf_depth);
+        case 3:
+            return "(" + base + ") & (" + fuzz::generate_ltl(bytes, 1) + ")";
+        case 4:
+            return "(" + base + ") | (" + fuzz::generate_ltl(bytes, 1) + ")";
+        case 5:
+            return "G(" + base + ")";
+        case 6:
+            return "F(" + base + ")";
+        case 7:
+            return "X(" + base + ")";
+        default:
+            return "(" + base + ") W (" + fuzz::generate_ltl(bytes, 1) + ")";
+    }
+}
+
+tlsf::SectionEntry tlsf_entry(const std::string& text, bool removed) {
+    return {Formula(text), removed};
+}
+
+// Fills each of the six sections of `from` and `dest` with up to two entries,
+// dest's derived from from's; derive_ltl moves along the order in both
+// directions, so environment sections get comparable pairs as often as system
+// ones.
+void tlsf_pair(ByteConsumer& bytes, tlsf::Specification& from,
+               tlsf::Specification& dest) {
+    const std::array<tlsf::Section*, 6> from_sections =
+        tlsf::mutable_sections_of(from);
+    const std::array<tlsf::Section*, 6> dest_sections =
+        tlsf::mutable_sections_of(dest);
+    for (std::size_t sec = 0; sec < from_sections.size(); ++sec) {
+        const std::size_t n_entries = bytes.next(k_tlsf_max_entries + 1);
+        for (std::size_t i = 0; i < n_entries; ++i) {
+            const std::string base = fuzz::generate_ltl(bytes, k_tlsf_depth);
+            from_sections[sec]->push_back(tlsf_entry(base, bytes.next(8) == 0));
+            if (bytes.next(6) != 0) {
+                dest_sections[sec]->push_back(
+                    tlsf_entry(derive_ltl(bytes, base), bytes.next(8) == 0));
+            }
+        }
+    }
+}
+
+std::string tlsf_section_ltl(const tlsf::Section& section) {
+    std::string out = "true";
+    for (const Formula& formula : tlsf::live_formulae(section)) {
+        out += " & (" + formula.to_string() + ")";
+    }
+    return out;
+}
+
+// The pair order, section by section: a system section of `stronger` implies
+// the same section of `weaker`, and an environment section of `weaker` the
+// same section of `stronger`.
+void check_pair_order(const char* claim, const tlsf::Specification& stronger,
+                      const tlsf::Specification& weaker,
+                      const std::string& context) {
+    const std::array<const tlsf::Section*, 6> strong =
+        tlsf::sections_of(stronger);
+    const std::array<const tlsf::Section*, 6> weak = tlsf::sections_of(weaker);
+    for (std::size_t sec = 0; sec < strong.size(); ++sec) {
+        const auto kind = static_cast<tlsf::SectionKind>(sec);
+        const std::string above = tlsf_section_ltl(*strong[sec]);
+        const std::string below = tlsf_section_ltl(*weak[sec]);
+        const bool system = tlsf::is_guarantee_section(kind);
+        check_valid(claim,
+                    system ? "(" + above + ") -> (" + below + ")"
+                           : "(" + below + ") -> (" + above + ")",
+                    context + "  section: " + tlsf::section_name(kind) + "\n");
+    }
+    check_valid(claim,
+                "(" + stronger.to_ltl() + ") -> (" + weaker.to_ltl() + ")",
+                context + "  on the whole lowering\n");
+}
+
+std::string tlsf_describe(const tlsf::Specification& from,
+                          const tlsf::Specification& dest) {
+    return "  from:\n" + tlsf::write_slots(from) + "\n  dest:\n" +
+           tlsf::write_slots(dest) + "\n";
+}
+
+void tlsf_case(ByteConsumer& bytes) {
+    tlsf::Specification from;
+    from.m_semantics = static_cast<tlsf::Semantics>(bytes.next(4));
+    from.m_inputs = {"p", "q"};
+    from.m_outputs = {"r", "w"};
+    tlsf::Specification dest = from;
+    tlsf_pair(bytes, from, dest);
+    const std::string context = tlsf_describe(from, dest);
+
+    // Slot claims, within each section and in both directions.
+    const auto check_slots = [&](const std::vector<tlsf::OrderedSlot>& lhs,
+                                 const std::vector<tlsf::OrderedSlot>& rhs) {
+        for (const tlsf::OrderedSlot& above : lhs) {
+            for (const tlsf::OrderedSlot& below : rhs) {
+                if (above.m_removed || below.m_removed ||
+                    above.m_section != below.m_section) {
+                    continue;
+                }
+                const std::string a = above.m_formula.to_string();
+                const std::string b = below.m_formula.to_string();
+                const std::string pair =
+                    "  above: " + a + "\n  below: " + b +
+                    "\n  section: " + tlsf::section_name(above.m_section) +
+                    "\n";
+                if (tlsf::formula_implies_syntactically(above.m_formula,
+                                                        below.m_formula)) {
+                    check_valid("tlsf::formula_implies_syntactically",
+                                "(" + a + ") -> (" + b + ")", pair);
+                }
+                if (tlsf::requirement_implies(above, below)) {
+                    check_valid("tlsf::requirement_implies",
+                                tlsf::is_guarantee_section(above.m_section)
+                                    ? "(" + a + ") -> (" + b + ")"
+                                    : "(" + b + ") -> (" + a + ")",
+                                pair);
+                }
+            }
+        }
+    };
+    check_slots(tlsf::guarantee_slots(from), tlsf::guarantee_slots(dest));
+    check_slots(tlsf::assumption_slots(from), tlsf::assumption_slots(dest));
+    check_slots(tlsf::assumption_slots(dest), tlsf::assumption_slots(from));
+
+    if (tlsf::spec_implies_by_rule(from, dest)) {
+        check_pair_order("tlsf::spec_implies_by_rule", from, dest, context);
+    }
+    switch (tlsf::classify_move(from, dest)) {
+        case MoveOrder::Equal:
+            check_pair_order("tlsf::classify_move Equal", from, dest, context);
+            check_pair_order("tlsf::classify_move Equal", dest, from, context);
+            break;
+        case MoveOrder::Stronger:
+            check_pair_order("tlsf::classify_move Stronger", dest, from,
+                             context);
+            break;
+        case MoveOrder::Weaker:
+            check_pair_order("tlsf::classify_move Weaker", from, dest, context);
+            break;
+        case MoveOrder::Incomparable:
+            break;
+    }
+}
+
 }  // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
@@ -363,10 +525,16 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
         return 0;
     }
     ByteConsumer bytes(data, size);
-    if (bytes.next(2) == 0) {
-        fret_case(bytes);
-    } else {
-        psp_case(bytes);
+    switch (bytes.next(3)) {
+        case 0:
+            fret_case(bytes);
+            break;
+        case 1:
+            psp_case(bytes);
+            break;
+        default:
+            tlsf_case(bytes);
+            break;
     }
     return 0;
 }
