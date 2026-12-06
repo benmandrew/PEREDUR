@@ -55,12 +55,10 @@ EXTRA_FLAGS = {
 
 # Checks that fail on a defect already reported, turned off so that a long run
 # looks past them instead of stopping on the same input again. Remove an entry
-# once its defect is fixed. The operators keys are the four reported with that
-# target; the counting two are count_traces summing runs over a
+# once its defect is fixed. The two are count_traces summing runs over a
 # nondeterministic automaton, and a Buchi conjunct counting fewer prefixes
 # than its conjunction with a safety formula.
 KNOWN_DEFECTS = {
-    "PEREDUR_FUZZ_SKIP": "tlsf-initial,zero-tick,psp-min-duration,slot-merge",
     "PEREDUR_FUZZ_COUNTING_SKIP_NONDET": "1",
     "PEREDUR_FUZZ_COUNTING_SKIP_CONJUNCTION": "1",
 }
