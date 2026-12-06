@@ -76,6 +76,7 @@ function(peredur_add_fuzzer name)
                 ${_fuzz_platform_libs}
                 -o "${_binary}"
         DEPENDS "${_source}" "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_support.hpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/fretish_check.hpp"
                 peredur_formaliser peredur_fitness peredur_spot_rules
                 peredur_core
         COMMENT "Building ${name}_fuzzer with ${PEREDUR_FUZZ_CLANGXX} (libFuzzer)"
@@ -87,6 +88,43 @@ endfunction()
 foreach(_fuzzer IN LISTS PEREDUR_FUZZERS)
     peredur_add_fuzzer(${_fuzzer})
 endforeach()
+
+# The exhaustive sweep behind ltl_equivalence_fuzzer (fretish_sweep.cpp): an
+# ordinary program over the same check, which ends once every case has passed.
+# Target fuzz_fretish_sweep, binary fretish_sweep, for the reason above.
+set(_sweep_source "${CMAKE_CURRENT_SOURCE_DIR}/fretish_sweep.cpp")
+if(PEREDUR_FUZZ_INSTRUMENTED)
+    add_executable(fuzz_fretish_sweep "${_sweep_source}")
+    set_target_properties(fuzz_fretish_sweep PROPERTIES OUTPUT_NAME fretish_sweep)
+    target_link_libraries(fuzz_fretish_sweep PRIVATE
+        peredur_formaliser peredur_fitness peredur_core)
+else()
+    set(_sweep_binary "${CMAKE_CURRENT_BINARY_DIR}/fretish_sweep")
+    add_custom_command(
+        OUTPUT "${_sweep_binary}"
+        COMMAND "${PEREDUR_FUZZ_CLANGXX}"
+                -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror
+                -fsanitize=address,undefined -fno-sanitize-recover=all
+                "-I${CMAKE_SOURCE_DIR}/include"
+                -isystem "${nlohmann_json_SOURCE_DIR}/include"
+                "${_sweep_source}"
+                "$<TARGET_FILE:peredur_formaliser>"
+                "$<TARGET_FILE:peredur_fitness>"
+                "$<TARGET_FILE:peredur_spot_rules>"
+                "$<TARGET_FILE:peredur_core>"
+                "${SPOT_INSTALL_DIR}/lib/libspot.a"
+                "${SPOT_INSTALL_DIR}/lib/libbddx.a"
+                ${_fuzz_platform_libs}
+                -o "${_sweep_binary}"
+        DEPENDS "${_sweep_source}" "${CMAKE_CURRENT_SOURCE_DIR}/fretish_check.hpp"
+                "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_support.hpp"
+                peredur_formaliser peredur_fitness peredur_spot_rules
+                peredur_core
+        COMMENT "Building fretish_sweep with ${PEREDUR_FUZZ_CLANGXX}"
+        VERBATIM
+    )
+    add_custom_target(fuzz_fretish_sweep ALL DEPENDS "${_sweep_binary}")
+endif()
 
 # The differential fuzzer for the symbolic realizability backend. The game's
 # source is compiled in with coverage, so libFuzzer steers towards its rarer

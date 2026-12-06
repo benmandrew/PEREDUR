@@ -23,3 +23,11 @@ target_link_libraries(peredur_spot_rules PRIVATE
 if(NOT APPLE)
     target_link_libraries(peredur_spot_rules PRIVATE atomic)
 endif()
+
+# Under the fuzz preset the wrapper gets coverage, not the sanitizers, so
+# libFuzzer sees which of its branches the TLSF implication rule takes. The
+# preset sets PEREDUR_FUZZ_INSTRUMENTED on the command line, so it is defined
+# here although fuzz/CMakeLists.txt declares the option.
+if(PEREDUR_FUZZ_INSTRUMENTED)
+    target_compile_options(peredur_spot_rules PRIVATE -fsanitize=fuzzer-no-link)
+endif()
