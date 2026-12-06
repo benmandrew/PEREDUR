@@ -111,7 +111,10 @@ void fretish_case(const std::string& text) {
     } catch (const nlohmann::json::exception&) {
         return;
     }
-    const std::string written = nlohmann::json(strip_atom_prefix(spec)).dump();
+    // to_json strips the prefix the loader added, so the spec goes in as it is
+    // held in memory. Stripping here as well would strip twice and turn a
+    // user's `iap_true` into the constant `true`.
+    const std::string written = nlohmann::json(spec).dump();
     try {
         if (!(parse_specification_json(written) == spec)) {
             fail("FRETISH JSON round trip changed the specification", text,
