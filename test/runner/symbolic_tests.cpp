@@ -408,6 +408,31 @@ TEST(test_backend_decides_and_remembers_declines) {
            "symbolic: the renamed conjunct hit the decline cache");
 }
 
+// The environment cannot keep G i and X !i both, so a broken guarantee still
+// wins. symgame once skipped the game in which the system waits for an
+// assumption to break whenever every assumption was a safety condition over
+// inputs alone, and answered unrealizable. The fuzzer reached this shape
+// through the simplifier, which fixed the outputs an assumption read.
+TEST(test_backend_waits_for_an_assumption_the_environment_must_break) {
+    const tlsf::Specification spec = parse_main(
+        "INPUTS { i; } OUTPUTS { o; } ASSUME { G i; X !i; } "
+        "GUARANTEE { G o; G !o; }");
+    RealizabilityChecker ltlsynt_checker;
+    expect(ltlsynt_checker.check_realizability_ltl(
+               spec.to_ltl(), spec.m_inputs, spec.m_outputs,
+               tlsf::specification_sides(spec)) == std::optional<bool>(true),
+           "symbolic: ltlsynt finds the specification realizable");
+    const BackendOn backend(false);
+    RealizabilityChecker checker;
+    const std::size_t decided = SymbolicStats::n_decided;
+    expect(checker.check_realizability_ltl(
+               spec.to_ltl(), spec.m_inputs, spec.m_outputs,
+               tlsf::specification_sides(spec)) == std::optional<bool>(true),
+           "symbolic: the backend finds the specification realizable");
+    expect(SymbolicStats::n_decided == decided + 1,
+           "symbolic: the backend decided the specification");
+}
+
 // Shadow mode over the corpus but ventilator-controller: every query the
 // backend decides is decided again by the rest of the checker, and a
 // disagreement aborts.
