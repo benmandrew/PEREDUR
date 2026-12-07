@@ -8,6 +8,7 @@
 // both in sequence, and why CMake registers it twice -- one process per case --
 // the same shape as the profile suite's two registrations.
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -24,6 +25,7 @@
 
 #include "bounded_async.hpp"
 #include "cpu_limits.hpp"
+#include "profile.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 #include "thread_pool.hpp"
@@ -282,6 +284,41 @@ TEST(test_background_region_collects_every_item) {
                "priority: a background region should run and collect every "
                "item under its own index");
     }
+}
+
+// Each task burns a fixed amount of its own thread's CPU time, so the sink
+// must hold at least their sum once the region returns, and a region launched
+// with no charge held must add nothing.
+TEST(test_cpu_charge_counts_every_task_on_its_own_thread) {
+    constexpr std::size_t k_n_items = 4;
+    constexpr std::uint64_t k_burn_ns = 5'000'000;
+    const auto burn = [] {
+        const std::uint64_t start = profile::thread_cpu_ns();
+        while (profile::thread_cpu_ns() - start < k_burn_ns) {
+        }
+    };
+    const auto region = [&burn] {
+        run_bounded_async(
+            k_n_items, dispatch_window(),
+            [&burn](std::size_t) { return [&burn] { burn(); }; },
+            [](std::size_t) {}, {}, TaskPriority::Background);
+    };
+    std::atomic<std::uint64_t> sink{0};
+    {
+        const CpuCharge charge(&sink);
+        expect(CpuCharge::current() == &sink,
+               "cpu charge: the holding thread should charge its sink");
+        region();
+    }
+    expect(CpuCharge::current() == nullptr,
+           "cpu charge: the charge should end with its scope");
+    const std::uint64_t charged = sink.load();
+    expect(charged >= k_n_items * k_burn_ns,
+           "cpu charge: every task's CPU time should reach the sink by the "
+           "time the region returns");
+    region();
+    expect(sink.load() == charged,
+           "cpu charge: a region launched with no charge should add nothing");
 }
 
 TEST(test_dispatch_window_is_twice_the_pool) {

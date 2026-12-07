@@ -6,9 +6,11 @@
 ///        on slow outliers.
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <exception>
 #include <memory>
@@ -170,7 +172,9 @@ void run_bounded_async(std::size_t n_items, std::size_t max_in_flight,
         max_in_flight = 1;
     }
 
-    auto launch = [&queue, &make_task, priority](std::size_t idx) {
+    // Whatever CpuCharge the caller holds, each task charges too.
+    std::atomic<std::uint64_t>* const cpu_sink = CpuCharge::current();
+    auto launch = [&queue, &make_task, priority, cpu_sink](std::size_t idx) {
         // Built before the counter moves, and the submit guarded after it.
         // Only a task that is actually queued will ever push a result, so a
         // throw from either step with the counter already raised would leave
@@ -183,17 +187,22 @@ void run_bounded_async(std::size_t n_items, std::size_t max_in_flight,
         }
         try {
             global_thread_pool().submit(
-                [queue, task = std::move(task), idx]() mutable {
+                [queue, task = std::move(task), idx, cpu_sink]() mutable {
                     typename Queue::Entry entry;
                     entry.m_index = idx;
-                    try {
-                        if constexpr (is_void) {
-                            task();
-                        } else {
-                            entry.m_value = task();
+                    {
+                        // Ended before the push, so the region never
+                        // returns ahead of a task's charge.
+                        const CpuCharge charge(cpu_sink);
+                        try {
+                            if constexpr (is_void) {
+                                task();
+                            } else {
+                                entry.m_value = task();
+                            }
+                        } catch (...) {
+                            entry.m_error = std::current_exception();
                         }
-                    } catch (...) {
-                        entry.m_error = std::current_exception();
                     }
                     queue->push(std::move(entry));
                 },

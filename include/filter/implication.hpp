@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 
@@ -66,6 +67,12 @@ struct ImplicationFilterStats {
     /// proved implied by one conjunct of the same section, under either
     /// order (`tlsf_spec_implies`).
     inline static std::atomic<std::size_t> n_rule_covered{0};
+    /// CPU nanoseconds the streaming maximality filter spent: its coordinator
+    /// thread while it merges a batch, and every pool task it runs, each read
+    /// on the thread that runs it (CpuCharge, `thread_pool.hpp`). Summed over
+    /// every StreamingMaximalFilter, the final screens' included. The
+    /// subprocesses the checks wait on are not counted.
+    inline static std::atomic<std::uint64_t> n_stream_cpu_ns{0};
 };
 
 /// Ranks candidates within one equivalence class, higher surviving. Returning

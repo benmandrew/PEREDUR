@@ -4,6 +4,7 @@
 /// @brief Fixed-size worker thread pool and the process-lifetime global pool
 ///        used by all bounded-async dispatch sites.
 
+#include <atomic>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +24,38 @@
 /// preempted, so a Foreground task can wait behind at most one Background task
 /// per worker.
 enum class TaskPriority : std::uint8_t { Foreground, Background };
+
+/// Charges CPU time to a sink for as long as it lives: the calling thread's
+/// own, and that of every task the thread launches through run_bounded_async
+/// (`bounded_async.hpp`) meanwhile, each task read on the worker that runs it,
+/// so time a task spends queued is never charged. A task's charge ends before
+/// it reports done, so the sink holds every task's time once the region
+/// returns. A task inherits the charge, so the tasks it launches are charged
+/// too. A charge to the sink the thread already charges measures nothing, so
+/// no time is counted twice. Only the CPU time of this process's threads is
+/// counted, not that of the subprocesses they wait on. It draws nothing from
+/// a `RandomSource` and changes nothing a task does.
+class CpuCharge {
+   public:
+    /// Charges the calling thread to @p sink, in nanoseconds, until the
+    /// destructor runs.
+    explicit CpuCharge(std::atomic<std::uint64_t>* sink);
+    ~CpuCharge();
+
+    CpuCharge(const CpuCharge&) = delete;
+    CpuCharge& operator=(const CpuCharge&) = delete;
+    CpuCharge(CpuCharge&&) = delete;
+    CpuCharge& operator=(CpuCharge&&) = delete;
+
+    /// The sink the calling thread charges, or null.
+    static std::atomic<std::uint64_t>* current();
+
+   private:
+    std::atomic<std::uint64_t>* m_previous;
+    // Null where this charge measures nothing.
+    std::atomic<std::uint64_t>* m_sink;
+    std::uint64_t m_start{0};
+};
 
 /// Fixed-size pool of worker threads consuming tasks from a shared queue.
 /// Unlike std::async(std::launch::async, ...), submitting a task never pays

@@ -262,6 +262,7 @@ inline void reset_stats() {
     ImplicationFilterStats::n_residual_settled.store(0,
                                                      std::memory_order_relaxed);
     ImplicationFilterStats::n_rule_covered.store(0, std::memory_order_relaxed);
+    ImplicationFilterStats::n_stream_cpu_ns.store(0, std::memory_order_relaxed);
 }
 
 }  // namespace antichain

@@ -39,6 +39,7 @@
 
 #include "config.hpp"
 #include "filter/antichain.hpp"
+#include "filter/implication.hpp"
 #include "fingerprint/lasso.hpp"
 #include "runner/black.hpp"
 #include "solver_calls.hpp"
@@ -234,6 +235,11 @@ class StreamingMaximalFilter {
             // After a failure the rest of the queue is drained unread, since
             // finish() is going to throw rather than return a set.
             if (!m_error) {
+                // The coordinator's own time and, through the pool, that of
+                // every task the merge runs. It ends before settle(), so a
+                // snapshot() or finish() that returns has the batch counted.
+                const CpuCharge charge(
+                    &ImplicationFilterStats::n_stream_cpu_ns);
                 try {
                     merge(std::move(batch));
                     write_listing(m_listing_path);
