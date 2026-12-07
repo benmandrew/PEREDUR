@@ -58,7 +58,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 91;
+constexpr int k_schema_version = 92;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -252,7 +252,10 @@ nlohmann::json solver_calls_json() {
 // pairs within `fingerprint_refuted` that only a model word refuted.
 // `residual_queries` and `residual_settled` count ordered checks too: those
 // that dropped shared guarantees before querying, and those left nothing to
-// query. `rule_covered` counts requirements, not checks.
+// query. `rule_covered` counts requirements, not checks. `stream_cpu_s` is
+// the CPU seconds of the streaming filter's coordinator and of every pool task
+// it ran, summed over threads, its solver subprocesses left out; 0 where no
+// batch was merged.
 nlohmann::json implication_json() {
     return {
         {"comparisons", ImplicationFilterStats::n_comparisons.load()},
@@ -268,7 +271,10 @@ nlohmann::json implication_json() {
         {"model_refuted", ImplicationFilterStats::n_model_refuted.load()},
         {"residual_queries", ImplicationFilterStats::n_residual_queries.load()},
         {"residual_settled", ImplicationFilterStats::n_residual_settled.load()},
-        {"rule_covered", ImplicationFilterStats::n_rule_covered.load()}};
+        {"rule_covered", ImplicationFilterStats::n_rule_covered.load()},
+        {"stream_cpu_s",
+         static_cast<double>(ImplicationFilterStats::n_stream_cpu_ns.load()) /
+             1e9}};
 }
 
 nlohmann::json caches_json() {

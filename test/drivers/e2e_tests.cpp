@@ -287,6 +287,19 @@ nlohmann::json expect_run_manifest(const std::filesystem::path& dir,
             implication.contains(name),
             label + ": the manifest reports implication." + std::string(name));
     }
+    // A repair written with the filter on came out of the stream, which
+    // merged at least one batch; with the filter off there is no stream.
+    const double stream_cpu_s = implication.at("stream_cpu_s").get<double>();
+    if (!manifest.at("config")
+             .at("filters")
+             .at("run_implication")
+             .get<bool>()) {
+        expect(stream_cpu_s == 0.0,
+               label + ": a run with no stream charges it no CPU time");
+    } else if (manifest.at("n_repairs").get<std::size_t>() > 0) {
+        expect(stream_cpu_s > 0.0,
+               label + ": a run whose stream merged charges it CPU time");
+    }
     const nlohmann::json& climb = manifest.at("climb");
     for (const char* name :
          {"climbed", "steps_tried", "steps_accepted", "queries",

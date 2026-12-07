@@ -532,6 +532,25 @@ TEST(test_streaming_snapshot_writes_its_own_listing) {
            "streaming_maximal: the listing follows the later merges");
 }
 
+// A new stream zeroes its CPU counter, an idle one charges nothing, and one
+// that merged a batch has charged it by the time finish() returns.
+TEST(test_streaming_charges_its_cpu_time) {
+    ImplicationFilterStats::n_stream_cpu_ns.store(1);
+    const Config cfg;
+    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(), {});
+    expect(ImplicationFilterStats::n_stream_cpu_ns.load() == 0,
+           "streaming_maximal: a new stream should zero its CPU time");
+    stream.push(make_spec({g_req("a")}), {});
+    stream.push(make_spec({f_req("a")}), {});
+    static_cast<void>(stream.finish());
+    expect(ImplicationFilterStats::n_stream_cpu_ns.load() > 0,
+           "streaming_maximal: a merged batch should charge CPU time");
+
+    const StreamingMaximalFilter<Specification> idle(cfg, fretish_rules(), {});
+    expect(ImplicationFilterStats::n_stream_cpu_ns.load() == 0,
+           "streaming_maximal: a stream given nothing should charge nothing");
+}
+
 // A failed check must reach the caller rather than leave a smaller set that
 // reads as a result.
 TEST(test_streaming_rethrows_a_failed_check) {

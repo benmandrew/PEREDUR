@@ -16,10 +16,34 @@
 #include <utility>
 
 #include "cpu_limits.hpp"
+#include "profile.hpp"
 
 #ifdef __linux__
 #include <sched.h>
 #endif
+
+namespace {
+thread_local std::atomic<std::uint64_t>* t_cpu_sink = nullptr;
+}  // namespace
+
+CpuCharge::CpuCharge(std::atomic<std::uint64_t>* sink)
+    : m_previous(t_cpu_sink), m_sink(sink == t_cpu_sink ? nullptr : sink) {
+    t_cpu_sink = sink;
+    if (m_sink != nullptr) {
+        m_start = profile::thread_cpu_ns();
+    }
+}
+
+CpuCharge::~CpuCharge() {
+    if (m_sink != nullptr) {
+        const std::uint64_t now = profile::thread_cpu_ns();
+        m_sink->fetch_add(now >= m_start ? now - m_start : 0,
+                          std::memory_order_relaxed);
+    }
+    t_cpu_sink = m_previous;
+}
+
+std::atomic<std::uint64_t>* CpuCharge::current() { return t_cpu_sink; }
 
 ThreadPool::ThreadPool(std::size_t n_workers) {
     m_workers.reserve(n_workers);
