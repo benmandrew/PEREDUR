@@ -1,0 +1,53 @@
+INFO {
+  TITLE:       "Parameterized Collector"
+  DESCRIPTION: "Signals whether all input clients have delivered a token"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    finished_0;
+    finished_1;
+    finished_2;
+    finished_3;
+    finished_4;
+    finished_5;
+    finished_6;
+    finished_7;
+    finished_8;
+    finished_9;
+    finished_10;
+  }
+  OUTPUTS {
+    all_finished;
+  }
+  INITIALLY {
+    ((! (all_finished)) W (finished_0));
+    ((! (all_finished)) W (finished_1));
+    ((! (all_finished)) W (finished_2));
+    ((! (all_finished)) W (finished_3));
+    ((! (all_finished)) W (finished_4));
+    ((! (all_finished)) W (finished_5));
+    ((! (all_finished)) W (finished_6));
+    ((! (all_finished)) W (finished_7));
+    ((! (all_finished)) W (finished_8));
+    ((! (all_finished)) W (finished_9));
+    ((! (all_finished)) W (finished_10));
+  }
+  ASSERT {
+    ((F (all_finished)) -> (((((((((((F (finished_0)) && (F (finished_1))) && (F (finished_2))) && (F (finished_3))) && (F (finished_4))) && (F (finished_5))) && (F (finished_6))) && (F (finished_7))) && (F (finished_8))) && (F (finished_9))) && (F (finished_10))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_0))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_1))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_2))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_3))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_4))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_5))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_6))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_7))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_8))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_9))));
+    ((all_finished) -> (X ((! (all_finished)) W (finished_10))));
+  }
+}
+

@@ -1,0 +1,32 @@
+INFO {
+  TITLE:       "LTL -> DBA  -  Formula E From LtlNfBa Paper"
+  DESCRIPTION: "Conversion of LTL to Deterministic Buchi Automaton"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    p_0;
+    p_1;
+    p_2;
+    p_3;
+    p_4;
+    p_5;
+    p_6;
+    p_7;
+    p_8;
+    p_9;
+    p_10;
+    p_11;
+    p_12;
+    p_13;
+  }
+  OUTPUTS {
+    acc;
+  }
+  GUARANTEE {
+    (((((((((((((((F (p_0)) && (F (p_1))) && (F (p_2))) && (F (p_3))) && (F (p_4))) && (F (p_5))) && (F (p_6))) && (F (p_7))) && (F (p_8))) && (F (p_9))) && (F (p_10))) && (F (p_11))) && (F (p_12))) && (F (p_13))) <-> (G (F (acc))));
+  }
+}
+

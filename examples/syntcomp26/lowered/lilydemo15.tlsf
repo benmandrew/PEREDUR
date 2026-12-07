@@ -1,0 +1,27 @@
+INFO {
+  TITLE:       "Lily Demo V15"
+  DESCRIPTION: "One of the Lily demo files"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    r2;
+    r1;
+  }
+  OUTPUTS {
+    a2;
+    a1;
+  }
+  ASSERT {
+    ((r1) -> (F (a1)));
+    ((r2) -> (F (a2)));
+    (! ((a1) && (a2)));
+  }
+  GUARANTEE {
+    ((! (a1)) W (r1));
+    ((! (a2)) W (r2));
+  }
+}
+

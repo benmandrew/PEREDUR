@@ -1,0 +1,34 @@
+INFO {
+  TITLE:       "LTL -> DBA  -  Formula beta From LtlNfBa Paper"
+  DESCRIPTION: "Conversion of LTL to Deterministic Buchi Automaton"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    q_0;
+    q_1;
+    q_2;
+    q_3;
+    q_4;
+    q_5;
+    q_6;
+    q_7;
+    p_0;
+    p_1;
+    p_2;
+    p_3;
+    p_4;
+    p_5;
+    p_6;
+    p_7;
+  }
+  OUTPUTS {
+    acc;
+  }
+  GUARANTEE {
+    (((F ((p_0) && (F ((p_1) && (F ((p_2) && (F ((p_3) && (F ((p_4) && (F ((p_5) && (F ((p_6) && (F (p_7)))))))))))))))) && (F ((q_0) && (F ((q_1) && (F ((q_2) && (F ((q_3) && (F ((q_4) && (F ((q_5) && (F ((q_6) && (F (q_7))))))))))))))))) <-> (G (F (acc))));
+  }
+}
+

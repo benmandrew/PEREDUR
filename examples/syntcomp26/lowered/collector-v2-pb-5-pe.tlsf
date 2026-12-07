@@ -1,0 +1,30 @@
+INFO {
+  TITLE:       "Parameterized Collector"
+  DESCRIPTION: "Signals whether all input clients have delivered a token"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    finished_0;
+    finished_1;
+    finished_2;
+    finished_3;
+    finished_4;
+  }
+  OUTPUTS {
+    allfinished;
+  }
+  ASSERT {
+    ((allfinished) -> (X ((! (allfinished)) W (finished_0))));
+    ((allfinished) -> (X ((! (allfinished)) W (finished_1))));
+    ((allfinished) -> (X ((! (allfinished)) W (finished_2))));
+    ((allfinished) -> (X ((! (allfinished)) W (finished_3))));
+    ((allfinished) -> (X ((! (allfinished)) W (finished_4))));
+  }
+  GUARANTEE {
+    ((G (F (allfinished))) <-> (((((G (F (finished_0))) && (G (F (finished_1)))) && (G (F (finished_2)))) && (G (F (finished_3)))) && (G (F (finished_4)))));
+  }
+}
+

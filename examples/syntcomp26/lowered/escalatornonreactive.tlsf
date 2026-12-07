@@ -1,0 +1,20 @@
+INFO {
+  TITLE:       "Converted TSL Specification: EscalatorNonReactive"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+  }
+  OUTPUTS {
+    u0steps0f1dmove1b;
+    u0steps0steps;
+  }
+  GUARANTEE {
+    (G (! (((u0steps0steps) && (! (u0steps0f1dmove1b))) <-> ((u0steps0f1dmove1b) && (! (u0steps0steps))))));
+    (G (u0steps0f1dmove1b));
+  }
+}
+

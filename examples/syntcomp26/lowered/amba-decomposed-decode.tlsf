@@ -1,0 +1,26 @@
+INFO {
+  TITLE:       "Amba AHB - Decomposed - Decode"
+  DESCRIPTION: "Decode component of the decomposed Amba AHB Arbiter"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    hburst_0;
+    hburst_1;
+  }
+  OUTPUTS {
+    incr;
+    burst4;
+    single;
+  }
+  ASSERT {
+    (((! (hburst_0)) && (! (hburst_1))) -> (single));
+    (((hburst_0) && (! (hburst_1))) -> (burst4));
+    (((! (hburst_0)) && (hburst_1)) -> (incr));
+    (! ((single) && ((burst4) || (incr))));
+    (! ((burst4) && (incr)));
+  }
+}
+

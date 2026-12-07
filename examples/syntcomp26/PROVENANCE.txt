@@ -1,0 +1,39 @@
+SYNTCOMP 2026 v2 TLSF release: realisability and counts per file
+
+Source
+  Release:        https://github.com/SYNTCOMP/benchmarks/releases/tag/syntcomp26v2 ("SYNTCOMP 2026 v2 benchmark selections")
+  Asset:          tlsf.zip, sha256 d53d047d035bfd9ce5fd9c2f2ebbf288b90ceafdee91fd134222805fda66095c (matches the release's SHA256SUMS)
+  Source commit:  3472fb6c383ce88c64a85bbd0a4d37afa5ecc4e3 (from the release's selection-audit.json)
+  Files:          1,541 .tlsf, plus structure.json
+  Downloaded:     2026-12-07
+
+Columns of release.csv (one row per release file, sorted by id)
+  id                    The file name lower-cased, "+" spelled "plus", every run of other non-alphanumerics replaced by "-", trimmed. This reproduces all 413 directory names of examples/syntcomp-unreal/.sources; "plus" separates amba_gr+ and lift_gr1+ from amba_gr and lift_gr1.
+  file                  The name in the release.
+  family                The structure.json directory that lists the file. Five files it omits (amba_decomposed_{tincr,tsingle,shift,tburst4,decode}) are given amba/amba_decomposed.
+  stem                  The name lower-cased, with any _pb_..._pe_ parameter suffix and any trailing 8-hex-digit hash removed, then normalised as id is.
+  status_tag            The raw value of the file's //STATUS comment, empty where it has none.
+  semantics             mealy or moore, from the INFO section.
+  lowercased            Whether the signals were lower-cased after lowering (ltlsynt --ins never matches an uppercase input). Empty for the 413 unrealisable files.
+  verdict               REALIZABLE, UNREALIZABLE, timeout or error from realize; not-run for the 413 files tagged unrealizable.
+  seconds               Wall seconds of the realize call, empty unless decided.
+  guarantee_conjuncts   PRESET + ASSERT + GUARANTEE conjuncts, counted from build-release/ltl output as scripts/seed_corpus.py counts them.
+  live_guarantee_conjuncts  guarantee_conjuncts without conjuncts that are true or G(true) once parentheses and whitespace are removed.
+  assumption_conjuncts  INITIALLY + REQUIRE + ASSUME conjuncts, counted the same way.
+  n_in, n_out           Declared inputs and outputs of the lowered file.
+  lowered_path          The lowered file in this repository: lowered/<id>.tlsf for the 398 files tagged realizable, the existing examples/syntcomp-unreal/<id>/spec.tlsf for the 413 tagged unrealizable, empty otherwise.
+
+Lowering (the 1,128 files not tagged unrealizable)
+  syfco -f basic -m fully <file>   (SyFCo v1.2.1.2, /nix/store/d3lqfijyi0hjpvdzv3qdvzi4wjfqk39f-syfco-1.1.0.0)
+  then every declared signal lower-cased where any held an uppercase letter (489 files; no collisions), as scripts/import_tlsf_bases.py does.
+  The 413 unrealizable files are not lowered again; their counts come from examples/syntcomp-unreal/<id>/spec.tlsf.
+
+Realisability
+  realize --timeout 30 <lowered file>, with a 30 s wall cap per call.
+  Binary: PEREDUR build-release at 9e7ddab8a31a3f85c0da0c260d7bc291f07dfec0 (includes the Moore fix, #340), Spot 2.16.3 from the build's third_party.
+  Host: the author's workstation, 20 cores, 12 calls in parallel. Seconds are therefore under load, and a file near 10 s may fall either side on another host.
+
+Summary (files tagged realizable)
+  398 tagged realizable: 358 REALIZABLE within 10 s, 7 within 10-30 s, 33 timeout at 30 s. None was found UNREALIZABLE.
+  Of the 358: 232 have fewer than 3 guarantee-side conjuncts, 102 have 3 to 20, and 24 have more than 20.
+  With live_guarantee_conjuncts between 2 and 20 (the working minimum, since seed_corpus.py needs every live conjunct realisable alone): 236 files, 15 families.
