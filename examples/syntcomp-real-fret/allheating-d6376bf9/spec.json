@@ -1,0 +1,71 @@
+{
+  "assumptions": [
+    {
+      "condition": "window_opened",
+      "condition-type": "continual",
+      "response": "!(window_all_windows_closed_window_room)",
+      "timing": {
+        "type": "Until",
+        "stop": "window_closed"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((heating_off) <-> (heating_on))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((heating_ctrl_heating_turn_on) -> (F((heating_ctrl_heating_turn_off) R (heating_on))))"
+    },
+    {
+      "fixed": "G((heating_ctrl_heating_turn_off) -> (F((heating_ctrl_heating_turn_on) R (heating_off))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (!(heating_ctrl_heating_ctrl))) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "gt_outside_temperature_room_temperature",
+      "condition-type": "continual",
+      "response": "heating_off",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "fixed": "G((window_opened) -> ((music_ctrl_play_overture) & (F((heating_off) W ((window_closed) & (window_all_windows_closed_window_room))))))"
+    }
+  ],
+  "in_atoms": [
+    "gt_outside_temperature_room_temperature",
+    "heating_off",
+    "heating_on",
+    "window_all_windows_closed_window_room",
+    "window_closed",
+    "window_opened"
+  ],
+  "out_atoms": [
+    "heating_ctrl_heating_ctrl",
+    "heating_ctrl_heating_turn_off",
+    "heating_ctrl_heating_turn_on",
+    "music_ctrl_music_ctrl",
+    "music_ctrl_play_overture"
+  ]
+}

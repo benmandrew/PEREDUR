@@ -1,0 +1,63 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "(power_failed) -> (c_m_failed)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(power_failed) -> (door_failed)"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((c_m_intent_c_m_intent) & (!(c_m_intent_ready))) <-> ((c_m_intent_ready) & (!(c_m_intent_c_m_intent))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((power_intent_power_intent) & (!(power_intent_on))) <-> ((power_intent_on) & (!(power_intent_power_intent))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((system_system) & (!(system_notify_c_m))) <-> ((system_notify_c_m) & (!(system_system))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((maschine_a_intent_maschine_a_intent) & (!(maschine_a_intent_stop))) <-> ((maschine_a_intent_stop) & (!(maschine_a_intent_maschine_a_intent))))"
+    },
+    {
+      "fixed": "G((!(c_m_failed)) -> ((time_8am) -> (X((c_m_intent_ready) W ((time_6pm) | (c_m_failed))))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(c_m_failed)) -> ((c_m_intent_ready) -> (power_intent_on))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(c_m_failed) -> (system_notify_c_m)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(maschine_b_failed) -> (maschine_a_intent_stop)"
+    }
+  ],
+  "in_atoms": [
+    "c_m_failed",
+    "door_failed",
+    "maschine_b_failed",
+    "power_failed",
+    "time_6pm",
+    "time_8am"
+  ],
+  "out_atoms": [
+    "c_m_intent_c_m_intent",
+    "c_m_intent_ready",
+    "maschine_a_intent_maschine_a_intent",
+    "maschine_a_intent_stop",
+    "power_intent_on",
+    "power_intent_power_intent",
+    "system_notify_c_m",
+    "system_system"
+  ]
+}

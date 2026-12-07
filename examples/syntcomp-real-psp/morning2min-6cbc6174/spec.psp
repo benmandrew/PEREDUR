@@ -1,0 +1,40 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "alarm"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(alarm)"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((alarm_control_turn_on) & (!((alarm_control_turn_off) | (alarm_control_alarm_control)))) <-> ((!(((alarm_control_turn_off) & (!(alarm_control_alarm_control))) <-> ((alarm_control_alarm_control) & (!(alarm_control_turn_off))))) & (!(alarm_control_turn_on))))"
+    },
+    {
+      "fixed": "G((((t_am63_3) & (!((t_saturday) | (t_sunday)))) & (bed_occupied)) -> ((F((((room_shades_open) <-> (bright_outside_brightness)) & ((room_light_on) <-> (!(bright_outside_brightness)))) W ((room_somebody_leaves) & (room_empty)))) & (F((bed_exit) | ((t_am7) & (F((alarm) W (bed_exit))))))))"
+    }
+  ],
+  "in_atoms": [
+    "alarm",
+    "bed_exit",
+    "bed_occupied",
+    "bright_outside_brightness",
+    "room_empty",
+    "room_light_on",
+    "room_shades_open",
+    "room_somebody_leaves",
+    "t_am63_3",
+    "t_am7",
+    "t_saturday",
+    "t_sunday"
+  ],
+  "out_atoms": [
+    "alarm_control_alarm_control",
+    "alarm_control_turn_off",
+    "alarm_control_turn_on"
+  ]
+}
