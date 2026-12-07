@@ -1,6 +1,5 @@
 #include "psp/implication.hpp"
 
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -70,47 +69,6 @@ bool chain_implies(const Pattern& stronger, const Pattern& weaker) {
         return weaker_is_response || holds<ResponseChain12>(weaker);
     }
     return false;
-}
-
-// Whether @p stronger implies @p weaker, both chains that read T, through a
-// pattern that reads no T: precedence chain 2-1 implies precedence chain 1-2
-// through precedence, and response chain 1-2 and the constrained chain imply
-// response chain 2-1 through response. The two T values are then unrelated.
-bool implies_without_t(const Pattern& stronger, const Pattern& weaker,
-                       ScopeClass in_class) {
-    if (!pattern_uses_t(stronger) || !pattern_uses_t(weaker)) {
-        return false;
-    }
-    const std::array<Pattern, 2> bases = {Precedence{}, Response{}};
-    return std::any_of(bases.begin(), bases.end(), [&](const Pattern& base) {
-        return pattern_implies(stronger, base, in_class) &&
-               pattern_implies(base, weaker, in_class);
-    });
-}
-
-// Whether @p weaker is a pattern other than bounded invariance that the
-// right-open bounded invariance, which B cuts short, implies in @p in_class.
-// Bounded invariance implies the right-open one, and so these too.
-bool open_invariance_implies(const Pattern& stronger, const Pattern& weaker,
-                             ScopeClass in_class) {
-    return holds<BoundedInvariance>(stronger) &&
-           !holds<BoundedInvariance>(weaker) &&
-           pattern_implies(stronger, weaker, in_class);
-}
-
-// Whether bounded invariance under @p from_scope implies @p weaker under
-// @p dest_scope, through the right-open bounded invariance. With no boundary
-// the two bodies are one, and the right-open body is in the invariant cell.
-// No chain of one-field steps reaches these: bounded invariance under a
-// boundary is in the response cell.
-bool implies_through_open_invariance(const Pattern& stronger,
-                                     PspScopeKind from_scope,
-                                     const Pattern& weaker,
-                                     PspScopeKind dest_scope) {
-    return scope_class(from_scope) == ScopeClass::Unbounded &&
-           scope_class(dest_scope) != ScopeClass::Unbounded &&
-           scope_implies(from_scope, dest_scope, PatternCell::Invariant) &&
-           open_invariance_implies(stronger, weaker, scope_class(dest_scope));
 }
 
 // Whether @p stronger implies @p weaker where the two are different
@@ -280,33 +238,7 @@ class RuleSearch {
                 return true;
             }
         }
-        // The two joint steps. The pattern and T together, where the
-        // pattern edge passes through a pattern that reads no T.
-        const unsigned joint = (1U << k_pattern) | (1U << k_t);
-        if ((moved & joint) == 0 &&
-            implies_without_t(m_from.m_pattern, m_dest.m_pattern,
-                              scope_class(scope_at(moved))) &&
-            reach(moved | joint)) {
-            return true;
-        }
-        // The pattern and the scope together, from bounded invariance with
-        // no boundary.
-        const unsigned open = (1U << k_pattern) | (1U << k_scope);
-        if ((moved & open) == 0 &&
-            implies_through_open_invariance(m_from.m_pattern, m_from.m_scope,
-                                            m_dest.m_pattern, m_dest.m_scope) &&
-            reach(moved | open)) {
-            return true;
-        }
-        // The pattern and R together, under after-until, where R is monotone
-        // in the right-open bounded invariance and has no polarity in bounded
-        // invariance.
-        const unsigned open_r = (1U << k_pattern) | (1U << k_r);
-        return (moved & open_r) == 0 &&
-               scope_at(moved) == PspScopeKind::AfterUntil &&
-               open_invariance_implies(m_from.m_pattern, m_dest.m_pattern,
-                                       ScopeClass::Bounded) &&
-               onward(k_r - k_p) && reach(moved | open_r);
+        return false;
     }
 
     // Whether the state @p moved implies itself with @p field moved too.

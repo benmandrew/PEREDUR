@@ -56,7 +56,7 @@ The PSP rule (`psp::requirement_implies`, described in `docs/dev/psp.md`) has th
 | `polarity_sound` (`Psp/Polarity.lean`) | `field_polarity` is sound |
 | `polarity_none_exact`, `polarity_exact` (`Psp/PolarityExact.lean`) | Each field that `field_polarity` gives no polarity is neither monotone nor antitone, at every count of at least 1, so a field has a polarity exactly when the table names one |
 
-Further: `reach_sound` (`Psp/Chain.lean`) proves the eight-field chain search sound, with its three joint steps, and `eval_lowerSyn` (`Psp/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says. Exactness needs counts of at least 1, since at count 0 distinct patterns coincide; the C++ loader rejects count 0. Because the exactness theorems hold at every count, the rule's extension from the measured counts 1 to 4 to every count is proved.
+Further: `reach_sound` (`Psp/Chain.lean`) proves the eight-field chain search sound, and `eval_lowerSyn` (`Psp/Syntax.lean`) proves the LTL syntax PEREDUR builds means what the model says. Exactness needs counts of at least 1, since at count 0 distinct patterns coincide; the C++ loader rejects count 0. Because the exactness theorems hold at every count, the rule's extension from the measured counts 1 to 4 to every count is proved.
 
 | Script | Checks |
 |---|---|
@@ -67,7 +67,7 @@ Both need `cmake --build build --target ltl psp_pattern_order_table psp_scope_or
 
 What is not proved for PSP:
 
-- Three joint steps only. The search moves one field at a time because SPOT found that 573 of the 725 implications that change both pattern and scope, at counts 1 to 4, pass through one of their two middle requirements, and the other 152 through the right-open bounded invariance (`joint_steps` in `docs/dev/psp-orders.json`). The exceptions move the pattern and T together where the pattern edge passes through precedence or response, which read no T (`without_t_sound`), and move bounded invariance with the scope or, under after-until, with R, through the right-open bounded invariance (`open_sound`, `openR_sound`). Another missing joint step would cost only completeness, since `reach_sound` holds whatever the search misses.
+- Completeness. The search moves one field at a time, so it misses the implications that need two fields moved at once: SPOT found that 573 of the 725 implications that change both pattern and scope, at counts 1 to 4, pass through one of their two middle requirements, and the other 152 pass through the right-open bounded invariance (`joint_steps` in `docs/dev/psp-orders.json`), which the search does not reach. Chains that imply each other through precedence or response with different T values are missed as well. A miss costs only completeness, since `reach_sound` holds whatever the search misses.
 - That a field `field_polarity` calls monotone is not also antitone, or the reverse. The search loses nothing by this, since it moves such a field one way only.
 - `Search.reach` is tied to `RuleSearch` by reading only, and `reach_sound` assumes `formula_implies` answers correctly.
 - `lowerSyn` matches the C++ by the differential check at counts 1 to 4, and above that by reading.
