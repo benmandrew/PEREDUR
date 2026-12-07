@@ -10,7 +10,7 @@ The sixteen patterns are Dwyer's absence, universality, existence, precedence an
 
 The five scopes are Dwyer's: globally, before R, after Q, between Q and R, and after Q until R (`PspScopeKind`). `psp::Requirement::to_string` prints a requirement in Konrad and Cheng's *structured English* ("After start until stop, it is always the case that if req holds, then grant holds after at most 1 time units.").
 
-A requirement can instead be a `fixed` raw-LTL formula (`m_fixed`). A fixed requirement is never weakenable, and its LTL is its whole lowering. It exists so that the non-pattern lines of an imported SYNTECH17 specification survive the import (see "Corpus").
+A requirement can instead be a `fixed` raw-LTL formula (`m_fixed`). A fixed requirement is never weakenable, and its LTL is its whole lowering. It exists so that the non-pattern lines of an imported SYNTECH17 specification survive the import (see "Corpus"). FRETISH has the same entry (`Requirement::m_fixed`, "Key types" in `docs/dev/algorithm.md`).
 
 ### What the language leaves out
 
@@ -253,6 +253,8 @@ Of the 6 mismatches, 5 are unrealisable in Spectra and realisable here. Four of 
 Lifting makes 531 of the 1,460 slots of the 60 imports weakenable (36%), and 100 of the 250 slots of the 9 unrealisable imports (40%). Before lifting the shares were 5% and 7%, so on `SimpleVehicle_VehicleSpec_31` the conflict lay in a fixed guarantee that no weakening could reach. All 9 unrealisable imports now have 2 or more weakenable guarantee slots (`eval_candidate` in the manifest); before, only `SimpleVehicle_VehicleSpec_31` had. None has an event-delimited slot, and none has a known repair. The seeded corpus therefore carries the evaluation of the scopes, and the realisable imports serve as its bases.
 
 The validity screen drops guarantees from 6 imports (`eyesOnTheRoad` and `useYourRearviewMirror` from SimpleVehicle 22, 24 and 31, and a monitor constraint of `stopAtNearestStation` from AirportShuttle 144, 145 and 153) and assumptions from 6 (three unnamed ones from each of ConvoyCar 86 and 121, V2 296 and v1 294, and `returnToOBringsUsToFloor0` from Elevator 88). The excluded files hold more, listed in the manifest. Lifting and dropping keep each specification equivalent, so the verdicts were reused (`--reuse-verdicts`), and `realize` confirmed all 60 on 22 Nov.
+
+`--fretish-dir` also writes each import as FRETISH, to `<dir>/<name>/spec.json`, the layout of the FRETISH subjects, from the same intermediate specification, so both languages share every atom name and every fixed entry (`fretish_requirement`). Universality globally becomes `condition true, continual, immediately`, response globally `condition P, continual, eventually`, and after-until universality `condition (Q) & !(R), continual, until R`, each with S as the response; `--check` asks `ltlfilt --equivalent-to` that each lowers to its PSP. Existence between Q and R has no FRETISH form, since FRETISH has no event-delimited scope, so it becomes a FRETISH `fixed` entry and stops being weakenable; the manifest's `fretish_assumptions_weakenable`, `fretish_guarantees_weakenable` and `fretish_eval_candidate` columns count what is left. Converted from the tracked `.psp` files on 7 Dec, the 60 imports keep 528 of their 531 weakenable slots, and `realize` gives the FRETISH and PSP forms of 8 of them (4 realisable, 4 unrealisable) the same verdict. No FRETISH corpus is tracked yet: writing one needs a spectra-specs checkout, and the manifest's new columns need the same rerun.
 
 ### Seeded corpus
 

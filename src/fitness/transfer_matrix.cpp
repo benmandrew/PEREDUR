@@ -68,6 +68,12 @@ std::size_t count_joint_atoms(const Requirement& req1,
     };
     add_mode(req1);
     add_mode(req2);
+    // A fixed requirement's atoms are all in its formula.
+    for (const Requirement* req : {&req1, &req2}) {
+        if (req->m_fixed) {
+            ins(*req->m_fixed);
+        }
+    }
     return atoms.size();
 }
 

@@ -633,6 +633,15 @@ Requirement::Requirement(Formula condition, Formula response, Timing timing,
       m_weakenable(weakenable),
       m_removed(removed) {}
 
+Requirement Requirement::fixed(Formula ltl, bool removed) {
+    Requirement req(Formula::true_formula, Formula::true_formula,
+                    timing::immediately(), ConditionType::Continual,
+                    /*weakenable=*/false, removed);
+    req.m_fixed = std::move(ltl);
+    req.m_ltl = requirement_to_ltl(req);
+    return req;
+}
+
 namespace {
 
 // Removed requirements are skipped: they are not part of what the
@@ -737,7 +746,12 @@ bool operator<(const Requirement& lhs, const Requirement& rhs) {
     if (lhs.m_weakenable != rhs.m_weakenable) {
         return !lhs.m_weakenable && rhs.m_weakenable;
     }
-    return !lhs.m_removed && rhs.m_removed;
+    if (lhs.m_removed != rhs.m_removed) {
+        return !lhs.m_removed && rhs.m_removed;
+    }
+    // Last, so requirements that are not fixed keep the order they had before
+    // fixed requirements existed.
+    return lhs.m_fixed < rhs.m_fixed;
 }
 
 bool operator==(const Requirement& lhs, const Requirement& rhs) {
@@ -747,7 +761,7 @@ bool operator==(const Requirement& lhs, const Requirement& rhs) {
            lhs.m_condition_type == rhs.m_condition_type &&
            lhs.m_scope == rhs.m_scope && lhs.m_ltl == rhs.m_ltl &&
            lhs.m_weakenable == rhs.m_weakenable &&
-           lhs.m_removed == rhs.m_removed;
+           lhs.m_removed == rhs.m_removed && lhs.m_fixed == rhs.m_fixed;
 }
 
 Specification::Specification(std::vector<Requirement> assumptions,
@@ -815,6 +829,10 @@ Timing rewrite_timing_atoms(
 }
 
 Requirement add_atom_prefix(const Requirement& req) {
+    if (req.m_fixed) {
+        return Requirement::fixed(
+            rewrite_atom_names(*req.m_fixed, prefix_atom_name), req.m_removed);
+    }
     return Requirement(rewrite_atom_names(req.m_condition, prefix_atom_name),
                        rewrite_atom_names(req.m_response, prefix_atom_name),
                        rewrite_timing_atoms(req.m_timing, prefix_atom_name),
@@ -823,6 +841,11 @@ Requirement add_atom_prefix(const Requirement& req) {
 }
 
 Requirement strip_atom_prefix(const Requirement& req) {
+    if (req.m_fixed) {
+        return Requirement::fixed(
+            rewrite_atom_names(*req.m_fixed, unprefix_atom_name),
+            req.m_removed);
+    }
     return Requirement(rewrite_atom_names(req.m_condition, unprefix_atom_name),
                        rewrite_atom_names(req.m_response, unprefix_atom_name),
                        rewrite_timing_atoms(req.m_timing, unprefix_atom_name),
@@ -968,6 +991,9 @@ std::string Requirement::condition_to_string() const {
 }
 
 std::string Requirement::to_string() const {
+    if (m_fixed) {
+        return "Fixed: " + m_fixed->to_string();
+    }
     const std::string scope = scope_to_string();
     return (scope.empty() ? std::string() : scope + " ") +
            condition_to_string() + " C shall " + ::to_string(m_timing) +
@@ -1005,6 +1031,9 @@ bool specification_has_false_condition(const Specification& specification) {
 }
 
 std::string requirement_to_ltl(const Requirement& requirement) {
+    if (requirement.m_fixed) {
+        return requirement.m_fixed->to_string();
+    }
     // FRETISH conditions and responses are propositional; the temporal
     // structure comes entirely from the timing wrapper built below. Temporal
     // operators in a condition/response would be double-wrapped and produce
