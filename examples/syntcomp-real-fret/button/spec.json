@@ -1,0 +1,38 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(((count_count) & (!(count_increment_count))) <-> ((count_increment_count) & (!(count_count))))) & (!(((pic_pic) & (!(pic_render_button_count))) <-> ((pic_render_button_count) & (!(pic_pic)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(event_click) <-> (count_increment_count)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "pic_render_button_count",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "event_click"
+ ],
+ "out_atoms": [
+  "pic_render_button_count",
+  "pic_pic",
+  "count_increment_count",
+  "count_count"
+ ]
+}
