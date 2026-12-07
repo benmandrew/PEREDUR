@@ -41,7 +41,7 @@ ThreadPool::~ThreadPool() {
 
 void ThreadPool::worker_loop() {
     for (;;) {
-        std::function<void()> task;
+        Queued task;
         {
             std::unique_lock lock(m_mutex);
             ++m_waiting;
@@ -49,7 +49,7 @@ void ThreadPool::worker_loop() {
                 return m_stop || !m_tasks.empty() || !m_background.empty();
             });
             --m_waiting;
-            std::queue<std::function<void()>>& queue =
+            std::queue<Queued>& queue =
                 m_tasks.empty() ? m_background : m_tasks;
             if (queue.empty()) {
                 if (m_stop) {
@@ -60,7 +60,8 @@ void ThreadPool::worker_loop() {
             task = std::move(queue.front());
             queue.pop();
         }
-        task();
+        const SolverCallScope scope(task.m_mechanism);
+        task.m_task();
     }
 }
 

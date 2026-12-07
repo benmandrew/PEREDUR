@@ -26,6 +26,7 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    api/prop_formula
    api/requirement
    api/serialisation
+   api/solver_calls
    api/status_line
    api/thread_pool
    api/version

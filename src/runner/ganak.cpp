@@ -19,6 +19,7 @@
 #include "formula_key.hpp"
 #include "prop_formula.hpp"
 #include "runner/process.hpp"
+#include "solver_calls.hpp"
 #include "tool_paths.hpp"
 
 namespace {
@@ -172,9 +173,11 @@ Count run_ganak_on_formula(const std::string& formula, unsigned seed) {
         const auto found = cache.find(key);
         if (found != cache.end()) {
             GanakStats::n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Ganak);
             return found->second;
         }
         GanakStats::n_cache_misses++;
+        SolverCallStats::record_call(SolverTool::Ganak);
     }
     const Formula parsed = Formula(canonical_formula);
     const std::string formula_dimacs_path =
@@ -205,9 +208,11 @@ Count run_ganak_on_dimacs_text(const std::string& dimacs, unsigned seed) {
         const auto found = cache.find(key);
         if (found != cache.end()) {
             GanakStats::n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Ganak);
             return found->second;
         }
         GanakStats::n_cache_misses++;
+        SolverCallStats::record_call(SolverTool::Ganak);
     }
     const std::string dimacs_path = write_temporary_dimacs(dimacs);
     const TempFileGuard dimacs_guard(dimacs_path);

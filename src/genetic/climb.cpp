@@ -23,6 +23,7 @@
 #include "psp/specification.hpp"
 #include "requirement.hpp"
 #include "runner/spot.hpp"
+#include "solver_calls.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/ordered_language.hpp"
 #include "tlsf/specification.hpp"
@@ -245,6 +246,7 @@ std::vector<Spec> climb_repairs(
     const std::vector<Spec>& repairs, const Spec& original,
     const typename ClimbNonDeduced<ClimbPredicateT<Spec>>::type& accepts,
     std::size_t n_orders, bool formula_sites) {
+    const SolverCallScope scope(SolverMechanism::Climb);
     const auto started = std::chrono::steady_clock::now();
     std::vector<Spec> starts;
     std::unordered_set<Spec> seen;

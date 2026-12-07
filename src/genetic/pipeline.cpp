@@ -31,6 +31,7 @@
 #include "psp/mutation.hpp"
 #include "psp/ordered_language.hpp"
 #include "psp/specification.hpp"
+#include "solver_calls.hpp"
 #include "tlsf/crossover.hpp"
 #include "tlsf/mutation.hpp"
 #include "tlsf/ordered_language.hpp"
@@ -411,6 +412,7 @@ Nsga2Options selection_options(
 
 template <typename Spec>
 void stage_order_parents(GenerationContext<Spec>& ctx) {
+    const SolverCallScope scope(SolverMechanism::Selection);
     // Parents are selected from the whole population, unfiltered: the filters
     // screen only the offspring bred below.
     if (ctx.m_cfg.selection_scheme == SelectionScheme::Random) {
@@ -442,6 +444,7 @@ void stage_order_parents(GenerationContext<Spec>& ctx) {
 
 template <typename Spec>
 void stage_breed(GenerationContext<Spec>& ctx) {
+    const SolverCallScope scope(SolverMechanism::Breed);
     ctx.m_sorted_parents = std::move(ctx.m_scored);
     ctx.m_scored.clear();
     ctx.m_origins.clear();
@@ -570,6 +573,7 @@ void stage_score(GenerationContext<Spec>& ctx) {
 
 template <typename Spec>
 void stage_select(GenerationContext<Spec>& ctx) {
+    const SolverCallScope scope(SolverMechanism::Selection);
     if (ctx.m_cfg.selection_scheme == SelectionScheme::Random) {
         // The same (mu + lambda) pool as below, cut by a uniform shuffle in
         // place of the crowded-comparison order, so no objective decides who

@@ -323,6 +323,32 @@ nlohmann::json expect_run_manifest(const std::filesystem::path& dir,
             caches.at("remove_wm").at("misses").get<std::size_t>() +
                 caches.at("spot_satisfiable").at("misses").get<std::size_t>(),
         label + ": ltlfilt's call count covers both entry points");
+    // Every counted call and memo answer is attributed to exactly one
+    // mechanism, so the split sums back to the per-tool totals.
+    const nlohmann::json& by_mechanism = manifest.at("solver_calls");
+    for (const auto& [tool, row] : manifest.at("tool_calls").items()) {
+        std::size_t calls = 0;
+        std::size_t cache_hits = 0;
+        for (const auto& [mechanism, tools] : by_mechanism.items()) {
+            calls += tools.at(tool).at("calls").get<std::size_t>();
+            cache_hits += tools.at(tool).at("cache_hits").get<std::size_t>();
+        }
+        std::string where = label;
+        where.append(": ").append(tool);
+        expect(calls == row.at("calls").get<std::size_t>(),
+               where + "'s calls sum over the mechanisms");
+        expect(cache_hits == row.value("cache_hits", std::size_t{0}),
+               where + "'s cache hits sum over the mechanisms");
+    }
+    // Scoring asks the status objective's solvers on every front end.
+    const nlohmann::json& status = by_mechanism.at("scoring_status");
+    std::size_t status_activity = 0;
+    for (const auto& [tool, counts] : status.items()) {
+        status_activity += counts.at("calls").get<std::size_t>() +
+                           counts.at("cache_hits").get<std::size_t>();
+    }
+    expect(status_activity > 0,
+           label + ": status scoring's solver calls are attributed to it");
     return manifest;
 }
 

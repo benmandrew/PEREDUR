@@ -13,6 +13,7 @@
 #include "fitness/slot_mean.hpp"
 #include "fitness/status.hpp"
 #include "runner/black.hpp"
+#include "solver_calls.hpp"
 
 // The status objective of make_fitness_function below.
 template <typename Spec, typename Scorers>
@@ -29,6 +30,8 @@ WeightedFitnessFunctionT<Spec> status_objective(const Spec& original,
     std::vector<std::size_t> order;
     if (cfg.status_grading == StatusGrading::Mrs &&
         cfg.mrs_admission_order == MrsAdmissionOrder::Degree) {
+        // The walk's own queries over the original, counted as its scoring.
+        const SolverCallScope scope(SolverMechanism::ScoringStatus);
         order = Scorers::admission_order(original);
     }
     const auto status_ctx = std::make_shared<const StatusContext>(

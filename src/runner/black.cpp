@@ -27,6 +27,7 @@
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
 #include "runner/tool_stats.hpp"
+#include "solver_calls.hpp"
 #include "tool_paths.hpp"
 
 namespace {
@@ -212,6 +213,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
         const auto found = m_cache.find(cache_key);
         if (found != m_cache.end()) {
             n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Black);
             return found->second;
         }
     }
@@ -269,6 +271,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability_by_black(
         const auto found = m_cache.find(cache_key);
         if (found != m_cache.end()) {
             n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Black);
             return found->second;
         }
     }
@@ -403,6 +406,7 @@ std::optional<bool> SatisfiabilityChecker::black_answer(
     const std::vector<std::string> command = {black, "solve", "-t",
                                               std::to_string(timeout_s), "-"};
     n_black_calls++;
+    SolverCallStats::record_call(SolverTool::Black);
     const ProcessResult result =
         execute_and_capture_with_input(command, query.m_text, budget);
     std::scoped_lock lock(black_stats_mutex());
@@ -508,6 +512,7 @@ std::optional<LassoModel> black_model(const std::string& ltl_formula,
         std::to_string(black_timeout_seconds(budget)),
         "-"};
     SatisfiabilityChecker::n_black_calls++;
+    SolverCallStats::record_call(SolverTool::Black);
     const ProcessResult result =
         execute_and_capture_with_input(command, query.m_text, budget);
     {

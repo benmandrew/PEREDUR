@@ -47,6 +47,7 @@ add_executable(peredur_tests
     config_io_tests.cpp
     driver_support_tests.cpp
     profile_tests.cpp
+    solver_calls_tests.cpp
     thread_pool_tests.cpp
     tlsf/parser_tests.cpp
     tlsf/writer_tests.cpp
@@ -126,6 +127,7 @@ target_compile_definitions(peredur_tests PRIVATE
 # names the driver rather than a suite covering eight of them.
 set(peredur_test_suites
     profile
+    solver_calls
     transfer_matrix
     black_runner
     formaliser_runner

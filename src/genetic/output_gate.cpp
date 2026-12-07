@@ -32,6 +32,7 @@
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
+#include "solver_calls.hpp"
 #include "status_line.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/filter.hpp"
@@ -103,6 +104,7 @@ std::vector<char> gate_verdicts(const std::vector<Scored<Spec>>& population,
     // Each status check is an `ltlsynt` query and the whole population is
     // checked, so a serial sweep here costs a subprocess per distinct
     // candidate.
+    const SolverCallScope scope(SolverMechanism::OutputGate);
     const std::size_t max_in_flight = dispatch_window();
     std::vector<char> keep(population.size(), 0);
     if (max_in_flight <= 1) {
@@ -176,6 +178,8 @@ std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
     if (!implication_streams(cfg)) {
         return nullptr;
     }
+    // The coordinator takes the tag in force when it starts.
+    const SolverCallScope scope(SolverMechanism::ImplicationStream);
     return std::make_unique<StreamingMaximalFilter<Spec>>(
         cfg, maximal_rules(original, cfg),
         (std::filesystem::path(output_dir) /
@@ -194,6 +198,7 @@ MaximalScreen<Spec> make_maximal_screen(const Spec& original,
     }
     return [cfg, rules = maximal_rules(original, cfg)](
                const std::vector<Spec>& specs) {
+        const SolverCallScope scope(SolverMechanism::ImplicationFilter);
         StreamingMaximalFilter<Spec> filter(cfg, rules, {},
                                             MaximalStreamStats::Keep);
         for (const Spec& spec : specs) {

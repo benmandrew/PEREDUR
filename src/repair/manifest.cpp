@@ -42,6 +42,7 @@
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
 #include "runner/tool_paths.hpp"
+#include "solver_calls.hpp"
 #include "version.hpp"
 
 template <>
@@ -57,7 +58,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 89;
+constexpr int k_schema_version = 90;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -205,7 +206,33 @@ nlohmann::json tool_calls_json() {
         {"ganak",
          {{"calls", GanakStats::n_cache_misses},
           {"cache_hits", GanakStats::n_cache_hits},
-          {"total_s", GanakStats::total_time_s}}}};
+          {"total_s", GanakStats::total_time_s}}},
+        // Every run of the symbolic backend, whatever it answered. It has no
+        // memo of its own: the realizability cache sits in front of it.
+        {"symgame",
+         {{"calls", SymbolicStats::n_runs},
+          {"timeouts", SymbolicStats::n_timeouts},
+          {"total_s", SymbolicStats::total_time_s}}}};
+}
+
+// tool_calls split by the mechanism that asked for each call: every
+// mechanism, and under it every tool, with its execs and its memo answers.
+// Summed over the mechanisms, a tool's `calls` and `cache_hits` equal its
+// tool_calls row.
+nlohmann::json solver_calls_json() {
+    nlohmann::json out = nlohmann::json::object();
+    for (std::size_t mech = 0; mech < k_solver_mechanisms; ++mech) {
+        const auto mechanism = static_cast<SolverMechanism>(mech);
+        nlohmann::json tools = nlohmann::json::object();
+        for (std::size_t idx = 0; idx < k_solver_tools; ++idx) {
+            const auto tool = static_cast<SolverTool>(idx);
+            tools[solver_tool_name(tool)] = {
+                {"calls", SolverCallStats::calls(mechanism, tool)},
+                {"cache_hits", SolverCallStats::cache_hits(mechanism, tool)}};
+        }
+        out[solver_mechanism_name(mechanism)] = std::move(tools);
+    }
+    return out;
 }
 
 // Every memoisation cache in the run, so that a hit rate is derivable for each
@@ -477,6 +504,7 @@ void write_run_manifest(const std::string& output_dir,
                                {"decided", BudgetScreen::decided}})},
         {"config", std::move(config)},
         {"tool_calls", tool_calls_json()},
+        {"solver_calls", solver_calls_json()},
         // All zero unless runtime.spot_server is on. A failure is a call that
         // fell back to an exec. At a timeout or cancellation, `killed` counts
         // tools killed by a server that was kept, and `discarded` servers

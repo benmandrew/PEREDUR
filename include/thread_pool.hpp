@@ -14,6 +14,8 @@
 #include <utility>
 #include <vector>
 
+#include "solver_calls.hpp"
+
 /// Which of the pool's two queues a task joins. A worker takes a Background
 /// task only when no Foreground task is waiting, so work that can wait -- the
 /// streaming maximality filter -- fills the slots the search leaves idle
@@ -38,14 +40,17 @@ class ThreadPool {
     /// or carries its result back: the task does that itself, as
     /// run_bounded_async's tasks do through their completion queue. A task
     /// must not throw, since an exception escaping a worker calls
-    /// std::terminate.
+    /// std::terminate. The task runs under the SolverCallScope tag in force
+    /// here, so the solver calls it makes count against the mechanism that
+    /// queued it.
     void submit(std::function<void()> task,
                 TaskPriority priority = TaskPriority::Foreground) {
+        const SolverMechanism mechanism = SolverCallScope::current();
         {
             std::scoped_lock lock(m_mutex);
-            std::queue<std::function<void()>>& queue =
+            std::queue<Queued>& queue =
                 priority == TaskPriority::Foreground ? m_tasks : m_background;
-            queue.push(std::move(task));
+            queue.push({std::move(task), mechanism});
         }
         m_cv.notify_one();
     }
@@ -62,11 +67,17 @@ class ThreadPool {
     [[nodiscard]] std::size_t idle_workers();
 
    private:
+    /// A task and the solver-call tag of the thread that queued it.
+    struct Queued {
+        std::function<void()> m_task;
+        SolverMechanism m_mechanism = SolverMechanism::Unattributed;
+    };
+
     void worker_loop();
 
     std::vector<std::thread> m_workers;
-    std::queue<std::function<void()>> m_tasks;
-    std::queue<std::function<void()>> m_background;
+    std::queue<Queued> m_tasks;
+    std::queue<Queued> m_background;
     std::mutex m_mutex;
     std::condition_variable m_cv;
     std::size_t m_waiting = 0;

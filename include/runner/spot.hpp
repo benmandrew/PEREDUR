@@ -175,6 +175,9 @@ struct SymbolicStats {
     /// Shadow-mode queries the backend and the rest of the checker both
     /// decided, all of which agreed: a disagreement ends the run.
     inline static std::size_t n_shadow_agreements = 0;
+    /// Every symgame run, whatever it answered: the exec count total_s is
+    /// over.
+    inline static std::size_t n_runs = 0;
     inline static double total_time_s = 0.0;
     inline static double total_cpu_s = 0.0;
 };

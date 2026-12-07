@@ -14,6 +14,7 @@
 #include "runner/atom_names.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
+#include "solver_calls.hpp"
 #include "tlsf/filter.hpp"
 #include "tlsf/specification.hpp"
 
@@ -28,6 +29,7 @@ bool screen_original(const Spec& original, const std::string& input_path,
         std::cerr << "fatal: " << input_path << ": " << *unsafe << "\n";
         return false;
     }
+    const SolverCallScope scope(SolverMechanism::InputScreen);
     std::cerr << screen_input(
         original,
         correctness_checks<Spec>(global_sat_checker(), global_real_checker(),
