@@ -365,6 +365,13 @@ TEST_IN("driver_peredur", test_peredur_repairs_tlsf) {
            "peredur: a TLSF manifest records FRETISH-only keys as null");
     expect(config_block.at("tlsf").at("mutation").at("p_temporal").is_number(),
            "peredur: a TLSF manifest records the TLSF keys");
+    // Counted with maximality_demotion off, as on FRETISH and PSP.
+    const nlohmann::json& front = manifest.at("final_front");
+    expect(front.is_object() && front.at("members").is_number() &&
+               front.at("realizable").is_number() &&
+               front.at("gutted").is_number(),
+           "peredur: a TLSF manifest counts the final front without "
+           "maximality_demotion");
 
     // The same seed twice, which is the whole claim --seed makes. Compared over
     // the repairs rather than run.json, whose timings are wall-clock.
