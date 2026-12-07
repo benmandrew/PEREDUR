@@ -543,4 +543,29 @@ TEST(test_syntactic_similarity_reads_keyword_tokens) {
            "tokens per slot");
 }
 
+// Two fixed requirements compare their formulas, and a fixed one shares
+// nothing with a sentence, whatever its inert fields spell.
+TEST(test_fixed_requirement_similarity) {
+    const Requirement fixed = Requirement::fixed(Formula("G(a -> X(b))"));
+    const Requirement other = Requirement::fixed(Formula("G(a -> X(c))"));
+    const Requirement sentence(Formula("true"), Formula("true"),
+                               timing::immediately());
+    expect(syntactic_similarity(fixed, fixed) == 1.0,
+           "fixed: a fixed requirement matches itself");
+    const double partial = syntactic_similarity(fixed, other);
+    expect(partial > 0.0 && partial < 1.0,
+           "fixed: two fixed requirements score their formulas' similarity");
+    expect(syntactic_similarity(fixed, sentence) == 0.0 &&
+               syntactic_similarity(sentence, fixed) == 0.0,
+           "fixed: a fixed requirement shares nothing with a sentence");
+    expect(keyword_order_similarity(fixed, fixed) == 1.0 &&
+               keyword_order_similarity(fixed, other) == 0.0 &&
+               keyword_order_similarity(fixed, sentence) == 0.0,
+           "fixed: the keyword term matches only an identical fixed "
+           "requirement");
+    const Specification spec({}, {fixed, sentence}, {"a"}, {"b", "c"});
+    expect(syntactic_similarity(spec, spec) == 1.0,
+           "fixed: Eq. 8 scores an unchanged fixed slot 1");
+}
+
 }  // namespace

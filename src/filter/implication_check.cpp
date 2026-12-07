@@ -309,6 +309,11 @@ bool requirement_implies(const Requirement& stronger,
     if (stronger.m_ltl == weaker.m_ltl) {
         return true;
     }
+    // A fixed requirement has no fields for the rule to walk, so it implies
+    // another, or is implied, only where the two lower identically.
+    if (stronger.is_fixed() || weaker.is_fixed()) {
+        return false;
+    }
     return RuleSearch(stronger, weaker).reaches_dest();
 }
 

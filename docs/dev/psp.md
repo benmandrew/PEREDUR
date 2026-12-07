@@ -10,7 +10,7 @@ The sixteen patterns are Dwyer's absence, universality, existence, precedence an
 
 The five scopes are Dwyer's: globally, before R, after Q, between Q and R, and after Q until R (`PspScopeKind`). `psp::Requirement::to_string` prints a requirement in Konrad and Cheng's *structured English* ("After start until stop, it is always the case that if req holds, then grant holds after at most 1 time units.").
 
-A requirement can instead be a `fixed` raw-LTL formula (`m_fixed`). A fixed requirement is never weakenable, and its LTL is its whole lowering. It exists so that the non-pattern lines of an imported SYNTECH17 specification survive the import (see "Corpus").
+A requirement can instead be a `fixed` raw-LTL formula (`m_fixed`). A fixed requirement is never weakenable, and its LTL is its whole lowering. It exists so that the non-pattern lines of an imported SYNTECH17 specification survive the import (see "Corpus"). FRETISH has the same entry (`Requirement::m_fixed`, "Key types" in `docs/dev/algorithm.md`).
 
 ### What the language leaves out
 
