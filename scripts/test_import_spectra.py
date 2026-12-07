@@ -450,6 +450,140 @@ gar G (PREV(c) -> !c);
     assert res.returncode == 0, res.stderr
 
 
+FRETISH_BODY = """
+env boolean a;
+env boolean b;
+env Int(0..2) x;
+sys boolean c;
+sys boolean d;
+asm GF (a | b);
+asm pBecomesTrue_betweenQandR(b, a, c);
+gar resp: pRespondsToS(a, c);
+gar pHolds_afterQuntilR(c, a, b);
+gar G (c -> !d);
+gar G (a -> next(d));
+"""
+
+
+def test_fretish_document_maps_each_shape():
+    s = spec(FRETISH_BODY)
+    doc = I.to_fretish(s)
+    psp = I.to_psp(s)
+    assert list(doc) == ["assumptions", "guarantees", "in_atoms",
+                         "out_atoms"], list(doc)
+    assert (doc["in_atoms"], doc["out_atoms"]) == \
+        (psp["in_atoms"], psp["out_atoms"])
+    between = "G(((e_a) & !(s_c) & F(s_c)) -> " \
+        "(!(s_c) U ((e_b) & !(s_c))))"
+    assert doc["assumptions"] == [
+        {"fixed": "G(!e_x__b1 | !e_x__b0)"},
+        {"condition": "true", "condition-type": "continual",
+         "response": "e_a | e_b", "timing": {"type": "Eventually"}},
+        {"fixed": between}], doc["assumptions"]
+    assert doc["guarantees"] == [
+        {"condition": "e_a", "condition-type": "continual",
+         "response": "s_c", "timing": {"type": "Eventually"}},
+        {"condition": "(e_a) & !(e_b)", "condition-type": "continual",
+         "response": "s_c", "timing": {"type": "Until", "stop": "e_b"}},
+        {"condition": "true", "condition-type": "continual",
+         "response": "s_c -> !s_d", "timing": {"type": "Immediately"}},
+        {"fixed": "G(e_a -> X(s_d))"}], doc["guarantees"]
+    # A fixed entry carries the PSP's LTL string unchanged.
+    for side in ("assumptions", "guarantees"):
+        for e, f in zip(psp[side], doc[side]):
+            if "fixed" in e:
+                assert f == e, (e, f)
+    # The between existence is weakenable in PSP and fixed in FRETISH.
+    assert I.slot_counts(s)["assumptions_weakenable"] == 2
+    assert I.fretish_counts(s) == {"fretish_assumptions_weakenable": 1,
+                                   "fretish_guarantees_weakenable": 3}
+    assert I.fretish_ltl(doc["guarantees"][1]) == \
+        "G(((e_a) & !(e_b)) -> ((s_c) W (e_b)))"
+
+
+def test_a_locked_pattern_stays_locked_in_fretish():
+    entry = {"pattern": "response", "scope": "globally", "p": "a", "s": "b",
+             "weakenable": False}
+    req, weakenable = I.fretish_requirement(entry)
+    assert not weakenable and req["weakenable"] is False, req
+
+
+def test_fretish_lowering_is_equivalent_to_the_psp():
+    ltlfilt = shutil.which("ltlfilt")
+    if ltlfilt is None:
+        return
+    s = spec(FRETISH_BODY)
+    assert I.fretish_mismatches(s, ltlfilt) == []
+    want = I.spec_ltl(s)
+    got = I.fretish_spec_ltl(I.to_fretish(s))
+    res = subprocess.run([ltlfilt, f"--equivalent-to={want}", "-f", got],
+                         capture_output=True, text=True, check=False)
+    assert res.returncode == 0 and res.stdout.strip(), (want, got)
+    # A wrong mapping is caught: until where the pattern says weak until.
+    wrong = {"pattern": "universality", "scope": "afteruntil", "s": "c",
+             "q": "a", "r": "b"}
+    res = subprocess.run([ltlfilt, f"--equivalent-to={I.entry_ltl(wrong)}",
+                          "-f", "G((a & !b) -> (c U b))"],
+                         capture_output=True, text=True, check=False)
+    assert not res.stdout.strip()
+
+
+def engine_ltl():
+    """PEREDUR's `ltl` driver, where a build is present."""
+    root = Path(__file__).resolve().parent.parent
+    for build in ("build", "build-release"):
+        path = root / build / "ltl"
+        if path.is_file():
+            return path
+    return None
+
+
+def test_engine_lowers_the_fretish_document_as_written():
+    ltl, ltlfilt = engine_ltl(), shutil.which("ltlfilt")
+    if ltl is None or ltlfilt is None:
+        return
+    s = spec(FRETISH_BODY)
+    doc = I.to_fretish(s)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "spec.json"
+        path.write_text(I.json.dumps(doc, indent=1) + "\n")
+        res = subprocess.run([str(ltl), str(path)], capture_output=True,
+                             text=True, check=False)
+    assert res.returncode == 0, res.stdout + res.stderr
+    lowered = [line.split("LTL: ", 1)[1] for line in res.stdout.splitlines()
+               if line.strip().startswith("LTL: ")]
+    written = doc["assumptions"] + doc["guarantees"]
+    assert len(lowered) == len(written), lowered
+    for req, got in zip(written, lowered):
+        res = subprocess.run(
+            [ltlfilt, f"--equivalent-to={I.fretish_ltl(req)}", "-f", got],
+            capture_output=True, text=True, check=False)
+        assert res.stdout.strip(), (req, got)
+
+
+def test_fretish_dir_writes_one_directory_per_spec():
+    if shutil.which("ltlfilt") is None:
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        folder = root / "checkout" / "SYNTECH17" / "all_unrealizable"
+        folder.mkdir(parents=True)
+        (folder / "Snippet_1.spectra").write_text(HEADER + FRETISH_BODY)
+        out = root / "fretish"
+        manifest = root / "manifest.csv"
+        I.main([str(root / "checkout"), "--commit", "c0ffee",
+                "--fretish-dir", str(out), "--psp-dir", str(root / "psp"),
+                "--manifest", str(manifest)])
+        written = I.json.loads((out / "Snippet_1" / "spec.json").read_text())
+        assert written == I.to_fretish(spec(FRETISH_BODY))
+        assert (root / "psp" / "Snippet_1.psp").is_file()
+        row = next(I.csv.DictReader(manifest.open()))
+        assert row["guarantees_weakenable"] == "3"
+        assert row["fretish_guarantees_weakenable"] == "3"
+        assert row["fretish_assumptions_weakenable"] == "1"
+        assert row["fretish_eval_candidate"] == "True"
+
+
 def test_commit_is_read_without_git():
     with tempfile.TemporaryDirectory() as tmp:
         git = Path(tmp) / ".git"

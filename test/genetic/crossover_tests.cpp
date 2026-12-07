@@ -259,4 +259,25 @@ TEST(test_crossover_and_prefix_survive_a_deep_formula) {
     });
 }
 
+// A fixed requirement is never weakenable, so crossover takes it verbatim from
+// the first parent and never draws it as a donor.
+TEST(test_crossover_keeps_a_fixed_requirement) {
+    const Requirement fixed = Requirement::fixed(Formula("G(a -> X(b))"));
+    const Requirement first_weak(Formula("P"), Formula("Q"),
+                                 timing::immediately());
+    const Requirement second_weak(Formula("R"), Formula("S"),
+                                  timing::immediately());
+    const Specification first_parent({}, {fixed, first_weak}, {}, {});
+    const Specification second_parent({}, {fixed, second_weak}, {}, {});
+    for (std::size_t fallback = 0; fallback < 4; ++fallback) {
+        const Specification offspring = crossover_specifications(
+            first_parent, second_parent, make_source({}, fallback));
+        expect(offspring.m_guarantees.size() == 2 &&
+                   offspring.m_guarantees[0] == fixed,
+               "crossover: a fixed requirement is taken verbatim");
+        expect(!offspring.m_guarantees[1].is_fixed(),
+               "crossover: a fixed requirement is never a donor");
+    }
+}
+
 }  // namespace

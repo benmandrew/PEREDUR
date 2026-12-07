@@ -764,4 +764,80 @@ TEST(test_formula_mode_loads_in_one_spelling) {
            "a formula mode must round-trip");
 }
 
+// --- Fixed requirements ------------------------------------------------
+
+const char* const k_fixed_spec_json = R"JSON({
+  "assumptions": [
+    {"fixed": "G(F(req))", "weakenable": false}
+  ],
+  "guarantees": [
+    {"condition": "req", "response": "grant", "condition-type": "continual",
+     "timing": {"type": "Immediately"}},
+    {"fixed": "G(req -> X(grant)) & (grant W req)"}
+  ],
+  "in_atoms": ["req"],
+  "out_atoms": ["grant"]
+})JSON";
+
+// A fixed requirement loads as its formula, never weakenable, with its atoms
+// tagged like every other atom of the specification, and writes back as the
+// bare `fixed` entry it was read from.
+TEST(test_fixed_requirement_loads_and_round_trips) {
+    const Specification spec = parse_specification_json(k_fixed_spec_json);
+    const Requirement& assumption = spec.m_assumptions.at(0);
+    const Requirement& guarantee = spec.m_guarantees.at(1);
+    expect(assumption.is_fixed() && guarantee.is_fixed() &&
+               !spec.m_guarantees.at(0).is_fixed(),
+           "fixed: the fixed entries load as fixed, the sentence does not");
+    expect(!assumption.m_weakenable && !guarantee.m_weakenable,
+           "fixed: a fixed requirement is never weakenable");
+    expect(
+        assumption.m_ltl == "G(F(iap_req))",
+        "fixed: the formula's atoms carry the prefix, got " + assumption.m_ltl);
+    expect(
+        guarantee.m_ltl ==
+            "(G((iap_req) -> (X(iap_grant)))) & ((iap_grant) W (iap_req))",
+        "fixed: a temporal formula lowers to itself, got " + guarantee.m_ltl);
+    const nlohmann::json written = spec;
+    expect(written.at("assumptions").at(0) ==
+               nlohmann::json{{"fixed", "G(F(req))"}},
+           "fixed: written as the bare formula, got " +
+               written.at("assumptions").at(0).dump());
+    expect(written.dump().find("iap_") == std::string::npos,
+           "fixed: the written form carries no prefix");
+    expect(!validate_specification_json(written).has_value() &&
+               parse_specification_json(written.dump()) == spec,
+           "fixed: the written specification reloads equal");
+}
+
+TEST(test_fixed_requirement_is_validated) {
+    const auto with_guarantee = [](const nlohmann::json& guarantee) {
+        return nlohmann::json{{"assumptions", nlohmann::json::array()},
+                              {"guarantees", {guarantee}},
+                              {"in_atoms", {"a"}},
+                              {"out_atoms", nlohmann::json::array()}};
+    };
+    const std::vector<std::pair<nlohmann::json, std::string>> cases = {
+        {{{"fixed", "G(a)"}, {"condition", "a"}},
+         "guarantees[0].condition: a fixed requirement takes no other field"},
+        {{{"fixed", "G(a)"}, {"weakenable", true}},
+         "guarantees[0].weakenable: a fixed requirement is never weakenable"},
+        {{{"fixed", "G(a)"}, {"weakenable", "no"}},
+         "guarantees[0].weakenable: must be a boolean"},
+        {{{"fixed", 3}}, "guarantees[0].fixed: must be a string"},
+        {{{"fixed", "G(a"}}, "guarantees[0].fixed: not a formula"},
+    };
+    for (const auto& [guarantee, message] : cases) {
+        const std::optional<std::string> err =
+            validate_specification_json(with_guarantee(guarantee));
+        expect(err.has_value() && err->rfind(message, 0) == 0,
+               "fixed: " + guarantee.dump() + " is refused with '" + message +
+                   "', got '" + err.value_or("nothing") + "'");
+    }
+    expect(!validate_specification_json(
+                with_guarantee({{"fixed", "G(a)"}, {"weakenable", false}}))
+                .has_value(),
+           "fixed: `weakenable: false` is accepted");
+}
+
 }  // namespace

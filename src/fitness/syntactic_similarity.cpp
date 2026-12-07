@@ -320,6 +320,11 @@ double scope_order_similarity(const Scope& lhs, const Scope& rhs) {
 
 double keyword_order_similarity(const Requirement& requirement,
                                 const Requirement& other_requirement) {
+    // A fixed requirement's keywords are inert defaults, so it shares a
+    // keyword with nothing but an identical fixed requirement.
+    if (requirement.is_fixed() || other_requirement.is_fixed()) {
+        return requirement.m_fixed == other_requirement.m_fixed ? 1.0 : 0.0;
+    }
     return (timing_order_similarity(requirement.m_timing,
                                     other_requirement.m_timing) +
             scope_order_similarity(requirement.m_scope,
@@ -438,6 +443,16 @@ double keyword_term(const Requirement& lhs, const Requirement& rhs,
 
 double syntactic_similarity(const Requirement& requirement,
                             const Requirement& other_requirement) {
+    // Two fixed requirements compare their formulas, and a fixed one against
+    // a sentence scores 0, as on PSP.
+    if (requirement.is_fixed() || other_requirement.is_fixed()) {
+        if (requirement.m_fixed.has_value() &&
+            other_requirement.m_fixed.has_value()) {
+            return requirement.m_fixed->syntactic_similarity(
+                *other_requirement.m_fixed);
+        }
+        return 0.0;
+    }
     double condition_similarity = requirement.m_condition.syntactic_similarity(
         other_requirement.m_condition);
     double response_similarity = requirement.m_response.syntactic_similarity(

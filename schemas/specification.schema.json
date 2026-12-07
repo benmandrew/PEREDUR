@@ -39,6 +39,25 @@
   },
   "$defs": {
     "Requirement": {
+      "oneOf": [
+        { "$ref": "#/$defs/FixedRequirement" },
+        { "$ref": "#/$defs/SentenceRequirement" }
+      ]
+    },
+    "FixedRequirement": {
+      "description": "A raw LTL formula (X F G U R W over the propositional connectives), which is the whole lowering of the requirement. It is carried unchanged and never weakened.",
+      "type": "object",
+      "required": ["fixed"],
+      "additionalProperties": false,
+      "properties": {
+        "fixed": { "type": "string" },
+        "weakenable": {
+          "description": "Optional, and only false: a fixed requirement is never weakenable.",
+          "const": false
+        }
+      }
+    },
+    "SentenceRequirement": {
       "description": "A single FRETISH requirement with condition, condition-type, response, and timing.",
       "type": "object",
       "required": ["condition", "condition-type", "response", "timing"],

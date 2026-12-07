@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Convert Spectra specifications (SYNTECH17) into PEREDUR PSP specifications.
+"""Convert Spectra specifications (SYNTECH17) into PEREDUR PSP and FRETISH
+specifications.
 
 The input is a checkout of SpectraSynthesizer/spectra-specs. The importer reads
 `SYNTECH17/all_realizable` and `SYNTECH17/all_unrealizable` (or the folders
@@ -12,7 +13,18 @@ commit is read from `.git` without running git.
 
     python3 -I scripts/import_spectra.py CHECKOUT --check \\
         --manifest examples/psp-syntech/manifest.csv \\
-        --psp-dir examples/psp-syntech/specs
+        --psp-dir examples/psp-syntech/specs \\
+        --fretish-dir examples/fretish-syntech/specs
+
+`--psp-dir` writes `<name>.psp`, and `--fretish-dir` writes
+`<name>/spec.json`, the layout of the FRETISH subjects under `examples/`,
+which leaves room for a `fixes/` directory beside each. Both are written from
+one intermediate specification, so they share every atom name and every
+fixed entry. `fretish_requirement` maps each PSP entry to FRETISH: the three
+globally and after-until shapes have an exact FRETISH sentence, and
+existence between Q and R, which has none, becomes a fixed entry and stops
+being weakenable. The manifest's `fretish_*` columns count the weakenable
+slots left in FRETISH.
 
 The subset of Spectra read is what SYNTECH17 uses:
 
@@ -1223,6 +1235,89 @@ def to_psp(spec):
             "in_atoms": spec["in_atoms"], "out_atoms": spec["out_atoms"]}
 
 
+def fretish_requirement(entry):
+    """The FRETISH requirement (schemas/specification.schema.json) for one
+    entry, and whether it stays weakenable. Three PSP shapes have an exact
+    FRETISH sentence, each continual at Global scope, which lowers to
+    `G(c -> body)`:
+
+    - universality globally, S: condition true, `immediately`, response S,
+      `G(true -> S)`;
+    - response globally, P, S: condition P, `eventually`, response S,
+      `G(P -> F S)`;
+    - universality after Q until R, S: condition `Q & !R`, `until R`,
+      response S, `G((Q & !R) -> (S W R))`.
+
+    Existence between Q and R has none: FRETISH has no scope delimited by
+    events, and no timing that is discharged when the interval never closes.
+    It becomes a fixed entry carrying `pattern_ltl`, and stops being
+    weakenable. A fixed entry keeps its LTL string."""
+    if "fixed" in entry:
+        return {"fixed": entry["fixed"]}, False
+    shape = (entry["pattern"], entry["scope"])
+    if shape == ("universality", "globally"):
+        req = {"condition": "true", "condition-type": "continual",
+               "response": entry["s"], "timing": {"type": "Immediately"}}
+    elif shape == ("response", "globally"):
+        req = {"condition": entry["p"], "condition-type": "continual",
+               "response": entry["s"], "timing": {"type": "Eventually"}}
+    elif shape == ("universality", "afteruntil"):
+        req = {"condition": f"({entry['q']}) & !({entry['r']})",
+               "condition-type": "continual", "response": entry["s"],
+               "timing": {"type": "Until", "stop": entry["r"]}}
+    else:
+        return {"fixed": entry_ltl(entry)}, False
+    weakenable = entry.get("weakenable", True)
+    if not weakenable:
+        req["weakenable"] = False
+    return req, weakenable
+
+
+def to_fretish(spec):
+    """The FRETISH `spec.json` document, over the same atoms as `to_psp`, so
+    the two languages share every atom name."""
+    return {side: [fretish_requirement(e)[0] for e in spec[side]]
+            for side in ("assumptions", "guarantees")} | {
+        "in_atoms": spec["in_atoms"], "out_atoms": spec["out_atoms"]}
+
+
+def fretish_ltl(req):
+    """The LTL that PEREDUR's FRETISH lowering (`requirement_to_ltl` in
+    src/requirement.cpp) gives a requirement `fretish_requirement` writes,
+    spelt as it spells it."""
+    if "fixed" in req:
+        return req["fixed"]
+    c, r = f"({req['condition']})", f"({req['response']})"
+    timing = req["timing"]["type"]
+    if timing == "Immediately":
+        return f"G({c} -> ({r}))"
+    if timing == "Eventually":
+        return f"G({c} -> F{r})"
+    if timing == "Until":
+        return f"G({c} -> ({r} W ({req['timing']['stop']})))"
+    raise ValueError(timing)
+
+
+def fretish_spec_ltl(doc):
+    """A FRETISH document as one LTL formula, as `spec_ltl` reads the
+    intermediate specification."""
+    g = " & ".join(f"({fretish_ltl(e)})" for e in doc["guarantees"]) or "true"
+    if not doc["assumptions"]:
+        return g
+    a = " & ".join(f"({fretish_ltl(e)})" for e in doc["assumptions"])
+    return f"({a}) -> ({g})"
+
+
+def fretish_counts(spec):
+    """Weakenable slots once the specification is written as FRETISH, where
+    an existence-between entry is fixed."""
+    out = {}
+    for side in ("assumptions", "guarantees"):
+        out[f"fretish_{side}_weakenable"] = sum(
+            1 for e in spec[side] if fretish_requirement(e)[1])
+    return out
+
+
 def slot_counts(spec):
     """Weakenable, fixed and event-delimited slots, per side and in all."""
     out = {}
@@ -1319,6 +1414,30 @@ def is_valid(ltl, ltlfilt, timeout):
     return res.returncode == 0 and bool(res.stdout.strip())
 
 
+def fretish_mismatches(spec, ltlfilt, timeout=60.0):
+    """The labels of the entries whose FRETISH lowering (`fretish_ltl`) Spot
+    does not find equivalent to `entry_ltl`. A fixed entry carries its LTL
+    unchanged and is not asked about. A timeout counts as a mismatch."""
+    bad = []
+    for side in ("assumptions", "guarantees"):
+        for index, entry in enumerate(spec[side]):
+            if "fixed" in entry:
+                continue
+            want = entry_ltl(entry)
+            got = fretish_ltl(fretish_requirement(entry)[0])
+            try:
+                res = subprocess.run(
+                    [ltlfilt, f"--equivalent-to={want}", "-f", got],
+                    capture_output=True, text=True, timeout=timeout,
+                    check=False)
+                same = res.returncode == 0 and bool(res.stdout.strip())
+            except subprocess.TimeoutExpired:
+                same = False
+            if not same:
+                bad.append(entry_label(side, index + 1, entry))
+    return bad
+
+
 def entry_label(side, position, entry):
     """The name of an entry for the manifest, behind its side (`asm:` or
     `gar:`): its Spectra name, or `#` and its 1-based position on that side
@@ -1374,7 +1493,9 @@ MANIFEST_FIELDS = [
     "assumptions_weakenable", "assumptions_fixed",
     "assumptions_event_scoped", "guarantees_weakenable", "guarantees_fixed",
     "guarantees_event_scoped", "weakenable", "event_scoped",
-    "monitor_in_assumptions", "eval_candidate", "dropped_valid"]
+    "monitor_in_assumptions", "eval_candidate", "dropped_valid",
+    "fretish_assumptions_weakenable", "fretish_guarantees_weakenable",
+    "fretish_eval_candidate"]
 
 
 def apply_verdict(row, verdict, secs):
@@ -1403,6 +1524,9 @@ def main(argv=None):
                     help="write each intermediate specification here")
     ap.add_argument("--psp-dir", type=Path,
                     help="write each imported specification's .psp here")
+    ap.add_argument("--fretish-dir", type=Path,
+                    help="write each imported specification as FRETISH, "
+                         "to <dir>/<name>/spec.json")
     ap.add_argument("--manifest", type=Path, help="write the CSV report")
     ap.add_argument("--check", action="store_true",
                     help="check each verdict with ltlsynt")
@@ -1448,6 +1572,7 @@ def main(argv=None):
         row["dropped_valid"] = ";".join(dropped[row["spec"]])
         counts = slot_counts(spec)
         row.update(counts)
+        row.update(fretish_counts(spec))
         row.update(in_atoms=len(spec["in_atoms"]),
                    out_atoms=len(spec["out_atoms"]),
                    weakenable=counts["assumptions_weakenable"] +
@@ -1483,6 +1608,9 @@ def main(argv=None):
         if row["status"] == "imported" and "guarantees_weakenable" in row:
             row["eval_candidate"] = (row["expected"] == "unrealizable" and
                                      row["guarantees_weakenable"] >= 2)
+            row["fretish_eval_candidate"] = (
+                row["expected"] == "unrealizable" and
+                row["fretish_guarantees_weakenable"] >= 2)
 
     for stem, spec in specs.items():
         if args.intermediate_dir:
@@ -1494,6 +1622,16 @@ def main(argv=None):
             args.psp_dir.mkdir(parents=True, exist_ok=True)
             (args.psp_dir / f"{stem}.psp").write_text(
                 json.dumps(to_psp(spec), indent=1) + "\n")
+        if args.fretish_dir and row["status"] == "imported":
+            if args.check:
+                bad = fretish_mismatches(spec, args.ltlfilt)
+                if bad:
+                    raise SystemExit(f"{stem}: the FRETISH form of "
+                                     f"{', '.join(bad)} differs from its PSP")
+            target = args.fretish_dir / stem
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "spec.json").write_text(
+                json.dumps(to_fretish(spec), indent=1) + "\n")
 
     if args.manifest:
         args.manifest.parent.mkdir(parents=True, exist_ok=True)

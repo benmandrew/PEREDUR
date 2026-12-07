@@ -384,4 +384,36 @@ TEST(test_long_tick_chains_expand_in_one_pass) {
         "requirement_to_ltl: a long after chain should nest every tick");
 }
 
+// A fixed requirement lowers to its formula, prints as it, and is told apart
+// from another by the formula alone, since its five fields are inert defaults.
+TEST(test_fixed_requirement_lowers_to_its_formula) {
+    const Requirement fixed = Requirement::fixed(Formula("G(a -> F(b))"));
+    expect(fixed.is_fixed() && !fixed.m_weakenable && !fixed.m_removed,
+           "fixed: a fixed requirement is live and never weakenable");
+    expect(fixed.m_ltl == "G((a) -> (F(b)))" &&
+               requirement_to_ltl(fixed) == fixed.m_ltl,
+           "fixed: it lowers to its formula, got " + fixed.m_ltl);
+    expect(fixed.to_string() == "Fixed: G((a) -> (F(b)))",
+           "fixed: it prints as its formula, got " + fixed.to_string());
+    const Requirement other = Requirement::fixed(Formula("G(a -> F(c))"));
+    expect(!(fixed == other) && ((fixed < other) != (other < fixed)),
+           "fixed: two fixed requirements differ by their formula");
+    const Requirement sentence(Formula("true"), Formula("true"),
+                               timing::immediately(), ConditionType::Continual,
+                               /*weakenable=*/false);
+    expect(!(fixed == sentence) && ((fixed < sentence) != (sentence < fixed)),
+           "fixed: a fixed requirement differs from the sentence its inert "
+           "fields spell");
+    const Requirement prefixed = add_atom_prefix(fixed);
+    expect(prefixed.is_fixed() &&
+               prefixed.m_ltl == "G((iap_a) -> (F(iap_b)))" &&
+               strip_atom_prefix(prefixed) == fixed,
+           "fixed: the atom prefix reaches the formula and strips off it");
+    const Specification spec({fixed}, {Requirement::fixed(Formula("G(b)"))},
+                             {"a"}, {"b"});
+    expect(
+        spec.to_ltl() == "((G((a) -> (F(b))))) -> ((G(b)))",
+        "fixed: the specification conjoins the formula, got " + spec.to_ltl());
+}
+
 }  // namespace

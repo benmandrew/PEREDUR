@@ -747,6 +747,7 @@ std::optional<Specification> with_slot_timing(const Specification& current,
         side == StepSide::Assumption ? assumptions : guarantees;
     assert(slot < edited.size());
     const Requirement& base = edited[slot];
+    assert(!base.is_fixed());
     edited[slot] = Requirement(base.m_condition, base.m_response, timing,
                                base.m_condition_type, base.m_weakenable,
                                base.m_removed, base.m_scope);

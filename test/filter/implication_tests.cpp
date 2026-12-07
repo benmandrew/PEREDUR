@@ -734,6 +734,24 @@ TEST(test_pair_filter_keeps_a_superset) {
            "implication filter: the pair order should keep both");
 }
 
+// A fixed requirement has no fields for the rule to walk, so the rule relates
+// it only to an identical lowering, even where its inert fields would match.
+TEST(test_rule_relates_a_fixed_requirement_only_to_itself) {
+    const Requirement fixed = Requirement::fixed(Formula("G(a)"));
+    const Requirement same = Requirement::fixed(Formula("G(a)"));
+    const Requirement other = Requirement::fixed(Formula("G(b)"));
+    const Requirement sentence(Formula("true"), Formula("true"),
+                               timing::immediately());
+    expect(requirement_implies(fixed, same),
+           "fixed: an identical fixed requirement is implied");
+    expect(!requirement_implies(fixed, other) &&
+               !requirement_implies(other, fixed),
+           "fixed: two distinct fixed requirements are unrelated by the rule");
+    expect(!requirement_implies(fixed, sentence) &&
+               !requirement_implies(sentence, fixed),
+           "fixed: the rule never reads a fixed requirement's inert fields");
+}
+
 }  // namespace
 
 // --- spec_implies propositional shortcut ---

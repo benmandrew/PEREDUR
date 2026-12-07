@@ -601,6 +601,12 @@ std::vector<std::string> specification_status_components(
             if (req.m_removed) {
                 continue;
             }
+            // A fixed requirement has no condition or response of its own,
+            // so its whole lowering is the component, as on PSP.
+            if (req.is_fixed()) {
+                components.push_back(req.m_ltl);
+                continue;
+            }
             components.push_back(req.m_condition.to_string());
             if (!std::holds_alternative<timing::Until>(req.m_timing) &&
                 !std::holds_alternative<timing::Before>(req.m_timing)) {
