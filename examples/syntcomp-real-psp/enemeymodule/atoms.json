@@ -1,0 +1,11 @@
+{
+  "on_reset": "p0p0on0reset",
+  "on_clock": "p0p0on0clock",
+  "radius_dec_radius": "u0radius0f1ddec0radius1b",
+  "radius_startradius": "u0radius0f1dstartradius1b",
+  "radius_radius": "u0radius0radius",
+  "color_incolor": "u0color0incolor",
+  "color_color": "u0color0color",
+  "angle_resetangle": "u0angle0resetangle",
+  "angle_angle": "u0angle0angle"
+}

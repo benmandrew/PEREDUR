@@ -1,0 +1,46 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((angle_angle) & (!(angle_resetangle))) <-> ((angle_resetangle) & (!(angle_angle))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((color_color) & (!(color_incolor))) <-> ((color_incolor) & (!(color_color))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((radius_startradius) & (!((radius_dec_radius) | (radius_radius)))) <-> ((!(((radius_dec_radius) & (!(radius_radius))) <-> ((radius_radius) & (!(radius_dec_radius))))) & (!(radius_startradius))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "color_incolor"
+    },
+    {
+      "pattern": "universality",
+      "s": "(on_reset) <-> (radius_startradius)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(on_reset) <-> (angle_resetangle)"
+    },
+    {
+      "pattern": "universality",
+      "s": "((on_clock) & (!(on_reset))) <-> (radius_dec_radius)"
+    }
+  ],
+  "in_atoms": [
+    "on_clock",
+    "on_reset"
+  ],
+  "out_atoms": [
+    "angle_angle",
+    "angle_resetangle",
+    "color_color",
+    "color_incolor",
+    "radius_dec_radius",
+    "radius_radius",
+    "radius_startradius"
+  ]
+}
