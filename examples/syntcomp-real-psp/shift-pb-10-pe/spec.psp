@@ -1,0 +1,69 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(in) <-> (out_1)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_1) <-> (out_2)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_2) <-> (out_3)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_3) <-> (out_4)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_4) <-> (out_5)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_5) <-> (out_6)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_6) <-> (out_7)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_7) <-> (out_8)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_8) <-> (out_9)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(in_9) <-> (out)"
+    }
+  ],
+  "in_atoms": [
+    "in",
+    "in_1",
+    "in_2",
+    "in_3",
+    "in_4",
+    "in_5",
+    "in_6",
+    "in_7",
+    "in_8",
+    "in_9"
+  ],
+  "out_atoms": [
+    "out",
+    "out_1",
+    "out_2",
+    "out_3",
+    "out_4",
+    "out_5",
+    "out_6",
+    "out_7",
+    "out_8",
+    "out_9"
+  ]
+}
