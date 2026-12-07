@@ -49,6 +49,8 @@ eventually holds.
     LTL: G(req -> F(ack))
   [guarantee] Globally, it is always the case that false holds.
     LTL: G(false)
+  [guarantee] Fixed: G((req) -> (X(ack))).
+    LTL: G((req) -> (X(ack)))
 """
 
 # --- reading ltl's listing ---------------------------------------------------
@@ -159,16 +161,24 @@ with tempfile.TemporaryDirectory() as d:
     spec.write_text(json.dumps({"assumptions": [], "guarantees": [{}],
                                 "in_atoms": [], "out_atoms": []}))
     rejects(lambda: W.load_source(spec, FRETISH_LISTING), "assumptions",
-            "a count that disagrees with ltl's is rejected")
+            "more requirements in ltl's listing than in the file is rejected")
+    spec.write_text(json.dumps({
+        "assumptions": [{"condition": "true"}, {"condition": "true"}],
+        "guarantees": [{"condition": "req"}, {"fixed": "a U Busy"}],
+        "in_atoms": ["req", "Fault"], "out_atoms": ["Busy", "a"]}))
+    check(len(W.load_source(spec, FRETISH_LISTING).assumptions), 1,
+          "a duplicate the loader dropped is not written")
 
     psp = Path(d) / "demo.psp"
     psp.write_text(json.dumps({
         "assumptions": [{"pattern": "response", "p": "req", "s": "ack"}],
-        "guarantees": [{"pattern": "universality", "s": "false"}],
+        "guarantees": [{"pattern": "universality", "s": "false"},
+                       {"fixed": "G(req -> X ack)"}],
         "in_atoms": ["req"], "out_atoms": ["ack"]}))
     text = W.write_tlsf(W.load_source(psp, PSP_LISTING), W.title_of(psp))
-    check(seed_corpus.tlsf_sections(text)["GUARANTEE"], ["G(false)"],
-          "a PSP guarantee")
+    check(seed_corpus.tlsf_sections(text)["GUARANTEE"],
+          ["G(false)", "G((req) -> (X(ack)))"],
+          "a PSP guarantee, and a PSP fixed entry as one item")
     check('TITLE:       "demo"' in text, True, "a .psp file's title")
     check(W.beside(Path("examples/rad/spec.json")),
           Path("examples/rad/tlsf/spec.tlsf"),
@@ -186,7 +196,8 @@ with tempfile.TemporaryDirectory() as d:
         got = subprocess.run([str(ltl), str(out)], capture_output=True,
                              text=True, check=False)
         check(got.returncode, 0, f"ltl reads the written file: {got.stderr}")
-        check("combined LTL: (G((req) -> (F(ack)))) -> (G(false))"
-              in got.stdout, True, "and lowers it as the source")
+        check("combined LTL: (G((req) -> (F(ack)))) -> "
+              "((G(false)) & (G((req) -> (X(ack)))))"
+              in got.stdout, True, f"and lowers it as the source: {got.stdout}")
 
 print("ok: all TLSF writer checks pass")
