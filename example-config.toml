@@ -205,8 +205,6 @@ max_scoring_failure_rate = 0.15
 [tlsf.mutation]
 p_assumption = 0.3
 p_temporal = 0.2
-# 0, so a run draws what it drew before the arm existed.
-p_section_move = 0.0
 # Of the assumptions [mutation] p_add_assumption appends, the fraction that copy
 # an existing one instead of building from the template, which emits at most
 # seven nodes where the assumption-shaped ideals run to thirty.

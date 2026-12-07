@@ -39,10 +39,6 @@
 /// probability `cfg.tlsf_p_clone_assumption` that appended assumption is
 /// instead a copy of an existing live ASSUME conjunct, which later generations
 /// mutate; the template stands in when there is nothing live to copy.
-///
-/// With probability `cfg.tlsf_p_section_move`, drawn after the removal arm,
-/// it instead makes one move drawn from tlsf::section_moves: a live conjunct
-/// tombstoned in its section and appended, moved, to another one.
 tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
                                 const RandomSource& random_source,
                                 const Config& cfg);

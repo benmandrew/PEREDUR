@@ -1,9 +1,9 @@
 // The TLSF implication rule (src/tlsf/implication.cpp) and its order moves
 // (src/tlsf/order_moves.cpp): the rule checked against the pair order with
-// ltlfilt on sampled specifications, the section move shown sideways, and the
-// climb steps checked on small specifications. The section table of the Lean
-// proof, a standalone result about whole-formula implication that the
-// mechanisms do not use, is read back and re-derived on real lowerings.
+// ltlfilt on sampled specifications, and the climb steps checked on small
+// specifications. The section table of the Lean proof, a standalone result
+// about whole-formula implication that the mechanisms do not use, is read back
+// and re-derived on real lowerings.
 
 #include <algorithm>
 #include <array>
@@ -18,10 +18,8 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/climb.hpp"
 #include "genetic/order_step.hpp"
-#include "genetic/random_source.hpp"
 #include "ltl_oracle.hpp"
 #include "prop_formula.hpp"
 #include "runner/black.hpp"
@@ -29,7 +27,6 @@
 #include "test_support.hpp"
 #include "tlsf/filter.hpp"
 #include "tlsf/implication.hpp"
-#include "tlsf/mutation.hpp"
 #include "tlsf/order_moves.hpp"
 #include "tlsf/ordered_language.hpp"
 #include "tlsf/specification.hpp"
@@ -41,7 +38,7 @@ constexpr std::string_view k_test_suite = "tlsf_implication";
 
 using tlsf::SectionKind;
 
-// How a section move rewraps a conjunct, as the Lean table spells it.
+// How an edge of the Lean section table rewraps a conjunct.
 enum class SectionWrap : std::uint8_t { None, Box, Unbox };
 
 constexpr std::array<SectionKind, 6> k_sections{
@@ -513,70 +510,7 @@ TEST(tlsf_rule_refuses_other_semantics) {
     }
 }
 
-TEST(tlsf_section_moves_respect_the_format) {
-    tlsf::Specification spec = parse_main(
-        "INPUTS { i; } OUTPUTS { o; }\n"
-        "ASSUME { G i; F i; i; }\n"
-        "GUARANTEE { G o; o; i; }");
-    const std::vector<tlsf::SectionMove> moves = tlsf::section_moves(spec);
-    const auto has = [&moves](SectionKind from, std::size_t index,
-                              SectionKind dest) {
-        return std::any_of(
-            moves.begin(), moves.end(), [&](const tlsf::SectionMove& move) {
-                return move.m_from == from && move.m_index == index &&
-                       move.m_to == dest;
-            });
-    };
-    expect(has(SectionKind::Guarantee, 0, SectionKind::Assert),
-           "GUARANTEE G o unboxes into ASSERT");
-    expect(!has(SectionKind::Guarantee, 1, SectionKind::Assert),
-           "GUARANTEE o has no G to take off");
-    expect(has(SectionKind::Guarantee, 1, SectionKind::Preset),
-           "GUARANTEE o is over the outputs, so it may enter PRESET");
-    expect(!has(SectionKind::Guarantee, 2, SectionKind::Preset),
-           "GUARANTEE i may not enter PRESET");
-    expect(has(SectionKind::Assume, 0, SectionKind::Require),
-           "ASSUME G i unboxes into REQUIRE");
-    expect(has(SectionKind::Assume, 2, SectionKind::Initially),
-           "ASSUME i may enter INITIALLY");
-    expect(!has(SectionKind::Assume, 1, SectionKind::Initially),
-           "ASSUME F i may not enter INITIALLY");
-
-    const tlsf::Specification moved = tlsf::apply_section_move(
-        spec, {SectionKind::Guarantee, 0, SectionKind::Assert});
-    expect(moved.m_guarantee[0].m_removed, "the source is tombstoned");
-    expect(moved.m_guarantee.size() == spec.m_guarantee.size(),
-           "the source keeps its slot");
-    expect(
-        moved.m_assert.size() == 1 && moved.m_assert[0].m_formula == ltl("o"),
-        "the target gains the unboxed formula");
-    expect(tlsf::classify_move(spec, moved) == MoveOrder::Incomparable,
-           "a section move is sideways in the pair order");
-}
-
-TEST(tlsf_section_move_arm_draws_only_when_asked) {
-    const tlsf::Specification spec = parse_main(
-        "INPUTS { i; } OUTPUTS { o; }\n"
-        "GUARANTEE { G o; G F o; }");
-    Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
-    cfg.tlsf_p_section_move = 1.0;
-    const std::vector<tlsf::SectionMove> moves = tlsf::section_moves(spec);
-    for (std::size_t seed = 0; seed < 20; ++seed) {
-        const RandomSource random_source = make_random_source_from_seed(seed);
-        const tlsf::Specification mutated =
-            tlsf_mutate(spec, random_source, cfg);
-        const bool is_a_move = std::any_of(
-            moves.begin(), moves.end(), [&](const tlsf::SectionMove& move) {
-                return tlsf::apply_section_move(spec, move) == mutated;
-            });
-        expect(is_a_move, "at 1 the arm makes a section move");
-    }
-}
-
-// Each kind of step undoes one edit and lands on the original, and no step
-// undoes a section move.
+// Each kind of step undoes one edit and lands on the original.
 TEST(tlsf_steps_towards_undo_each_edit) {
     const tlsf::Specification original = parse_main(
         "INPUTS { i; } OUTPUTS { o; }\n"
@@ -591,16 +525,6 @@ TEST(tlsf_steps_towards_undo_each_edit) {
                 return step.m_kind == kind && step.m_result == original;
             });
     };
-
-    const tlsf::Specification moved = tlsf::apply_section_move(
-        original, {SectionKind::Preset, 0, SectionKind::Guarantee});
-    const std::vector<tlsf::Step> from_moved =
-        tlsf::steps_towards(moved, original);
-    expect(std::none_of(from_moved.begin(), from_moved.end(),
-                        [&](const tlsf::Step& step) {
-                            return step.m_result == original;
-                        }),
-           "no step undoes a section move");
 
     tlsf::Specification removed = original;
     removed.m_guarantee[0].m_removed = true;

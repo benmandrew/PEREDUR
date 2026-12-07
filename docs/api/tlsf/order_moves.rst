@@ -1,6 +1,6 @@
 tlsf/order_moves.hpp
 ====================
 
-The section move that the ``p_section_move`` mutation makes, a sideways step in the pair order, and the proved steps back towards the original that the output climb takes on TLSF. No step moves a conjunct between sections.
+The proved steps back towards the original that the output climb takes on TLSF: a changed formula takes the original's, a tombstoned guarantee is restored, and an appended assumption is dropped.
 
 .. doxygenfile:: tlsf/order_moves.hpp

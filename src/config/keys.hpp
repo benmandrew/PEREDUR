@@ -47,7 +47,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 76> k_config_keys{{
+inline constexpr std::array<ConfigKey, 75> k_config_keys{{
     {"genetic", "generations", &Config::generations, KeyCheck::Positive,
      KeyReader::Both, "Number of evolution rounds.", ""},
     {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
@@ -676,15 +676,6 @@ inline constexpr std::array<ConfigKey, 76> k_config_keys{{
      "temporal-structure mutation (may insert/drop/swap X/F/G/U/R/W) rather "
      "than the skeleton-preserving propositional rewrite.",
      ""},
-    {"tlsf.mutation", "p_section_move", &Config::tlsf_p_section_move,
-     KeyCheck::Probability, KeyReader::Tlsf,
-     "Probability of moving one live conjunct to another TLSF section "
-     "instead of rewriting a formula: PRESET and GUARANTEE, ASSUME and "
-     "INITIALLY, ASSERT f and GUARANTEE G f, REQUIRE f and ASSUME G f, "
-     "either way. The source is tombstoned and the moved formula appended "
-     "to the target. The order compares section by section, so a move is "
-     "sideways. Read before any draw, so 0 costs none.",
-     "0, so a run draws what it drew before the arm existed.\n"},
     {"tlsf.mutation", "p_clone_assumption", &Config::tlsf_p_clone_assumption,
      KeyCheck::Probability, KeyReader::Tlsf,
      "Of the assumptions p_add_assumption appends, the fraction that copy an "

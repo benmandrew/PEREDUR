@@ -186,7 +186,7 @@ struct RetiredKey {
     std::string_view why;
 };
 
-constexpr std::array<RetiredKey, 26> k_retired_keys{{
+constexpr std::array<RetiredKey, 27> k_retired_keys{{
     {"fitness.weight_halstead",
      "removed: the Halstead objective no longer exists"},
     {"mutation.strengthen_assumptions",
@@ -240,6 +240,8 @@ constexpr std::array<RetiredKey, 26> k_retired_keys{{
     {"filters.climb_order",
      "removed: the first climb tries its steps in slot order; "
      "filters.climb_orders adds pseudo-random orders"},
+    {"tlsf.mutation.p_section_move",
+     "removed: the section-move mutation no longer exists"},
 }};
 
 /// Says why a key a config still sets is no longer known, for the keys removed

@@ -193,7 +193,6 @@ Config operator_config(ByteConsumer& bytes) {
     cfg.tlsf_p_assumption = probability(bytes);
     cfg.tlsf_p_temporal = probability(bytes);
     cfg.tlsf_p_clone_assumption = probability(bytes);
-    cfg.tlsf_p_section_move = probability(bytes);
     cfg.psp_p_pattern = probability(bytes);
     cfg.psp_p_scope_kind = probability(bytes);
     cfg.psp_p_count = probability(bytes);

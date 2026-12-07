@@ -114,7 +114,6 @@
           "properties": {
             "p_assumption": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.3, "description": "Probability of mutating an assumption-side section (INITIALLY/REQUIRE/ASSUME); the guarantee side (PRESET/ASSERT/GUARANTEE) takes the complement." },
             "p_temporal": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.2, "description": "Probability that a chosen section formula is rewritten by the temporal-structure mutation (may insert/drop/swap X/F/G/U/R/W) rather than the skeleton-preserving propositional rewrite." },
-            "p_section_move": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.0, "description": "Probability of moving one live conjunct to another TLSF section instead of rewriting a formula: PRESET and GUARANTEE, ASSUME and INITIALLY, ASSERT f and GUARANTEE G f, REQUIRE f and ASSUME G f, either way. The source is tombstoned and the moved formula appended to the target. The order compares section by section, so a move is sideways. Read before any draw, so 0 costs none." },
             "p_clone_assumption": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.25, "description": "Of the assumptions p_add_assumption appends, the fraction that copy an existing live ASSUME conjunct rather than build one from the template; ordinary mutation then edits the copy. Falls back to the template when there is nothing live to copy." }
           }
         }
