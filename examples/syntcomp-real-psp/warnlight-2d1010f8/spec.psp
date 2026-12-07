@@ -1,0 +1,41 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "(warnlight_on) <-> (!(warnlight_off))"
+    },
+    {
+      "fixed": "G(((warnlight_control_warnlight_turn_on) -> (X(warnlight_on))) W (warnlight_control_warnlight_turn_off))"
+    },
+    {
+      "fixed": "G(((warnlight_control_warnlight_turn_off) -> (X(warnlight_off))) W (warnlight_control_warnlight_turn_on))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((on_warnlight_intent) <-> (off_warnlight_intent))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((warnlight_control_warnlight_turn_on) & (!((warnlight_control_warnlight_turn_off) | (warnlight_control_warnlight_control)))) <-> ((!(((warnlight_control_warnlight_turn_off) & (!(warnlight_control_warnlight_control))) <-> ((warnlight_control_warnlight_control) & (!(warnlight_control_warnlight_turn_off))))) & (!(warnlight_control_warnlight_turn_on))))"
+    },
+    {
+      "fixed": "G((on_warnlight_intent) -> (F((warnlight_on) W (!(on_warnlight_intent)))))"
+    },
+    {
+      "fixed": "G((off_warnlight_intent) -> (F((warnlight_off) W (!(off_warnlight_intent)))))"
+    }
+  ],
+  "in_atoms": [
+    "off_warnlight_intent",
+    "on_warnlight_intent",
+    "warnlight_off",
+    "warnlight_on"
+  ],
+  "out_atoms": [
+    "warnlight_control_warnlight_control",
+    "warnlight_control_warnlight_turn_off",
+    "warnlight_control_warnlight_turn_on"
+  ]
+}
