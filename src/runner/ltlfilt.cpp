@@ -122,7 +122,7 @@ std::optional<std::string> rewrite_weak_operators(const std::string& formula) {
         k_remove_wm_output_limit, ltlfilt_timeout());
     {
         std::scoped_lock lock(g_ltlfilt_mutex);
-        record_exec<LtlfiltStats>(result);
+        record_exec<LtlfiltStats>(result, SolverTool::Ltlfilt);
     }
     // A capped rewrite is cached as a failure: the same input prints the same
     // output, so it would pass the cap again.
@@ -160,7 +160,7 @@ std::optional<bool> spot_satisfiable(const std::string& formula,
                                        spot_formula_line(formula), timeout);
     {
         std::scoped_lock lock(g_ltlfilt_mutex);
-        record_exec<LtlfiltStats>(result);
+        record_exec<LtlfiltStats>(result, SolverTool::Ltlfilt);
     }
     // Tested before the exit code: the SIGKILL that ends a timed-out call
     // leaves a status this would otherwise read as a verdict.

@@ -398,7 +398,7 @@ std::optional<std::string> RealizabilityChecker::assumption_automaton(
         automaton = result.m_output;
     }
     std::scoped_lock lock(m_reuse_mutex);
-    record_exec<ControllerReuseStats>(result);
+    record_exec<ControllerReuseStats>(result, SolverTool::ControllerCheck);
     ControllerReuseStats::n_execs++;
     SolverCallStats::record_call(SolverTool::ControllerCheck);
     // A failure, a timeout among them, is memoised as nullopt: ltl2tgba is
@@ -430,7 +430,7 @@ std::optional<std::string> RealizabilityChecker::negation_automaton(
         automaton = result.m_output;
     }
     std::scoped_lock lock(m_reuse_mutex);
-    record_exec<ControllerReuseStats>(result);
+    record_exec<ControllerReuseStats>(result, SolverTool::ControllerCheck);
     ControllerReuseStats::n_execs++;
     SolverCallStats::record_call(SolverTool::ControllerCheck);
     if (m_negation_automata.size() >= k_automata_cache_cap) {
@@ -467,7 +467,8 @@ RealizabilityChecker::product_for(
             *assumptions, reuse_exec_budget());
         {
             std::scoped_lock lock(m_reuse_mutex);
-            record_exec<ControllerReuseStats>(result);
+            record_exec<ControllerReuseStats>(result,
+                                              SolverTool::ControllerCheck);
             ControllerReuseStats::n_execs++;
             SolverCallStats::record_call(SolverTool::ControllerCheck);
         }
@@ -554,7 +555,7 @@ bool RealizabilityChecker::product_meets(ControllerProduct& product,
                          result.m_output.rfind('<', 0) == 0;
     const bool empty = decided && result.m_output == "<>\n";
     std::scoped_lock lock(m_reuse_mutex);
-    record_exec<ControllerReuseStats>(result);
+    record_exec<ControllerReuseStats>(result, SolverTool::ControllerCheck);
     ControllerReuseStats::n_execs++;
     SolverCallStats::record_call(SolverTool::ControllerCheck);
     ControllerReuseStats::n_guarantees_checked++;

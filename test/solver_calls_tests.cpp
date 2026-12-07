@@ -3,6 +3,7 @@
 // work onto the global thread pool, and that a runner's counts land under the
 // mechanism in force and agree with the tool's own counters.
 
+#include <cmath>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -133,6 +134,9 @@ TEST(test_runner_counts_agree_with_the_tool_counters) {
         SolverMechanism::ScoringSemantic, SolverTool::Ganak);
     const std::size_t semantic_hits = SolverCallStats::cache_hits(
         SolverMechanism::ScoringSemantic, SolverTool::Ganak);
+    const double cpu = GanakStats::total_cpu_s;
+    const double semantic_cpu = SolverCallStats::cpu_s(
+        SolverMechanism::ScoringSemantic, SolverTool::Ganak);
     {
         const SolverCallScope scope(SolverMechanism::ScoringSemantic);
         // A seed no other test uses keeps the first call a miss.
@@ -155,6 +159,32 @@ TEST(test_runner_counts_agree_with_the_tool_counters) {
             SolverCallStats::cache_hits(SolverMechanism::ScoringSemantic,
                                         SolverTool::Ganak) == semantic_hits + 1,
         "solver_calls: both land under the scope in force");
+    // The exec's CPU, read from its rusage, lands under the scope too; the
+    // memo answer adds none.
+    const double added = GanakStats::total_cpu_s - cpu;
+    const double attributed =
+        SolverCallStats::cpu_s(SolverMechanism::ScoringSemantic,
+                               SolverTool::Ganak) -
+        semantic_cpu;
+    expect(added > 0.0, "solver_calls: the ganak exec's CPU is measured");
+    expect(std::abs(attributed - added) <= 1e-6,
+           "solver_calls: the exec's CPU counts under the scope in force");
+}
+
+TEST(test_cpu_lands_under_the_current_mechanism) {
+    const double before =
+        SolverCallStats::cpu_s(SolverMechanism::Climb, SolverTool::Ltlsynt);
+    {
+        const SolverCallScope scope(SolverMechanism::Climb);
+        SolverCallStats::record_cpu(SolverTool::Ltlsynt, 0.25);
+        SolverCallStats::record_cpu(SolverTool::Ltlsynt, 0.5);
+        // An unmeasured exec reports no time and adds nothing.
+        SolverCallStats::record_cpu(SolverTool::Ltlsynt, 0.0);
+    }
+    expect(std::abs(SolverCallStats::cpu_s(SolverMechanism::Climb,
+                                           SolverTool::Ltlsynt) -
+                    (before + 0.75)) <= 1e-9,
+           "solver_calls: CPU seconds add under the scope they were spent in");
 }
 
 TEST(test_names_match_the_manifest_keys) {

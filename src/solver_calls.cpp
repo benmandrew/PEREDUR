@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <string_view>
 
@@ -15,6 +16,8 @@ using Table = std::array<Row, k_solver_mechanisms>;
 // Zero-initialised as statics, so no constructor runs before the first count.
 Table g_calls;
 Table g_cache_hits;
+// Nanoseconds, so the cells add atomically without a lock.
+Table g_cpu_ns;
 
 std::atomic<std::size_t>& slot(Table& table, SolverMechanism mechanism,
                                SolverTool tool) {
@@ -118,6 +121,15 @@ void SolverCallStats::record_cache_hit(SolverTool tool) {
         .fetch_add(1, std::memory_order_relaxed);
 }
 
+void SolverCallStats::record_cpu(SolverTool tool, double cpu_s) {
+    if (!(cpu_s > 0.0)) {
+        return;
+    }
+    slot(g_cpu_ns, t_mechanism, tool)
+        .fetch_add(static_cast<std::size_t>(std::llround(cpu_s * 1e9)),
+                   std::memory_order_relaxed);
+}
+
 std::size_t SolverCallStats::calls(SolverMechanism mechanism, SolverTool tool) {
     return slot(g_calls, mechanism, tool).load(std::memory_order_relaxed);
 }
@@ -125,4 +137,10 @@ std::size_t SolverCallStats::calls(SolverMechanism mechanism, SolverTool tool) {
 std::size_t SolverCallStats::cache_hits(SolverMechanism mechanism,
                                         SolverTool tool) {
     return slot(g_cache_hits, mechanism, tool).load(std::memory_order_relaxed);
+}
+
+double SolverCallStats::cpu_s(SolverMechanism mechanism, SolverTool tool) {
+    return static_cast<double>(slot(g_cpu_ns, mechanism, tool)
+                                   .load(std::memory_order_relaxed)) /
+           1e9;
 }

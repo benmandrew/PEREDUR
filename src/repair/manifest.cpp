@@ -58,7 +58,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 92;
+constexpr int k_schema_version = 93;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -164,12 +164,15 @@ nlohmann::json config_json(const Config& cfg) {
 namespace {
 
 nlohmann::json tool_calls_json() {
+    // `cpu_s` is the children's user and system time, from their rusage:
+    // wait4 on an exec, and the fork server's own wait4 relayed with its reply.
     auto row = [](std::size_t calls, std::size_t cache_hits,
-                  std::size_t timeouts, double total_s) {
+                  std::size_t timeouts, double total_s, double cpu_s) {
         return nlohmann::json{{"calls", calls},
                               {"cache_hits", cache_hits},
                               {"timeouts", timeouts},
-                              {"total_s", total_s}};
+                              {"total_s", total_s},
+                              {"cpu_s", cpu_s}};
     };
     return {
         // `killed` beside `timeouts`: a signal-killed count is scored as
@@ -178,47 +181,54 @@ nlohmann::json tool_calls_json() {
          [&row] {
              nlohmann::json ltl2tgba =
                  row(Ltl2tgbaStats::n_cache_misses, Ltl2tgbaStats::n_cache_hits,
-                     Ltl2tgbaStats::n_timeouts, Ltl2tgbaStats::total_time_s);
+                     Ltl2tgbaStats::n_timeouts, Ltl2tgbaStats::total_time_s,
+                     Ltl2tgbaStats::total_cpu_s);
              ltl2tgba["killed"] = Ltl2tgbaStats::n_killed;
              return ltl2tgba;
          }()},
         // Every ltlfilt exec, over both counted entry points, which is the
         // set total_s is over. Its per-entry-point split is in `caches`.
         {"ltlfilt", row(LtlfiltStats::n_execs(), LtlfiltStats::n_remove_wm_hits,
-                        LtlfiltStats::n_timeouts, LtlfiltStats::total_time_s)},
+                        LtlfiltStats::n_timeouts, LtlfiltStats::total_time_s,
+                        LtlfiltStats::total_cpu_s)},
         {"ltlsynt", row(RealizabilityChecker::n_cache_misses,
                         RealizabilityChecker::n_cache_hits,
                         RealizabilityChecker::n_timeouts,
-                        RealizabilityChecker::total_time_s)},
+                        RealizabilityChecker::total_time_s,
+                        RealizabilityChecker::total_cpu_s)},
         // The controller store's ltl2tgba and autfilt execs, apart from the
         // counting path's ltl2tgba row.
         {"controller_check", row(ControllerReuseStats::n_execs,
                                  ControllerReuseStats::n_verdict_hits,
                                  ControllerReuseStats::n_timeouts,
-                                 ControllerReuseStats::total_time_s)},
+                                 ControllerReuseStats::total_time_s,
+                                 ControllerReuseStats::total_cpu_s)},
         // "calls" is black's own exec count: one per `ExpectSat` query SPOT
         // left undecided, and one per model probe.
         {"black", row(SatisfiabilityChecker::n_black_calls,
                       SatisfiabilityChecker::n_cache_hits,
                       SatisfiabilityChecker::n_timeouts,
-                      SatisfiabilityChecker::total_time_s)},
+                      SatisfiabilityChecker::total_time_s,
+                      SatisfiabilityChecker::total_cpu_s)},
         // No timeouts field: ganak runs untimed, so it could only ever read 0.
         {"ganak",
          {{"calls", GanakStats::n_cache_misses},
           {"cache_hits", GanakStats::n_cache_hits},
-          {"total_s", GanakStats::total_time_s}}},
+          {"total_s", GanakStats::total_time_s},
+          {"cpu_s", GanakStats::total_cpu_s}}},
         // Every run of the symbolic backend, whatever it answered. It has no
         // memo of its own: the realizability cache sits in front of it.
         {"symgame",
          {{"calls", SymbolicStats::n_runs},
           {"timeouts", SymbolicStats::n_timeouts},
-          {"total_s", SymbolicStats::total_time_s}}}};
+          {"total_s", SymbolicStats::total_time_s},
+          {"cpu_s", SymbolicStats::total_cpu_s}}}};
 }
 
 // tool_calls split by the mechanism that asked for each call: every
-// mechanism, and under it every tool, with its execs and its memo answers.
-// Summed over the mechanisms, a tool's `calls` and `cache_hits` equal its
-// tool_calls row.
+// mechanism, and under it every tool, with its execs, its memo answers and
+// its execs' CPU seconds. Summed over the mechanisms, a tool's `calls`,
+// `cache_hits` and `cpu_s` equal its tool_calls row.
 nlohmann::json solver_calls_json() {
     nlohmann::json out = nlohmann::json::object();
     for (std::size_t mech = 0; mech < k_solver_mechanisms; ++mech) {
@@ -228,7 +238,8 @@ nlohmann::json solver_calls_json() {
             const auto tool = static_cast<SolverTool>(idx);
             tools[solver_tool_name(tool)] = {
                 {"calls", SolverCallStats::calls(mechanism, tool)},
-                {"cache_hits", SolverCallStats::cache_hits(mechanism, tool)}};
+                {"cache_hits", SolverCallStats::cache_hits(mechanism, tool)},
+                {"cpu_s", SolverCallStats::cpu_s(mechanism, tool)}};
         }
         out[solver_mechanism_name(mechanism)] = std::move(tools);
     }

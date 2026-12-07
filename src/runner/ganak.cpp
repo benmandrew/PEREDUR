@@ -195,6 +195,7 @@ Count run_ganak_on_formula(const std::string& formula, unsigned seed) {
     std::scoped_lock lock(cache_mutex);
     GanakStats::total_time_s += elapsed;
     GanakStats::total_cpu_s += cpu_s;
+    SolverCallStats::record_cpu(SolverTool::Ganak, cpu_s);
     cache.emplace(key, count);
     return count;
 }
@@ -225,6 +226,7 @@ Count run_ganak_on_dimacs_text(const std::string& dimacs, unsigned seed) {
     std::scoped_lock lock(cache_mutex);
     GanakStats::total_time_s += elapsed;
     GanakStats::total_cpu_s += cpu_s;
+    SolverCallStats::record_cpu(SolverTool::Ganak, cpu_s);
     cache.emplace(key, count);
     return count;
 }

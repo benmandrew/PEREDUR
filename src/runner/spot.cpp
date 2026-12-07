@@ -442,7 +442,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         // SIGKILLed and reaped the child, so no process is left behind.
         {
             std::scoped_lock lock(cache_mutex);
-            record_exec<Ltl2tgbaStats>(result);
+            record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
             timed_out.insert(key);
         }
         throw Ltl2tgbaAbandoned("ltlf2dfa timed out for formula: " + formula);
@@ -454,7 +454,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         // genuinely-true formula from counting against the run's
         // max_scoring_failure_rate tolerance.
         std::scoped_lock lock(cache_mutex);
-        record_exec<Ltl2tgbaStats>(result);
+        record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
         Ltl2tgbaStats::n_tautology_substitutions++;
         cache.emplace(key, k_universal_hoa);
         return k_universal_hoa;
@@ -465,7 +465,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         // about the formula than a timeout does, so it is scored the same way.
         {
             std::scoped_lock lock(cache_mutex);
-            record_exec<Ltl2tgbaStats>(result);
+            record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
             Ltl2tgbaStats::n_killed++;
             timed_out.insert(key);
         }
@@ -481,7 +481,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
                                  " for formula: " + formula);
     }
     std::scoped_lock lock(cache_mutex);
-    record_exec<Ltl2tgbaStats>(result);
+    record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
     cache.emplace(key, result.m_output);
     return result.m_output;
 }
@@ -664,7 +664,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     }
     {
         std::scoped_lock lock(m_cache_mutex);
-        record_exec<RealizabilityChecker>(result);
+        record_exec<RealizabilityChecker>(result, SolverTool::Ltlsynt);
         count_exec_outcome(result, realizable);
         if (reasked) {
             n_decompose_reasks++;
@@ -781,7 +781,7 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
         raised ? symbolic::Outcome{std::nullopt, false, std::nullopt, true}
                : symbolic::read_outcome(result, roles->size());
     std::scoped_lock lock(m_cache_mutex);
-    record_exec<SymbolicStats>(result);
+    record_exec<SymbolicStats>(result, SolverTool::Symgame);
     SymbolicStats::n_runs++;
     SolverCallStats::record_call(SolverTool::Symgame);
     if (outcome.m_verdict.has_value()) {
