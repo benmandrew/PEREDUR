@@ -182,7 +182,7 @@ DEFAULTS: dict = {
     # FRETISH only: climb each gated repair towards the original, under how
     # many step orders. Emitted into [filters] only when a sweep overrides
     # them (see make_toml).
-    "climb_output": False,
+    "climb_output": True,
     "climb_orders": 1,
     # Keys in VINTAGE_KEYS must follow the binary rather than be pinned, because
     # VINTAGE_KEYS sources its written-out values from this table -- a stale

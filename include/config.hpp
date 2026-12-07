@@ -136,10 +136,10 @@ struct Config {
     /// own assumptions admit: a gutted repair the assumption-free vacuity test
     /// passes. Per generation and at the output gate.
     bool assumption_vacuity = true;
-    /// Strengthen each gated FRETISH repair towards the original before the
-    /// final filters, one proved step at a time, keeping a step only where the
+    /// Strengthen each gated repair towards the original before the final
+    /// filters, one proved step at a time, keeping a step only where the
     /// result still passes the output gate.
-    bool climb_output = false;
+    bool climb_output = true;
     /// Climbs per repair under climb_output. The first tries the steps in slot
     /// order and each later one under a fixed pseudo-random step priority of
     /// its own (order_steps in `genetic/climb.hpp`); every distinct result
