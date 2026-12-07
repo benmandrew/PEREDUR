@@ -54,7 +54,7 @@ std::optional<bool> check_tlsf_realizable(const std::string& path,
             return std::nullopt;
         }
         const std::optional<bool> realizable = checker.check_realizability_ltl(
-            spec->to_ltl(), spec->m_inputs, spec->m_outputs,
+            spec->to_game_ltl(), spec->m_inputs, spec->m_outputs,
             tlsf::specification_sides(*spec));
         if (!realizable.has_value()) {
             std::cerr << path

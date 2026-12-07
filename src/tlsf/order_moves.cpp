@@ -240,7 +240,7 @@ std::vector<Step> steps_towards(const Specification& current,
 
 std::optional<bool> check_realizability(const Specification& spec) {
     return global_real_checker().check_realizability_ltl(
-        spec.to_ltl(), spec.m_inputs, spec.m_outputs,
+        spec.to_game_ltl(), spec.m_inputs, spec.m_outputs,
         specification_sides(spec));
 }
 

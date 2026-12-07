@@ -193,8 +193,8 @@ MinimalUnrealizableCore extract_muc(const Specification& spec) {
     const RealizabilityOracle oracle =
         [&checker, &n_undecided](const Specification& candidate) {
             const std::optional<bool> verdict = checker.check_realizability_ltl(
-                candidate.to_ltl(), candidate.m_inputs, candidate.m_outputs,
-                tlsf::specification_sides(candidate));
+                candidate.to_game_ltl(), candidate.m_inputs,
+                candidate.m_outputs, tlsf::specification_sides(candidate));
             if (!verdict.has_value()) {
                 n_undecided.fetch_add(1, std::memory_order_relaxed);
             }

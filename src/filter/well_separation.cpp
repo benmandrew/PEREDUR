@@ -80,7 +80,7 @@ std::string assumption_conjunction(const Specification& spec) {
 }
 
 std::string assumption_conjunction(const tlsf::Specification& spec) {
-    return spec.assumption_ltl();
+    return spec.assumption_game_ltl();
 }
 
 std::string assumption_conjunction(const psp::Specification& spec) {

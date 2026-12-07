@@ -174,9 +174,12 @@ class Parser {
         } else if (key.m_text == "SEMANTICS") {
             parse_semantics(spec);  // consumes its own optional ';'
             return;
+        } else if (key.m_text == "TARGET") {
+            parse_target(spec);  // consumes its own optional ';'
+            return;
         } else {
-            // TARGET, TAGS, VERSION, and any other key: the value is discarded,
-            // not recorded.
+            // TAGS, VERSION, and any other key: the value is discarded, not
+            // recorded.
             skip_info_value();  // consumes its own optional ';'
             return;
         }
@@ -193,6 +196,19 @@ class Parser {
         }
         accept(Tok::Semicolon);
         spec.m_semantics = semantics_from_idents(idents);
+    }
+
+    // Recorded verbatim for the writer only; see Specification::m_target.
+    void parse_target(Specification& spec) {
+        std::string target;
+        while (!at_info_boundary()) {
+            if (peek().m_type == Tok::Ident) {
+                target += (target.empty() ? "" : ",") + peek().m_text;
+            }
+            advance();
+        }
+        accept(Tok::Semicolon);
+        spec.m_target = target;
     }
 
     void skip_info_value() {

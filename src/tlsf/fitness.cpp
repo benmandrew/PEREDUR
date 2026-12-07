@@ -203,7 +203,7 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
                 // Realizability alone, with no well-separation query behind
                 // it, unlike the walk below. See status_score_aurus.
                 return real
-                    .check_realizability_ltl(spec.to_ltl(), spec.m_inputs,
+                    .check_realizability_ltl(spec.to_game_ltl(), spec.m_inputs,
                                              spec.m_outputs,
                                              tlsf::specification_sides(spec))
                     .value_or(false);
@@ -225,8 +225,8 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
             // Undecided resolves as unrealizable, so the part is rejected:
             // a timed-out query must not buy a candidate a point.
             return real.check_realizability_ltl(
-                           subset.to_ltl(), subset.m_inputs, subset.m_outputs,
-                           tlsf::specification_sides(subset))
+                           subset.to_game_ltl(), subset.m_inputs,
+                           subset.m_outputs, tlsf::specification_sides(subset))
                        .value_or(false) &&
                    !specification_is_not_well_separated(subset, real);
         },
@@ -285,7 +285,7 @@ struct TlsfScorers {
                 // The same oracle tlsf_status walks with, undecided resolving
                 // as unrealizable in the same direction.
                 return real.check_realizability_ltl(
-                               subset.to_ltl(), subset.m_inputs,
+                               subset.to_game_ltl(), subset.m_inputs,
                                subset.m_outputs,
                                tlsf::specification_sides(subset))
                            .value_or(false) &&

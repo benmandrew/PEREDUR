@@ -74,12 +74,39 @@ std::array<Section*, 3> mutable_assumption_sections_of(Specification& spec) {
     return {&spec.m_initially, &spec.m_require, &spec.m_assume};
 }
 
+namespace {
+
+bool is_moore(Semantics semantics) {
+    return semantics == Semantics::MooreStandard ||
+           semantics == Semantics::MooreStrict;
+}
+
+/// Moore to Mealy: each input atom x becomes X x, so the system's choice at a
+/// step is answered by the input of the next one.
+Formula delay_inputs(const Formula& formula,
+                     const std::vector<std::string>& inputs) {
+    return formula.rewrite_post_order(
+        [&inputs](const Formula& node) -> std::optional<Formula> {
+            const std::optional<std::string> atom = node.atom_name();
+            if (!atom.has_value() || std::find(inputs.begin(), inputs.end(),
+                                               *atom) == inputs.end()) {
+                return std::nullopt;
+            }
+            return Formula::make_unary(Formula::Kind::Next, node);
+        });
+}
+
+}  // namespace
+
 SpecificationSides specification_sides(const Specification& spec) {
     // The tags are positional rather than spelled out: they only have to
     // distinguish the six sections from one another, and assumption_sections_of
     // and guarantee_sections_of fix the order.
-    auto collect = [](const std::array<const Section*, 3>& sections,
-                      char side) {
+    // Delayed as to_game_ltl() delays, since every caller hands the sides to a
+    // realizability query: the symbolic backend builds its game from them.
+    const bool moore = is_moore(spec.m_semantics);
+    auto collect = [&spec, moore](const std::array<const Section*, 3>& sections,
+                                  char side) {
         std::vector<std::string> conjuncts;
         for (std::size_t index = 0; index < sections.size(); ++index) {
             for (const SectionEntry& entry : *sections[index]) {
@@ -89,7 +116,9 @@ SpecificationSides specification_sides(const Specification& spec) {
                 std::string tagged(1, side);
                 tagged += std::to_string(index);
                 tagged += '\x1f';
-                tagged += entry.m_formula.to_string();
+                tagged += moore ? delay_inputs(entry.m_formula, spec.m_inputs)
+                                      .to_string()
+                                : entry.m_formula.to_string();
                 conjuncts.push_back(std::move(tagged));
             }
         }
@@ -243,6 +272,25 @@ Formula Specification::to_ltl_formula() const {
 
 std::string Specification::to_ltl() const {
     return to_ltl_formula().to_string();
+}
+
+std::string Specification::to_game_ltl() const {
+    if (!is_moore(m_semantics)) {
+        return to_ltl();
+    }
+    return delay_inputs(to_ltl_formula(), m_inputs).to_string();
+}
+
+std::string Specification::assumption_game_ltl() const {
+    if (!is_moore(m_semantics)) {
+        return assumption_ltl();
+    }
+    bool any_term = false;
+    return delay_inputs(collect_side(live_formulae(m_initially),
+                                     live_formulae(m_require),
+                                     live_formulae(m_assume), any_term),
+                        m_inputs)
+        .to_string();
 }
 
 std::string Specification::assumption_ltl() const {

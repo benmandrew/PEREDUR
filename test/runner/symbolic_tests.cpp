@@ -137,9 +137,9 @@ tlsf::Specification read_tlsf(const std::filesystem::path& path) {
     return tlsf::parse(text);
 }
 
-// Moore lowers as Mealy does, to_ltl() and roles_of reading only strictness,
-// which test_moore_takes_the_mealy_roles checks; repeating the corpus under
-// Moore doubled the lowering check's time.
+// Moore lowers as Mealy does once its inputs are delayed, roles_of reading
+// only strictness, which test_moore_takes_the_mealy_roles_of_the_delayed_spec
+// checks; repeating the corpus under Moore doubled the lowering check's time.
 constexpr std::array<tlsf::Semantics, 2> k_semantics = {
     tlsf::Semantics::MealyStandard, tlsf::Semantics::MealyStrict};
 
@@ -287,17 +287,23 @@ TEST(test_tlsf_sections_take_their_roles) {
            "symbolic: strict ASSERT is an O weak-until: " + strict_roles);
 }
 
-TEST(test_moore_takes_the_mealy_roles) {
+// Under Moore semantics the sides carry the inputs delayed, as to_game_ltl()
+// does, so a Moore spec takes the Mealy roles of its delayed text.
+TEST(test_moore_takes_the_mealy_roles_of_the_delayed_spec) {
     const std::string body =
         "INPUTS { e; } OUTPUTS { v; }\n"
         "INITIALLY { e; } PRESET { v; } REQUIRE { e -> X e; }\n"
         "ASSUME { G F e; } ASSERT { v -> e; } GUARANTEE { G F v; }";
+    const std::string delayed =
+        "INPUTS { e; } OUTPUTS { v; }\n"
+        "INITIALLY { X e; } PRESET { v; } REQUIRE { X e -> X X e; }\n"
+        "ASSUME { G F X e; } ASSERT { v -> X e; } GUARANTEE { G F v; }";
     expect(roles_string(tlsf_roles_of(parse_main(body, "Moore"))) ==
-               roles_string(tlsf_roles_of(parse_main(body, "Mealy"))),
-           "symbolic: Moore standard takes the Mealy roles");
+               roles_string(tlsf_roles_of(parse_main(delayed, "Mealy"))),
+           "symbolic: Moore standard takes the delayed Mealy roles");
     expect(roles_string(tlsf_roles_of(parse_main(body, "Moore,Strict"))) ==
-               roles_string(tlsf_roles_of(parse_main(body, "Mealy,Strict"))),
-           "symbolic: Moore strict takes the Mealy roles");
+               roles_string(tlsf_roles_of(parse_main(delayed, "Mealy,Strict"))),
+           "symbolic: Moore strict takes the delayed Mealy roles");
 }
 
 TEST(test_tlsf_without_consequent_drops_assumptions) {
@@ -374,6 +380,25 @@ TEST(test_roles_rebuild_the_tlsf_lowering) {
     expect(n_checked >= 2, "symbolic: the lowering check covered the corpus");
 }
 
+// The system cannot copy an input it has not seen yet, whichever engine
+// decides the query.
+TEST(test_backend_reads_moore_as_moore) {
+    const BackendOn backend(false);
+    RealizabilityChecker checker;
+    const std::string copy =
+        "INPUTS { r; } OUTPUTS { g; } GUARANTEE { G (g <-> r); }";
+    const tlsf::Specification mealy = parse_main(copy, "Mealy");
+    expect(checker.check_realizability_ltl(
+               mealy.to_game_ltl(), mealy.m_inputs, mealy.m_outputs,
+               tlsf::specification_sides(mealy)) == std::optional<bool>(true),
+           "symbolic: copying an input is realizable under Mealy");
+    const tlsf::Specification moore = parse_main(copy, "Moore");
+    expect(checker.check_realizability_ltl(
+               moore.to_game_ltl(), moore.m_inputs, moore.m_outputs,
+               tlsf::specification_sides(moore)) == std::optional<bool>(false),
+           "symbolic: copying an input is unrealizable under Moore");
+}
+
 TEST(test_backend_decides_and_remembers_declines) {
     const BackendOn backend(false);
     RealizabilityChecker checker;
@@ -443,7 +468,7 @@ TEST(test_shadow_agrees_over_the_corpus) {
     for (const std::filesystem::path& path : corpus("spec.tlsf")) {
         RealizabilityChecker checker;
         const tlsf::Specification spec = read_tlsf(path);
-        (void)checker.check_realizability_ltl(spec.to_ltl(), spec.m_inputs,
+        (void)checker.check_realizability_ltl(spec.to_game_ltl(), spec.m_inputs,
                                               spec.m_outputs,
                                               tlsf::specification_sides(spec));
     }

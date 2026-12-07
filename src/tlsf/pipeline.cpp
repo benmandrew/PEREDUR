@@ -51,8 +51,8 @@ std::optional<std::vector<FilterRunStats>> run_repair(
             original, input_path, original.m_inputs, original.m_outputs,
             [&original] {
                 return global_real_checker().check_realizability_ltl(
-                    original.to_ltl(), original.m_inputs, original.m_outputs,
-                    tlsf::specification_sides(original));
+                    original.to_game_ltl(), original.m_inputs,
+                    original.m_outputs, tlsf::specification_sides(original));
             },
             cfg)) {
         return std::nullopt;
