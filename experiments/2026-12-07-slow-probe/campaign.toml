@@ -3,9 +3,11 @@ branch = "campaign/slow-probe"
 profile = "slow-probe"
 description = "Do the subjects earlier campaigns left out of budget now fit it? Sweep F's base and no-gate (the paper's full) at seed 0, 7200 s cap, 2 threads a run, at origin/main 152d8bf1 plus this profile, on 159 subjects: the FRETISH large subjects, the out-of-budget PSP SYNTECH17 imports, the PSP seeded Robot_82/87 subjects, and the 133 SYNTCOMP specs that timed out or errored at 953732b. See PLAN.md."
 
-# Each phase overrides this with seed 0 and one host's half of the specs, as
-# 2026-12-01-syntcomp-unreal does; no phase runs seed 1.
-hosts = { av2 = "0", av3 = "1" }
+# Each phase overrides this with seed 0 and one half of the specs, as
+# 2026-12-01-syntcomp-unreal does. av3 ran its half until 7 Dec 16:00Z and was
+# then freed (user, 7 Dec); its 53 finished rows and run directories were copied
+# into av2's results, and both halves now run on av2, one after the other.
+hosts = { av2 = "0" }
 
 build = "sh -c 'taskset -c 0-31 cmake --build build-release -j 24'"
 
@@ -103,10 +105,11 @@ specs = [
 ]
 
 [[phases]]
+# Ran on av3 until 7 Dec; moved to av2, where it resumes past av3's rows.
 name = "probe-av3"
 profile = "slow-probe"
-hosts = { av3 = "0" }
-confine = { av3 = { cpus = "0-31", memory_max = "100G" } }
+hosts = { av2 = "0" }
+confine = { av2 = { cpus = "0-31", memory_max = "100G" } }
 jobs = 16
 specs = [
     "sc-alllights-06e9cad4",

@@ -19,6 +19,8 @@ The SYNTCOMP rows are not a like-for-like timing comparison with 953732b, since 
 
 Specs split by expected cost between av2 and av3, 16 jobs on CPUs 0-31 under 100G each (Ollama, for which earlier campaigns kept CPUs 30-31 free, is inactive on both hosts). At the old wall times the worst case is about 126 run-hours a host per arm, so about 16 h a host if nothing got faster.
 
+On 7 Dec at about 16:00Z av3 was freed (user's request). It had finished 53 of its 158 rows. Those rows and their run directories were copied into av2's results, and the 16 runs it had in progress were stopped. `probe-av3` now runs on av2 after `probe-av2`, resuming past the copied rows, so av3's rows at d7cb44e4 sit beside av2's rows at the commit that moved the phase. The two commits differ only in this campaign's `campaign.toml` and `PLAN.md`.
+
 Each row records `cpu_time_s`, the run's user plus system time from wait4 (its tool calls included), so CPU over wall time shows how much of its 2 threads a run uses. Two 3-minute local runs used 1.69 and 0.89 cores. The read-out decides the threads per run of the main campaign.
 
 ## Read-out
