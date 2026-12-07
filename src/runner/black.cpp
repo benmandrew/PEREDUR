@@ -410,7 +410,7 @@ std::optional<bool> SatisfiabilityChecker::black_answer(
     const ProcessResult result =
         execute_and_capture_with_input(command, query.m_text, budget);
     std::scoped_lock lock(black_stats_mutex());
-    record_exec<SatisfiabilityChecker>(result);
+    record_exec<SatisfiabilityChecker>(result, SolverTool::Black);
     if (result.m_timed_out) {
         return std::nullopt;
     }
@@ -517,7 +517,7 @@ std::optional<LassoModel> black_model(const std::string& ltl_formula,
         execute_and_capture_with_input(command, query.m_text, budget);
     {
         const std::scoped_lock lock(black_stats_mutex());
-        record_exec<SatisfiabilityChecker>(result);
+        record_exec<SatisfiabilityChecker>(result, SolverTool::Black);
     }
     if (result.m_timed_out) {
         return std::nullopt;

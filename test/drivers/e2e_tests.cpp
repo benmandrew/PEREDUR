@@ -9,6 +9,7 @@
 #include <array>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <cstddef>
 #include <cstdlib>
@@ -340,18 +341,32 @@ nlohmann::json expect_run_manifest(const std::filesystem::path& dir,
     // mechanism, so the split sums back to the per-tool totals.
     const nlohmann::json& by_mechanism = manifest.at("solver_calls");
     for (const auto& [tool, row] : manifest.at("tool_calls").items()) {
-        std::size_t calls = 0;
-        std::size_t cache_hits = 0;
-        for (const auto& [mechanism, tools] : by_mechanism.items()) {
-            calls += tools.at(tool).at("calls").get<std::size_t>();
-            cache_hits += tools.at(tool).at("cache_hits").get<std::size_t>();
-        }
         std::string where = label;
         where.append(": ").append(tool);
+        std::size_t calls = 0;
+        std::size_t cache_hits = 0;
+        double cpu_s = 0.0;
+        for (const auto& [mechanism, tools] : by_mechanism.items()) {
+            const nlohmann::json& cell = tools.at(tool);
+            calls += cell.at("calls").get<std::size_t>();
+            cache_hits += cell.at("cache_hits").get<std::size_t>();
+            cpu_s += cell.at("cpu_s").get<double>();
+            // Every exec forks a process, which costs some CPU.
+            std::string message = where;
+            message.append("'s CPU is positive under ").append(mechanism);
+            expect(cell.at("calls").get<std::size_t>() == 0 ||
+                       cell.at("cpu_s").get<double>() > 0.0,
+                   message);
+        }
         expect(calls == row.at("calls").get<std::size_t>(),
                where + "'s calls sum over the mechanisms");
         expect(cache_hits == row.value("cache_hits", std::size_t{0}),
                where + "'s cache hits sum over the mechanisms");
+        // The cells hold whole nanoseconds, the row a double.
+        const double tolerance =
+            1e-6 + (1e-9 * static_cast<double>(row.at("calls").get<int>()));
+        expect(std::abs(cpu_s - row.at("cpu_s").get<double>()) <= tolerance,
+               where + "'s CPU sums over the mechanisms");
     }
     // Scoring asks the status objective's solvers on every front end.
     const nlohmann::json& status = by_mechanism.at("scoring_status");

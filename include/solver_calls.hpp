@@ -109,7 +109,12 @@ struct SolverCallStats {
     static void record_call(SolverTool tool);
     /// One answer of @p tool's memo, counted against the current mechanism.
     static void record_cache_hit(SolverTool tool);
+    /// @p cpu_s seconds of a finished exec of @p tool, user plus system time
+    /// from the child's rusage, counted against the current mechanism.
+    static void record_cpu(SolverTool tool, double cpu_s);
 
     static std::size_t calls(SolverMechanism mechanism, SolverTool tool);
     static std::size_t cache_hits(SolverMechanism mechanism, SolverTool tool);
+    /// Seconds, summed at nanosecond resolution.
+    static double cpu_s(SolverMechanism mechanism, SolverTool tool);
 };
