@@ -20,6 +20,7 @@
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
 #include "runner/tool_stats.hpp"
+#include "solver_calls.hpp"
 
 namespace {
 
@@ -98,9 +99,11 @@ std::optional<std::string> rewrite_weak_operators(const std::string& formula) {
         const auto found = cache.find(key);
         if (found != cache.end()) {
             LtlfiltStats::n_remove_wm_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Ltlfilt);
             return found->second;
         }
         LtlfiltStats::n_remove_wm_execs++;
+        SolverCallStats::record_call(SolverTool::Ltlfilt);
     }
     const auto remember = [&key](std::optional<std::string> result) {
         std::scoped_lock lock(g_ltlfilt_mutex);
@@ -150,6 +153,7 @@ std::optional<bool> spot_satisfiable(const std::string& formula,
     {
         std::scoped_lock lock(g_ltlfilt_mutex);
         LtlfiltStats::n_satisfiable_execs++;
+        SolverCallStats::record_call(SolverTool::Ltlfilt);
     }
     const ProcessResult result =
         execute_and_capture_with_input({binary, "--satisfiable", "-F", "-"},

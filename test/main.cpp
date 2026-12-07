@@ -78,6 +78,7 @@ const std::vector<Suite>& suites() {
         suite_named("config_io"),
         suite_named("driver_support"),
         suite_named("profile"),
+        suite_named("solver_calls"),
         suite_named("tlsf_parser"),
         suite_named("tlsf_writer"),
         suite_named("tlsf_filter"),

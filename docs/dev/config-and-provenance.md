@@ -75,6 +75,7 @@ Versions 2 to 63 are in "Run manifest schema versions" in `docs/dev/history.md`.
 - **87** changes what `tool_calls.ltl2tgba` and `caches.ltl2tgba` count: the counting path's `ltlf2dfa` execs and memo, which replaced `ltl2tgba -D -S` there ("Config vintage", 2026-12-06). The rows keep their name, and `tool_calls.ltl2tgba.killed` its meaning for the new tool. The controller store's `ltl2tgba` execs stay under `controller_check`.
 - **88** removes `config.tlsf.mutation.p_section_move` with the section-move mutation, retired at its default of 0.
 - **89** writes `final_front` on every TLSF run with a status objective, as on FRETISH and PSP; 85 to 88 wrote it on TLSF only with `maximality_demotion` on. The count launches no process and draws nothing, so the search and the repairs are as at 87. See "Maximality demotion" in `docs/dev/algorithm.md`.
+- **90** adds `solver_calls`, `tool_calls` split by the mechanism that asked for each call, and a `tool_calls.symgame` row (`calls`, `timeouts`, `total_s`) for the symbolic backend. Under each mechanism (`unattributed`, `input_screen`, `breed`, `filter_vacuity`, `filter_assumption_vacuity`, `filter_other`, `scoring_status`, `scoring_semantic`, `scoring_other`, `selection`, `output_gate`, `climb`, `implication_stream`, `implication_filter`) every tool has `calls` (execs) and `cache_hits` (memo answers); summed over the mechanisms they equal the tool's `tool_calls` row. No draw or decision moves. See "Solver calls by mechanism" in `docs/dev/performance.md`.
 
 ## Where the campaign records are
 

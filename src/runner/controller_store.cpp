@@ -23,6 +23,7 @@
 #include "runner/spot.hpp"
 #include "runner/spot_internal.hpp"
 #include "runner/tool_stats.hpp"
+#include "solver_calls.hpp"
 
 using spot_internal::includes_sorted;
 using spot_internal::is_tautology_print_error;
@@ -399,6 +400,7 @@ std::optional<std::string> RealizabilityChecker::assumption_automaton(
     std::scoped_lock lock(m_reuse_mutex);
     record_exec<ControllerReuseStats>(result);
     ControllerReuseStats::n_execs++;
+    SolverCallStats::record_call(SolverTool::ControllerCheck);
     // A failure, a timeout among them, is memoised as nullopt: ltl2tgba is
     // deterministic, and every query it stops falls through to ltlsynt.
     if (m_assumption_automata.size() >= k_automata_cache_cap) {
@@ -430,6 +432,7 @@ std::optional<std::string> RealizabilityChecker::negation_automaton(
     std::scoped_lock lock(m_reuse_mutex);
     record_exec<ControllerReuseStats>(result);
     ControllerReuseStats::n_execs++;
+    SolverCallStats::record_call(SolverTool::ControllerCheck);
     if (m_negation_automata.size() >= k_automata_cache_cap) {
         m_negation_automata.clear();
     }
@@ -466,6 +469,7 @@ RealizabilityChecker::product_for(
             std::scoped_lock lock(m_reuse_mutex);
             record_exec<ControllerReuseStats>(result);
             ControllerReuseStats::n_execs++;
+            SolverCallStats::record_call(SolverTool::ControllerCheck);
         }
         if (result.m_timed_out || result.m_exit_code != 0 ||
             result.m_output.rfind("HOA:", 0) != 0) {
@@ -530,6 +534,7 @@ bool RealizabilityChecker::product_meets(ControllerProduct& product,
         const auto found = product.m_verdicts.find(guarantee);
         if (found != product.m_verdicts.end()) {
             ControllerReuseStats::n_verdict_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::ControllerCheck);
             return found->second;
         }
     }
@@ -551,6 +556,7 @@ bool RealizabilityChecker::product_meets(ControllerProduct& product,
     std::scoped_lock lock(m_reuse_mutex);
     record_exec<ControllerReuseStats>(result);
     ControllerReuseStats::n_execs++;
+    SolverCallStats::record_call(SolverTool::ControllerCheck);
     ControllerReuseStats::n_guarantees_checked++;
     if (decided) {
         product.m_verdicts.emplace(guarantee, empty);
@@ -627,6 +633,7 @@ bool RealizabilityChecker::settled_by_controller(const ReuseQuery& query,
     std::scoped_lock lock(m_cache_mutex);
     if (!realized) {
         n_cache_misses++;
+        SolverCallStats::record_call(SolverTool::Ltlsynt);
         return false;
     }
     // Recorded as a decided verdict, since it is one. Its controller is not

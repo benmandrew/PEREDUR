@@ -19,6 +19,7 @@
 #include "config.hpp"
 #include "profile.hpp"
 #include "requirement.hpp"
+#include "solver_calls.hpp"
 
 /// Default weight for WeightedFitnessFunction when not explicitly specified.
 inline constexpr double k_default_fitness_weight = 1.0;
@@ -181,6 +182,8 @@ class AggregateWeightedFitnessFunctionT {
     /// names are only known at run time, and interning them per call would
     /// charge the objective for the profiler's own string handling.
     std::vector<profile::Site*> m_profile_sites;
+    /// The mechanism each objective's solver calls count under, by name.
+    std::vector<SolverMechanism> m_mechanisms;
     const double m_total_weight;
 
     /// Returns the per-objective scores for @p spec, computing and caching
@@ -205,6 +208,7 @@ class AggregateWeightedFitnessFunctionT {
         std::vector<std::size_t> refused;
         for (std::size_t i = 0; i < m_fitness_functions.size(); ++i) {
             const profile::Scope scope(*m_profile_sites[i]);
+            const SolverCallScope tag(m_mechanisms[i]);
             record.values.push_back(
                 m_fitness_functions[i].evaluate(spec, refused));
             if (!refused.empty()) {
@@ -236,9 +240,11 @@ class AggregateWeightedFitnessFunctionT {
               return total;
           }()) {
         m_profile_sites.reserve(m_fitness_functions.size());
+        m_mechanisms.reserve(m_fitness_functions.size());
         for (const auto& wff : m_fitness_functions) {
             m_profile_sites.push_back(
                 &profile::site_interned("fitness/" + wff.name));
+            m_mechanisms.push_back(objective_mechanism(wff.name));
         }
     }
 
@@ -329,11 +335,14 @@ class AggregateWeightedFitnessFunctionT {
             }
             // Charged to the objective's own profiler site, as the serial path
             // charges its one call, so the site still reports the objective's
-            // total wall rather than losing it to the dispatcher.
+            // total wall rather than losing it to the dispatcher. Its solver
+            // calls count against the objective for the same reason.
             for (FitnessPart& part : objective.parts) {
                 part.run = [site = m_profile_sites[i],
+                            mechanism = m_mechanisms[i],
                             run = std::move(part.run)] {
                     const profile::Scope scope(*site);
+                    const SolverCallScope tag(mechanism);
                     return run();
                 };
             }

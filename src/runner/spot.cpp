@@ -30,6 +30,7 @@
 #include "runner/spot_internal.hpp"
 #include "runner/symbolic.hpp"
 #include "runner/tool_stats.hpp"
+#include "solver_calls.hpp"
 #include "tool_paths.hpp"
 
 using spot_internal::controller_reuse_available;
@@ -410,16 +411,19 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         const auto found = cache.find(key);
         if (found != cache.end()) {
             Ltl2tgbaStats::n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Ltl2tgba);
             return found->second;
         }
         if (timed_out.count(key) != 0) {
             // Same error as the exec would have raised, so a caller sees one
             // behaviour whether or not this formula has been tried before.
             Ltl2tgbaStats::n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Ltl2tgba);
             throw Ltl2tgbaAbandoned("ltlf2dfa abandoned for formula: " +
                                     formula);
         }
         Ltl2tgbaStats::n_cache_misses++;
+        SolverCallStats::record_call(SolverTool::Ltl2tgba);
     }
     const std::string binary = ltlf2dfa_path();
     assert(access(binary.c_str(), F_OK) == 0);
@@ -575,6 +579,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
         const auto found = m_cache.find(cache_key);
         if (found != m_cache.end()) {
             n_cache_hits++;
+            SolverCallStats::record_cache_hit(SolverTool::Ltlsynt);
             return found->second;
         }
         if (have_sides) {
@@ -632,6 +637,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
             reuse = reuse_query(scope, assumption_ids, guarantee_ids);
         } else {
             n_cache_misses++;
+            SolverCallStats::record_call(SolverTool::Ltlsynt);
         }
     }
     if (reuse.has_value() && settled_by_controller(*reuse, cache_key)) {
@@ -776,6 +782,8 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
                : symbolic::read_outcome(result, roles->size());
     std::scoped_lock lock(m_cache_mutex);
     record_exec<SymbolicStats>(result);
+    SymbolicStats::n_runs++;
+    SolverCallStats::record_call(SolverTool::Symgame);
     if (outcome.m_verdict.has_value()) {
         SymbolicStats::n_decided++;
     }

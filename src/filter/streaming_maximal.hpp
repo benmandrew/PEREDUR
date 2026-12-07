@@ -40,6 +40,7 @@
 #include "filter/antichain.hpp"
 #include "fingerprint/lasso.hpp"
 #include "runner/black.hpp"
+#include "solver_calls.hpp"
 #include "thread_pool.hpp"
 
 // Whether @p cfg streams the implication filter: whenever the filter runs at
@@ -93,7 +94,13 @@ class StreamingMaximalFilter {
         if (stats == MaximalStreamStats::Reset) {
             antichain::reset_stats();
         }
-        m_coordinator = std::thread([this] { run(); });
+        // The coordinator's solver calls, and the pool tasks it queues, count
+        // against the mechanism that built the filter.
+        m_coordinator =
+            std::thread([this, mechanism = SolverCallScope::current()] {
+                const SolverCallScope scope(mechanism);
+                run();
+            });
     }
 
     // A filter destroyed unfinished is being unwound past, so it answers its

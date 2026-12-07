@@ -154,6 +154,7 @@ target_sources(peredur_fitness PRIVATE
     src/runner/symbolic.cpp
     src/runner/tool_paths.cpp
     src/runner/tool_server.cpp
+    src/solver_calls.cpp
     src/thread_pool.cpp
     src/filter/bloat.cpp
     src/filter/correctness.cpp

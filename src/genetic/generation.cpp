@@ -20,6 +20,7 @@
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
+#include "solver_calls.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/specification.hpp"
 
@@ -56,7 +57,9 @@ FilterFunctionT<Spec> make_predicate_filter(
     std::function<bool(const typename NonDeduced<Spec>::type&)> predicate,
     std::size_t max_in_flight, FilterKind kind, double max_failure_rate) {
     auto run = [name, predicate = std::move(predicate), max_in_flight,
-                max_failure_rate](std::vector<Spec> pop) {
+                max_failure_rate,
+                mechanism = filter_mechanism(name)](std::vector<Spec> pop) {
+        const SolverCallScope scope(mechanism);
         std::vector<Spec> survivors;
         survivors.reserve(pop.size());
         // Predicates draw no randomness, so running them concurrently
