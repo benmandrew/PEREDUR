@@ -28,6 +28,9 @@ std::size_t max_formula_size(const Specification& spec) {
             if (const Formula* stop = timing_stop(req.m_timing)) {
                 max = std::max(max, stop->n_subformulae());
             }
+            if (req.m_fixed) {
+                max = std::max(max, req.m_fixed->n_subformulae());
+            }
         }
     };
     scan(spec.m_assumptions);

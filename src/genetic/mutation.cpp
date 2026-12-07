@@ -642,7 +642,9 @@ std::vector<Timing> collect_timing_pool(const Specification& specification) {
     // not one of them.
     const auto add = [&pool](const std::vector<Requirement>& reqs) {
         for (const Requirement& req : reqs) {
-            if (req.m_removed) {
+            // A fixed requirement's timing is an inert default, not a shape
+            // the specification uses.
+            if (req.m_removed || req.is_fixed()) {
                 continue;
             }
             pool.push_back(req.m_timing);

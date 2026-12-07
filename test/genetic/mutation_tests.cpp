@@ -1055,4 +1055,36 @@ TEST(test_mutation_holds_ticks_at_the_cap) {
                to_string(after_at_cap));
 }
 
+// A fixed requirement is never weakenable, so no operator rewrites or removes
+// it, and its inert timing joins no timing pool.
+TEST(test_mutation_never_touches_a_fixed_requirement) {
+    const Requirement fixed = Requirement::fixed(Formula("G(a -> X(b))"));
+    const Specification spec(
+        {Requirement::fixed(Formula("G(F(a))"))},
+        {fixed, Requirement(Formula("a"), Formula("b"), timing::eventually())},
+        {"a"}, {"b"});
+    const std::vector<Timing> pool = collect_timing_pool(spec);
+    expect(pool.size() == 1 &&
+               std::holds_alternative<timing::Eventually>(pool.at(0)),
+           "mutation: a fixed requirement's timing joins no timing pool");
+    Config cfg;
+    cfg.p_remove_guarantee = 1.0;
+    cfg.p_condition_type = 1.0;
+    cfg.p_scope = 1.0;
+    for (std::size_t seed = 0; seed < 64; ++seed) {
+        std::vector<std::size_t> draws;
+        std::size_t state = seed + 1;
+        for (std::size_t i = 0; i < 64; ++i) {
+            state = (state * 6364136223846793005ULL) + 1442695040888963407ULL;
+            draws.push_back(state >> 33U);
+        }
+        const Specification result =
+            mutate_specification(spec, make_source(draws, seed), cfg);
+        expect(result.m_assumptions.at(0) == spec.m_assumptions.at(0) &&
+                   result.m_guarantees.at(0) == fixed,
+               "mutation: a fixed requirement is left as it was at seed " +
+                   std::to_string(seed));
+    }
+}
+
 }  // namespace
