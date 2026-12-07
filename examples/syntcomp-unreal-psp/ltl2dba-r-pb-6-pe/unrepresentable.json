@@ -1,0 +1,4 @@
+{
+ "conjunct": "GUARANTEE ((((((((G (F (p_0))) || (F (G (p_1)))) && ((G (F (p_1))) || (F (G (p_2))))) && ((G (F (p_2))) || (F (G (p_3))))) && ((G (F (p_3))) || (F (G (p_4))))) && ((G (F (p_4))) || (F (G (p_5))))) && (G (F (p_5)))) <-> (G (F (acc))));",
+ "reason": "The GUARANTEE conjunct is a biconditional phi <-> G F acc between two temporal formulas (phi a Boolean combination of G F and F G terms). A PSP specification is a conjunction of pattern requirements under assumptions, stating only implications; no PSP pattern expresses a biconditional between two temporal formulas, nor the F G terms of phi. The same blocker FRETISH recorded, and PSP's scopes do not help: every scope wrapper is a G-like or first-occurrence form, never a biconditional."
+}
