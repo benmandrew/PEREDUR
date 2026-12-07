@@ -1172,6 +1172,18 @@ run_implication = false
 parallel = 1
 )";
 
+// k_config_small with the output climb off.
+const char* const k_config_no_climb = R"([genetic]
+generations = 2
+population_size = 8
+
+[filters]
+climb_output = false
+
+[runtime]
+parallel = 1
+)";
+
 // k_config_small with the output climb on.
 const char* const k_config_climb = R"([genetic]
 generations = 2
@@ -1485,7 +1497,7 @@ TEST_IN("driver_peredur", test_peredur_climbs_its_output) {
     const std::string input =
         write_text(dir.path() / "spec.json", k_fretish_unrealizable).string();
     const std::string off_config =
-        write_text(dir.path() / "off.toml", k_config_small).string();
+        write_text(dir.path() / "off.toml", k_config_no_climb).string();
     const std::string on_config =
         write_text(dir.path() / "on.toml", k_config_climb).string();
     const auto run_into = [&input](const std::string& config,

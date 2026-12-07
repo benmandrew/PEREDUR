@@ -158,7 +158,7 @@ implication_order = "pair"
 assumption_vacuity = true
 # The lattice climb at the output: each gated repair is strengthened towards
 # the original one proved step at a time, while it stays a repair.
-climb_output = false
+climb_output = true
 climb_orders = 1
 climb_formula_sites = false
 # FRETISH only: drop, before scoring, each offspring proved stronger than a parent

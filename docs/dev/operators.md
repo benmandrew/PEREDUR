@@ -163,7 +163,7 @@ The arm filters the list the single `next_index` indexes, so it adds no draw, th
 
 ## Output climb
 
-`[filters] climb_output` (FRETISH, PSP and TLSF, off by default) strengthens each maximal repair towards the original, the maximal elements of the accumulator and the final population's gated members together, and the final filters then screen the results again. The implication filter can only choose among the repairs the search found, and the climb makes stronger ones. `include/genetic/climb.hpp` holds it, and it draws no random numbers.
+`[filters] climb_output` (FRETISH, PSP and TLSF, on by default since 2026-12-07) strengthens each maximal repair towards the original, the maximal elements of the accumulator and the final population's gated members together, and the final filters then screen the results again. The implication filter can only choose among the repairs the search found, and the climb makes stronger ones. `include/genetic/climb.hpp` holds it, and it draws no random numbers.
 
 `climb(S, O)` takes the `steps_towards(S, O)` of the order moves above, in the order they are listed (assumption slots, then guarantee slots, then the appended assumptions), and tries each until one passes. A step passes when its result passes the output gate's own predicate, `passes_output_gate` on the run's grading and status objective. The climb then moves to that result and lists the steps again, and it stops in the first round where no step passes. Every accepted step is proved a strengthening, so the result implies S by rule. A result the climb has already visited is never taken twice, which ends the climb even where two specifications are each proved stronger than the other.
 
