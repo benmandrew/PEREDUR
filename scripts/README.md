@@ -12,6 +12,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `run_experiments.py` | Runs one phase of a sweep on one host and appends rows to the results CSV. Vendored into every campaign archive. |
 | `score_campaign.py` | The runner's scoring twin: one `score_curves.py --maximality` per run directory over one host's seeds, under a pinned worker pool, with a manifest of the budgets and binaries. What a `kind = "score"` phase runs. |
 | `score_curves.py` | Scores one finished run's accumulated repairs as curves over time (solutions, ideal, maximal and maximal-ideal, plus time to first repair). `score_campaign.py` runs it once per run directory. |
+| `climb_free.py` | Rebuilds the run a run with `[filters] climb_output` on would have been with the climb off: its output from `accumulated/maximal-preclimb.tsv`, its index without the climb's rows, and its wall time and `ltlsynt` execs from `run.json` (schema 88 and later), so `score_curves.py` reads the climb-free curves. `--against` compares the rebuild with a real climb-free run. |
 | `compare_pairs.py` | Runs `compare` once per row of a planned pair list, under a memory and wall cap. What a `kind = "compare"` phase runs. |
 | `pool_members.py` | Pools each subject's repairs over its seeds and arms into distinct nodes. Run locally after `collect`, or on a host by a `kind = "pool"` phase. |
 | `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words and plans the pairs a compare phase decides. What a `kind = "fingerprint"` phase runs. |
@@ -59,6 +60,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `test_score_campaign.py` | Covers `score_campaign.py` against a fake results tree and stub binaries. |
 | `test_pooled.py` | Covers the pooled pass: `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
 | `test_score_curves.py` | Covers `score_curves.py`'s reading of a run directory, with `compare` and `maximal` stubbed. |
+| `test_climb_free.py` | Covers `climb_free.py` against hand-written climbed and climb-free run directories. |
 | `test_experiment_paths.py` | Covers the factor-path parsers and the resume-key invariants in `run_experiments.py` and `gen_configs.py`. |
 | `make_core_specs.py` | Writes each unrealisable core of the large FRETISH examples as its own example. `--check` exits 1 if one is stale. |
 | `test_import_fret.py` | Covers `import_fret.py` over a synthetic export, including property tests of its domain constraints. No pytest; run it directly inside `nix develop`, which provides z3's Python bindings. |

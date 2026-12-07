@@ -96,6 +96,13 @@ struct OutputTailStats {
     // implication stream and the rescore. Written by the driver's thread
     // alone.
     inline static double wall_s{0.0};
+    // Of wall_s, the seconds spent waiting for the implication filter: for
+    // the maximal set the climb starts from, and then for it to merge the
+    // climbed results and finish. Without a stream, the first screen and the
+    // screens after the climb. With the climb off the second is the finish
+    // alone. Written by the driver's thread alone.
+    inline static double wait_pre_climb_s{0.0};
+    inline static double wait_post_climb_s{0.0};
 };
 
 // What one search leaves behind: the final population, and each

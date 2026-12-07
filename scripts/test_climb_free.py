@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Tests for climb_free.py's rebuild of a climb-free run.
+
+No pytest dependency: run it directly (``python scripts/test_climb_free.py``)
+and it exits non-zero on the first failure. No binary runs: the climbed and
+climb-free runs are written by hand, as peredur would write them.
+"""
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import climb_free as C  # noqa: E402
+
+
+def check(got, want, msg):
+    if got != want:
+        print(f"FAIL: {msg}\n  got:  {got!r}\n  want: {want!r}")
+        sys.exit(1)
+
+
+def spec(response):
+    return {"assumptions": [], "guarantees": [{"response": response}]}
+
+
+SEARCH = [("gen01_0000.json", 1, "1.0", "a"),
+          ("gen02_0001.json", 2, "2.0", "b"),
+          ("gen03_0002.json", 3, "3.0", "c")]
+CLIMBED = [("gen04_0003.json", 4, "9.0", "a & d")]
+
+
+def write_run(run: Path, rows, repairs, climb, preclimb=None, maximal=None):
+    """A run directory: accumulated files, index, listings and repairs."""
+    (run / "accumulated").mkdir(parents=True)
+    index = ["file\tgeneration\telapsed_s"]
+    for name, generation, elapsed, response in rows:
+        (run / "accumulated" / name).write_text(
+            json.dumps(spec(response), indent=2) + "\n")
+        index.append(f"{name}\t{generation}\t{elapsed}")
+    (run / "accumulated" / "index.tsv").write_text("\n".join(index) + "\n")
+    for listing, names in (("maximal-preclimb.tsv", preclimb),
+                           ("maximal.tsv", maximal)):
+        if names is not None:
+            (run / "accumulated" / listing).write_text(
+                "".join(f"{name}\n" for name in ["file"] + names))
+    for idx, response in enumerate(repairs):
+        (run / f"repair_{idx}.json").write_text(json.dumps(
+            {**spec(response), "fitness": {"total": 0.5}}, indent=2))
+    manifest = {"schema_version": 88, "generations_run": 3, "wall_s": 10.0,
+                "finish_wait_pre_climb_s": 0.5,
+                "finish_wait_post_climb_s": 0.25,
+                "tool_calls": {"ltlsynt": {"calls": 40}},
+                "config": {"filters": {"climb_output": climb}},
+                "climb": {"wall_s": 2.0, "queries": 12, "ltlsynt_execs": 5}}
+    (run / "run.json").write_text(json.dumps(manifest))
+    return run
+
+
+PRE = ["gen01_0000.json", "gen02_0001.json"]
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    # The climb took "a" to "a & d"; without it the output is "a" and "b",
+    # "c" being implied by "b".
+    climbed = write_run(root / "climbed", SEARCH + CLIMBED, ["a & d", "b"],
+                        True, PRE, ["gen02_0001.json", "gen04_0003.json"])
+    real = write_run(root / "real", SEARCH, ["b", "a"], False, PRE, PRE)
+
+    out = root / "rebuilt"
+    summary = C.rebuild(climbed, out)
+    check(summary, {"repairs": 2, "search_rows": 3, "climbed_rows": 1},
+          "the climb's row is dropped and the search's kept")
+    check([row[0] for row in C.read_index(out)],
+          [row[0] for row in SEARCH], "the index holds the search's rows")
+    check((out / "accumulated" / "gen04_0003.json").exists(), False,
+          "the climb's file is not carried over")
+    check(C.read_listing(out / "accumulated" / "maximal.tsv"), PRE,
+          "maximal.tsv lists the pre-climb set")
+    check(json.loads((out / "repair_0.json").read_text()), spec("a"),
+          "repair_0 is the first pre-climb member")
+    manifest = json.loads((out / "run.json").read_text())
+    check(manifest["config"]["filters"]["climb_output"], False,
+          "the rebuilt manifest reads as a climb-free run")
+    check(manifest["wall_s"], 10.0 - 2.0 - 0.25,
+          "the wall time drops the climb and the wait after it")
+    check(manifest["tool_calls"]["ltlsynt"]["calls"], 35,
+          "the ltlsynt execs drop the climb's")
+    check(C.compare(out, real), [], "the rebuild matches the real run")
+
+    # A real run that differs is reported, not passed.
+    (real / "repair_1.json").write_text(json.dumps(spec("c")))
+    check(C.compare(out, real), ["repair sets differ: 2 rebuilt, 2 real"],
+          "a different repair is a mismatch")
+
+    # A run that did not climb, predates the record or kept no listing
+    # cannot be rebuilt.
+    for edit, why, pre in (
+            ({"config": {"filters": {"climb_output": False}}}, "no_climb",
+             PRE),
+            ({"schema_version": 87}, "too_old", PRE),
+            ({}, "no_listing", None)):
+        run = write_run(root / why, SEARCH, ["a"], True, pre, pre)
+        document = json.loads((run / "run.json").read_text())
+        document.update(edit)
+        (run / "run.json").write_text(json.dumps(document))
+        try:
+            C.rebuild(run, root / (why + "_out"))
+        except C.RebuildError:
+            pass
+        else:
+            check(True, False, f"a run with {why} is refused")
+
+    # A pre-climb member the search never accumulated is refused.
+    orphan = write_run(root / "orphan", SEARCH + CLIMBED, ["a"], True,
+                       ["gen04_0003.json"])
+    try:
+        C.rebuild(orphan, root / "orphan_out")
+    except C.RebuildError:
+        pass
+    else:
+        check(True, False, "a pre-climb member from the climb is refused")
+
+print("test_climb_free: all passed")

@@ -510,6 +510,28 @@ TEST(test_streaming_snapshot_keeps_the_filter_open) {
            "streaming_maximal: finish() should agree with the last snapshot");
 }
 
+// A named snapshot lists its members beside the listing, and the merges after
+// it rewrite the listing alone: the pre-climb listing keeps the snapshot.
+TEST(test_streaming_snapshot_writes_its_own_listing) {
+    const Specification weak = make_spec({g_req("a")});
+    const Specification strong = make_spec({g_req("a"), g_req("b")});
+    const Specification other = make_spec({g_req("c")});
+    const TempDir dir("streaming_preclimb_tests");
+    const Config cfg;
+    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(),
+                                                 listing(dir));
+    stream.push(weak, "w.json");
+    stream.push(other, "o.json");
+    stream.snapshot(k_preclimb_listing);
+    stream.push(strong, "s.json");
+    stream.finish();
+    const std::string preclimb = (dir.path() / k_preclimb_listing).string();
+    expect(read_whole(preclimb) == "file\nw.json\no.json\n",
+           "streaming_maximal: the snapshot's listing names its members");
+    expect(read_whole(listing(dir)) == "file\no.json\ns.json\n",
+           "streaming_maximal: the listing follows the later merges");
+}
+
 // A failed check must reach the caller rather than leave a smaller set that
 // reads as a result.
 TEST(test_streaming_rethrows_a_failed_check) {

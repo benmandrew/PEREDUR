@@ -16,7 +16,8 @@
 //
 // Nothing is deleted. Every accumulated file stays where the accumulator
 // wrote it, and `maximal.tsv` beside them names the ones currently maximal,
-// rewritten after each batch.
+// rewritten after each batch. `maximal-preclimb.tsv` names the members of the
+// snapshot the output climb starts from.
 
 #include <atomic>
 #include <cassert>
@@ -48,6 +49,10 @@
 inline bool implication_streams(const Config& cfg) {
     return cfg.run_implication_filter;
 }
+
+// The listing, beside `maximal.tsv`, of the maximal set the output climb
+// starts from: the output a run without the climb writes.
+inline constexpr const char* k_preclimb_listing = "maximal-preclimb.tsv";
 
 // What the streaming filter asks of a specification, per front end. Every
 // solver-backed rule is handed the stream's own checker.
@@ -153,12 +158,22 @@ class StreamingMaximalFilter {
     // Waits for every batch queued so far to merge and returns a copy of the
     // maximal set, in push order, leaving the filter open for more pushes.
     // Rethrows whatever stopped the coordinator, if anything did.
-    std::vector<Spec> snapshot() {
+    // Where @p listing_name is given and the filter keeps a listing, the
+    // names of the members returned are also written to a file of that name
+    // beside the listing, which the merges that follow never touch.
+    std::vector<Spec> snapshot(const std::string& listing_name = {}) {
         assert(!m_finished);
         std::unique_lock<std::mutex> lock(m_mutex);
         m_idle.wait(lock, [this] { return m_queue.empty() && !m_busy; });
         if (m_error) {
             std::rethrow_exception(m_error);
+        }
+        // The coordinator is idle and waits for a push, which only this
+        // thread makes, so the members hold still while they are written.
+        if (!listing_name.empty() && !m_listing_path.empty()) {
+            write_listing((std::filesystem::path(m_listing_path).parent_path() /
+                           listing_name)
+                              .string());
         }
         std::vector<Spec> maximal;
         maximal.reserve(m_members.size());
@@ -221,7 +236,7 @@ class StreamingMaximalFilter {
             if (!m_error) {
                 try {
                     merge(std::move(batch));
-                    write_listing();
+                    write_listing(m_listing_path);
                 } catch (...) {
                     m_error = std::current_exception();
                 }
@@ -309,11 +324,11 @@ class StreamingMaximalFilter {
     // rather than half of this one. Nothing is written until a named
     // specification has arrived, which is also what guarantees the
     // accumulator has created the directory.
-    void write_listing() {
-        if (m_listing_path.empty() || m_listing_failed || !m_any_named) {
+    void write_listing(const std::string& path) {
+        if (path.empty() || m_listing_failed || !m_any_named) {
             return;
         }
-        const std::string temporary = m_listing_path + ".tmp";
+        const std::string temporary = path + ".tmp";
         std::ofstream listing(temporary, std::ios::out | std::ios::trunc);
         if (!listing) {
             warn_listing("could not open " + temporary);
@@ -331,7 +346,7 @@ class StreamingMaximalFilter {
             return;
         }
         std::error_code error;
-        std::filesystem::rename(temporary, m_listing_path, error);
+        std::filesystem::rename(temporary, path, error);
         if (error) {
             warn_listing("could not rename " + temporary + ": " +
                          error.message());

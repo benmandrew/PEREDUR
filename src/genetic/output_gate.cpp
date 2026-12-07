@@ -344,11 +344,12 @@ SearchOutput<Spec> finish_gated(
         for (const Spec& spec : realizable) {
             stream->push(spec, {});
         }
+        // Taken with the climb off too, so that every run lists the output
+        // a run without the climb writes, and splits its wait the same way.
         auto waited_from = std::chrono::steady_clock::now();
-        double waited = 0.0;
+        const std::vector<Spec> maximal = stream->snapshot(k_preclimb_listing);
+        const double waited_before = seconds_since(waited_from);
         if (climb) {
-            const std::vector<Spec> maximal = stream->snapshot();
-            waited += seconds_since(waited_from);
             const std::vector<Spec> climbed = climb(maximal);
             output.filter_stats.push_back(
                 {"final/climb", maximal.size(), climbed.size()});
@@ -357,25 +358,35 @@ SearchOutput<Spec> finish_gated(
             for (const Spec& spec : climbed) {
                 stream->push(spec, {});
             }
-            waited_from = std::chrono::steady_clock::now();
         }
+        waited_from = std::chrono::steady_clock::now();
         repairs = stream->finish();
-        waited += seconds_since(waited_from);
+        const double waited_after = seconds_since(waited_from);
+        OutputTailStats::wait_pre_climb_s += waited_before;
+        OutputTailStats::wait_post_climb_s += waited_after;
         const MaximalStreamCounts& counts = stream->counts();
         output.filter_stats.push_back(
             {"final/implication", counts.n_distinct, repairs.size()});
         output.n_realizable = counts.n_distinct;
-        print_implication_summary(waited);
+        print_implication_summary(waited_before + waited_after);
     } else {
         std::vector<Spec> candidates = realizable;
         candidates.insert(candidates.end(), lost.begin(), lost.end());
         double waited = 0.0;
+        bool first_screen = true;
         MaximalScreen<Spec> timed;
         if (screen) {
-            timed = [&screen, &waited](const std::vector<Spec>& specs) {
+            // The first call screens M, which the climb starts from; any
+            // later one screens the climbed results.
+            timed = [&screen, &waited,
+                     &first_screen](const std::vector<Spec>& specs) {
                 const auto screen_start = std::chrono::steady_clock::now();
                 std::vector<Spec> maximal = screen(specs);
-                waited += seconds_since(screen_start);
+                const double elapsed = seconds_since(screen_start);
+                waited += elapsed;
+                (first_screen ? OutputTailStats::wait_pre_climb_s
+                              : OutputTailStats::wait_post_climb_s) += elapsed;
+                first_screen = false;
                 return maximal;
             };
         }

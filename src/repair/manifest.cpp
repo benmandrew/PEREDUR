@@ -58,7 +58,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 90;
+constexpr int k_schema_version = 91;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -465,6 +465,10 @@ void write_run_manifest(const std::string& output_dir,
         // the final population, the climb, the final filters and the rescore.
         // Machine-dependent, as wall_s is.
         {"finish_wall_s", OutputTailStats::wall_s},
+        // finish_wall_s's waits for the implication filter, before the
+        // climb and after it ("Output climb" in docs/dev/operators.md).
+        {"finish_wait_pre_climb_s", OutputTailStats::wait_pre_climb_s},
+        {"finish_wait_post_climb_s", OutputTailStats::wait_post_climb_s},
         // Which budget ended the run, the generations it completed, and the
         // offspring it bred getting there. individuals_bred is null under the
         // default configuration: counting an offspring means comparing it
