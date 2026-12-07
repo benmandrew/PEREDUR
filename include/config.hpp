@@ -380,11 +380,6 @@ struct Config {
     /// to copy.
     double tlsf_p_clone_assumption = 0.25;
 
-    /// TLSF-mode mutation: the probability of moving one live conjunct along
-    /// an edge of the section table (tlsf::section_moves) in place of the
-    /// formula rewrite. Read before the draw, so at 0 the arm draws nothing.
-    double tlsf_p_section_move = 0.0;
-
     /// PSP-mode mutation: per-requirement probability of moving the pattern
     /// one covering edge along the pattern order of the scope's class.
     double psp_p_pattern = 0.15;

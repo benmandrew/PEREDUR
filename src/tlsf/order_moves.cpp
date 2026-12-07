@@ -5,7 +5,6 @@
 #include <cassert>
 #include <cstddef>
 #include <optional>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -20,10 +19,6 @@ namespace tlsf {
 
 namespace {
 
-constexpr std::array<SectionKind, 6> k_sections{
-    SectionKind::Initially, SectionKind::Preset, SectionKind::Require,
-    SectionKind::Assume,    SectionKind::Assert, SectionKind::Guarantee};
-
 constexpr std::array<SectionKind, 3> k_assumption_sections{
     SectionKind::Initially, SectionKind::Require, SectionKind::Assume};
 
@@ -36,36 +31,6 @@ const Section& section_of(const Specification& spec, SectionKind kind) {
 
 Section& section_of(Specification& spec, SectionKind kind) {
     return *mutable_sections_of(spec)[static_cast<std::size_t>(kind)];
-}
-
-// Whether @p formula is propositional over @p signals and the constants.
-bool propositional_over(const Formula& formula,
-                        const std::vector<std::string>& signals) {
-    if (!formula.is_propositional()) {
-        return false;
-    }
-    bool inside = true;
-    formula.visit_post_order([&](Formula::Kind /*kind*/,
-                                 const std::string* atom) {
-        if (atom == nullptr || *atom == "true" || *atom == "false") {
-            return;
-        }
-        if (std::find(signals.begin(), signals.end(), *atom) == signals.end()) {
-            inside = false;
-        }
-    });
-    return inside;
-}
-
-std::optional<Formula> unboxed(const Formula& formula) {
-    if (formula.kind() != Formula::Kind::Globally) {
-        return std::nullopt;
-    }
-    return formula.unary_child();
-}
-
-Formula boxed(const Formula& formula) {
-    return Formula::make_unary(Formula::Kind::Globally, formula);
 }
 
 // The sections on @p side, in the order its slot list reads them.
@@ -125,69 +90,6 @@ void formula_steps(const Specification& current, const Specification& original,
 }
 
 }  // namespace
-
-std::optional<Formula> moved_formula(const Specification& spec,
-                                     SectionKind from, SectionKind dest,
-                                     const Formula& formula) {
-    using K = SectionKind;
-    if ((from == K::Preset && dest == K::Guarantee) ||
-        (from == K::Initially && dest == K::Assume)) {
-        return formula;
-    }
-    if (from == K::Guarantee && dest == K::Preset) {
-        if (propositional_over(formula, spec.m_outputs)) {
-            return formula;
-        }
-        return std::nullopt;
-    }
-    if (from == K::Assume && dest == K::Initially) {
-        if (propositional_over(formula, spec.m_inputs)) {
-            return formula;
-        }
-        return std::nullopt;
-    }
-    if ((from == K::Assert && dest == K::Guarantee) ||
-        (from == K::Require && dest == K::Assume)) {
-        return boxed(formula);
-    }
-    if ((from == K::Guarantee && dest == K::Assert) ||
-        (from == K::Assume && dest == K::Require)) {
-        return unboxed(formula);
-    }
-    return std::nullopt;
-}
-
-std::vector<SectionMove> section_moves(const Specification& spec) {
-    std::vector<SectionMove> moves;
-    for (const SectionKind from : k_sections) {
-        const Section& section = section_of(spec, from);
-        for (std::size_t i = 0; i < section.size(); ++i) {
-            if (section[i].m_removed) {
-                continue;
-            }
-            for (const SectionKind dest : k_sections) {
-                if (dest != from &&
-                    moved_formula(spec, from, dest, section[i].m_formula)
-                        .has_value()) {
-                    moves.push_back({from, i, dest});
-                }
-            }
-        }
-    }
-    return moves;
-}
-
-Specification apply_section_move(const Specification& spec,
-                                 const SectionMove& move) {
-    Specification moved = spec;
-    SectionEntry& source = section_of(moved, move.m_from)[move.m_index];
-    const std::optional<Formula> formula =
-        moved_formula(spec, move.m_from, move.m_to, source.m_formula);
-    assert(formula.has_value() && !source.m_removed);
-    source.m_removed = true;
-    section_of(moved, move.m_to).emplace_back(*formula);
-    return moved;
-}
 
 std::vector<Step> steps_towards(const Specification& current,
                                 const Specification& original) {

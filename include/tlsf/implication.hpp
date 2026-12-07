@@ -98,7 +98,7 @@ std::unordered_set<std::string> live_lowerings(
 /// implying y syntactically. Each of these gives X ⇒ y, so X implies the
 /// conjunction of Y, which is the section's implication; with every section
 /// proved, the pair order holds. Entries are compared at any index within the
-/// section, since a section move appends. No entry is compared across
+/// section, since an added assumption appends. No entry is compared across
 /// sections: under the pair order a conjunct in one section says nothing about
 /// another. Never launches a process: false means unproven.
 bool spec_implies_by_rule(

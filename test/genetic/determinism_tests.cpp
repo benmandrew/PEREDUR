@@ -206,9 +206,6 @@ Config golden_config() {
     cfg.psp_p_r = 0.0;
     cfg.psp_p_t = 0.0;
     cfg.psp_p_z = 0.0;
-    // The TLSF section move, at 0, its default: the arm is read before its
-    // draw, so a TLSF golden draws what it drew before the arm existed.
-    cfg.tlsf_p_section_move = 0.0;
     return cfg;
 }
 
