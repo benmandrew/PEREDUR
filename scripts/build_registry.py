@@ -178,11 +178,10 @@ AURUS_SYNTECH15 = {
                    "unrealizable",
 }
 AURUS_LITERATURE = {"arbiter-aurus", "lift", "minepump", "rg1", "rg2"}
-# The 26th file of the AuRUS corpus, held out of its evaluation.
-HELD_OUT = {
-    "humanoid-741": ("HumanoidLTL_741_Humanoid_unrealizable",
-                     "assumptions not well-separated (examples/README.md)"),
-}
+# SYNTECH15 files bundled outside the AuRUS corpus, read by the general
+# rules as tagged-unrealisable competition files.
+SYNTECH15_EXAMPLES = {"humanoid-741": "HumanoidLTL_741_Humanoid_unrealizable"}
+SYNTECH15_FOLDER = "SYNTECH15/unrealizable"
 
 # The FRET case studies; rad is entered as its ten unrealisable cores.
 FRET_CASE_STUDIES = {
@@ -290,7 +289,7 @@ def read_examples(root, release):
             elif name in AURUS_SYNTECH15:
                 stem = AURUS_SYNTECH15[name]
                 out.append(row(id=stem, source="aurus",
-                               source_file=f"SYNTECH15/{stem}.spectra",
+                               source_file=f"{SYNTECH15_FOLDER}/{stem}.spectra",
                                cluster=spectra_cluster(stem),
                                tag="unrealizable", _kind="unreal",
                                _aurus=True, **base))
@@ -298,13 +297,12 @@ def read_examples(root, release):
                 out.append(row(id=name, source="aurus", cluster=name,
                                tag="unrealizable", _kind="unreal",
                                _aurus=True, **base))
-            elif name in HELD_OUT:
-                stem, why = HELD_OUT[name]
-                out.append(row(id=stem, source="aurus",
-                               source_file=f"SYNTECH15/{stem}.spectra",
+            elif name in SYNTECH15_EXAMPLES:
+                stem = SYNTECH15_EXAMPLES[name]
+                out.append(row(id=stem, source="spectra:SYNTECH15",
+                               source_file=f"{SYNTECH15_FOLDER}/{stem}.spectra",
                                cluster=spectra_cluster(stem),
-                               tag="unrealizable", _kind="excluded",
-                               reason=why, **base))
+                               tag="unrealizable", _kind="unreal", **base))
             elif name in FRET_CASE_STUDIES or name.startswith("rad-core-"):
                 out.append(row(id=name, source="fret",
                                cluster=FRET_CASE_STUDIES.get(name, "rad"),

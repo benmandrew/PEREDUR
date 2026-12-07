@@ -1,12 +1,11 @@
 id,language,path,source,source_file,cluster,tag,verdict,seconds,guarantee_slots,base_seconds,full_seconds,translation_of,check,base,translate,role,reason
-GyroUnrealizable_Var1_710_GyroAspect_unrealizable,tlsf,examples/gyro-var1/spec.tlsf,aurus,SYNTECH15/GyroUnrealizable_Var1_710_GyroAspect_unrealizable.spectra,GyroAspect,unrealizable,,,,,,,,,,subject,
-GyroUnrealizable_Var2_710_GyroAspect_unrealizable,tlsf,examples/gyro-var2/spec.tlsf,aurus,SYNTECH15/GyroUnrealizable_Var2_710_GyroAspect_unrealizable.spectra,GyroAspect,unrealizable,,,,,,,,,,subject,
-HumanoidLTL_458_Humanoid_fixed_unrealizable,tlsf,examples/humanoid-458/spec.tlsf,aurus,SYNTECH15/HumanoidLTL_458_Humanoid_fixed_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
-HumanoidLTL_503_Humanoid_fixed_unrealizable,tlsf,examples/humanoid-503/spec.tlsf,aurus,SYNTECH15/HumanoidLTL_503_Humanoid_fixed_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
-HumanoidLTL_531_Humanoid_unrealizable,tlsf,examples/humanoid-531/spec.tlsf,aurus,SYNTECH15/HumanoidLTL_531_Humanoid_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
-HumanoidLTL_741_Humanoid_unrealizable,tlsf,examples/humanoid-741/spec.tlsf,aurus,SYNTECH15/HumanoidLTL_741_Humanoid_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,excluded,assumptions not well-separated (examples/README.md)
-HumanoidLTL_742_Humanoid_unrealizable,tlsf,examples/humanoid-742/spec.tlsf,aurus,SYNTECH15/HumanoidLTL_742_Humanoid_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
-PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_unrealizable,tlsf,examples/pcar-v2-888/spec.tlsf,aurus,SYNTECH15/PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_unrealizable.spectra,PCar,unrealizable,,,,,,,,,,subject,
+GyroUnrealizable_Var1_710_GyroAspect_unrealizable,tlsf,examples/gyro-var1/spec.tlsf,aurus,SYNTECH15/unrealizable/GyroUnrealizable_Var1_710_GyroAspect_unrealizable.spectra,GyroAspect,unrealizable,,,,,,,,,,subject,
+GyroUnrealizable_Var2_710_GyroAspect_unrealizable,tlsf,examples/gyro-var2/spec.tlsf,aurus,SYNTECH15/unrealizable/GyroUnrealizable_Var2_710_GyroAspect_unrealizable.spectra,GyroAspect,unrealizable,,,,,,,,,,subject,
+HumanoidLTL_458_Humanoid_fixed_unrealizable,tlsf,examples/humanoid-458/spec.tlsf,aurus,SYNTECH15/unrealizable/HumanoidLTL_458_Humanoid_fixed_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
+HumanoidLTL_503_Humanoid_fixed_unrealizable,tlsf,examples/humanoid-503/spec.tlsf,aurus,SYNTECH15/unrealizable/HumanoidLTL_503_Humanoid_fixed_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
+HumanoidLTL_531_Humanoid_unrealizable,tlsf,examples/humanoid-531/spec.tlsf,aurus,SYNTECH15/unrealizable/HumanoidLTL_531_Humanoid_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
+HumanoidLTL_742_Humanoid_unrealizable,tlsf,examples/humanoid-742/spec.tlsf,aurus,SYNTECH15/unrealizable/HumanoidLTL_742_Humanoid_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,subject,
+PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_unrealizable,tlsf,examples/pcar-v2-888/spec.tlsf,aurus,SYNTECH15/unrealizable/PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_unrealizable.spectra,PCar,unrealizable,,,,,,,,,,subject,
 arbiter-aurus,tlsf,examples/arbiter-aurus/spec.tlsf,aurus,,arbiter-aurus,unrealizable,,,,,,,,,,subject,
 full-arbiter-unreal1-pb-3-2-pe,tlsf,examples/full-arbiter-aurus/spec.tlsf,aurus,full_arbiter_unreal1_pb_3_2_pe_.tlsf,full_arbiter_unreal,unrealizable,,,,,,,,,,subject,
 lift,tlsf,examples/lift/spec.tlsf,aurus,,lift,unrealizable,,,,,,,,,,subject,
@@ -168,6 +167,7 @@ sc19-zoo0__m9,tlsf,examples/tlsf-seeded/subjects/sc19-zoo0__m9/spec.tlsf,seeded:
 sc19-zoo5__m10,tlsf,examples/tlsf-seeded/subjects/sc19-zoo5__m10/spec.tlsf,seeded:tlsf-seeded,,zoo,,,,,,,,,examples/tlsf-seeded/bases/sc19/zoo5.tlsf,,excluded,base is not a seeded base
 sc19-zoo5__m3,tlsf,examples/tlsf-seeded/subjects/sc19-zoo5__m3/spec.tlsf,seeded:tlsf-seeded,,zoo,,,,,,,,,examples/tlsf-seeded/bases/sc19/zoo5.tlsf,,excluded,base is not a seeded base
 simple-arbiter-drop-simultaneous-grants__m0,tlsf,examples/tlsf-seeded/subjects/simple-arbiter-drop-simultaneous-grants__m0/spec.tlsf,seeded:tlsf-seeded,,simple-arbiter,,,,,,,,,examples/simple-arbiter/fixes/drop-simultaneous-grants.tlsf,,excluded,base is not a seeded base
+HumanoidLTL_741_Humanoid_unrealizable,tlsf,examples/humanoid-741/spec.tlsf,spectra:SYNTECH15,SYNTECH15/unrealizable/HumanoidLTL_741_Humanoid_unrealizable.spectra,Humanoid,unrealizable,,,,,,,,,,candidate,
 01,tlsf,,syntcomp26v2,01.tlsf,gui_glue_code_synthesis,,realizable,0.03,11,,,,,,,excluded,untagged
 02,tlsf,,syntcomp26v2,02.tlsf,gui_glue_code_synthesis,,realizable,0.06,22,,,,,,,excluded,untagged
 03,tlsf,,syntcomp26v2,03.tlsf,gui_glue_code_synthesis,,realizable,11.15,52,,,,,,,excluded,untagged

@@ -74,6 +74,8 @@ def tree(root):
     write(ex / "fsm-lmcps" / "spec.json", "{}\n")
     write(ex / "fsm" / "spec.json", "{}\n")
     write(ex / "mystery" / "spec.tlsf", "spec\n")
+    write(ex / "humanoid-741" / "spec.tlsf", "spec\n")
+    write(ex / "humanoid-458" / "spec.tlsf", "spec\n")
     # A FRETISH translation corpus: one checked, one unrepresentable, one
     # unchecked, and one of a base.
     fret = ex / "syntcomp-unreal-fret"
@@ -162,6 +164,14 @@ def test_example_tables():
     assert get(rows, "fretish", "examples/fsm/spec.json")["reason"] == B.RULE1
     assert get(rows, "tlsf", "examples/mystery/spec.tlsf")["reason"] == \
         B.UNLISTED
+    # A SYNTECH15 file outside the AuRUS corpus is a competition file.
+    held = get(rows, "tlsf", "examples/humanoid-741/spec.tlsf")
+    assert (held["source"], held["role"]) == ("spectra:SYNTECH15",
+                                              "candidate")
+    assert held["source_file"].startswith("SYNTECH15/unrealizable/")
+    aurus = get(rows, "tlsf", "examples/humanoid-458/spec.tlsf")
+    assert (aurus["source"], aurus["role"]) == ("aurus", "subject")
+    assert aurus["source_file"].startswith("SYNTECH15/unrealizable/")
 
 
 def test_translations():
