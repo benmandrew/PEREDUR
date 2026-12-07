@@ -124,7 +124,9 @@ bool formula_implies(const Formula& stronger, const Formula& weaker);
 /// condition type along their orders (timing_implies, scope_implies). The
 /// propositional steps are decided by enumerating assignments, so a field
 /// wider than `k_exhaustive_count_max_atoms` atoms does not move. Every order
-/// of the steps is tried, since a step can hold only after another one.
+/// of the steps is tried, since a step can hold only after another one. A
+/// fixed requirement has no fields to move, so it implies, or is implied by,
+/// only a requirement with the identical lowering.
 bool requirement_implies(const Requirement& stronger,
                          const Requirement& weaker);
 

@@ -29,6 +29,9 @@ std::unordered_set<std::string> assumption_atoms(const Specification& spec) {
         if (const Formula* stop = timing_stop(req.m_timing)) {
             collect_atoms(*stop, atoms);
         }
+        if (req.m_fixed) {
+            collect_atoms(*req.m_fixed, atoms);
+        }
     }
     return atoms;
 }
