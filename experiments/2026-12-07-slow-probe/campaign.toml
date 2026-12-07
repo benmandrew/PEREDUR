@@ -7,7 +7,7 @@ description = "Do the subjects earlier campaigns left out of budget now fit it? 
 # 2026-12-01-syntcomp-unreal does; no phase runs seed 1.
 hosts = { av2 = "0", av3 = "1" }
 
-build = "sh -c 'taskset -c 0-29 cmake --build build-release -j 24'"
+build = "sh -c 'taskset -c 0-31 cmake --build build-release -j 24'"
 
 configs = "python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage --sweeps F --schemes nsga2-apportion --levels base,no-gate --parallel 2 --out-dir experiments/configs-slow-probe"
 
@@ -17,8 +17,8 @@ configs = "python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 
 name = "probe-av2"
 profile = "slow-probe"
 hosts = { av2 = "0" }
-confine = { av2 = { cpus = "0-29", memory_max = "100G" } }
-jobs = 15
+confine = { av2 = { cpus = "0-31", memory_max = "100G" } }
+jobs = 16
 specs = [
     "lift-plus-cruise-full",
     "rad",
@@ -106,8 +106,8 @@ specs = [
 name = "probe-av3"
 profile = "slow-probe"
 hosts = { av3 = "0" }
-confine = { av3 = { cpus = "0-29", memory_max = "100G" } }
-jobs = 15
+confine = { av3 = { cpus = "0-31", memory_max = "100G" } }
+jobs = 16
 specs = [
     "sc-alllights-06e9cad4",
     "sc-alllights-2c5b09da",

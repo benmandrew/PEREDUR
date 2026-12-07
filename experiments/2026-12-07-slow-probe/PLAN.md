@@ -17,7 +17,9 @@ The SYNTCOMP rows are not a like-for-like timing comparison with 953732b, since 
 
 ## Hosts
 
-Specs split by expected cost between av2 and av3, 15 jobs on CPUs 0-29 under 100G each. At the old wall times the worst case is about 126 run-hours a host per arm, so about 17 h a host if nothing got faster.
+Specs split by expected cost between av2 and av3, 16 jobs on CPUs 0-31 under 100G each (Ollama, for which earlier campaigns kept CPUs 30-31 free, is inactive on both hosts). At the old wall times the worst case is about 126 run-hours a host per arm, so about 16 h a host if nothing got faster.
+
+Each row records `cpu_time_s`, the run's user plus system time from wait4 (its tool calls included), so CPU over wall time shows how much of its 2 threads a run uses. Two 3-minute local runs used 1.69 and 0.89 cores. The read-out decides the threads per run of the main campaign.
 
 ## Read-out
 

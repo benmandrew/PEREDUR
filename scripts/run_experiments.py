@@ -520,7 +520,7 @@ CSV_FIELDS = [
     "repair_mode", "spec", "seed", "found_repair", "n_repairs", "best_fitness",
     "best_relation", "implies_ideal", "n_implies", "wall_time_s",
     "timed_out", "n_dropped", "compare_timed_out", "tooling_error", "commit",
-    "dirty",
+    "dirty", "cpu_time_s",
 ]
 
 # Rows written before `selection` existed are all NSGA-II. Defaulting them to
@@ -1285,11 +1285,12 @@ def is_tooling_error(log_path: Path) -> bool:
 
 
 def tooling_error_row(spec_name: str, seed: int, wall: float,
-                      log_path: Path) -> dict:
+                      log_path: Path, cpu: float | str = "") -> dict:
     """The metric columns of a run that aborted on a scoring-tooling failure."""
     return {
         "spec": spec_name, "seed": seed, "found_repair": 0, "n_repairs": 0,
-        "best_fitness": "", "wall_time_s": wall, "timed_out": 0,
+        "best_fitness": "", "wall_time_s": wall, "cpu_time_s": cpu,
+        "timed_out": 0,
         "compare_timed_out": 0, "n_dropped": parse_dropped(log_path),
         "tooling_error": 1, "best_relation": TOOLING_ERROR_RELATION,
         "implies_ideal": 0, "n_implies": 0,
@@ -1593,6 +1594,35 @@ def derive_config(config_path: Path, output_dir: Path, parallel_k: int) -> Path:
     return derived
 
 
+def run_with_rusage(cmd: list[str], timeout: float,
+                    log_file) -> tuple[int, bool, float]:
+    """Run `cmd` with output to `log_file`, killing it after `timeout` s.
+
+    Returns (exit code, timed out, CPU seconds). The CPU time is user plus
+    system time from wait4 on this one child, so it counts every descendant
+    the child waited for (its ltlsynt and other tool calls) and none of the
+    concurrent runs, which a process-wide RUSAGE_CHILDREN would mix in. A
+    killed run's CPU time covers the work up to the kill.
+    """
+    proc = subprocess.Popen(cmd, stdout=log_file, stderr=subprocess.STDOUT)
+    deadline = time.monotonic() + timeout
+    timed_out = False
+    while True:
+        pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+        if pid:
+            break
+        if time.monotonic() >= deadline:
+            proc.kill()
+            pid, status, usage = os.wait4(proc.pid, 0)
+            timed_out = True
+            break
+        time.sleep(0.1)
+    # wait4 reaped the child, so Popen must not try to.
+    proc.returncode = os.waitstatus_to_exitcode(status)
+    return (proc.returncode, timed_out,
+            round(usage.ru_utime + usage.ru_stime, 2))
+
+
 def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
             seed: int, timeout: int, results_dir: Path, parallel_k=None,
             run_id: str | None = None,
@@ -1633,25 +1663,19 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
     log_path = output_dir / "run.log"
 
     t_start = time.monotonic()
-    timed_out = False
     with open(log_path, "wb") as log_file:
-        try:
-            subprocess.run(
-                cmd, check=True, timeout=timeout,
-                stdout=log_file, stderr=subprocess.STDOUT,
-            )
-        except subprocess.TimeoutExpired:
-            timed_out = True
+        returncode, timed_out, cpu = run_with_rusage(cmd, timeout, log_file)
+        if timed_out:
             print(f"    [{run_id}] TIMEOUT after {timeout}s  (see {log_path})")
-        except subprocess.CalledProcessError as e:
+        elif returncode != 0:
             log_file.flush()
             wall = round(time.monotonic() - t_start, 2)
-            if e.returncode == 1 and is_tooling_error(log_path):
+            if returncode == 1 and is_tooling_error(log_path):
                 print(f"    [{run_id}] TOOLING ERROR: scoring tooling failed"
                       f" — recorded, not scored  (see {log_path})")
-                return tooling_error_row(spec_name, seed, wall, log_path)
+                return tooling_error_row(spec_name, seed, wall, log_path, cpu)
             ctx = tail_line(log_path)
-            print(f"    [{run_id}] ERROR: PEREDUR exited {e.returncode}"
+            print(f"    [{run_id}] ERROR: PEREDUR exited {returncode}"
                   f"  (see {log_path})" + (f"\n           {ctx}" if ctx else ""))
             return None
     wall = round(time.monotonic() - t_start, 2)
@@ -1665,6 +1689,7 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
         "n_repairs": n_repairs,
         "best_fitness": "" if math.isnan(best_fitness) else round(best_fitness, 6),
         "wall_time_s": wall,
+        "cpu_time_s": cpu,
         "timed_out": int(timed_out),
         "compare_timed_out": 0,
         "n_dropped": parse_dropped(log_path),
