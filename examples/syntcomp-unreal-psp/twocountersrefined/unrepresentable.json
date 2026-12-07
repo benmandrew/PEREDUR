@@ -1,0 +1,4 @@
+{
+ "conjunct": "GUARANTEE (G (((p0p0first0selected) && (u0selected0selected)) <-> (X (p0p0first0selected)))) (a next-step conjunct of the implication's antecedent / assume)",
+ "reason": "The assume (the antecedent of the implication) contains a next-step obligation G((first_selected & selected_keep) <-> X first_selected). PSP fields are propositional and no pattern under any scope lowers to a G(C -> X ...) next obligation: response G(P -> F S) is strictly weaker, bounded response gives the window [t, t+n] (from the condition's own tick, not the shifted [t+1, ...]), and no duration or chain body yields a bare X. The FRETISH translation used NextTimepoint, which PSP lacks, so the antecedent has no PSP assumptions and the specification is unrepresentable."
+}
