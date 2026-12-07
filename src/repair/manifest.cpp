@@ -57,7 +57,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 88;
+constexpr int k_schema_version = 89;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {

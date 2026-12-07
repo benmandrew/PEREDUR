@@ -49,12 +49,11 @@ SearchOutput<Specification> run_monolithic(
     SearchResult<Specification> searched =
         run_generations(cfg, score_population(cfg, seed_population, fitness),
                         fitness, filters, random_source, accumulator, budget);
-    // Only under maximality removal, unlike FRETISH and PSP, which count the
-    // final front on every run: a TLSF run with the key off writes the
-    // run.json it wrote before TLSF had an implication rule.
+    // On every run, as on FRETISH and PSP. The rule launches no process and
+    // draws nothing, and its syntactic memo holds verdicts that are a function
+    // of their key alone, so warming it moves no later decision.
     if (const std::optional<std::size_t> status_index =
-            status_objective_index(cfg);
-        cfg.maximality_demotion && status_index.has_value()) {
+            status_objective_index(cfg)) {
         DemotionStats::final_front =
             final_front_gutting(searched.population, *status_index);
     }

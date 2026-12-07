@@ -74,6 +74,7 @@ Versions 2 to 63 are in "Run manifest schema versions" in `docs/dev/history.md`.
 - **86** adds `climb.by_step`, the climb's steps tried, accepted and queried by step label ("Output climb" in `docs/dev/operators.md`). It records the new `[filters] climb_formula_sites` key in `config` ("Formula-site steps").
 - **87** changes what `tool_calls.ltl2tgba` and `caches.ltl2tgba` count: the counting path's `ltlf2dfa` execs and memo, which replaced `ltl2tgba -D -S` there ("Config vintage", 2026-12-06). The rows keep their name, and `tool_calls.ltl2tgba.killed` its meaning for the new tool. The controller store's `ltl2tgba` execs stay under `controller_check`.
 - **88** removes `config.tlsf.mutation.p_section_move` with the section-move mutation, retired at its default of 0.
+- **89** writes `final_front` on every TLSF run with a status objective, as on FRETISH and PSP; 85 to 88 wrote it on TLSF only with `maximality_demotion` on. The count launches no process and draws nothing, so the search and the repairs are as at 87. See "Maximality demotion" in `docs/dev/algorithm.md`.
 
 ## Where the campaign records are
 
