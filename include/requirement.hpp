@@ -247,6 +247,17 @@ struct Requirement {
     /// enforced. Defaults to `Global`, which is what an omitted FRET scope
     /// means and what every requirement carried before scopes existed.
     Scope m_scope;
+    /// The raw LTL of a fixed requirement, which is then the whole of it: it
+    /// lowers to this formula, and the five FRETISH fields hold inert defaults
+    /// (condition and response `true`, `immediately`, continual, Global) that
+    /// no reader may interpret. A fixed requirement is never weakenable, so no
+    /// operator mutates it or takes it as a crossover source. It carries the
+    /// lines of an imported specification that no FRETISH sentence states, as
+    /// the PSP front end's `psp::Requirement::m_fixed` does.
+    ///
+    /// Declared ahead of `m_ltl`, which the constructor derives through
+    /// requirement_to_ltl and which reads it.
+    std::optional<Formula> m_fixed;
     /// The LTL formula equivalent to (m_condition, m_response, m_timing,
     /// m_condition_type, m_scope), derived automatically by the constructor
     /// via requirement_to_ltl.
@@ -271,10 +282,17 @@ struct Requirement {
         ConditionType condition_type = ConditionType::Continual,
         bool weakenable = true, bool removed = false, Scope scope = Scope{});
 
+    /// A fixed raw-LTL requirement over @p ltl, never weakenable. @p ltl may
+    /// be temporal.
+    static Requirement fixed(Formula ltl, bool removed = false);
+
+    [[nodiscard]] bool is_fixed() const { return m_fixed.has_value(); }
+
     /// Returns a one-line FRETish string of the form
     /// "[<scope>] [upon|whenever <condition>] C shall <timing> satisfy
     /// <response>", parseable by the FRET formaliser CLI (see
-    /// runner/formaliser.hpp).
+    /// runner/formaliser.hpp). A fixed requirement, which has no FRETish
+    /// sentence, prints as `Fixed: <ltl>`.
     [[nodiscard]] std::string to_string() const;
 
    private:
@@ -393,7 +411,8 @@ std::string to_string(const Scope& scope);
 /// ForTicks(n) yields G(C -> (R & X(R & ... & X R))). For Trigger condition
 /// type, the formula encodes a rising-edge detector:
 /// G((!C & X(C)) -> X(body)) & (C -> body).
-/// The result is suitable for passing directly to ltl2tgba or ltlsynt.
+/// The result is suitable for passing directly to ltl2tgba or ltlsynt. A fixed
+/// requirement lowers to its formula.
 std::string requirement_to_ltl(const Requirement& requirement);
 
 /// Internal lowercase tag prepended to every atomic-proposition name at load
@@ -404,8 +423,8 @@ std::string requirement_to_ltl(const Requirement& requirement);
 inline constexpr std::string_view k_atom_prefix = "iap_";
 
 /// Returns a copy of @p req with k_atom_prefix prepended to every atom leaf of
-/// its condition and response formulae (m_ltl is re-derived by the
-/// constructor).
+/// its condition, response, stop, mode and fixed formulae (m_ltl is
+/// re-derived).
 Requirement add_atom_prefix(const Requirement& req);
 
 /// Inverse of add_atom_prefix: removes a leading k_atom_prefix from every atom
@@ -476,6 +495,11 @@ struct hash<Requirement> {
         // the specification: a removed guarantee must not collide with the live
         // one it replaced and inherit its score.
         seed = hash_combine(seed, std::hash<bool>{}(req.m_removed));
+        // Joins only where present, so a requirement that is not fixed hashes
+        // as it did before fixed requirements existed.
+        if (req.m_fixed.has_value()) {
+            seed = hash_combine(seed, std::hash<Formula>{}(*req.m_fixed));
+        }
         return seed;
     }
 };
