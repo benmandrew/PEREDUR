@@ -1,0 +1,668 @@
+#!/usr/bin/env python3
+"""Write the corpus registry, `examples/registry/<language>.csv`: every
+specification of the evaluation, in every language, with its role. One file
+per language keeps each under the 500 KiB blob limit as corpora land.
+
+The registry is derived from the files in the repository, never edited by
+hand (EVALUATION.md, Rule 5), so a corpus that lands later appears in it the
+next time this script runs. It reads:
+
+- `examples/syntcomp26/release.csv`: the SYNTCOMP 2026 v2 release, one row
+  per file, with the tag, our `realize` verdict and the conjunct counts.
+- `examples/*/checks.csv`: a translation corpus. Each row names a source id
+  (`spec`) and the class of its equivalence check; the translation is
+  `<corpus>/<id>/spec.{json,psp,tlsf}`, or `unrepresentable.json` when no form
+  was found. A corpus without a `checks.csv` is not read, since Rule 4 admits
+  only checked translations.
+- `examples/**/manifest.csv` with the `spec,folder,expected,status` columns of
+  `import_spectra.py`: Spectra imports. An import is found by its stem in any
+  `examples/*/specs/` directory, as `<stem>.psp`, `<stem>.tlsf` or
+  `<stem>/spec.{json,tlsf}`, so one Spectra file has one id in every language.
+- `examples/*-seeded/selected.txt` and each subject's `seed.json`: the seeded
+  mutants, with the path of their base.
+- The other directories under `examples/` that hold a `spec.*`, classed by the
+  tables below (the AuRUS corpus, the FRET case studies, and the
+  specifications written for this project). A directory none of them names is
+  listed as excluded, so a new one is never dropped in silence.
+- `examples/registry-probe.csv`, when present: the slow probe's results, one
+  row per registry path, with columns `path`, `verdict`, `base_seconds`,
+  `full_seconds` and `guarantee_slots`. A value there replaces the one the
+  sources give.
+
+Roles (EVALUATION.md, "Roles"):
+
+- `subject`: an unrealisable entry with at least two weakenable guarantee
+  slots whose `base` and `full` runs at seed 0 both finish under the 7,200 s
+  cap. Until the probe has timed an entry it is a `candidate`. On TLSF the
+  AuRUS entries are subjects whatever the probe says.
+- `reach`: an unrealisable entry that is not a subject or a candidate. The
+  reach corpus is every unrealisable entry: subjects, candidates and reach.
+- `seeded-base`: a realisable entry that `realize` decides within 10 s, with
+  2 to 20 live guarantee-side conjuncts; a checked translation of one is a
+  seeded base in its own language.
+- `seeded-mutant`: a selected subject of a seeded corpus whose base is a
+  seeded base.
+- `excluded`, with the reason in `reason`.
+
+When two files share an id and a language (the AuRUS copies of SYNTCOMP
+files), the AuRUS file keeps the role and the other is excluded as a
+duplicate.
+
+    python3 scripts/build_registry.py            # write and print counts
+    python3 scripts/build_registry.py --check    # exit 1 if a CSV is stale
+"""
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+FIELDS = [
+    "id", "language", "path", "source", "source_file", "cluster", "tag",
+    "verdict", "seconds", "guarantee_slots", "base_seconds", "full_seconds",
+    "translation_of", "check", "base", "translate", "role", "reason",
+]
+LANGUAGE_OF = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp"}
+ROLES = ("subject", "candidate", "reach", "seeded-base", "seeded-mutant",
+         "excluded")
+UNREALISABLE_ROLES = ("subject", "candidate", "reach")
+
+SUBJECT_CAP_S = 7200
+BASE_REALISE_S = 10
+BASE_CONJUNCTS = (2, 20)
+CHECKED = {"equivalent", "equivalent-after-lift", "equivalent-by-parts"}
+
+RULE1 = "written for this project (rule 1)"
+UNLISTED = "not in a listed source"
+
+# --- SYNTCOMP clusters ------------------------------------------------------
+
+# In the two TSL directories, which mix unrelated systems, the cluster is the
+# device or application a stem names: the longest of these prefixes, after a
+# leading check/all/moddified/lazy- is removed, else the stem itself.
+TSL_PREFIXES = {
+    "tsl_smart_home_jarvis": (
+        "alarm coff heating light shades window door morning warnlight time "
+        "room felixspec core test jarvis").split(),
+    "tsl_paper": (
+        "automata escalator game kitchentimer ledmatrix musicapp onecounter "
+        "sensor slider spi torcs twocounters underapprox zoo").split(),
+}
+TSL_ALIASES = {"lampcontroller": "light"}
+
+
+def syntcomp_cluster(family, stem):
+    """The cluster of a SYNTCOMP 2026 file: its directory in the release's
+    structure.json, or a stem prefix in the TSL directories."""
+    top = family.split("/")[0]
+    if top not in TSL_PREFIXES:
+        return family
+    s = re.sub(r"^(check|all|moddified|lazy-)", "", stem)
+    s = TSL_ALIASES.get(s, s)
+    hits = [p for p in TSL_PREFIXES[top] if s.startswith(p)]
+    return top + "/" + (max(hits, key=len) if hits else stem)
+
+
+def pick_translated(bases):
+    """Up to 2 bases per cluster to translate into FRETISH and PSP: in order
+    of the SHA-256 of the file name, the first, then the first from another
+    stem, else the second. `bases` are release rows; returns their ids."""
+    by = defaultdict(list)
+    for b in bases:
+        by[b["_cluster"]].append(b)
+    picked = set()
+    for xs in by.values():
+        xs.sort(key=lambda x: hashlib.sha256(x["file"].encode()).hexdigest())
+        rest = [y for y in xs[1:] if y["stem"] != xs[0]["stem"]] + xs[1:]
+        picked.update(x["id"] for x in xs[:1] + rest[:1])
+    return picked
+
+
+def spectra_cluster(stem):
+    """The project of a Spectra file. A SYNTECH15 name has the system after
+    its numeric part (`HumanoidLTL_458_Humanoid_fixed_unrealizable`); a
+    SYNTECH17 name starts with it (`SimpleVehicle2_VehicleSpec_103`), less a
+    version prefix, trailing digits and a `Project` suffix."""
+    parts = stem.split("_")
+    inner = [i for i, p in enumerate(parts[:-1]) if p.isdigit()]
+    if inner:
+        return parts[inner[-1] + 1]
+    s = re.sub(r"^([Vv]\d+_|trunk_spectraExperiments_)", "", stem)
+    return re.sub(r"(Project)?\d*$", "", s.split("_")[0]) or s.split("_")[0]
+
+
+# --- Example directories ----------------------------------------------------
+
+WRITTEN_HERE = {
+    "fsm", "fsm-timing", "fsm-combined", "takeoff", "mode-arbiter",
+    "psp-arbiter", "psp-crossing", "psp-cruise", "psp-minepump", "psp-patrol",
+    "arbiter", "arbiter-handshake", "paper-running-example",
+}
+# takeoff-tlsf is the TLSF form of takeoff, so it shares takeoff's id.
+SAME_ID = {"takeoff-tlsf": "takeoff"}
+
+# The AuRUS corpus (Brizzio et al. 2023). Copies of SYNTCOMP files take the
+# competition id, and the SYNTECH15 files their Spectra stem, so that a later
+# import of the same file shares the id.
+AURUS_SYNTCOMP = {
+    "detector-aurus": "ltl2dba-c2-unreal-pb-2-pe",
+    "full-arbiter-aurus": "full-arbiter-unreal1-pb-3-2-pe",
+    "lily02": "lilydemo02",
+    "lily11": "lilydemo11",
+    "load-balancer-aurus": "load-balancer-unreal1-pb-2-3-pe",
+    "ltl2dba-r-2": "ltl2dba-r-pb-2-pe",
+    "ltl2dba-theta-2": "ltl2dba-theta-pb-2-pe",
+    "ltl2dba27": "ltl2dba27",
+    "prioritized-arbiter-aurus": "prioritized-arbiter-unreal1-pb-3-4-pe",
+    "round-robin-arbiter-aurus": "round-robin-arbiter-unreal1-pb-2-3-pe",
+    "simple-arbiter-aurus": "simple-arbiter-unreal1-pb-2-12-pe",
+}
+# Edited, unrealisable variants of realisable lilydemo files: their own
+# entries, in the cluster of the file they edit.
+AURUS_EDITED = {"lily15": "lilydemo15", "lily16": "lilydemo16"}
+AURUS_SYNTECH15 = {
+    "gyro-var1": "GyroUnrealizable_Var1_710_GyroAspect_unrealizable",
+    "gyro-var2": "GyroUnrealizable_Var2_710_GyroAspect_unrealizable",
+    "humanoid-458": "HumanoidLTL_458_Humanoid_fixed_unrealizable",
+    "humanoid-503": "HumanoidLTL_503_Humanoid_fixed_unrealizable",
+    "humanoid-531": "HumanoidLTL_531_Humanoid_unrealizable",
+    "humanoid-742": "HumanoidLTL_742_Humanoid_unrealizable",
+    "pcar-v2-888": "PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_"
+                   "unrealizable",
+}
+AURUS_LITERATURE = {"arbiter-aurus", "lift", "minepump", "rg1", "rg2"}
+# The 26th file of the AuRUS corpus, held out of its evaluation.
+HELD_OUT = {
+    "humanoid-741": ("HumanoidLTL_741_Humanoid_unrealizable",
+                     "assumptions not well-separated (examples/README.md)"),
+}
+
+# The FRET case studies; rad is entered as its ten unrealisable cores.
+FRET_CASE_STUDIES = {
+    "fsm-lmcps": "fsm-lmcps",
+    "lift-plus-cruise-mini": "lift-plus-cruise",
+    "lift-plus-cruise-full": "lift-plus-cruise",
+    "liquid-mixer": "liquid-mixer",
+    "valu3s-uc6": "valu3s-uc6",
+    "ventilator-controller": "ventilator-controller",
+}
+FRET_SPLIT = {"rad": "entered as its 10 cores (rad-core-*)"}
+
+# Specifications from sources the evaluation does not list.
+UNLISTED_NOTE = {
+    **{d: "SYNTCOMP 2019 instance" for d in (
+        "detector", "full-arbiter", "load-balancer", "prioritized-arbiter",
+        "round-robin-arbiter", "simple-arbiter")},
+    **{d: "AuRUS case study outside its evaluation" for d in (
+        "amba", "codesample-un1", "codesample-un2")},
+}
+
+
+def rel(root, path):
+    return path.relative_to(root).as_posix()
+
+
+def row(**kw):
+    r = {k: "" for k in FIELDS}
+    r.update(kw)
+    return r
+
+
+# --- Readers ----------------------------------------------------------------
+
+def read_release(root):
+    """The SYNTCOMP 2026 rows, and the release rows by id."""
+    path = root / "examples" / "syntcomp26" / "release.csv"
+    if not path.is_file():
+        return [], {}
+    with path.open(newline="") as fh:
+        release = list(csv.DictReader(fh))
+    for r in release:
+        r["_cluster"] = syntcomp_cluster(r["family"], r["stem"])
+    by_id = {r["id"]: r for r in release}
+    picked = pick_translated([r for r in release if is_base(r)])
+    out = []
+    for r in release:
+        tag = r["status_tag"]
+        verdict = "" if r["verdict"] == "not-run" else r["verdict"].lower()
+        lowered = r["lowered_path"]
+        if lowered and not lowered.startswith("examples/"):
+            lowered = "examples/syntcomp26/" + lowered
+        out.append(row(
+            id=r["id"], language="tlsf", path=lowered,
+            source="syntcomp26v2", source_file=r["file"],
+            cluster=r["_cluster"], tag=tag, verdict=verdict,
+            seconds=r["seconds"],
+            guarantee_slots=r["live_guarantee_conjuncts"],
+            translate="yes" if r["id"] in picked else "",
+            _kind={"realizable": "real", "unrealizable": "unreal"}.get(
+                tag, "untagged")))
+    return out, by_id
+
+
+def is_base(r):
+    """The seeded-base rule on a release row."""
+    lo, hi = BASE_CONJUNCTS
+    try:
+        live = int(r["live_guarantee_conjuncts"])
+        secs = float(r["seconds"])
+    except ValueError:
+        return False
+    return (r["status_tag"] == "realizable" and r["verdict"] == "REALIZABLE"
+            and secs <= BASE_REALISE_S and lo <= live <= hi)
+
+
+def read_examples(root, release):
+    """The single-specification directories under `examples/`."""
+    out = []
+    for d in sorted((root / "examples").iterdir()):
+        specs = sorted(d.glob("spec.*")) if d.is_dir() else []
+        specs = [p for p in specs if p.suffix in LANGUAGE_OF]
+        for p in specs:
+            name = d.name
+            base = dict(language=LANGUAGE_OF[p.suffix], path=rel(root, p))
+            if name in WRITTEN_HERE or name in SAME_ID:
+                out.append(row(id=SAME_ID.get(name, name), source="project",
+                               cluster=SAME_ID.get(name, name),
+                               _kind="excluded", reason=RULE1, **base))
+            elif name in AURUS_SYNTCOMP:
+                rid = AURUS_SYNTCOMP[name]
+                src = release.get(rid, {})
+                out.append(row(id=rid, source="aurus",
+                               source_file=src.get("file", ""),
+                               cluster=src.get("_cluster", ""),
+                               tag="unrealizable", _kind="unreal",
+                               _aurus=True, **base))
+            elif name in AURUS_EDITED:
+                src = release.get(AURUS_EDITED[name], {})
+                out.append(row(id=name, source="aurus",
+                               source_file=src.get("file", "") + " (edited)",
+                               cluster=src.get("_cluster", ""),
+                               tag="unrealizable", _kind="unreal",
+                               _aurus=True, **base))
+            elif name in AURUS_SYNTECH15:
+                stem = AURUS_SYNTECH15[name]
+                out.append(row(id=stem, source="aurus",
+                               source_file=f"SYNTECH15/{stem}.spectra",
+                               cluster=spectra_cluster(stem),
+                               tag="unrealizable", _kind="unreal",
+                               _aurus=True, **base))
+            elif name in AURUS_LITERATURE:
+                out.append(row(id=name, source="aurus", cluster=name,
+                               tag="unrealizable", _kind="unreal",
+                               _aurus=True, **base))
+            elif name in HELD_OUT:
+                stem, why = HELD_OUT[name]
+                out.append(row(id=stem, source="aurus",
+                               source_file=f"SYNTECH15/{stem}.spectra",
+                               cluster=spectra_cluster(stem),
+                               tag="unrealizable", _kind="excluded",
+                               reason=why, **base))
+            elif name in FRET_CASE_STUDIES or name.startswith("rad-core-"):
+                out.append(row(id=name, source="fret",
+                               cluster=FRET_CASE_STUDIES.get(name, "rad"),
+                               tag="unrealizable", _kind="unreal", **base))
+            elif name in FRET_SPLIT:
+                out.append(row(id=name, source="fret", cluster=name,
+                               tag="unrealizable", _kind="excluded",
+                               reason=FRET_SPLIT[name], **base))
+            else:
+                note = UNLISTED_NOTE.get(name)
+                out.append(row(id=name, source="other", cluster=name,
+                               _kind="excluded",
+                               reason=f"{UNLISTED} ({note})" if note
+                               else UNLISTED, **base))
+    return out
+
+
+def read_translations(root):
+    """The translation corpora: every `examples/*/checks.csv`."""
+    out = []
+    for checks in sorted((root / "examples").glob("*/checks.csv")):
+        corpus = checks.parent
+        with checks.open(newline="") as fh:
+            for c in csv.DictReader(fh):
+                d = corpus / c["spec"]
+                specs = [p for p in sorted(d.glob("spec.*"))
+                         if p.suffix in LANGUAGE_OF]
+                if specs:
+                    p = specs[0]
+                    lang = LANGUAGE_OF[p.suffix]
+                else:
+                    p = d / "unrepresentable.json"
+                    lang = corpus_language(corpus)
+                out.append(row(id=c["spec"], language=lang,
+                               path=rel(root, p) if p.exists() else "",
+                               check=c["class"], _kind="translation"))
+    return out
+
+
+def corpus_language(corpus):
+    for p in corpus.glob("*/spec.*"):
+        if p.suffix in LANGUAGE_OF:
+            return LANGUAGE_OF[p.suffix]
+    return "unknown"
+
+
+def spectra_files(root):
+    """Every Spectra import in an `examples/*/specs/` directory, by stem:
+    {stem: {language: path}}."""
+    found = defaultdict(dict)
+    for specs in sorted((root / "examples").glob("*/specs")):
+        for p in sorted(specs.iterdir()):
+            if p.is_file() and p.suffix in (".psp", ".tlsf"):
+                found[p.stem][LANGUAGE_OF[p.suffix]] = rel(root, p)
+            elif p.is_dir():
+                for q in sorted(p.glob("spec.*")):
+                    if q.suffix in (".json", ".tlsf"):
+                        found[p.name][LANGUAGE_OF[q.suffix]] = rel(root, q)
+    return found
+
+
+def read_spectra(root):
+    """Spectra imports, from every manifest `import_spectra.py` wrote. A
+    manifest covers the languages any of its imports was written in."""
+    files = spectra_files(root)
+    out = []
+    for manifest in sorted((root / "examples").glob("**/manifest.csv")):
+        with manifest.open(newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        if not rows or not {"spec", "folder", "expected",
+                            "status"} <= rows[0].keys():
+            continue
+        langs = sorted({lang for r in rows
+                        for lang in files.get(r["spec"], {})})
+        for r in rows:
+            for lang in langs:
+                path = files.get(r["spec"], {}).get(lang, "")
+                slots = r.get("fretish_guarantees_weakenable" if
+                              lang == "fretish" else "guarantees_weakenable",
+                              "")
+                total = ""
+                if r.get("guarantees_weakenable") and \
+                        r.get("guarantees_fixed"):
+                    total = str(int(r["guarantees_weakenable"]) +
+                                int(r["guarantees_fixed"]))
+                reason = ""
+                if r["status"] != "imported":
+                    reason = r["reason"] or r["status"]
+                elif not path:
+                    reason = f"no {lang} file for this import"
+                out.append(row(
+                    id=r["spec"], language=lang, path=path,
+                    source="spectra:" + r["folder"].split("/")[0],
+                    source_file=f"{r['folder']}/{r['spec']}.spectra",
+                    cluster=spectra_cluster(r["spec"]), tag=r["expected"],
+                    verdict=r.get("verdict", ""),
+                    seconds=r.get("ltlsynt_seconds", ""),
+                    guarantee_slots=slots, reason=reason,
+                    _kind="excluded" if reason else
+                    {"realizable": "real", "unrealizable": "unreal"}.get(
+                        r["expected"], "untagged"),
+                    _conjuncts=total))
+    return out
+
+
+def read_seeded(root):
+    """The selected subjects of every seeded corpus `examples/*-seeded/`."""
+    out = []
+    for listing in sorted((root / "examples").glob("*-seeded/selected.txt")):
+        corpus = listing.parent
+        for name in listing.read_text().splitlines():
+            name = name.strip()
+            if not name or name.startswith("#"):
+                continue
+            d = corpus / "subjects" / name
+            specs = [p for p in sorted(d.glob("spec.*"))
+                     if p.suffix in LANGUAGE_OF]
+            seed = d / "seed.json"
+            meta = json.loads(seed.read_text()) if seed.is_file() else {}
+            out.append(row(
+                id=name,
+                language=LANGUAGE_OF[specs[0].suffix] if specs else "unknown",
+                path=rel(root, specs[0]) if specs else "",
+                source="seeded:" + corpus.name, cluster=meta.get("cluster", ""),
+                base=meta.get("base_path", ""), _kind="mutant"))
+    return out
+
+
+def read_probe(root):
+    path = root / "examples" / "registry-probe.csv"
+    if not path.is_file():
+        return {}
+    with path.open(newline="") as fh:
+        return {r["path"]: r for r in csv.DictReader(fh)}
+
+
+# --- Roles ------------------------------------------------------------------
+
+def number(text):
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def unrealisable_role(r):
+    verdict = r["verdict"].lower()
+    if verdict in ("realizable", "realisable"):
+        return "excluded", ("verdict contradicts tag" if r["tag"]
+                            else "realisable under our check")
+    if verdict in ("timeout", "error"):
+        return "excluded", verdict
+    if r.get("_aurus") and r["language"] == "tlsf":
+        return "subject", ""
+    slots = number(r["guarantee_slots"])
+    base, full = number(r["base_seconds"]), number(r["full_seconds"])
+    if slots is not None and slots < 2:
+        return "reach", ""
+    if base is None or full is None or slots is None:
+        return "candidate", ""
+    if base < SUBJECT_CAP_S and full < SUBJECT_CAP_S:
+        return "subject", ""
+    return "reach", ""
+
+
+def base_role(r, conjuncts):
+    verdict = r["verdict"].lower()
+    if verdict in ("unrealizable", "unrealisable"):
+        return "excluded", "verdict contradicts tag"
+    if verdict not in ("realizable", "realisable"):
+        return "excluded", verdict or "no verdict"
+    secs = number(r["seconds"])
+    if secs is None or secs > BASE_REALISE_S:
+        return "excluded", f"realisable in more than {BASE_REALISE_S} s"
+    n = number(conjuncts)
+    lo, hi = BASE_CONJUNCTS
+    if n is None:
+        return "excluded", "guarantee conjuncts not counted"
+    if n < lo:
+        return "excluded", f"fewer than {lo} live guarantee conjuncts"
+    if n > hi:
+        return "excluded", f"more than {hi} live guarantee conjuncts"
+    return "seeded-base", ""
+
+
+def assign_roles(rows):
+    tlsf = {}
+    for r in rows:
+        if r["language"] == "tlsf" and r["_kind"] in ("unreal", "real"):
+            tlsf.setdefault(r["id"], r)
+
+    for r in rows:
+        kind = r["_kind"]
+        if kind == "excluded":
+            r["role"] = "excluded"
+        elif kind == "untagged":
+            r["role"] = "excluded"
+            r["reason"] = f"tagged {r['tag']}" if r["tag"] else "untagged"
+        elif kind == "unreal":
+            r["role"], r["reason"] = unrealisable_role(r)
+        elif kind == "real":
+            r["role"], r["reason"] = base_role(
+                r, r.get("_conjuncts") or r["guarantee_slots"])
+
+    # A translation takes the cluster, tag and source of its TLSF source, and
+    # its role from the source's: an unchecked translation is excluded.
+    for r in rows:
+        if r["_kind"] != "translation":
+            continue
+        src = tlsf.get(r["id"])
+        if src is None:
+            r["role"], r["reason"] = "excluded", "no TLSF source in registry"
+            continue
+        for k in ("source", "source_file", "cluster", "tag"):
+            r[k] = src[k]
+        r["translation_of"] = src["path"]
+        if r["check"] == "unrepresentable":
+            r["role"], r["reason"] = "excluded", f"no {r['language']} form found"
+        elif r["check"] not in CHECKED:
+            r["role"] = "excluded"
+            r["reason"] = f"translation check: {r['check'] or 'none'}"
+        elif src["_kind"] == "real":
+            ok = src["role"] == "seeded-base"
+            r["role"] = "seeded-base" if ok else "excluded"
+            r["reason"] = "" if ok else f"source: {src['reason']}"
+        else:
+            if r["check"] != "equivalent-after-lift" and not r["verdict"]:
+                r["verdict"] = src["verdict"]
+            r["role"], r["reason"] = unrealisable_role(r)
+
+    by_path = {r["path"]: r for r in rows if r["path"]}
+    for r in rows:
+        if r["_kind"] != "mutant":
+            continue
+        base = by_path.get(r["base"])
+        top = r["base"].split("/")[1] if r["base"].count("/") > 1 else ""
+        if base is not None and base["role"] == "seeded-base":
+            r["role"] = "seeded-mutant"
+            r["cluster"] = base["cluster"]
+        elif top in WRITTEN_HERE:
+            r["role"], r["reason"] = "excluded", RULE1
+        else:
+            r["role"], r["reason"] = "excluded", "base is not a seeded base"
+
+    # One primary row per (id, language): an AuRUS file over a copy.
+    groups = defaultdict(list)
+    for r in rows:
+        if r["role"] != "excluded":
+            groups[(r["id"], r["language"])].append(r)
+    for live in groups.values():
+        if len(live) < 2:
+            continue
+        keep = min(live, key=lambda r: (not r.get("_aurus"), r["path"]))
+        for r in live:
+            if r is not keep:
+                r["role"], r["reason"] = "excluded", f"same id as {keep['path']}"
+
+
+def build(root):
+    syntcomp, release = read_release(root)
+    rows = (syntcomp + read_examples(root, release) + read_translations(root)
+            + read_spectra(root) + read_seeded(root))
+    probe = read_probe(root)
+    for r in rows:
+        p = probe.get(r["path"]) if r["path"] else None
+        if p:
+            for k in ("verdict", "base_seconds", "full_seconds",
+                      "guarantee_slots"):
+                if p.get(k):
+                    r[k] = p[k]
+    assign_roles(rows)
+    rows.sort(key=lambda r: (r["language"], r["source"], r["id"], r["path"]))
+    return [{k: r[k] for k in FIELDS} for r in rows]
+
+
+def render(rows):
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, FIELDS, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    return buf.getvalue()
+
+
+def summary(rows):
+    """Counts per language and role, per reason, and the totals that
+    EVALUATION.md states."""
+    lines = []
+    langs = sorted({r["language"] for r in rows})
+    by = Counter((r["language"], r["role"]) for r in rows)
+    lines.append("role".ljust(14) + "".join(l.rjust(9) for l in langs))
+    for role in ROLES:
+        lines.append(role.ljust(14) + "".join(
+            str(by[(l, role)]).rjust(9) for l in langs))
+    lines.append("")
+    lines.append("excluded, by reason:")
+    reasons = Counter((r["language"], re.sub(r"same id as .*", "same id as …",
+                                             r["reason"]))
+                      for r in rows if r["role"] == "excluded")
+    for (lang, reason), n in sorted(reasons.items()):
+        lines.append(f"  {lang:8} {n:5}  {reason}")
+    sc = [r for r in rows if r["source"] == "syntcomp26v2"
+          and r["language"] == "tlsf" and not r["translation_of"]]
+    unreal = [r for r in sc if r["tag"] == "unrealizable"]
+    bases = [r for r in sc if r["role"] == "seeded-base"]
+    lines.append("")
+    lines.append(f"SYNTCOMP tagged unrealisable: {len(unreal)} in "
+                 f"{len({r['cluster'] for r in unreal})} clusters")
+    lines.append(f"SYNTCOMP seeded bases: {len(bases)} in "
+                 f"{len({r['cluster'] for r in bases})} clusters; "
+                 f"{sum(r['translate'] == 'yes' for r in bases)} to translate")
+    for lang in ("fretish", "psp"):
+        tr = [r for r in rows if r["language"] == lang and r["check"]]
+        done = [r for r in tr if r["check"] in CHECKED]
+        lines.append(f"{lang} translations of TLSF: {len(done)} checked, "
+                     f"{sum(r['check'] == 'unrepresentable' for r in tr)} "
+                     f"unrepresentable")
+    aurus = [r for r in rows if r["source"] == "aurus"
+             and r["role"] != "excluded"]
+    lines.append(f"AuRUS entries: {len(aurus)}")
+    return "\n".join(lines)
+
+
+def write_registry(root, rows, check=False):
+    """Write one CSV per language under `examples/registry/`, or with
+    `check`, return the paths that differ from what would be written."""
+    out = root / "examples" / "registry"
+    want = {}
+    for lang in sorted({r["language"] for r in rows}):
+        want[out / f"{lang}.csv"] = render(
+            [r for r in rows if r["language"] == lang])
+    have = set(out.glob("*.csv")) if out.is_dir() else set()
+    if check:
+        return sorted(str(p) for p in have | set(want)
+                      if not p.is_file() or p.read_text() != want.get(p))
+    out.mkdir(parents=True, exist_ok=True)
+    for p in have - set(want):
+        p.unlink()
+    for p, text in want.items():
+        p.write_text(text)
+    return []
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--root", type=Path, default=REPO_ROOT)
+    ap.add_argument("--check", action="store_true",
+                    help="exit 1 if examples/registry/ is stale")
+    args = ap.parse_args(argv)
+    rows = build(args.root)
+    stale = write_registry(args.root, rows, check=args.check)
+    if stale:
+        print("stale: " + ", ".join(stale) +
+              "\nrun: python3 scripts/build_registry.py", file=sys.stderr)
+        return 1
+    if not args.check:
+        print(summary(rows))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

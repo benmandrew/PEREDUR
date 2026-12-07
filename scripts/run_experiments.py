@@ -10,6 +10,7 @@ Usage:
     python scripts/run_experiments.py --profile fretish-order --jobs 8     # 8 parallel runs
     python scripts/run_experiments.py --profile fretish-order --sweeps O   # specific sweeps
     python scripts/run_experiments.py --profile fretish-order --specs fsm  # specific specs
+    python scripts/run_experiments.py --profile fretish-order --registry tlsf/subject  # from examples/registry/
     python scripts/run_experiments.py --profile fretish-order --seeds 0 1  # specific seeds
     python scripts/run_experiments.py --profile fretish-order --dry-run    # print plan only
     python scripts/run_experiments.py --profile fretish-order --no-resume  # ignore results
@@ -359,6 +360,66 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
                                      **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS,
                                      **TLSF_SEEDED_SPECS}
+
+# The corpus registry (examples/registry/<language>.csv, written by
+# scripts/build_registry.py): every specification of the evaluation with its
+# language and role. Each row that is not excluded joins SPECS under the name
+# a table above already gives its file, or else as "reg-<language>-<id>", so
+# --registry can select subjects by language and role.
+REGISTRY_DIR = EXAMPLES_DIR / "registry"
+# The reach corpus is every unrealisable entry, subjects and candidates
+# included.
+REGISTRY_ROLE_GROUPS = {"reach": ("subject", "candidate", "reach")}
+
+
+def _relative(path: Path) -> str:
+    try:
+        return path.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
+        dict[str, dict[str, Path]], list[tuple[str, str, str]]]:
+    """The registry's runnable rows as SPECS entries, and (name, language,
+    role) for each, in registry order."""
+    by_input = {_relative(s["input"]): name for name, s in known.items()}
+    specs: dict[str, dict[str, Path]] = {}
+    roles: list[tuple[str, str, str]] = []
+    listings = sorted(REGISTRY_DIR.glob("*.csv")) \
+        if REGISTRY_DIR.is_dir() else []
+    for listing in listings:
+        with listing.open(newline="") as fh:
+            for row in csv.DictReader(fh):
+                if row["role"] == "excluded" or not row["path"]:
+                    continue
+                path = REPO_ROOT / row["path"]
+                name = by_input.get(row["path"])
+                if name is None:
+                    name = f"reg-{row['language']}-{row['id']}"
+                    ideals = (path.parent / "fixes" if path.stem == "spec"
+                              else path.parent.parent / "fixes" / path.stem)
+                    specs[name] = {"input": path, "ideals_dir": ideals}
+                roles.append((name, row["language"], row["role"]))
+    return specs, roles
+
+
+REGISTRY_SPECS, REGISTRY_ROLES = _registry_specs(SPECS)
+SPECS.update(REGISTRY_SPECS)
+
+
+def registry_selection(selectors: list[str]) -> list[str]:
+    """The SPECS names that `--registry LANGUAGE/ROLE ...` selects, in
+    registry order. ROLE `reach` takes every unrealisable entry."""
+    wanted = set()
+    for sel in selectors:
+        language, _, role = sel.partition("/")
+        if not role:
+            raise ValueError(f"--registry {sel}: expected LANGUAGE/ROLE")
+        for r in REGISTRY_ROLE_GROUPS.get(role, (role,)):
+            wanted.add((language, r))
+    names = [n for n, lang, role in REGISTRY_ROLES if (lang, role) in wanted]
+    return list(dict.fromkeys(names))
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
@@ -1556,6 +1617,10 @@ def main() -> None:
     parser.add_argument("--specs", nargs="+", choices=list(SPECS),
                         metavar="SPEC",
                         help="Specs to run (default: per profile)")
+    parser.add_argument("--registry", nargs="+", metavar="LANGUAGE/ROLE",
+                        help="Specs to run, chosen from examples/registry/ "
+                             "by language and role, e.g. tlsf/subject or "
+                             "fretish/reach (subjects, candidates and reach)")
     parser.add_argument("--seeds", nargs="+", type=int, metavar="N",
                         help="Seeds to run (default: per profile)")
     parser.add_argument("--dry-run", action="store_true")
@@ -1570,7 +1635,17 @@ def main() -> None:
     jobs = args.jobs if args.jobs else profile["default_jobs"]
     if jobs < 1:
         sys.exit("--jobs must be >= 1")
-    specs = args.specs or profile["specs"]
+    if args.specs and args.registry:
+        sys.exit("--specs and --registry are exclusive")
+    if args.registry:
+        try:
+            specs = registry_selection(args.registry)
+        except ValueError as exc:
+            sys.exit(str(exc))
+        if not specs:
+            sys.exit(f"--registry {' '.join(args.registry)} selects nothing")
+    else:
+        specs = args.specs or profile["specs"]
     seeds = args.seeds if args.seeds is not None else profile["seeds"]
     results_csv: Path = profile["results_csv"]
     configs_dir: Path = profile["configs_dir"]

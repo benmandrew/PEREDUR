@@ -4,6 +4,7 @@ Hand translations into PSP of 22 of the 413 specifications in `examples/syntcomp
 
 - `spec.psp` is the translation, with readable atom names.
 - `atoms.json` maps each readable name to the atom of the `syfco -f basic` lowering of the source, one to one.
+- `checks.csv` gives each translation's class, `equivalent` or `equivalent-after-lift`, as below, for `scripts/build_registry.py`.
 - `lift.json`, in 10 directories, holds the source split as `g0 & (assume -> g1)` in its own atoms, for a source that states part of its guarantees outside the implication. Seven of the checks below use it.
 
 The translations were drafted from checked FRETISH translations of the same sources, and each one was checked against its source with two solvers, black and `ltlfilt --equivalent-to`, which had to agree:
