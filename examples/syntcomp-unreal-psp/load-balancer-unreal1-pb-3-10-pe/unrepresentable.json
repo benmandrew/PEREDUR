@@ -1,4 +1,0 @@
-{
- "conjunct": "GUARANTEE (! (F (G ((request_0) && (X (! (grant_0)))))));",
- "reason": "The GUARANTEE conjunct is !(F G (request_i & X !grant_i)), that is G F (!request_i | X grant_i): a recurrence whose target contains X. PSP response (P = true, S = ...) needs a propositional S, so it cannot carry the X, and no other PSP pattern expresses an F G or a next-step inside a recurrence. The ASSUME conjuncts (G((idle & X(!grants)) -> X idle) and a disjunction of X-guarded untils) and the ASSERT conjuncts (X !grant_i, (X grant_i) -> request_i, (!idle) -> X(!grants), (request_i & X request_j) -> F(grant_i & grant_j)) all carry X as well. PSP has no next operator, so neither the antecedent nor the consequent of the implication has a PSP form."
-}
