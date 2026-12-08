@@ -1,0 +1,119 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "fixed": "G(!s_left_motor__b2 | !s_left_motor__b1 | !s_left_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_right_motor__b2 | !s_right_motor__b1 | !s_right_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_head_motor__b1 | !s_head_motor__b0)"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!e_input_move_mode__b0 & !e_input_move_mode__b1 & e_obstacle__b0 -> !s_output_move_mode__b0 & s_output_move_mode__b1 & s_left_motor__b0 & !s_left_motor__b1 & s_left_motor__b2 & s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "e_input_move_mode__b0 & !e_input_move_mode__b1 & !e_obstacle__b0 -> !s_output_move_mode__b0 & !s_output_move_mode__b1 & !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & !s_right_motor__b1 & !s_right_motor__b2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!e_input_move_mode__b0 & !e_input_move_mode__b1 & !e_obstacle__b0 -> !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & !s_right_motor__b0 & !s_right_motor__b1 & !s_right_motor__b2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "e_obstacle__b0 -> !(!s_output_move_mode__b0 & !s_output_move_mode__b1)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!e_input_move_mode__b0 & e_input_move_mode__b1 <-> s_output_move_mode__b0 & s_output_move_mode__b1",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!e_input_move_mode__b0 & e_input_move_mode__b1 -> !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & s_right_motor__b1 & !s_right_motor__b2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "e_input_move_mode__b0 & e_input_move_mode__b1 -> s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & !s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(!e_input_move_mode__b0 & e_input_move_mode__b1 | e_input_move_mode__b0 & e_input_move_mode__b1) -> !(!s_left_motor__b0 & !s_left_motor__b1 & s_left_motor__b2 | !s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2 | s_left_motor__b0 & s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & s_right_motor__b1 & !s_right_motor__b2)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!e_input_move_mode__b0 & e_input_move_mode__b1 | e_input_move_mode__b0 & e_input_move_mode__b1 -> !s_head_motor__b0 & s_head_motor__b1",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "e_input_move_mode__b0 & e_input_move_mode__b1 & (!s_output_move_mode__b0 & !s_output_move_mode__b1 | s_output_move_mode__b0 & !s_output_move_mode__b1 | s_output_move_mode__b0 & s_output_move_mode__b1) -> !s_left_motor__b0 & s_left_motor__b1 & s_left_motor__b2 & !s_right_motor__b0 & s_right_motor__b1 & s_right_motor__b2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "e_input_move_mode__b0 & e_input_move_mode__b1 & !e_obstacle__b0 -> !s_output_move_mode__b0 & !s_output_move_mode__b1",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "e_obstacle__b0",
+  "e_input_move_mode__b0",
+  "e_input_move_mode__b1"
+ ],
+ "out_atoms": [
+  "s_left_motor__b0",
+  "s_left_motor__b1",
+  "s_left_motor__b2",
+  "s_right_motor__b0",
+  "s_right_motor__b1",
+  "s_right_motor__b2",
+  "s_head_motor__b0",
+  "s_head_motor__b1",
+  "s_output_move_mode__b0",
+  "s_output_move_mode__b1"
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "fixed": "G(!s_left_motor__b2 | !s_left_motor__b1 | !s_left_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_right_motor__b2 | !s_right_motor__b1 | !s_right_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_head_motor__b1 | !s_head_motor__b0)"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!e_input_move_mode__b0 & !e_input_move_mode__b1 & e_obstacle__b0 -> !s_output_move_mode__b0 & s_output_move_mode__b1 & s_left_motor__b0 & !s_left_motor__b1 & s_left_motor__b2 & s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_input_move_mode__b0 & !e_input_move_mode__b1 & !e_obstacle__b0 -> !s_output_move_mode__b0 & !s_output_move_mode__b1 & !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & !s_right_motor__b1 & !s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!e_input_move_mode__b0 & !e_input_move_mode__b1 & !e_obstacle__b0 -> !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & !s_right_motor__b0 & !s_right_motor__b1 & !s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_obstacle__b0 -> !(!s_output_move_mode__b0 & !s_output_move_mode__b1)"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!e_input_move_mode__b0 & e_input_move_mode__b1 <-> s_output_move_mode__b0 & s_output_move_mode__b1"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!e_input_move_mode__b0 & e_input_move_mode__b1 -> !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & s_right_motor__b1 & !s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_input_move_mode__b0 & e_input_move_mode__b1 -> s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & !s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(!e_input_move_mode__b0 & e_input_move_mode__b1 | e_input_move_mode__b0 & e_input_move_mode__b1) -> !(!s_left_motor__b0 & !s_left_motor__b1 & s_left_motor__b2 | !s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2 | s_left_motor__b0 & s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & s_right_motor__b1 & !s_right_motor__b2)"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!e_input_move_mode__b0 & e_input_move_mode__b1 | e_input_move_mode__b0 & e_input_move_mode__b1 -> !s_head_motor__b0 & s_head_motor__b1"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_input_move_mode__b0 & e_input_move_mode__b1 & (!s_output_move_mode__b0 & !s_output_move_mode__b1 | s_output_move_mode__b0 & !s_output_move_mode__b1 | s_output_move_mode__b0 & s_output_move_mode__b1) -> !s_left_motor__b0 & s_left_motor__b1 & s_left_motor__b2 & !s_right_motor__b0 & s_right_motor__b1 & s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_input_move_mode__b0 & e_input_move_mode__b1 & !e_obstacle__b0 -> !s_output_move_mode__b0 & !s_output_move_mode__b1"
+  }
+ ],
+ "in_atoms": [
+  "e_obstacle__b0",
+  "e_input_move_mode__b0",
+  "e_input_move_mode__b1"
+ ],
+ "out_atoms": [
+  "s_left_motor__b0",
+  "s_left_motor__b1",
+  "s_left_motor__b2",
+  "s_right_motor__b0",
+  "s_right_motor__b1",
+  "s_right_motor__b2",
+  "s_head_motor__b0",
+  "s_head_motor__b1",
+  "s_output_move_mode__b0",
+  "s_output_move_mode__b1"
+ ]
+}
