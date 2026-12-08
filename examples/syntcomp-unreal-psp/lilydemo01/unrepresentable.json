@@ -1,0 +1,4 @@
+{
+ "conjunct": "all guarantees",
+ "reason": "no weakenable guarantee: the source's three guarantees \u2014 G(req -> X(grant & X(grant & X grant))), G(grant -> X!grant) and G(cancel -> X(!grant U go)) \u2014 are each nested-temporal (X/U) with no propositional part to move out, so a faithful translation is all fixed and nothing can be weakened. (The pre-existing FRETISH translation weakens guarantee 0 to G(!req), which is not equivalent to the source.)"
+}

@@ -1,0 +1,66 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!(((!(((u0cm29ctrl0f1dmake2coffee1b) & (!(u0cm29ctrl0cm29ctrl))) <-> ((u0cm29ctrl0cm29ctrl) & (!(u0cm29ctrl0f1dmake2coffee1b))))) & (!((u0cm29ctrl0f1dturn2off1b) | (u0cm29ctrl0f1dturn2on1b)))) <-> ((!(((u0cm29ctrl0f1dturn2off1b) & (!(u0cm29ctrl0f1dturn2on1b))) <-> ((u0cm29ctrl0f1dturn2on1b) & (!(u0cm29ctrl0f1dturn2off1b))))) & (!((u0cm29ctrl0f1dmake2coffee1b) | (u0cm29ctrl0cm29ctrl)))))",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "((p0b0cm29ready) | (p0b0cm29standby)) | (p0b0cm29busy)",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "(p0b0cm29ready) -> ((!(p0b0cm29standby)) & (!(p0b0cm29busy)))",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "(p0b0cm29standby) -> ((!(p0b0cm29busy)) & (!(p0b0cm29ready)))",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "(p0b0cm29busy) -> ((!(p0b0cm29ready)) & (!(p0b0cm29standby)))",
+   "timing": {
+    "type": "Always"
+   }
+  },
+  {
+   "fixed": "G((((u0cm29ctrl0f1dturn2on1b) & (p0b0cm29standby)) -> (X(p0b0cm29busy))) U (((u0cm29ctrl0f1dmake2coffee1b) | (u0cm29ctrl0f1dturn2off1b)) R (p0b0cm29ready)))"
+  },
+  {
+   "fixed": "G((((u0cm29ctrl0f1dturn2off1b) & (p0b0cm29ready)) -> (X(p0b0cm29busy))) U ((u0cm29ctrl0f1dturn2on1b) R (p0b0cm29standby)))"
+  },
+  {
+   "fixed": "G((((u0cm29ctrl0f1dmake2coffee1b) & (p0b0cm29ready)) -> (X(p0b0cm29busy))) U ((p0b0cm29finished) & (((u0cm29ctrl0f1dmake2coffee1b) | (u0cm29ctrl0f1dturn2off1b)) R (p0b0cm29ready))))"
+  }
+ ],
+ "in_atoms": [
+  "p0b0cm29finished",
+  "p0b0cm29busy",
+  "p0b0cm29standby",
+  "p0b0cm29ready"
+ ],
+ "out_atoms": [
+  "u0cm29ctrl0f1dturn2off1b",
+  "u0cm29ctrl0f1dmake2coffee1b",
+  "u0cm29ctrl0f1dturn2on1b",
+  "u0cm29ctrl0cm29ctrl"
+ ]
+}
