@@ -1,0 +1,42 @@
+INFO {
+  TITLE:       "Amba AHB - Decomposed - Arbiter"
+  DESCRIPTION: "Arbiter component of the decomposed Amba AHB Arbiter"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    allready;
+    hbusreq_0;
+    hbusreq_1;
+  }
+  OUTPUTS {
+    decide;
+    busreq;
+    hgrant_0;
+    hgrant_1;
+  }
+  ASSUME {
+    (G (F (allready)));
+    (allready);
+  }
+  ASSERT {
+    (((! (hgrant_0)) && (true)) || ((true) && (! (hgrant_1))));
+    ((hgrant_0) || (hgrant_1));
+    ((! (allready)) -> ((X (hgrant_0)) <-> (hgrant_0)));
+    ((! (allready)) -> ((X (hgrant_1)) <-> (hgrant_1)));
+    ((hbusreq_0) -> (F ((! (hbusreq_0)) || (hgrant_0))));
+    ((hbusreq_1) -> (F ((! (hbusreq_1)) || (hgrant_1))));
+    ((hgrant_0) -> ((busreq) <-> (hbusreq_0)));
+    ((hgrant_1) -> ((busreq) <-> (hbusreq_1)));
+    ((! (allready)) -> (! (decide)));
+    ((decide) <-> ((! ((X (hgrant_0)) <-> (hgrant_0))) || (! ((X (hgrant_1)) <-> (hgrant_1)))));
+    ((((! (hbusreq_0)) && (! (hbusreq_1))) && (decide)) -> (X (hgrant_0)));
+  }
+  GUARANTEE {
+    (! (decide));
+    (hgrant_0);
+  }
+}
+
