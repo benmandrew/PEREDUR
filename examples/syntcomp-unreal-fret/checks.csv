@@ -4,24 +4,24 @@ alllights-2c5b09da,equivalent,equivalent,,,,Half-a fixed-entry translation; whol
 alllights-63831f8c,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 alllights-aeb1d897,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 alllights-b209ff21,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-allshades-66f450a4,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-assumptions-a50cadd7,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
+allshades-66f450a4,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+assumptions-a50cadd7,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checkalarm-6bea956e,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
 checkcoffemachine-3461125b,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checkcoffemachine-f3987563,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checkdoor-c2b9e44d,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_1=different,assumptions_2=different,assumptions_3=different,assumptions_4=different",
-checkheating-2418b67e,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
-checkheating-3461125b,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
+checkheating-2418b67e,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
+checkheating-3461125b,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checklight-007df645,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checklight-aeb1d897,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checkroom-06e9cad4,equivalent,equivalent,,,,
 checkroom-2c5b09da,equivalent,equivalent,,,,
 checkroom-3916ec59,equivalent,equivalent,,,,
 checkroom-70523fbe,equivalent,equivalent,,,,
-checkshades-1a2942e3,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
-checkshades-3461125b,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
+checkshades-1a2942e3,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
+checkshades-3461125b,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checkshades-4d4ca5c4,equivalent,equivalent,,,,
-checkshades-aeb1d897,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
+checkshades-aeb1d897,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 checktime-3916ec59,equivalent,equivalent,,,,
 checktime-4b5e6eaa,equivalent,equivalent,,,,
 checktime-54e1f7d2,equivalent,equivalent,,,,
@@ -33,14 +33,14 @@ checkwarnlight-54e1f7d2,equivalent-after-lift,different,equivalent/equivalent/eq
 checkwarnlight-6bea956e,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
 checkwindows-54e1f7d2,equivalent,equivalent,,,,
 coffee-f1477cc5,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-coffemachine-a50cadd7,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
+coffemachine-a50cadd7,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 core-4b5a2bad,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 core-66f450a4,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"1 combo(s), drops: guarantees_3=different,guarantees_4=different",
 core-fa4d4ce3,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 devicebehaviorchec-fa8592c8,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-felixspecfixed2-2-core-fa8592c8,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree), as for its PSP mirror."
+felixspecfixed2-2-core-fa8592c8,equivalent,equivalent,,,,Half-b fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 felixspecfixed3-core-b209ff21,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-felixspecfixed4guaranteesonly-88f351a6,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
+felixspecfixed4guaranteesonly-88f351a6,unverified,,,,,"Half-b fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts (parts.json): the propositional source guarantee == its universality requirements, and each nested-temporal conjunct == its verbatim fixed entry, proved by black and ltlfilt."
 full-arbiter-unreal1-pb-2-1-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-10-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-11-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
@@ -49,13 +49,13 @@ full-arbiter-unreal1-pb-2-13-pe,equivalent,equivalent,,,,"10 parts, all equivale
 full-arbiter-unreal1-pb-2-14-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-15-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-16-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
-full-arbiter-unreal1-pb-2-18-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-18-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-2-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
-full-arbiter-unreal1-pb-2-20-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
-full-arbiter-unreal1-pb-2-21-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
-full-arbiter-unreal1-pb-2-22-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
-full-arbiter-unreal1-pb-2-24-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
-full-arbiter-unreal1-pb-2-26-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-20-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-21-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-22-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-24-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
+full-arbiter-unreal1-pb-2-26-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-3-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-4-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-5-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
@@ -64,29 +64,29 @@ full-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,,"10 parts, all equivalen
 full-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
-full-arbiter-unreal1-pb-3-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-10-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
 full-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
 full-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
 full-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
 full-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
-full-arbiter-unreal1-pb-3-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-full-arbiter-unreal1-pb-3-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-full-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-full-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+full-arbiter-unreal1-pb-3-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
 full-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
 full-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
 full-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
-full-arbiter-unreal1-pb-4-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"23 parts, all equivalent"
-full-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"23 parts, all equivalent"
+full-arbiter-unreal1-pb-4-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"23 parts, all equivalent"
+full-arbiter-unreal1-pb-4-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"23 parts, all equivalent"
 full-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,,"10 parts, all equivalent"
 full-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
 full-arbiter-unreal2-pb-4-pe,equivalent,equivalent,,,,"23 parts, all equivalent"
-intenddemo-42dc4fff,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+intenddemo-42dc4fff,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 jarvis-gideon-a02758ea,equivalent,equivalent,,,,
-jarvis-philippe-484face8,equivalent-by-parts,different,"equivalent/equivalent/undecided(black=timeout,spot=timeout)",True,"1 combo(s), drops: guarantees_48=different,guarantees_49=different,guarantees_50=different",lift_guarantee by parts
+jarvis-philippe-484face8,unverified,different,"equivalent/equivalent/undecided(black=timeout,spot=timeout)",True,"1 combo(s), drops: guarantees_48=different,guarantees_49=different,guarantees_50=different",lift_guarantee by parts
 light-a50cadd7,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 light-aeb1d897,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-lights2-f1477cc5,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
+lights2-f1477cc5,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent by ltlfilt, black timed out at 300 s."
 lightstotal-2c5b09da,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 lilydemo01,equivalent,equivalent,,,"1 combo(s), drops: guarantees_2=different,guarantees_3=different,guarantees_4=different,guarantees_5=different",
 lilydemo02,unrepresentable,,,,,"Every top-level guarantee conjunct is a next-step obligation under G: G(req -> X(grant | X(grant | X grant))) (a bounded response window [1,3]), G(grant -> X !grant), and G(cancel -> X(!grant U go)). Each binds a signal at the next tick or across a bounded window, which no FRETISH pattern states: a  | GUARANTEE G((((req) -> (X((grant) | (X((grant) | (X(grant))))))) & ((grant) -> (X(!(grant))))) & ((cancel) -> (X((!(grant)) U (go)))))"
@@ -98,8 +98,8 @@ load-balancer-unreal1-pb-2-11-pe,equivalent,equivalent,,,,Half-a fixed-entry tra
 load-balancer-unreal1-pb-2-12-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-2-13-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-2-14-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal1-pb-2-15-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-2-16-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-2-15-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-2-16-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 load-balancer-unreal1-pb-2-2-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-2-3-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-2-4-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
@@ -110,8 +110,8 @@ load-balancer-unreal1-pb-2-8-pe,equivalent,equivalent,,,,Half-a fixed-entry tran
 load-balancer-unreal1-pb-2-9-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-3-1-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-3-10-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal1-pb-3-11-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-3-12-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-3-11-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-3-12-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 load-balancer-unreal1-pb-3-2-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-3-3-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-3-4-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
@@ -121,44 +121,44 @@ load-balancer-unreal1-pb-3-7-pe,equivalent,equivalent,,,,Half-a fixed-entry tran
 load-balancer-unreal1-pb-3-8-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-3-9-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-4-1-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal1-pb-4-10-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-4-11-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-4-12-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-10-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-11-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-12-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 load-balancer-unreal1-pb-4-2-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-4-3-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 load-balancer-unreal1-pb-4-4-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal1-pb-4-5-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-4-6-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-4-7-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-4-8-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-4-9-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-5-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-6-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-7-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-8-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-4-9-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 load-balancer-unreal1-pb-5-2-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal1-pb-5-3-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-5-4-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-5-5-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-5-6-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-5-7-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-5-3-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-5-4-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-5-5-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-5-6-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-5-7-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 load-balancer-unreal1-pb-6-1-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal1-pb-6-2-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-6-3-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal1-pb-6-4-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-6-2-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-6-3-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal1-pb-6-4-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 load-balancer-unreal2-pb-3-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-load-balancer-unreal2-pb-4-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal2-pb-5-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-load-balancer-unreal2-pb-6-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal2-pb-4-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal2-pb-5-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+load-balancer-unreal2-pb-6-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 ltl2dba-c2-unreal-pb-10-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-11-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-12-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-13-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-ltl2dba-c2-unreal-pb-14-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-ltl2dba-c2-unreal-pb-15-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
-ltl2dba-c2-unreal-pb-16-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+ltl2dba-c2-unreal-pb-14-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+ltl2dba-c2-unreal-pb-15-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+ltl2dba-c2-unreal-pb-16-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 ltl2dba-c2-unreal-pb-2-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-ltl2dba-c2-unreal-pb-25-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+ltl2dba-c2-unreal-pb-25-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 ltl2dba-c2-unreal-pb-3-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-4-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-5-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
-ltl2dba-c2-unreal-pb-50-pe,equivalent-by-parts,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
+ltl2dba-c2-unreal-pb-50-pe,unverified,,,,,"Half-a fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts: each source conjunct == its requirement, proved by black and ltlfilt."
 ltl2dba-c2-unreal-pb-6-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-7-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
 ltl2dba-c2-unreal-pb-8-pe,equivalent,equivalent,,,,Half-a fixed-entry translation; whole-formula query equivalent (black and ltlfilt agree).
@@ -189,12 +189,12 @@ ltl2dba-theta-pb-7-pe,unrepresentable,,,,,"The sole guarantee is the bicondition
 ltl2dba-theta-pb-8-pe,unrepresentable,,,,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two im | GUARANTEE (!(((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) -> (G((q) -> (F(r)))))) <-> (G(F(acc)))"
 ltl2dba27,unrepresentable,,,,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (F(G(!(p)))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`) and `G F acc -> phi` (equivalently `F G !acc | phi`); neither is a FRETI | GUARANTEE (F(G(!(p)))) <-> (G(F(acc)))"
 moddifiedledmatrix4x,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"1 combo(s), drops: guarantees_23=different,guarantees_24=different",
-morning-14a3b3a2,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
-morning-4b5e6eaa,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
-morning-c92eb242,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
-morning-f1477cc5,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
-morning-f2774e0b,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
-morning2-1cf58fc1,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
+morning-14a3b3a2,unverified,,,,,"Half-b fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts (parts.json): the propositional source guarantee == its universality requirements, and each nested-temporal conjunct == its verbatim fixed entry, proved by black and ltlfilt."
+morning-4b5e6eaa,unverified,,,,,"Half-b fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts (parts.json): the propositional source guarantee == its universality requirements, and each nested-temporal conjunct == its verbatim fixed entry, proved by black and ltlfilt."
+morning-c92eb242,unverified,,,,,"Half-b fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts (parts.json): the propositional source guarantee == its universality requirements, and each nested-temporal conjunct == its verbatim fixed entry, proved by black and ltlfilt."
+morning-f1477cc5,unverified,,,,,"Half-b fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts (parts.json): the propositional source guarantee == its universality requirements, and each nested-temporal conjunct == its verbatim fixed entry, proved by black and ltlfilt."
+morning-f2774e0b,unverified,,,,,"Half-b fixed-entry translation; whole-formula query timed out or exceeded SPOT's 32-acceptance-set limit, equivalent by parts (parts.json): the propositional source guarantee == its universality requirements, and each nested-temporal conjunct == its verbatim fixed entry, proved by black and ltlfilt."
+morning2-1cf58fc1,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent by ltlfilt, black timed out at 300 s."
 onecountergui,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
 onecounterguia1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
 onecounterguia2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_4=different,assumptions_5=different,assumptions_6=different,assumptions_7=different",
@@ -223,51 +223,51 @@ prioritized-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,"1 combo(s), drops
 prioritized-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-13-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-14-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-15-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-10-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-11-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-12-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-13-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-14-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-15-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-16-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-3-6-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-3-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-13-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-14-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-15-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-10-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-11-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-12-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-13-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-14-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-15-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-16-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
 prioritized-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-4-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-5-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-5-2-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+prioritized-arbiter-unreal1-pb-4-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-4-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-16-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-2-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
 
 If you b)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-5-32-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-5-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-6-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-6-2-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-6-32-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
-prioritized-arbiter-unreal1-pb-6-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+prioritized-arbiter-unreal1-pb-5-32-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-5-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-16-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-2-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-32-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal1-pb-6-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-10-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
@@ -275,22 +275,22 @@ See the --enable-max-accsets=N configure option.
 If you b)",,,"1 combo(s), drops: guarantees_66=different,guarantees_67=different,guarantees_68=different","68 parts, all equivalent"
 prioritized-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_6=different,guarantees_7=different,guarantees_8=different","8 parts, all equivalent"
 prioritized-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,"1 combo(s), drops: guarantees_10=different,guarantees_11=different,guarantees_12=different","12 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-30-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+prioritized-arbiter-unreal2-pb-30-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
 
 If you b)",,,"1 combo(s), drops: guarantees_496=different,guarantees_497=different,guarantees_498=different","498 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+prioritized-arbiter-unreal2-pb-4-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
 
 If you b)",,,"1 combo(s), drops: guarantees_15=different,guarantees_16=different,guarantees_17=different","17 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_36=different,guarantees_37=different,guarantees_38=different","38 parts, all equivalent"
-prioritized-arbiter-unreal2-pb-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+prioritized-arbiter-unreal2-pb-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_21=different,guarantees_22=different,guarantees_23=different","23 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_28=different,guarantees_29=different,guarantees_30=different","30 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,"1 combo(s), drops: guarantees_36=different,guarantees_37=different,guarantees_38=different","38 parts, all equivalent"
+prioritized-arbiter-unreal2-pb-8-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
@@ -314,39 +314,39 @@ round-robin-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,,"5 parts, all equ
 round-robin-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-13-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-14-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-15-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-16-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-10-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-11-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-12-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-13-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-14-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-15-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-16-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-20-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-22-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-20-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-22-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-3-6-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-3-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"8 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,,"12 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,,"12 parts, all equivalent"
 round-robin-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,,"12 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-4-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-4-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
-round-robin-arbiter-unreal1-pb-4-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal1-pb-4-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
 round-robin-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,,"5 parts, all equivalent"
 round-robin-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"8 parts, all equivalent"
-round-robin-arbiter-unreal2-pb-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
-round-robin-arbiter-unreal2-pb-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"17 parts, all equivalent"
-simple-arbiter-unreal1-pb-16-1-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
-simple-arbiter-unreal1-pb-16-2-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
-simple-arbiter-unreal1-pb-16-3-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
-simple-arbiter-unreal1-pb-16-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
-simple-arbiter-unreal1-pb-16-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+round-robin-arbiter-unreal2-pb-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"12 parts, all equivalent"
+round-robin-arbiter-unreal2-pb-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"17 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-1-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-2-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-3-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
+simple-arbiter-unreal1-pb-16-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"137 parts, all equivalent"
 simple-arbiter-unreal1-pb-2-1-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
 simple-arbiter-unreal1-pb-2-10-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
 simple-arbiter-unreal1-pb-2-12-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
@@ -359,50 +359,50 @@ simple-arbiter-unreal1-pb-2-7-pe,equivalent,equivalent,,,,"4 parts, all equivale
 simple-arbiter-unreal1-pb-2-8-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
 simple-arbiter-unreal1-pb-2-9-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-1-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
-simple-arbiter-unreal1-pb-3-11-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-11-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-2-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-3-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-4-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-5-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-6-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-3-7-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
-simple-arbiter-unreal1-pb-3-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
-simple-arbiter-unreal1-pb-3-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
+simple-arbiter-unreal1-pb-3-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"7 parts, all equivalent"
 simple-arbiter-unreal1-pb-4-1-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-12-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-10-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-12-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
 simple-arbiter-unreal1-pb-4-2-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
 simple-arbiter-unreal1-pb-4-3-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
 simple-arbiter-unreal1-pb-4-4-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
-simple-arbiter-unreal1-pb-4-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
+simple-arbiter-unreal1-pb-4-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"11 parts, all equivalent"
 simple-arbiter-unreal1-pb-5-1-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-10-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
 simple-arbiter-unreal1-pb-5-2-pe,equivalent,equivalent,,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-3-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal1-pb-5-9-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-3-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal1-pb-5-9-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
 simple-arbiter-unreal1-pb-6-1-pe,equivalent,equivalent,,,,"22 parts, all equivalent"
 simple-arbiter-unreal1-pb-6-2-pe,equivalent,equivalent,,,,"22 parts, all equivalent"
-simple-arbiter-unreal1-pb-6-3-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
-simple-arbiter-unreal1-pb-6-4-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
-simple-arbiter-unreal1-pb-6-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
-simple-arbiter-unreal1-pb-8-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"37 parts, all equivalent"
-simple-arbiter-unreal2-pb-10-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+simple-arbiter-unreal1-pb-6-3-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-4-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-6-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal1-pb-8-8-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"37 parts, all equivalent"
+simple-arbiter-unreal2-pb-10-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
 
 If you b)",,,,"56 parts, all equivalent"
 simple-arbiter-unreal2-pb-2-pe,equivalent,equivalent,,,,"4 parts, all equivalent"
-simple-arbiter-unreal2-pb-25-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+simple-arbiter-unreal2-pb-25-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
@@ -410,22 +410,22 @@ See the --enable-max-accsets=N configure option.
 If you b)",,,,"326 parts, all equivalent"
 simple-arbiter-unreal2-pb-3-pe,equivalent,equivalent,,,,"7 parts, all equivalent"
 simple-arbiter-unreal2-pb-4-pe,equivalent,equivalent,,,,"11 parts, all equivalent"
-simple-arbiter-unreal2-pb-5-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
-simple-arbiter-unreal2-pb-50-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+simple-arbiter-unreal2-pb-5-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"16 parts, all equivalent"
+simple-arbiter-unreal2-pb-50-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
 
 If you b)",,,,"1276 parts, all equivalent"
-simple-arbiter-unreal2-pb-6-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
-simple-arbiter-unreal2-pb-7-pe,equivalent-by-parts,"undecided(black=timeout,spot=timeout)",,,,"29 parts, all equivalent"
-simple-arbiter-unreal2-pb-8-pe,equivalent-by-parts,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
+simple-arbiter-unreal2-pb-6-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"22 parts, all equivalent"
+simple-arbiter-unreal2-pb-7-pe,unverified,"undecided(black=timeout,spot=timeout)",,,,"29 parts, all equivalent"
+simple-arbiter-unreal2-pb-8-pe,unverified,"undecided(black=timeout,spot=error:ltlfilt: Too many acceptance sets used.  The limit is 32.
 
 If you do not mind a slowdown, you could try recompiling Spot with a larger limit.
 See the --enable-max-accsets=N configure option.
 
 If you b)",,,,"37 parts, all equivalent"
-singlecontoller-d65ed84e,equivalent-by-parts,,,,,"Half-b fixed-entry translation; whole-formula query timed out, equivalent per requirement by parts (black and ltlfilt agree), as for its PSP mirror."
+singlecontoller-d65ed84e,equivalent,equivalent,,,,"Half-b fixed-entry translation; whole-formula query equivalent by ltlfilt, black timed out at 300 s."
 system-b0840146,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
 test4-4b82b1f4,equivalent,equivalent,,,,
 test8-88f351a6,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
@@ -433,7 +433,7 @@ test9-dd3a27e1,equivalent-after-lift,different,equivalent/equivalent/equivalent,
 time-a50cadd7,equivalent,equivalent,,,,
 twocounters,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
 twocounters2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,,
-twocounters5,equivalent-by-parts,different,"equivalent/undecided(black=timeout,spot=timeout)/equivalent",True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",lift_assume by parts
+twocounters5,unverified,different,"equivalent/undecided(black=timeout,spot=timeout)/equivalent",True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",lift_assume by parts
 twocountersdisbuta0,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
 twocountersdisbuta1,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",
 twocountersdisbuta2,equivalent-after-lift,different,equivalent/equivalent/equivalent,True,"2 combo(s), drops: assumptions_6=different,assumptions_7=different,assumptions_8=different,assumptions_9=different",

@@ -496,7 +496,7 @@ def report(args: argparse.Namespace) -> None:
                 if by_parts:
                     row["detail"] = f"{', '.join(by_parts)} by parts"
                 if all(x == "equivalent" for x in lv):
-                    row["class"] = ("equivalent-by-parts" if by_parts
+                    row["class"] = ("unverified" if by_parts
                                     else "equivalent-after-lift")
                 elif any(x in ("different", "DISAGREE") for x in lv):
                     row["class"] = "failed"
@@ -528,8 +528,13 @@ def report(args: argparse.Namespace) -> None:
                                  f"{len(parts)} parts, all equivalent")
                 drops_ok = all(v(k) == "different" for k in e["queries"]
                                if k.startswith("drop_"))
+                # Equivalent by parts only: the translation is right, but
+                # repair asks whole-specification queries, so a spec whose
+                # whole query neither solver settles is left out of every
+                # corpus, and its directory holds unverified.json
+                # (user, 2026-12-08).
                 if row["class"] == "timed-out" and not bad and drops_ok:
-                    row["class"] = "equivalent-by-parts"
+                    row["class"] = "unverified"
             if row["class"] == "timed-out" and any(
                     v(k) == "unsolved" for k in e["queries"]):
                 row["class"] = "unsolved"

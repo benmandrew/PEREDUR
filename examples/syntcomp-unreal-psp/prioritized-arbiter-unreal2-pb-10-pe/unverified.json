@@ -1,0 +1,4 @@
+{
+ "reason": "monolithic equivalence query undecided",
+ "detail": "Neither black nor ltlfilt settled the whole-formula (or lift) query within its limit; the translation is equivalent only by parts. Repair asks whole-specification implication queries, so it is left out of every corpus."
+}
