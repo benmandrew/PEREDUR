@@ -1,4 +1,0 @@
-{
- "conjunct": "GUARANTEE (G ((((p0b02time29am6323) && (! ((p0b02time29saturday) || (p0b02time29sunday)))) && (p0b0bed29occupied)) -> ((F ((((p0b02shades29open) <-> (p0p0bright0outside29brightness)) && ((p0b02roomlight29on) <-> (! (p0p0bright0outside29brightness)))) W ((p0b02room29somebody2leaves) && (p0b02room29empty)))) && (F ((p0b0bed29exit) || ((p0b02time29am7) && (F ((p0b02alarm29alarm) W (p0b0bed29exit))))))))))",
- "reason": "Since F G phi holds at every tick or at none, G(c -> F(phi W s)) == F G phi | G(c -> F s), and the second conjunct is likewise F exit | (F am7 & F G alarm) under c: disjunctions with F G that FRETISH cannot write and that the antecedent does not settle. The antecedent's G((turn_on -> X alarm) W turn_off) is fine (G(p W q) == G(p | q)), but G(x -> X F(y R z)) is G(x -> X F(y & z)) | F G z, again a disjunction with F G."
-}
