@@ -82,6 +82,10 @@ double tlsf_syntactic_similarity(const tlsf::Specification& spec,
     for (std::size_t section = 0; section < k_n_sections; ++section) {
         const Section& lhs = *spec_sections[section];
         const Section& rhs = *original_sections[section];
+        // REQUIRE and ASSERT hold at every step, so their slots compare
+        // `G psi`, as the semantic objective and the status components do.
+        const bool invariant =
+            &lhs == &spec.m_require || &lhs == &spec.m_assert;
         const std::size_t paired = std::min(lhs.size(), rhs.size());
         for (std::size_t i = 0; i < paired; ++i) {
             // A conjunct deleted on one side alone has nothing to compare
@@ -89,6 +93,13 @@ double tlsf_syntactic_similarity(const tlsf::Specification& spec,
             // scores zero. Deleted on both, the slot matches.
             if (lhs[i].m_removed || rhs[i].m_removed) {
                 total += lhs[i].m_removed && rhs[i].m_removed ? 1.0 : 0.0;
+                continue;
+            }
+            if (invariant) {
+                total += Formula::make_unary(Formula::Kind::Globally,
+                                             lhs[i].m_formula)
+                             .syntactic_similarity(Formula::make_unary(
+                                 Formula::Kind::Globally, rhs[i].m_formula));
                 continue;
             }
             total += lhs[i].m_formula.syntactic_similarity(rhs[i].m_formula);
