@@ -1,0 +1,111 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "response",
+      "p": "grant_0",
+      "s": "request_0 | !grant_0"
+    },
+    {
+      "fixed": "G((!(!(grant_0)) & X(!(grant_0))) -> X(((request_0) R (!(grant_0))))) & ((!(grant_0)) -> ((request_0) R (!(grant_0))))"
+    },
+    {
+      "pattern": "response",
+      "p": "grant_1",
+      "s": "request_1 | !grant_1"
+    },
+    {
+      "fixed": "G((!(!(grant_1)) & X(!(grant_1))) -> X(((request_1) R (!(grant_1))))) & ((!(grant_1)) -> ((request_1) R (!(grant_1))))"
+    },
+    {
+      "pattern": "response",
+      "p": "grant_2",
+      "s": "request_2 | !grant_2"
+    },
+    {
+      "fixed": "G((!(!(grant_2)) & X(!(grant_2))) -> X(((request_2) R (!(grant_2))))) & ((!(grant_2)) -> ((request_2) R (!(grant_2))))"
+    },
+    {
+      "pattern": "response",
+      "p": "grant_3",
+      "s": "request_3 | !grant_3"
+    },
+    {
+      "fixed": "G((!(!(grant_3)) & X(!(grant_3))) -> X(((request_3) R (!(grant_3))))) & ((!(grant_3)) -> ((request_3) R (!(grant_3))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_0 & grant_1) & !(grant_0 & grant_2) & !(grant_0 & grant_3) & !(grant_1 & grant_2) & !(grant_1 & grant_3) & !(grant_2 & grant_3)"
+    },
+    {
+      "fixed": "G((request_0) -> X((request_1) -> ((grant_0) & (grant_1))))"
+    },
+    {
+      "fixed": "G((request_0) -> X((request_2) -> ((grant_0) & (grant_2))))"
+    },
+    {
+      "fixed": "G((request_0) -> X((request_3) -> ((grant_0) & (grant_3))))"
+    },
+    {
+      "fixed": "G((request_1) -> X((request_2) -> ((grant_1) & (grant_2))))"
+    },
+    {
+      "fixed": "G((request_1) -> X((request_3) -> ((grant_1) & (grant_3))))"
+    },
+    {
+      "fixed": "G((request_2) -> X((request_3) -> ((grant_2) & (grant_3))))"
+    },
+    {
+      "pattern": "precedence",
+      "p": "grant_0",
+      "s": "(request_0) & (!(grant_0))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_0",
+      "s": "grant_0"
+    },
+    {
+      "pattern": "precedence",
+      "p": "grant_1",
+      "s": "(request_1) & (!(grant_1))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_1",
+      "s": "grant_1"
+    },
+    {
+      "pattern": "precedence",
+      "p": "grant_2",
+      "s": "(request_2) & (!(grant_2))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_2",
+      "s": "grant_2"
+    },
+    {
+      "pattern": "precedence",
+      "p": "grant_3",
+      "s": "(request_3) & (!(grant_3))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_3",
+      "s": "grant_3"
+    }
+  ],
+  "in_atoms": [
+    "request_0",
+    "request_1",
+    "request_2",
+    "request_3"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1",
+    "grant_2",
+    "grant_3"
+  ]
+}
