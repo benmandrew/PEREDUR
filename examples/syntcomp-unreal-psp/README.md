@@ -1,6 +1,8 @@
 # SYNTCOMP unrealisable specifications in PSP
 
-Hand translations into PSP of 22 of the 413 specifications in `examples/syntcomp-unreal/`. Each directory has the name of its TLSF source there.
+PSP translations of the unrealisable specifications in `examples/syntcomp-unreal/`. Each directory has the name of its TLSF source there. There are two groups: 22 hand translations (described first), and the 163-name "half a" list (`~/translate/psp-a.txt`), translated mechanically under the fixed-entry addendum (the "Half a" section below).
+
+The 22 hand translations are of 22 of the 413 specifications.
 
 - `spec.psp` is the translation, with readable atom names.
 - `atoms.json` maps each readable name to the atom of the `syfco -f basic` lowering of the source, one to one.
@@ -11,14 +13,17 @@ The translations were drafted from checked FRETISH translations of the same sour
 - For 15 specifications, the lowering of `spec.psp` (`ltl`), with the atoms renamed by `atoms.json`, is equivalent to the source.
 - For the other 7 (`checktimer-54e1f7d2`, `checktimer-fa8592c8`, `onecounterinrange`, `system-b0840146`, `twocounters`, `twocountersinrange` and `underapproxdemo2`), the source has the shape `g0 & (assume -> g1)` with `g0` over outputs only. PSP has no guarantee outside the implication, so the translation states `g0` as a guarantee, and its lowering is `assume -> (g0 & g1)`, which is not equivalent to the source. Instead, each of `assume`, `g0` and `g1` is equivalent to its counterpart in `lift.json`.
 
-The other 391 SYNTCOMP specifications have no PSP translation here. A 23rd, `jarvis-philippe-484face8`, is left out because the solvers timed out on one of its three parts.
+The other 391 SYNTCOMP specifications have no hand translation here. A 23rd, `jarvis-philippe-484face8`, is left out because the solvers timed out on one of its three parts.
+
+## Half a: translations under the fixed-entry addendum
+
+The 163-name half-a list carries a mechanical translation of each specification, built under the fixed-entry addendum (2026-12-08). Each source conjunct becomes a weakenable PSP pattern whose lowering equals it, or a verbatim `fixed` raw-LTL entry that repair never weakens. The translation is then equivalent to the source by construction. The patterns used are universality globally (`G phi`), response globally (`G(P -> F S)` and `G F phi`), and precedence with `p = true` for a tick-0 propositional; every other conjunct is `fixed`. Atoms are the identity map (readable name = original TLSF atom); every atom on this half is lowercase and passes the atom screen, so the map is a one-to-one bijection with input and output sides preserved. These directories hold `spec.psp`, `atoms.json` and `notes.md`, and no `lift.json`.
+
+Of the 163, **153 have a translation and 10 are excluded**. Each translation was checked against its source with black and `ltlfilt --equivalent-to`, which had to agree; nothing is accepted on argument alone. 107 are equivalent by the whole-formula query, and 46 by parts: the translator maps each source conjunct one to one onto a requirement, so each conjunct-pair (`source_i xor lowering_i`) is checked on its own, and every pair was proved by both solvers. The by-parts route settles the large load-balancer, round-robin and `ltl2dba-c2` specifications whose whole-formula query times out or exceeds SPOT's 32-acceptance-set limit. No translation was `different`, and the solvers never disagreed. The weakenable-guarantee count per translated spec ranges 1 to 7 (distribution 1:42, 2:25, 3:43, 4:26, 5:14, 6:2, 7:1). `notes.md` lists each `fixed` entry and why no pattern states it.
 
 ## Unrepresentable records
 
-Where no PSP translation exists, `<name>/unrepresentable.json` records the verbatim blocking TLSF conjunct and why no PSP form exists, in the format of the FRETISH pass (`examples/syntcomp-unreal-fret/TRANSLATING.md`). One half of the SYNTCOMP list (163 names, `~/translate/psp-a.txt`) carries these records, and all 163 are unrepresentable, with none translated and none left out for a solver timeout. The dominant blockers:
+A specification is excluded only when every guarantee conjunct must be `fixed`: then no pattern slot can be weakened and the specification cannot be repaired. `<name>/unrepresentable.json` records the reason `no weakenable guarantee` and, for each guarantee conjunct, its precise blocker. The 10 excluded on half a:
 
-- **The benchmark families (125).** The 45 round-robin-arbiter and 54 load-balancer instances carry `X` (next) in their ASSUME/ASSERT conjuncts — request stability `G(... (r & !g) -> X r ...)`, an X-guarded until, or `!(F G ...)` — and the 26 ltl2dba instances guarantee a biconditional `phi <-> G F acc` between temporal formulas. PSP has no next operator, no `F G`, and no biconditional between temporal formulas.
-- **The next-step TSL specs (18).** The 11 onecounter variants and 7 further TSL specs (`checkdoor`, `core-66f450a4`, `lilydemo04-modified`, `test8`, `test9`, `twocountersgui`, `twocountersrefined`) each rest on a next-step obligation `G(C -> X ...)` — stability one tick later, an X-release, or a shifted window `[t+1, t+n]`. FRETISH translated these with NextTimepoint, which PSP lacks; PSP's after-Q scope opens only at the first Q and cannot replicate it.
-- **The recurrence-class TSL specs (20).** The remaining TSL specs (`alllights`, `allshades`, `checkcoffemachine`, `checklight`, `coffee`, `core-4b5a2bad`, `core-fa4d4ce3`, `devicebehaviorchec`, `felixspecfixed3-core`, `intenddemo`, `light`, `lightstotal`, `window2`) need an `F G`, a temporal disjunction, or a strong until / release nested under a temporal operator. PSP, like FRETISH, is a recurrence-class language, and its event-delimited scopes add only bounded or first-occurrence bodies, so they do not help.
-
-PSP's lack of a next operator is the single most pervasive gap across the half: `X` appears in every round-robin (45), every load-balancer (54) and every next-step TSL spec (18), so 117 of the 163 contain a next obligation that PSP cannot state. The other 46 are the 26 ltl2dba biconditionals and the 20 recurrence-class TSL specs that need an `F G` or a nested until / release.
+- **`ltl2dba-r-pb-{2,3,4,5,6,7,8,10,11}` (9).** The sole guarantee is a temporal biconditional `(conjunction of G F / F G terms) <-> G F acc`. Both sides are temporal, so neither implication of the split is a pattern and no propositional part can be moved out. The blocker is the biconditional, not the `F G` alone.
+- **`lilydemo04-modified` (1).** Its three guarantees are next-step and until obligations (`G(req -> X(...))`, `G(grant -> X !grant)`, `G(cancel -> (!grant U go))`). PSP has no next operator. FRETISH states the next-step ones with NextTimepoint, so this specification is translated in the FRETISH corpus and excluded only here.
