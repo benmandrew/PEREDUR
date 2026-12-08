@@ -1,0 +1,12 @@
+{
+ "eq_time_zero": "p0p0eq0time0f1dzero1b",
+ "btn_start_stop": "p0b0btn2start2stop",
+ "btn_sec": "p0b0btn2sec",
+ "btn_min": "p0b0btn2min",
+ "time_countup_time_dt": "u0time0f1dcountup0time0dt1b",
+ "time_countdown_time_dt": "u0time0f1dcountdown0time0dt1b",
+ "time_inc_seconds_time": "u0time0f1dinc2seconds0time1b",
+ "time_inc_minutes_time": "u0time0f1dinc2minutes0time1b",
+ "time_zero": "u0time0f1dzero1b",
+ "time_time": "u0time0time"
+}
