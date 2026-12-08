@@ -1,0 +1,24 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((u0counter0f1ddec0counter1b) & (!((u0counter0f1dinc0counter1b) | (u0counter0counter)))) <-> ((!(((u0counter0f1dinc0counter1b) & (!(u0counter0counter))) <-> ((u0counter0counter) & (!(u0counter0f1dinc0counter1b))))) & (!(u0counter0f1ddec0counter1b))))"
+    },
+    {
+      "fixed": "((((p0p0in2range0counter) & (G(!((p0p0button2pressed0up) & (p0p0button2pressed0down))))) & (G(((p0p0in2range0counter) & (u0counter0counter)) -> (X(p0p0in2range0counter))))) & (G(((p0p0in2range0f1dinc0counter1b) & (u0counter0f1dinc0counter1b)) -> (X(p0p0in2range0counter))))) -> (((G(((p0p0button2pressed0up) & (p0p0in2range0f1dinc0counter1b)) <-> (u0counter0f1dinc0counter1b))) & (G(((p0p0button2pressed0down) & (p0p0in2range0f1ddec0counter1b)) <-> (u0counter0f1ddec0counter1b)))) & (G(p0p0in2range0counter)))"
+    }
+  ],
+  "in_atoms": [
+    "p0p0in2range0f1dinc0counter1b",
+    "p0p0in2range0f1ddec0counter1b",
+    "p0p0in2range0counter",
+    "p0p0button2pressed0up",
+    "p0p0button2pressed0down"
+  ],
+  "out_atoms": [
+    "u0counter0f1dinc0counter1b",
+    "u0counter0f1ddec0counter1b",
+    "u0counter0counter"
+  ]
+}

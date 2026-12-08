@@ -1,4 +1,0 @@
-{
- "conjunct": "GUARANTEE (G (((p0p0in2range0counter) && (u0counter0counter)) -> (X (p0p0in2range0counter)))) (a next-step conjunct of the implication's antecedent / assume)",
- "reason": "The specification has the lift shape g0 & (assume -> g1), and its assume (the antecedent of the GUARANTEE implication) contains a next-step obligation G(C -> X r): request/counter stability one tick later (and for onecountergui an X-release G(d -> X(e R !p))). PSP fields are propositional and no pattern under any scope lowers to a next-step obligation -- response G(P -> F S) is strictly weaker and no bounded, duration or chain body yields a bare X. Since the antecedent cannot be written as PSP assumptions, the specification is unrepresentable. FRETISH translated it with NextTimepoint, which PSP lacks."
-}
