@@ -1,0 +1,23 @@
+INFO {
+  TITLE:       "Converted TSL Specification: Heating_b02056d6"
+  DESCRIPTION: "TSL specification, which has been converted to TLSF."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    p0p0gt0outside29temperature0room29temperature;
+    p0b0room29heating29on;
+    p0b0room29heating29off;
+  }
+  OUTPUTS {
+    u0room29heating29ctrl0f1dturn2off1b;
+    u0room29heating29ctrl0f1dturn2on1b;
+    u0room29heating29ctrl0room29heating29ctrl;
+  }
+  GUARANTEE {
+    G(!(((u0room29heating29ctrl0room29heating29ctrl) && (!((u0room29heating29ctrl0f1dturn2off1b) || (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) && (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) && (!(u0room29heating29ctrl0f1dturn2off1b))))) && (!(u0room29heating29ctrl0f1dturn2on1b)))));
+    (G((!((!(p0b0room29heating29off)) <-> (p0b0room29heating29on))) && ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F((p0b0room29heating29off) && (p0b0room29heating29on)))));
+  }
+}

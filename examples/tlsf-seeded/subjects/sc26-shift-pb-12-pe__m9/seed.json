@@ -1,0 +1,15 @@
+{
+  "base": "sc26-shift-pb-12-pe",
+  "cluster": "shift",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[7] ;; ASSERT[4]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(in_7) <-> (out_8) ;; (in_4) <-> (out_5)",
+  "after": "(in_7) <-> (!(out_8)) ;; (in_4) <-> (out_6)",
+  "base_path": "examples/syntcomp26/lowered/shift-pb-12-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-generalized-buffer-pb-2-pe",
+  "cluster": "generalized_buffer",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[4] ;; GUARANTEE[2] ;; GUARANTEE[1] ;; GUARANTEE[0]",
+  "edits": "reverse-implication,reverse-implication,flip-literal,narrow-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((((!(r2b_ack_0)) & (G((!(b2r_req_0)) -> (X(!(r2b_ack_0)))))) & (G((b2r_req_0) -> (X(F(r2b_ack_0)))))) | (((!(r2b_ack_1)) & (G((!(b2r_req_1)) -> (X(!(r2b_ack_1)))))) & (G((b2r_req_1) -> (X(F(r2b_ack_1))))))) -> ((G(((s2b_req_0) | (s2b_req_1)) -> (X(F((b2r_req_0) | (b2r_req_1)))))) & (G(((!(b2r_req_0)) & (true)) | ((true) & (!(b2r_req_1)))))) ;; (((!(r2b_ack_0)) & (G((!(b2r_req_0)) -> (X(!(r2b_ack_0)))))) & (G((b2r_req_0) -> (X(F(r2b_ack_0)))))) -> ((((G((r2b_ack_0) -> (X(!(b2r_req_0))))) & (!(b2r_req_0))) & (G(((b2r_req_0) & (!(r2b_ack_0))) -> (X(b2r_req_0))))) & (G(((b2r_req_0) & (X(!(b2r_req_0)))) -> (X((!(b2r_req_0)) U ((!(b2r_req_0)) & (b2r_req_1))))))) ;; (((!(s2b_req_1)) & (G(((s2b_req_1) & (!(b2s_ack_1))) -> (X(s2b_req_1))))) & (G((b2s_ack_1) -> (X(!(s2b_req_1)))))) -> ((((G(((!(s2b_req_1)) & (X(s2b_req_1))) -> (X((!(b2s_ack_1)) & (X(F(b2s_ack_1))))))) & (G(((!(b2s_ack_1)) & (X(!(s2b_req_1)))) -> (X(!(b2s_ack_1)))))) & (G((!(b2s_ack_0)) | (!(b2s_ack_1))))) & (!(b2s_ack_0))) ;; (((!(s2b_req_0)) & (G(((s2b_req_0) & (!(b2s_ack_0))) -> (X(s2b_req_0))))) & (G((b2s_ack_0) -> (X(!(s2b_req_0)))))) -> ((((G(((!(s2b_req_0)) & (X(s2b_req_0))) -> (X((!(b2s_ack_0)) & (X(F(b2s_ack_0))))))) & (G(((!(b2s_ack_0)) & (X(!(s2b_req_0)))) -> (X(!(b2s_ack_0)))))) & (G((!(b2s_ack_0)) | (!(b2s_ack_1))))) & (!(b2s_ack_0)))",
+  "after": "((((!(r2b_ack_0)) & (G((!(b2r_req_0)) -> (X(!(r2b_ack_0)))))) & (G((b2r_req_0) -> (X(F(r2b_ack_0)))))) | (((!(r2b_ack_1)) & (G((!(b2r_req_1)) -> (X(!(r2b_ack_1)))))) & (G((b2r_req_1) -> (X(F(r2b_ack_1))))))) -> ((G((X(F((b2r_req_0) | (b2r_req_1)))) -> ((s2b_req_0) | (s2b_req_1)))) & (G(((!(b2r_req_0)) & (true)) | ((true) & (!(b2r_req_1)))))) ;; (((!(r2b_ack_0)) & (G((X(!(r2b_ack_0))) -> (!(b2r_req_0))))) & (G((b2r_req_0) -> (X(F(r2b_ack_0)))))) -> ((((G((r2b_ack_0) -> (X(!(b2r_req_0))))) & (!(b2r_req_0))) & (G(((b2r_req_0) & (!(r2b_ack_0))) -> (X(b2r_req_0))))) & (G(((b2r_req_0) & (X(!(b2r_req_0)))) -> (X((!(b2r_req_0)) U ((!(b2r_req_0)) & (b2r_req_1))))))) ;; (((!(s2b_req_1)) & (G(((s2b_req_1) & (!(b2s_ack_1))) -> (X(s2b_req_1))))) & (G((b2s_ack_1) -> (X(!(s2b_req_1)))))) -> ((((G(((!(s2b_req_1)) & (X(s2b_req_1))) -> (X((!(b2s_ack_1)) & (X(F(b2s_ack_1))))))) & (G(((!(b2s_ack_1)) & (X(s2b_req_1))) -> (X(!(b2s_ack_1)))))) & (G((!(b2s_ack_0)) | (!(b2s_ack_1))))) & (!(b2s_ack_0))) ;; (((!(s2b_req_0)) & (G(((s2b_req_0) & (!(b2s_ack_0))) -> (X(s2b_req_0))))) & (G((b2s_ack_0) -> (X(!(s2b_req_0)))))) -> ((((G(((!(s2b_req_0)) & (X(s2b_req_0))) -> (X((!(b2s_ack_0)) & (X(F(b2s_ack_0))))))) & (G(((!(b2s_ack_0)) & (X(!(s2b_req_0)))) -> (X(!(b2s_ack_0)))))) & (G(((!(b2s_ack_0)) & (!(r2b_ack_1))) | (!(b2s_ack_1))))) & (!(b2s_ack_0)))",
+  "base_path": "examples/syntcomp26/lowered/generalized-buffer-pb-2-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

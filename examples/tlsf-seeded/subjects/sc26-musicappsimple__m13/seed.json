@@ -1,0 +1,15 @@
+{
+  "base": "sc26-musicappsimple",
+  "cluster": "tsl_paper/musicapp",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!(((u0ctrl0f1dpause0mp1b) & (!((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) | (u0ctrl0ctrl)))) <-> ((!(((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) & (!(u0ctrl0ctrl))) <-> ((u0ctrl0ctrl) & (!(u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b))))) & (!(u0ctrl0f1dpause0mp1b))))) ;; G(!(((u0ctrl0f1dpause0mp1b) & (!((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) | (u0ctrl0ctrl)))) <-> ((!(((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) & (!(u0ctrl0f1dpause0mp1b))) <-> ((u0ctrl0ctrl) & (!(u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b))))) & (!(u0ctrl0f1dpause0mp1b)))))",
+  "after": "G(!(((u0ctrl0f1dpause0mp1b) & (!((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) | (u0ctrl0ctrl)))) <-> ((!(((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) & (!(u0ctrl0f1dpause0mp1b))) <-> ((u0ctrl0ctrl) & (!(u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b))))) & (!(u0ctrl0f1dpause0mp1b))))) ;; G(!(((u0ctrl0f1dpause0mp1b) & (!((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) | (u0ctrl0ctrl)))) <-> ((!(((u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b) & (!(u0ctrl0f1dpause0mp1b))) <-> ((u0ctrl0ctrl) & (!(u0ctrl0f1dplay0tr0f1dtrack2pos0mp1b1b))))) & (u0ctrl0f1dpause0mp1b))))",
+  "base_path": "examples/syntcomp26/lowered/musicappsimple.tlsf",
+  "stratum": "headline",
+  "p1": 0.0004,
+  "p2": 0.0
+}

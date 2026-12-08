@@ -1,0 +1,15 @@
+{
+  "base": "sc26-ltl2dpa10",
+  "cluster": "ltl2dpa",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[0] ;; ASSERT[0]",
+  "edits": "drop-disjunct,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((((p0) & (!(p1))) & (!(p2))) | (((!(p0)) & (p1)) & (!(p2)))) | (((!(p0)) & (!(p1))) & (p2)) ;; (((p0) & (!(p1))) & (!(p2))) | (((!(p0)) & (p1)) & (!(p2)))",
+  "after": "(((p0) & (!(p1))) & (!(p2))) | (((!(p0)) & (p1)) & (!(p2))) ;; (((p0) & (!(p1))) & (!(p2))) | (((p0) & (p1)) & (!(p2)))",
+  "base_path": "examples/syntcomp26/lowered/ltl2dpa10.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

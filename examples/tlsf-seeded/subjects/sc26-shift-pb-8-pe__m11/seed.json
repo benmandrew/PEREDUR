@@ -1,0 +1,15 @@
+{
+  "base": "sc26-shift-pb-8-pe",
+  "cluster": "shift",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[5] ;; ASSERT[3] ;; ASSERT[5] ;; ASSERT[1]",
+  "edits": "swap-signal,flip-literal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(in_5) <-> (out_6) ;; (in_3) <-> (out_4) ;; (in_5) <-> (out_0) ;; (in_1) <-> (out_2)",
+  "after": "(in_5) <-> (out_0) ;; (in_3) <-> (!(out_4)) ;; (in_5) <-> (out_7) ;; (in_1) <-> (out_7)",
+  "base_path": "examples/syntcomp26/lowered/shift-pb-8-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

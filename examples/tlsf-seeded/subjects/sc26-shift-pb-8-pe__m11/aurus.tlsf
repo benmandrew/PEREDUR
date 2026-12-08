@@ -1,0 +1,39 @@
+INFO {
+  TITLE:       "Shift"
+  DESCRIPTION: "Shifts the input by one position to the output"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    in_0;
+    in_1;
+    in_2;
+    in_3;
+    in_4;
+    in_5;
+    in_6;
+    in_7;
+  }
+  OUTPUTS {
+    out_0;
+    out_1;
+    out_2;
+    out_3;
+    out_4;
+    out_5;
+    out_6;
+    out_7;
+  }
+  GUARANTEE {
+    G ((in_0) <-> (out_1));
+    G ((in_1) <-> (out_7));
+    G ((in_2) <-> (out_3));
+    G ((in_3) <-> (!(out_4)));
+    G ((in_4) <-> (out_5));
+    G ((in_5) <-> (out_7));
+    G ((in_6) <-> (out_7));
+    G ((in_7) <-> (out_0));
+  }
+}

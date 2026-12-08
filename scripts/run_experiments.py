@@ -344,11 +344,11 @@ PSP_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
     PSP_SEEDED_DIR, ext="psp")
 
 # The TLSF seeded corpus (examples/tlsf-seeded, written by
-# scripts/seed_corpus.py): each subject is a realisable base (a TLSF ideal or a
-# SYNTCOMP 2019 realisable instance) with 2 to 4 composed faults
-# (sample-mutants --tlsf-seeded --edit-sizes), with the base as its one ideal.
-# Tracked and selected like the PSP corpus. Names carry the prefix "ts-",
-# since a base id repeats a TLSF family's name.
+# scripts/seed_corpus.py): each subject is a realisable base (a SYNTCOMP 2026
+# v2 instance with 2 to 20 live guarantee-side conjuncts) with 2 to 4 composed
+# faults (sample-mutants --tlsf-seeded --edit-sizes), with the base as its one
+# ideal. Tracked and selected like the PSP corpus. Names carry the prefix
+# "ts-", so that none clashes with a name in another table.
 TLSF_SEEDED_DIR = EXAMPLES_DIR / "tlsf-seeded"
 TLSF_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
     TLSF_SEEDED_DIR, prefix="ts-", ext="tlsf")

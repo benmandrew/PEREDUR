@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test7-2c5b09da",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0] ;; GUARANTEE[1]",
+  "edits": "flip-literal,flip-literal,next-to-eventually",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((!(((u0a0f1dval241b) & (!((u0a0f1dval251b) | (u0a0a)))) <-> ((!(((u0a0f1dval251b) & (!(u0a0a))) <-> ((u0a0a) & (!(u0a0f1dval251b))))) & (!(u0a0f1dval241b))))) & (!(((u0b0f1dval241b) & (!((u0b0f1dval251b) | (u0b0b)))) <-> ((!(((u0b0f1dval251b) & (!(u0b0b))) <-> ((u0b0b) & (!(u0b0f1dval251b))))) & (!(u0b0f1dval241b)))))) ;; G((!(((u0a0f1dval241b) & (!((u0a0f1dval251b) | (u0a0a)))) <-> ((!(((u0a0f1dval251b) & (!(u0a0a))) <-> ((u0a0a) & (!(u0a0f1dval251b))))) & (!(u0a0f1dval241b))))) & (!(((u0b0f1dval241b) & (!((u0b0f1dval251b) | (u0b0b)))) <-> ((!(((u0b0f1dval251b) & (!(u0b0b))) <-> ((u0b0b) & (u0b0f1dval251b)))) & (!(u0b0f1dval241b)))))) ;; ((G(((u0a0f1dval241b) & (u0b0f1dval251b)) -> (X(p0b0in24)))) & (G((p0b0in24) -> (X(p0b0in25))))) -> ((((G(F(p0b0in24))) & (G(F(p0b0in25)))) & (G(F(u0a0f1dval251b)))) & (G(F(u0b0f1dval241b))))",
+  "after": "G((!(((u0a0f1dval241b) & (!((u0a0f1dval251b) | (u0a0a)))) <-> ((!(((u0a0f1dval251b) & (!(u0a0a))) <-> ((u0a0a) & (!(u0a0f1dval251b))))) & (!(u0a0f1dval241b))))) & (!(((u0b0f1dval241b) & (!((u0b0f1dval251b) | (u0b0b)))) <-> ((!(((u0b0f1dval251b) & (!(u0b0b))) <-> ((u0b0b) & (u0b0f1dval251b)))) & (!(u0b0f1dval241b)))))) ;; G((!(((!(u0a0f1dval241b)) & (!((u0a0f1dval251b) | (u0a0a)))) <-> ((!(((u0a0f1dval251b) & (!(u0a0a))) <-> ((u0a0a) & (!(u0a0f1dval251b))))) & (!(u0a0f1dval241b))))) & (!(((u0b0f1dval241b) & (!((u0b0f1dval251b) | (u0b0b)))) <-> ((!(((u0b0f1dval251b) & (!(u0b0b))) <-> ((u0b0b) & (u0b0f1dval251b)))) & (!(u0b0f1dval241b)))))) ;; ((G(((u0a0f1dval241b) & (u0b0f1dval251b)) -> (F(p0b0in24)))) & (G((p0b0in24) -> (X(p0b0in25))))) -> ((((G(F(p0b0in24))) & (G(F(p0b0in25)))) & (G(F(u0a0f1dval251b)))) & (G(F(u0b0f1dval241b))))",
+  "base_path": "examples/syntcomp26/lowered/test7-2c5b09da.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

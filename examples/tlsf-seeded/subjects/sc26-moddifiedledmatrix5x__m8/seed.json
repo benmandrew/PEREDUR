@@ -1,0 +1,15 @@
+{
+  "base": "sc26-moddifiedledmatrix5x",
+  "cluster": "tsl_paper/ledmatrix",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[6] ;; ASSERT[7] ;; ASSERT[9] ;; ASSERT[8]",
+  "edits": "swap-signal,flip-literal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(((u0driver2pin0driver2pin) & (!(u0driver2pin0f1dlow1b))) <-> ((u0driver2pin0f1dlow1b) & (!(u0driver2pin0driver2pin)))) ;; !(((u0extclock0f1dhigh1b) & (!((u0extclock0f1dlow1b) | (u0extclock0extclock)))) <-> ((!(((u0extclock0f1dlow1b) & (!(u0extclock0extclock))) <-> ((u0extclock0extclock) & (!(u0extclock0f1dlow1b))))) & (!(u0extclock0f1dhigh1b)))) ;; !(((u0ramwrite0f1dwriteramnone1b) & (!((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) | (u0ramwrite0ramwrite)))) <-> ((!(((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) & (!(u0ramwrite0ramwrite))) <-> ((u0ramwrite0ramwrite) & (!(u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b))))) & (!(u0ramwrite0f1dwriteramnone1b)))) ;; !(((!(((u0rampos0f1drampos250coordx0f1dinc2y0coordy1b1b) & (!(u0rampos0rampos))) <-> ((u0rampos0rampos) & (!(u0rampos0f1drampos250coordx0f1dinc2y0coordy1b1b))))) & (!((u0rampos0f1drampos2r0xcoordinate0ycoordinate1b) | (u0rampos0f1drampos240coordx0f1dinc2y0coordy1b1b)))) <-> ((!(((u0rampos0f1drampos2r0xcoordinate0ycoordinate1b) & (!(u0rampos0f1drampos240coordx0f1dinc2y0coordy1b1b))) <-> ((u0rampos0f1drampos240coordx0f1dinc2y0coordy1b1b) & (!(u0rampos0f1drampos2r0xcoordinate0ycoordinate1b))))) & (!((u0rampos0f1drampos250coordx0f1dinc2y0coordy1b1b) | (u0rampos0rampos)))))",
+  "after": "!(((u0driver2pin0driver2pin) & (!(u0driver2pin0f1dlow1b))) <-> ((u0coordx0f1dinc2x0coordx1b) & (!(u0driver2pin0driver2pin)))) ;; !(((u0extclock0f1dhigh1b) & (!((u0extclock0f1dlow1b) | (u0extclock0extclock)))) <-> ((!(((u0extclock0f1dlow1b) & (!(u0extclock0extclock))) <-> ((!(u0extclock0extclock)) & (!(u0extclock0f1dlow1b))))) & (!(u0extclock0f1dhigh1b)))) ;; !(((u0ramwrite0f1dwriteramnone1b) & (!((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) | (u0ramwrite0ramwrite)))) <-> ((!(((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) & (!(u0ramwrite0f1dwriteramnone1b))) <-> ((u0ramwrite0ramwrite) & (!(u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b))))) & (!(u0ramwrite0f1dwriteramnone1b)))) ;; !(((!(((u0rampos0f1drampos250coordx0f1dinc2y0coordy1b1b) & (!(u0rampos0rampos))) <-> ((u0rampos0rampos) & (!(u0rampos0f1drampos250coordx0f1dinc2y0coordy1b1b))))) & (!((u0rampos0f1drampos2r0xcoordinate0ycoordinate1b) | (u0rampos0f1drampos240coordx0f1dinc2y0coordy1b1b)))) <-> ((!(((u0rampos0f1drampos2r0xcoordinate0ycoordinate1b) & (!(u0rampos0f1drampos240coordx0f1dinc2y0coordy1b1b))) <-> ((u0rampos0f1drampos240coordx0f1dinc2y0coordy1b1b) & (!(u0rampos0f1drampos2r0xcoordinate0ycoordinate1b))))) & (!((u0rampos0f1drampos250coordx0f1dinc2y0coordy1b1b) | (u0color0color)))))",
+  "base_path": "examples/syntcomp26/lowered/moddifiedledmatrix5x.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

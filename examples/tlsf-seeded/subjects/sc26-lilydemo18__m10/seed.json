@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lilydemo18",
+  "cluster": "lily",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[2] ;; ASSERT[5] ;; ASSERT[1]",
+  "edits": "flip-literal,widen-literal,widen-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "!((a0) & (a3)) ;; !((a2) & (a3)) ;; !((a0) & (a2))",
+  "after": "!((a0) & (!(a3))) ;; !(((a2) | (a0)) & (a3)) ;; !(((a0) | (a1)) & (a2))",
+  "base_path": "examples/syntcomp26/lowered/lilydemo18.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0218,
+  "p2": 0.0124
+}

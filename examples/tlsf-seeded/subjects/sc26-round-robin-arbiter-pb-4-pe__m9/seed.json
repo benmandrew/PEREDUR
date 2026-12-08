@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-4-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[3] ;; GUARANTEE[0] ;; GUARANTEE[0] ;; GUARANTEE[1]",
+  "edits": "eventually-to-always,flip-literal,reverse-implication,drop-antecedent",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((r_3) -> (F(g_3))) ;; G((r_0) -> (F(g_0))) ;; G((!(r_0)) -> (F(g_0))) ;; G((r_1) -> (F(g_1)))",
+  "after": "G((r_3) -> (G(g_3))) ;; G((!(r_0)) -> (F(g_0))) ;; G((F(g_0)) -> (!(r_0))) ;; G(F(g_1))",
+  "base_path": "examples/syntcomp26/lowered/round-robin-arbiter-pb-4-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

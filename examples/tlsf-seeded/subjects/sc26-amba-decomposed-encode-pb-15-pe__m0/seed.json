@@ -1,0 +1,15 @@
+{
+  "base": "sc26-amba-decomposed-encode-pb-15-pe",
+  "cluster": "amba/amba_decomposed",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[10] ;; ASSERT[8]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(hready) -> ((X(((((true) & (hmaster_3)) & (!(hmaster_2))) & (hmaster_1)) & (!(hmaster_0)))) <-> (hgrant_10)) ;; (hready) -> ((X(((((true) & (hmaster_3)) & (!(hmaster_2))) & (!(hmaster_1))) & (!(hmaster_0)))) <-> (hgrant_8))",
+  "after": "(hgrant_8) -> ((X(((((true) & (hmaster_3)) & (!(hmaster_2))) & (hmaster_1)) & (!(hmaster_0)))) <-> (hgrant_10)) ;; (hready) -> ((X(((((true) & (hmaster_3)) & (!(hmaster_2))) & (!(hmaster_1))) & (!(hmaster_0)))) <-> (!(hgrant_8)))",
+  "base_path": "examples/syntcomp26/lowered/amba-decomposed-encode-pb-15-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}
