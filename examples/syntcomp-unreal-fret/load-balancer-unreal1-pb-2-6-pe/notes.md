@@ -1,0 +1,17 @@
+# load-balancer-unreal1-pb-2-6-pe
+
+Auto-translated under the fixed-entry rule: each source conjunct is a
+weakenable FRETISH sentence where its lowering matches, else a
+`fixed` entry. Atoms are the identity map (readable = original).
+
+Weakenable guarantee slots: 2. Fixed entries: 8.
+
+Fixed entries (no FRETISH sentence form):
+- [assumption] `G(((idle) & (X((!(grant_0)) & (!(grant_1))))) -> (X(idle)))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [assumption] `G((X(!(grant_0))) | (X(((!(request_0)) & (!(idle))) U ((!(request_0)) & (idle)))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G(X(((!(grant_0)) & (true)) | ((true) & (!(grant_1)))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G((X(grant_0)) -> (request_0))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G((X(grant_1)) -> (request_1))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G(((request_0) & (X(request_1))) -> (X(X(X(X(X(X((grant_0) & (grant_1)))))))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `!(F(G((request_0) & (X(!(grant_0))))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `!(F(G((request_1) & (X(!(grant_1))))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
