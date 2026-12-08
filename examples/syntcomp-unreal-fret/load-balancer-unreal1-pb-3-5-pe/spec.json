@@ -1,0 +1,86 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "idle",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "fixed": "G(((idle) & (X(((!(grant_0)) & (!(grant_1))) & (!(grant_2))))) -> (X(idle)))"
+    },
+    {
+      "fixed": "G((X(!(grant_0))) | (X(((!(request_0)) & (!(idle))) U ((!(request_0)) & (idle)))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "fixed": "G(X((((!(grant_0)) & (!(grant_1))) & (true)) | ((((!(grant_0)) & (true)) | ((true) & (!(grant_1)))) & (!(grant_2)))))"
+    },
+    {
+      "fixed": "G((X(grant_0)) -> (request_0))"
+    },
+    {
+      "fixed": "G((X(grant_1)) -> (request_1))"
+    },
+    {
+      "fixed": "G((X(grant_2)) -> (request_2))"
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "grant_1",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "request_0",
+      "condition-type": "continual",
+      "response": "grant_2",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!(idle)",
+      "condition-type": "continual",
+      "response": "((!(grant_0)) & (!(grant_1))) & (!(grant_2))",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_1))) -> (X(X(X(X(X((grant_0) & (grant_1))))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_2))) -> (X(X(X(X(X((grant_0) & (grant_2))))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_2))) -> (X(X(X(X(X((grant_1) & (grant_2))))))))"
+    },
+    {
+      "fixed": "!(F(G((request_0) & (X(!(grant_0))))))"
+    },
+    {
+      "fixed": "!(F(G((request_1) & (X(!(grant_1))))))"
+    },
+    {
+      "fixed": "!(F(G((request_2) & (X(!(grant_2))))))"
+    }
+  ],
+  "in_atoms": [
+    "idle",
+    "request_0",
+    "request_1",
+    "request_2"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1",
+    "grant_2"
+  ],
+  "modes": []
+}
