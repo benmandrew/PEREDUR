@@ -46,9 +46,9 @@ SearchOutput<Specification> run_monolithic(
                              cfg.assumption_vacuity);
     const std::vector<Specification> seed_population(cfg.population_size,
                                                      original);
-    SearchResult<Specification> searched =
-        run_generations(cfg, score_population(cfg, seed_population, fitness),
-                        fitness, filters, random_source, accumulator, budget);
+    SearchResult<Specification> searched = run_generations(
+        cfg, score_population(cfg, seed_population, fitness), fitness, filters,
+        random_source, accumulator, budget, &original);
     // On every run, as on FRETISH and PSP. The rule launches no process and
     // draws nothing, and its syntactic memo holds verdicts that are a function
     // of their key alone, so warming it moves no later decision.

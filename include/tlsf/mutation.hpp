@@ -14,6 +14,9 @@
 #include "prop_formula.hpp"
 #include "tlsf/specification.hpp"
 
+template <typename Spec>
+struct ParentContextT;
+
 /// Mutates @p spec by rewriting exactly one section formula. The assumption
 /// side (INITIALLY, REQUIRE, ASSUME) is chosen with probability
 /// `cfg.tlsf_p_assumption` and the guarantee side (PRESET, ASSERT, GUARANTEE)
@@ -39,9 +42,18 @@
 /// probability `cfg.tlsf_p_clone_assumption` that appended assumption is
 /// instead a copy of an existing live ASSUME conjunct, which later generations
 /// mutate; the template stands in when there is nothing live to copy.
-tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
-                                const RandomSource& random_source,
-                                const Config& cfg);
+///
+/// Under `cfg.blame_targeted_slots`, @p parent narrows the formulae the slot
+/// draw picks from, after the side is drawn and without a draw of its own. An
+/// unrealizable parent's guarantee side keeps the conjuncts its MRS walk
+/// refused, and its assumption side keeps every live conjunct. Under
+/// `cfg.blame_realizable`, a realizable parent keeps the conjuncts that differ
+/// from the original's in the same section and position, taking the other
+/// side when the drawn one has none. A list left empty keeps the whole side.
+tlsf::Specification tlsf_mutate(
+    const tlsf::Specification& spec, const RandomSource& random_source,
+    const Config& cfg,
+    const ParentContextT<tlsf::Specification>* parent = nullptr);
 
 /// Simplifies each section formula's propositional subtrees in place via
 /// Formula::simplify(), which leaves any temporal nodes (and therefore the

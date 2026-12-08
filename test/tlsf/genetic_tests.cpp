@@ -10,6 +10,7 @@
 #include "correctness_filter.hpp"
 #include "filter/implication.hpp"
 #include "genetic/generation.hpp"
+#include "genetic/mutation.hpp"
 #include "genetic/random_source.hpp"
 #include "prop_formula.hpp"
 #include "test_registry.hpp"
@@ -775,6 +776,69 @@ TEST(test_mutation_and_crossover_survive_a_deep_guarantee) {
                    "deep crossover: the guarantee survives");
         }
     });
+}
+
+// Three GUARANTEE conjuncts and one ASSUME conjunct, for blame narrowing.
+tlsf::Specification blame_subject() {
+    tlsf::Specification spec;
+    spec.m_inputs = {"a"};
+    spec.m_outputs = {"b"};
+    spec.m_assume = {Formula("G F a")};
+    spec.m_guarantee = {Formula("G b"), Formula("G (a -> b)"),
+                        Formula("G F b")};
+    return spec;
+}
+
+Config blame_config(double p_assumption) {
+    Config cfg;
+    cfg.blame_targeted_slots = true;
+    cfg.p_add_assumption = 0.0;
+    cfg.p_remove_guarantee = 0.0;
+    cfg.tlsf_p_assumption = p_assumption;
+    return cfg;
+}
+
+TEST(test_blame_mutates_only_the_refused_guarantee) {
+    const tlsf::Specification spec = blame_subject();
+    const Config cfg = blame_config(0.0);
+    ParentContextT<tlsf::Specification> parent;
+    parent.status = 1.0 / 3.0;
+    parent.refused_guarantees = {1};
+    bool reached = false;
+    for (std::size_t seed = 0; seed < 40; ++seed) {
+        const tlsf::Specification mutated =
+            tlsf_mutate(spec, make_random_source_from_seed(seed), cfg, &parent);
+        expect(mutated.m_guarantee[0] == spec.m_guarantee[0] &&
+                   mutated.m_guarantee[2] == spec.m_guarantee[2],
+               "blame: seed " + std::to_string(seed) +
+                   " rewrote a guarantee the walk kept");
+        reached = reached || !(mutated.m_guarantee[1] == spec.m_guarantee[1]);
+    }
+    expect(reached, "blame: the refused guarantee should be rewritten");
+}
+
+TEST(test_blame_mutates_only_slots_off_the_original) {
+    const tlsf::Specification original = blame_subject();
+    tlsf::Specification spec = original;
+    spec.m_guarantee[2] = Formula("F b");
+    ParentContextT<tlsf::Specification> parent;
+    parent.status = 1.0;
+    parent.realizable = true;
+    parent.original = &original;
+    // Under p_assumption = 1 the drawn side holds no slot off the original,
+    // so the narrowing takes the guarantee side.
+    for (const double p_assumption : {0.0, 1.0}) {
+        const Config cfg = blame_config(p_assumption);
+        for (std::size_t seed = 0; seed < 40; ++seed) {
+            const tlsf::Specification mutated = tlsf_mutate(
+                spec, make_random_source_from_seed(seed), cfg, &parent);
+            expect(mutated.m_assume == spec.m_assume &&
+                       mutated.m_guarantee[0] == spec.m_guarantee[0] &&
+                       mutated.m_guarantee[1] == spec.m_guarantee[1],
+                   "blame: seed " + std::to_string(seed) +
+                       " rewrote a slot equal to the original's");
+        }
+    }
 }
 
 }  // namespace

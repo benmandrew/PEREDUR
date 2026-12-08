@@ -120,7 +120,9 @@ struct SlotCoverage;
 
 /// What breeding knows about the parent an offspring descends from, handed to
 /// mutate_specification so that it can aim its move. Built per offspring by
-/// breed_offspring from the parent's Scored entry, on the FRETISH path only.
+/// breed_offspring from the parent's Scored entry. TLSF builds one only under
+/// Config::blame_targeted_slots, and tlsf_mutate reads its status, refused set
+/// and original alone.
 ///
 /// Breeding mutates before it crosses over, so the offspring mutation sees is
 /// still a copy of this parent.
@@ -179,9 +181,9 @@ struct SlotCoverageStats {
     inline static std::atomic<std::size_t> n_weighted{0};
 };
 
-/// How often mutate_specification drew its slot from a targeted list under
-/// Config::blame_targeted_slots, over a run. Reported under `--diagnostics`
-/// and in run.json.
+/// How often mutate_specification or tlsf_mutate drew its slot from a
+/// targeted list under Config::blame_targeted_slots, over a run. Reported under
+/// `--diagnostics` and in run.json.
 struct SlotTargetingStats {
     /// Rewrites whose slot was drawn from a list narrower than every live
     /// weakenable slot.

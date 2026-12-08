@@ -66,26 +66,41 @@ void split_into(const Formula& formula, std::vector<Formula>& out) {
 
 // Deleted conjuncts contribute no parts: the MRS walk grades what the
 // specification still asks the system to do, and they ask nothing.
+// @p first_slot is the guarantee slot index of the section's first entry.
 void append_section(const Section& section, std::size_t section_id,
-                    std::vector<CoreFormula>& out) {
-    for (const Formula& formula : live_formulae(section)) {
+                    std::size_t first_slot, std::vector<CoreFormula>& out,
+                    std::vector<std::size_t>* owners) {
+    for (std::size_t i = 0; i < section.size(); ++i) {
+        if (section[i].m_removed) {
+            continue;
+        }
         std::vector<Formula> parts;
-        split_into(formula, parts);
+        split_into(section[i].m_formula, parts);
         for (Formula& part : parts) {
             out.push_back({section_id, std::move(part)});
+            if (owners != nullptr) {
+                owners->push_back(first_slot + i);
+            }
         }
     }
 }
 
 }  // namespace
 
-std::vector<CoreFormula> split_guarantee_parts(const Specification& spec) {
+std::vector<CoreFormula> split_guarantee_parts(
+    const Specification& spec, std::vector<std::size_t>* owners) {
     std::vector<CoreFormula> parts;
     parts.reserve(spec.m_preset.size() + spec.m_assert.size() +
                   spec.m_guarantee.size());
-    append_section(spec.m_preset, k_preset, parts);
-    append_section(spec.m_assert, k_assert, parts);
-    append_section(spec.m_guarantee, k_guarantee, parts);
+    if (owners != nullptr) {
+        owners->clear();
+    }
+    const std::size_t n_preset = spec.m_preset.size();
+    const std::size_t n_assert = spec.m_assert.size();
+    append_section(spec.m_preset, k_preset, 0, parts, owners);
+    append_section(spec.m_assert, k_assert, n_preset, parts, owners);
+    append_section(spec.m_guarantee, k_guarantee, n_preset + n_assert, parts,
+                   owners);
     return parts;
 }
 

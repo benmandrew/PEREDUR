@@ -253,4 +253,22 @@ TEST(test_aggregate_scores_in_unit_interval) {
            "aggregate: the weighted score stays within [0, 1]");
 }
 
+TEST(test_status_reports_the_refused_conjunct) {
+    // Slot 0 is a tombstone and slot 1 splits into two parts, so parts and
+    // slots disagree. Slot 1 alone is realizable (o held true), and slot 2
+    // lets o hold only with i, which the environment can keep false.
+    const Config cfg;
+    tlsf::Specification spec = parse_main(
+        "INPUTS { i; } OUTPUTS { o; } "
+        "GUARANTEE { o; G(i -> o) & G F o; G(o -> i); }");
+    spec.m_guarantee[0].m_removed = true;
+    std::vector<std::size_t> refused;
+    const double score =
+        tlsf_status(spec, cfg, {}, ComponentCheck::Included, &refused);
+    expect(std::abs(score - (2.0 / 3.0)) < 1e-9,
+           "status: the walk should keep two of three parts");
+    expect(refused == std::vector<std::size_t>{2},
+           "status: the refused set should name guarantee slot 2");
+}
+
 }  // namespace

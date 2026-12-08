@@ -353,29 +353,24 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      ""},
     {"mutation", "blame_targeted_slots", &Config::blame_targeted_slots,
      KeyCheck::None, KeyReader::Ordered,
-     "FRETISH and PSP only: draw a rewrite's slot from where the parent's "
-     "status "
-     "points. An unrealizable parent draws from the guarantees its MRS walk "
-     "refused plus every assumption, a realizable one from the slots that "
-     "differ from the original; an empty list or a crossover offspring keeps "
-     "every live weakenable slot. Costs no draw.",
-     "FRETISH and PSP only: aim a rewrite at the guarantees the parent's MRS "
-     "walk "
-     "refused\n"
-     "(and the assumptions) when the parent is unrealizable, or at the slots "
-     "that\n"
-     "differ from the original when it is realizable. Off by default.\n"},
+     "Draw a rewrite's slot from where the parent's status points. An "
+     "unrealizable parent draws from the guarantees its MRS walk refused plus "
+     "every assumption, a realizable one from the slots that differ from the "
+     "original; on TLSF only the drawn side's list is narrowed. An empty list "
+     "or a crossover offspring keeps every live weakenable slot. Costs no "
+     "draw.",
+     "Aim a rewrite at the guarantees the parent's MRS walk refused (and the\n"
+     "assumptions) when the parent is unrealizable, or at the slots that "
+     "differ\n"
+     "from the original when it is realizable. On by default.\n"},
     {"mutation", "blame_realizable", &Config::blame_realizable, KeyCheck::None,
      KeyReader::Ordered,
-     "FRETISH and PSP only, under blame_targeted_slots: whether a realizable "
-     "parent's "
-     "slot is drawn from the slots that differ from the original. False "
+     "Under blame_targeted_slots: whether a realizable parent's slot is drawn "
+     "from the slots that differ from the original. False "
      "leaves a realizable parent every live weakenable slot, while an "
      "unrealizable parent is still narrowed. Costs no draw.",
-     "FRETISH and PSP only, under blame_targeted_slots: narrow a realizable "
-     "parent's "
-     "rewrite\n"
-     "to the slots that differ from the original. Set to false to narrow only "
+     "Under blame_targeted_slots: narrow a realizable parent's rewrite to the\n"
+     "slots that differ from the original. Set to false to narrow only "
      "an\n"
      "unrealizable parent. On by default.\n"},
     {"mutation", "direction_gated", &Config::direction_gated_mutation,

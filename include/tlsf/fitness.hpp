@@ -51,9 +51,15 @@ double tlsf_syntactic_similarity(const tlsf::Specification& spec,
 /// @p component_check says whether the score tests its own components; the
 /// split scoring path runs each of those queries as a dispatch item of its own
 /// and passes ComponentCheck::Skipped so the same query is not asked twice.
+///
+/// Where @p refused_slots is given, it is filled under StatusGrading::Mrs with
+/// the guarantee conjuncts the walk refused a part of, as ascending indices
+/// into `tlsf::guarantee_slots(spec)` (tombstones included). It is left empty
+/// under StatusGrading::Aurus, and when the walk did not run.
 double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
                    const std::vector<std::size_t>& admission_order = {},
-                   ComponentCheck component_check = ComponentCheck::Included);
+                   ComponentCheck component_check = ComponentCheck::Included,
+                   std::vector<std::size_t>* refused_slots = nullptr);
 
 /// The components @ref tlsf_status tests individually: the formula of every
 /// live entry of all six sections, in section order, with REQUIRE and ASSERT

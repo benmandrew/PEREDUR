@@ -594,11 +594,110 @@ std::vector<std::string> section_atom_pool(const tlsf::Specification& spec,
     return side_atom_pool(spec);
 }
 
+// The index of @p slot in its side's slot list, which reads the side's three
+// sections in order with tombstones included: the numbering of
+// tlsf::assumption_slots, tlsf::guarantee_slots and the refused set.
+std::size_t flat_index(const std::vector<Section*>& sections,
+                       const Slot& slot) {
+    std::size_t offset = slot.m_index;
+    for (std::size_t i = 0; i < slot.m_section_index; ++i) {
+        offset += sections[i]->size();
+    }
+    return offset;
+}
+
+// The slots of @p slots whose conjunct differs from the one at the
+// same section and position of @p original, or has none there: the pairing
+// tlsf::steps_towards reads.
+std::vector<Slot> slots_differing(const std::vector<Slot>& slots,
+                                  const std::vector<const Section*>& original) {
+    std::vector<Slot> differing;
+    for (const Slot& slot : slots) {
+        const Section& theirs = *original[slot.m_section_index];
+        if (slot.m_index >= theirs.size() || theirs[slot.m_index].m_removed ||
+            !((*slot.m_section)[slot.m_index].m_formula ==
+              theirs[slot.m_index].m_formula)) {
+            differing.push_back(slot);
+        }
+    }
+    return differing;
+}
+
+std::vector<const Section*> original_side(const tlsf::Specification& original,
+                                          bool assumption_side) {
+    if (assumption_side) {
+        const auto sections = tlsf::assumption_sections_of(original);
+        return {sections[0], sections[1], sections[2]};
+    }
+    const auto sections = tlsf::guarantee_sections_of(original);
+    return {sections[0], sections[1], sections[2]};
+}
+
+// Under blame_targeted_slots, narrows @p slots, the live slots of the side
+// @p assumption_side names, to those the parent's status aims at, switching
+// the side where only the other one has any. Draws nothing.
+void narrow_by_blame(tlsf::Specification& mutated,
+                     const ParentContextT<tlsf::Specification>* parent,
+                     const Config& cfg, bool& assumption_side,
+                     std::vector<Section*>& sections,
+                     std::vector<Slot>& slots) {
+    if (!cfg.blame_targeted_slots || parent == nullptr ||
+        !parent->status.has_value()) {
+        return;
+    }
+    if (!parent->realizable) {
+        // Strengthening any assumption can help, so the assumption side keeps
+        // every slot. An empty refused set means the walk never graded the
+        // parent, so it says nothing about where the conflict lies.
+        if (assumption_side || parent->refused_guarantees.empty()) {
+            return;
+        }
+        std::vector<Slot> refused;
+        for (const Slot& slot : slots) {
+            if (std::binary_search(parent->refused_guarantees.begin(),
+                                   parent->refused_guarantees.end(),
+                                   flat_index(sections, slot))) {
+                refused.push_back(slot);
+            }
+        }
+        if (!refused.empty() && refused.size() < slots.size()) {
+            SlotTargetingStats::n_targeted++;
+            slots = std::move(refused);
+        }
+        return;
+    }
+    if (!cfg.blame_realizable || parent->original == nullptr) {
+        return;
+    }
+    const tlsf::Specification& original = *parent->original;
+    std::vector<Slot> differing =
+        slots_differing(slots, original_side(original, assumption_side));
+    if (!differing.empty()) {
+        if (differing.size() < slots.size()) {
+            SlotTargetingStats::n_targeted++;
+            slots = std::move(differing);
+        }
+        return;
+    }
+    // Only a slot that differs can step back towards the original, so the
+    // other side is taken where it holds one and the drawn side does not.
+    std::vector<Section*> other = side_sections(mutated, !assumption_side);
+    differing = slots_differing(live_slots(other),
+                                original_side(original, !assumption_side));
+    if (differing.empty()) {
+        return;
+    }
+    SlotTargetingStats::n_targeted++;
+    assumption_side = !assumption_side;
+    sections = std::move(other);
+    slots = std::move(differing);
+}
+
 }  // namespace
 
-tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
-                                const RandomSource& random_source,
-                                const Config& cfg) {
+tlsf::Specification tlsf_mutate(
+    const tlsf::Specification& spec, const RandomSource& random_source,
+    const Config& cfg, const ParentContextT<tlsf::Specification>* parent) {
     // Low-probability structural action: add a new environment assumption.
     // Available whenever the assumption atom pool (inputs ∪ outputs) is
     // non-empty, so a spec with outputs but no inputs can still gain one.
@@ -637,6 +736,7 @@ tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
     if (slots.empty()) {
         return spec;
     }
+    narrow_by_blame(mutated, parent, cfg, assumption_side, sections, slots);
 
     // The atom pool follows the *section*, so the slot is drawn before the
     // pool can be built.

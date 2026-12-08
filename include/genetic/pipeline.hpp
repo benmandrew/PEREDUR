@@ -265,9 +265,10 @@ std::size_t draw_partner(std::size_t first, std::size_t top_n,
 /// part-way through, which is the only way it returns short. A null or inactive
 /// budget cannot, so the default configuration always fills every slot.
 ///
-/// FRETISH mutation is handed a ParentContext built from the parent's Scored
-/// entry, @p status_objective naming the status in its objective vector and
-/// @p original lent to it unchanged. Building it draws nothing.
+/// FRETISH and PSP mutation are handed a ParentContext built from the parent's
+/// Scored entry, @p status_objective naming the status in its objective vector
+/// and @p original lent to it unchanged; TLSF mutation is handed one under
+/// Config::blame_targeted_slots. Building it draws nothing.
 ///
 /// Where @p origins is given, each FRETISH offspring's OffspringOrigin is
 /// appended to it, in the order of the returned offspring. Classifying draws

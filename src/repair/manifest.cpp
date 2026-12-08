@@ -564,7 +564,8 @@ void write_run_manifest(const std::string& output_dir,
         // Zero whenever the key is off.
         {"n_targeted_mutations", SlotTargetingStats::n_targeted.load()},
         // Every FRETISH and PSP mutation, and those that reached the slot draw,
-        // which n_targeted_mutations is a subset of. Zero on the TLSF path.
+        // which their n_targeted_mutations is a subset of. Zero on the TLSF
+        // path, which counts n_targeted_mutations alone.
         {"n_mutations", MutationStats::n_mutations.load()},
         {"n_slot_draws", MutationStats::n_slot_draws.load()},
         // Candidates maximality demotion moved one front down at survivor

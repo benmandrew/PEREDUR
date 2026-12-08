@@ -42,6 +42,8 @@
 #include "requirement.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
+#include "tlsf/mutation.hpp"
+#include "tlsf/specification.hpp"
 
 namespace {
 
@@ -140,9 +142,9 @@ Config golden_config() {
     // arm returns before the RandomSource at any value. Pinned so a golden that
     // gains one fails here rather than re-recording.
     cfg.p_stop = 0.15;
-    // Off, its default. The golden fitness has no status objective, so the
-    // arm would leave every list alone even on; pinned so that a golden
-    // gaining one fails here rather than re-recording.
+    // Off, against its default of on since 2026-12-08. The golden fitness has
+    // no status objective, so the arm would leave every list alone even on;
+    // pinned so that a golden gaining one fails here rather than re-recording.
     cfg.blame_targeted_slots = false;
     // On, its default; it is read only under blame_targeted_slots, which is
     // off above. Pinned so that flipping its default is a decision.
@@ -765,6 +767,61 @@ TEST(test_same_seed_reproduces_evolution) {
     expect(first == second,
            "golden population: two runs from the same seed should produce an "
            "identical population");
+}
+
+// The TLSF narrowing shrinks the list the slot draw indexes and nothing else:
+// off, a parent changes neither stream nor offspring; on, the draws keep their
+// number and only the slot draw's bound moves.
+TEST(test_tlsf_slot_targeting_costs_no_draw) {
+    tlsf::Specification spec;
+    spec.m_inputs = {"a"};
+    spec.m_outputs = {"b"};
+    spec.m_assume = {Formula("G F a")};
+    spec.m_guarantee = {Formula("G b"), Formula("G (a -> b)"),
+                        Formula("G F b")};
+    ParentContextT<tlsf::Specification> parent;
+    parent.status = 1.0 / 3.0;
+    parent.refused_guarantees = {1};
+
+    struct Outcome {
+        std::vector<std::pair<std::size_t, std::size_t>> draws;
+        tlsf::Specification mutated;
+    };
+    const auto mutate =
+        [&spec](const Config& cfg,
+                const ParentContextT<tlsf::Specification>* context) {
+            auto trace = std::make_shared<DrawTrace>();
+            const RandomSource source = make_recording_source(k_seed, trace);
+            Outcome outcome;
+            outcome.mutated = tlsf_mutate(spec, source, cfg, context);
+            outcome.draws = trace->draws;
+            return outcome;
+        };
+
+    Config off = golden_config();
+    off.p_add_assumption = 0.0;
+    off.p_remove_guarantee = 0.0;
+    off.tlsf_p_assumption = 0.0;
+    const Outcome without = mutate(off, nullptr);
+    const Outcome with = mutate(off, &parent);
+    expect(with.draws == without.draws && with.mutated == without.mutated,
+           "tlsf blame: off, a parent context must change neither the draw "
+           "stream nor the offspring");
+    // The add-assumption arm's next_real, the side's, then the slot.
+    expect(without.draws.size() > 2 && without.draws[2].first == 3,
+           "tlsf blame: off, the slot draw should index all three guarantees");
+
+    Config targeting_on = off;
+    targeting_on.blame_targeted_slots = true;
+    const std::size_t before = SlotTargetingStats::n_targeted.load();
+    const Outcome targeted = mutate(targeting_on, &parent);
+    expect(targeted.draws.size() == without.draws.size(),
+           "tlsf blame: on, the number of draws should not change");
+    expect(targeted.draws.size() > 2 && targeted.draws[2].first == 1,
+           "tlsf blame: on, the slot draw should index the refused guarantee "
+           "alone");
+    expect(SlotTargetingStats::n_targeted.load() == before + 1,
+           "tlsf blame: a narrowed draw should be counted once");
 }
 
 }  // namespace

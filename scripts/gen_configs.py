@@ -141,11 +141,11 @@ DEFAULTS: dict = {
     # a sweep overrides it (see make_toml), like p_add_assumption. At 0 it costs
     # no draw, so a run reproduces one from before the operator existed.
     "p_remove_guarantee": 0.05,
-    # FRETISH only: aim mutation's slot draw by the parent's status. Emitted
-    # into [mutation] only when a sweep overrides it (see make_toml), so
-    # existing grids stay byte-identical.
-    "blame_targeted_slots": False,
-    # FRETISH only, under blame_targeted_slots: narrow a realizable parent too.
+    # Aim mutation's slot draw by the parent's status. Emitted into
+    # [mutation] only when a sweep overrides it (see make_toml), so an
+    # archived config that omits it ran with blame off.
+    "blame_targeted_slots": True,
+    # Under blame_targeted_slots: narrow a realizable parent too.
     # Emitted into [mutation] only when a sweep overrides it (see make_toml).
     "blame_realizable": True,
     # FRETISH only: gate mutation's direction on the parent's status. Emitted
@@ -485,6 +485,7 @@ ORDER_PAIRS: list[tuple[str, str]] = [
 # so a moved default cannot turn a feature on in a base or no-<f> arm.
 FEATURE_OFF: dict = {
     "climb_output": False,          # default on since 2026-12-07
+    "blame_targeted_slots": False,  # default on since 2026-12-08
 }
 
 
