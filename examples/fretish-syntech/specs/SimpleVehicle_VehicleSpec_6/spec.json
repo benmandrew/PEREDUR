@@ -1,0 +1,72 @@
+{
+ "assumptions": [
+  {
+   "condition": "!s_m_left__b0 & !s_m_left__b1 & s_m_right__b0 & !s_m_right__b1 | !s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & s_m_right__b1 | s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & !s_m_right__b1 | s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & s_m_right__b1 | !s_m_left__b0 & s_m_left__b1 & !s_m_right__b0 & !s_m_right__b1 | !s_m_left__b0 & s_m_left__b1 & s_m_right__b0 & !s_m_right__b1",
+   "condition-type": "continual",
+   "response": "!e_sense__b0",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!m_clapped & !e_sense__b0",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "fixed": "G(!s_m_left__b1 | !s_m_left__b0)"
+  },
+  {
+   "fixed": "G(!s_m_right__b1 | !s_m_right__b0)"
+  },
+  {
+   "fixed": "!m_clapped"
+  },
+  {
+   "fixed": "G(e_sound <-> (X(m_clapped) <-> !m_clapped))"
+  },
+  {
+   "fixed": "s_m_left__b0 & !s_m_left__b1 & s_m_right__b0 & !s_m_right__b1"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "e_sense__b0 -> !(!s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & !s_m_right__b1)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & !s_m_right__b1",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "m_clapped -> !s_m_left__b0 & !s_m_left__b1 & s_m_right__b0 & !s_m_right__b1 | !s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & s_m_right__b1 | s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & !s_m_right__b1 | s_m_left__b0 & !s_m_left__b1 & !s_m_right__b0 & s_m_right__b1 | !s_m_left__b0 & s_m_left__b1 & !s_m_right__b0 & !s_m_right__b1 | !s_m_left__b0 & s_m_left__b1 & s_m_right__b0 & !s_m_right__b1",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "e_sense__b0",
+  "e_sound"
+ ],
+ "out_atoms": [
+  "s_m_left__b0",
+  "s_m_left__b1",
+  "s_m_right__b0",
+  "s_m_right__b1",
+  "m_clapped"
+ ]
+}

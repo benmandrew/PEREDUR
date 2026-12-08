@@ -1,0 +1,135 @@
+{
+ "assumptions": [
+  {
+   "fixed": "G(!s_next_move_mode__b0 & !s_next_move_mode__b1 & X(e_obstacle__b0) -> X(X(e_obstacle__b0)))"
+  },
+  {
+   "fixed": "G(s_next_move_mode__b0 & !s_next_move_mode__b1 & !X(e_obstacle__b0) -> !X(X(e_obstacle__b0)))"
+  }
+ ],
+ "guarantees": [
+  {
+   "fixed": "G(!s_left_motor__b2 | !s_left_motor__b1 | !s_left_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_right_motor__b2 | !s_right_motor__b1 | !s_right_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_head_motor__b1 | !s_head_motor__b0)"
+  },
+  {
+   "fixed": "G(!s_next_move_mode__b1 | !s_next_move_mode__b0)"
+  },
+  {
+   "fixed": "!s_spec_state__b0 & !s_spec_state__b1"
+  },
+  {
+   "fixed": "!s_turn_state__b0 & !s_turn_state__b1"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "!s_next_move_mode__b0 & !s_next_move_mode__b1"
+  },
+  {
+   "fixed": "G(!s_spec_state__b0 & !s_spec_state__b1 & !s_next_move_mode__b0 & !s_next_move_mode__b1 & X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) -> X(s_spec_state__b0) & !X(s_spec_state__b1))"
+  },
+  {
+   "fixed": "G(s_spec_state__b0 & !s_spec_state__b1 & s_next_move_mode__b0 & !s_next_move_mode__b1 & !X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) -> !X(s_spec_state__b0) & X(s_spec_state__b1))"
+  },
+  {
+   "fixed": "G(!(!s_spec_state__b0 & s_spec_state__b1 & !s_next_move_mode__b0 & !s_next_move_mode__b1 & X(s_next_move_mode__b0) & !X(s_next_move_mode__b1)))"
+  },
+  {
+   "fixed": "G(s_spec_state__b0 & !s_spec_state__b1 & X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) -> X(s_spec_state__b0) & !X(s_spec_state__b1))"
+  },
+  {
+   "fixed": "G(!s_spec_state__b0 & s_spec_state__b1 & !X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) -> !X(s_spec_state__b0) & X(s_spec_state__b1))"
+  },
+  {
+   "fixed": "G(!s_next_move_mode__b0 & s_next_move_mode__b1 -> !X(s_spec_state__b0) & !X(s_spec_state__b1))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_obstacle__b0 -> !(!s_next_move_mode__b0 & !s_next_move_mode__b1)"
+  },
+  {
+   "fixed": "G(s_next_move_mode__b0 & !s_next_move_mode__b1 & !X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) <-> !X(s_left_motor__b0) & !X(s_left_motor__b1) & !X(s_left_motor__b2) & X(s_right_motor__b0) & !X(s_right_motor__b1) & !X(s_right_motor__b2))"
+  },
+  {
+   "fixed": "G(!s_next_move_mode__b0 & !s_next_move_mode__b1 & X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) <-> X(s_left_motor__b0) & !X(s_left_motor__b1) & !X(s_left_motor__b2) & !X(s_right_motor__b0) & !X(s_right_motor__b1) & !X(s_right_motor__b2))"
+  },
+  {
+   "fixed": "G(X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) -> !s_next_move_mode__b0 & !s_next_move_mode__b1 | s_next_move_mode__b0 & !s_next_move_mode__b1)"
+  },
+  {
+   "fixed": "G(s_next_move_mode__b0 & !s_next_move_mode__b1 -> !X(s_next_move_mode__b0) & !X(s_next_move_mode__b1) | X(s_next_move_mode__b0) & !X(s_next_move_mode__b1))"
+  },
+  {
+   "fixed": "G(!X(s_turn_state__b0) & !X(s_turn_state__b1) -> !s_turn_state__b0 & !s_turn_state__b1 | s_turn_state__b0 & s_turn_state__b1)"
+  },
+  {
+   "fixed": "G(!s_turn_state__b0 & !s_turn_state__b1 & !(!s_next_move_mode__b0 & s_next_move_mode__b1) -> !X(s_turn_state__b0) & !X(s_turn_state__b1))"
+  },
+  {
+   "fixed": "G(!X(s_next_move_mode__b0) & X(s_next_move_mode__b1) & !s_next_move_mode__b0 & !s_next_move_mode__b1 & !X(s_turn_state__b0) & !X(s_turn_state__b1) -> X(X(s_turn_state__b0)) & !X(X(s_turn_state__b1)))"
+  },
+  {
+   "fixed": "G(s_turn_state__b0 & !s_turn_state__b1 -> !X(s_turn_state__b0) & X(s_turn_state__b1) & !s_next_move_mode__b0 & s_next_move_mode__b1)"
+  },
+  {
+   "fixed": "G(!s_turn_state__b0 & s_turn_state__b1 & !s_next_move_mode__b0 & s_next_move_mode__b1 -> X(s_turn_state__b0) & !X(s_turn_state__b1))"
+  },
+  {
+   "fixed": "G(!s_turn_state__b0 & s_turn_state__b1 & !s_next_move_mode__b0 & !s_next_move_mode__b1 -> X(s_turn_state__b0) & X(s_turn_state__b1))"
+  },
+  {
+   "fixed": "G(s_turn_state__b0 & s_turn_state__b1 & !s_next_move_mode__b0 & !s_next_move_mode__b1 -> !X(s_turn_state__b0) & !X(s_turn_state__b1))"
+  },
+  {
+   "fixed": "G(s_turn_state__b0 & s_turn_state__b1 & (s_next_move_mode__b0 & !s_next_move_mode__b1 | !s_next_move_mode__b0 & s_next_move_mode__b1) -> !X(s_turn_state__b0) & X(s_turn_state__b1))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!s_turn_state__b0 & s_turn_state__b1 & !e_obstacle__b0 -> !s_next_move_mode__b0 & !s_next_move_mode__b1"
+  },
+  {
+   "fixed": "G(!s_turn_state__b0 & !s_turn_state__b1 & X(s_turn_state__b0) & !X(s_turn_state__b1) <-> s_left_motor__b0 & !s_left_motor__b1 & s_left_motor__b2 & s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2)"
+  },
+  {
+   "fixed": "G(!X(s_turn_state__b0) & X(s_turn_state__b1) <-> !s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & s_right_motor__b0 & s_right_motor__b1 & !s_right_motor__b2)"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!s_turn_state__b0 & s_turn_state__b1 <-> s_left_motor__b0 & !s_left_motor__b1 & !s_left_motor__b2 & !s_right_motor__b0 & !s_right_motor__b1 & s_right_motor__b2"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(!s_left_motor__b0 & s_left_motor__b1 & s_left_motor__b2 & !s_right_motor__b0 & s_right_motor__b1 & s_right_motor__b2)"
+  }
+ ],
+ "in_atoms": [
+  "e_obstacle__b0"
+ ],
+ "out_atoms": [
+  "s_left_motor__b0",
+  "s_left_motor__b1",
+  "s_left_motor__b2",
+  "s_right_motor__b0",
+  "s_right_motor__b1",
+  "s_right_motor__b2",
+  "s_head_motor__b0",
+  "s_head_motor__b1",
+  "s_next_move_mode__b0",
+  "s_next_move_mode__b1",
+  "s_spec_state__b0",
+  "s_spec_state__b1",
+  "s_turn_state__b0",
+  "s_turn_state__b1"
+ ]
+}

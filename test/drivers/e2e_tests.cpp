@@ -577,6 +577,77 @@ TEST_IN("driver_peredur", test_peredur_repairs_fretish) {
     }
 }
 
+// A FRETISH specification with fixed raw-LTL entries on both sides: they lower
+// to their formulas, the search leaves them alone, and every repair writes
+// them back as the entries they were read from.
+const char* const k_fretish_fixed = R"J({
+  "assumptions": [
+    { "fixed": "G(F(req))", "weakenable": false }
+  ],
+  "guarantees": [
+    {
+      "condition": "req",
+      "condition-type": "continual",
+      "response": "grant",
+      "timing": { "type": "Immediately" }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!grant",
+      "timing": { "type": "Immediately" }
+    },
+    { "fixed": "G(req -> X(grant)) & (grant W req)" }
+  ],
+  "in_atoms": ["req"],
+  "out_atoms": ["grant"]
+}
+)J";
+
+TEST_IN("driver_peredur", test_peredur_keeps_fixed_fretish_entries) {
+    const TempDir dir("e2e_peredur_fretish_fixed");
+    const std::string input =
+        write_text(dir.path() / "spec.json", k_fretish_fixed).string();
+    const std::string config =
+        write_text(dir.path() / "config.toml", k_config_with_tlsf_key).string();
+    const std::filesystem::path out = dir.path() / "out";
+    std::filesystem::create_directories(out);
+
+    const DriverRun lowered = run_driver("ltl", {input});
+    expect(contains(lowered.m_output,
+                    "Fixed: (G((req) -> (X(grant)))) & ((grant) W (req))"),
+           "ltl: a fixed entry prints as its formula");
+    const DriverRun verdict = run_driver("realize", {input});
+    expect(contains(verdict.m_output, "UNREALIZABLE"),
+           "realize: the fixed guarantee joins the conflict");
+
+    const DriverRun run =
+        run_driver("peredur", {"--input", input, "--output-dir", out.string(),
+                               "--config", config, "--seed", "5"});
+    expect(run.m_exit_code == 0, "peredur: a run with fixed entries exits 0");
+    const std::vector<std::filesystem::path> repairs = repair_files(out);
+    expect(!repairs.empty(), "peredur: the fixed-entry spec is repaired");
+    for (const auto& repair : repairs) {
+        const nlohmann::json written = nlohmann::json::parse(read_text(repair));
+        expect(written.at("assumptions").at(0) ==
+                   nlohmann::json{{"fixed", "G(F(req))"}},
+               "peredur: a repair writes the fixed assumption back");
+        bool kept = false;
+        for (const nlohmann::json& guarantee : written.at("guarantees")) {
+            kept = kept ||
+                   guarantee ==
+                       nlohmann::json{{"fixed",
+                                       "(G((req) -> (X(grant)))) & ((grant) W "
+                                       "(req))"}};
+        }
+        expect(kept, "peredur: a repair writes the fixed guarantee back");
+        const DriverRun reloaded = run_driver("realize", {repair.string()});
+        expect(contains(reloaded.m_output, "REALIZABLE") &&
+                   !contains(reloaded.m_output, "UNREALIZABLE"),
+               "realize: a written repair reloads and is realizable");
+    }
+}
+
 // A Spot directory whose ltlf2dfa, the counting path's translator, kills
 // itself with SIGKILL, as the kernel's out-of-memory kill does to a
 // determinisation that exhausts a campaign's memory cap. Every other tool is

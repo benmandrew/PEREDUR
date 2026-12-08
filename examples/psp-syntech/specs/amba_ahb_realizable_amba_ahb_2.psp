@@ -1,0 +1,344 @@
+{
+ "assumptions": [
+  {
+   "fixed": "!e_hready"
+  },
+  {
+   "fixed": "!e_hbusreq0"
+  },
+  {
+   "fixed": "!e_hlock0"
+  },
+  {
+   "fixed": "!e_hbusreq1"
+  },
+  {
+   "fixed": "!e_hlock1"
+  },
+  {
+   "fixed": "!e_hburst0"
+  },
+  {
+   "fixed": "!e_hburst1"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_hlock0 -> e_hbusreq0"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "e_hlock1 -> e_hbusreq1"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "!s_state_a1_0 & !s_state_a1_1"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "e_hready"
+  }
+ ],
+ "guarantees": [
+  {
+   "fixed": "!s_hmaster0"
+  },
+  {
+   "fixed": "!s_hmastlock"
+  },
+  {
+   "fixed": "s_start"
+  },
+  {
+   "fixed": "s_decide"
+  },
+  {
+   "fixed": "!s_hlocked"
+  },
+  {
+   "fixed": "s_hgrant0"
+  },
+  {
+   "fixed": "!s_hgrant1"
+  },
+  {
+   "fixed": "!s_state_a1_0"
+  },
+  {
+   "fixed": "!s_state_a1_1"
+  },
+  {
+   "fixed": "!s_state_g2_0"
+  },
+  {
+   "fixed": "!s_state_g2_1"
+  },
+  {
+   "fixed": "!s_state_g3_0"
+  },
+  {
+   "fixed": "!s_state_g3_1"
+  },
+  {
+   "fixed": "!s_state_g3_2"
+  },
+  {
+   "fixed": "!s_state_g10_1"
+  },
+  {
+   "fixed": "G(!s_state_a1_0 & !s_state_a1_1 & (!s_hmastlock | e_hburst0 | e_hburst1) -> !X(s_state_a1_0) & !X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(!s_state_a1_0 & !s_state_a1_1 & s_hmastlock & !s_hmaster0 & !e_hburst0 & !e_hburst1 -> X(s_state_a1_0) & !X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(s_state_a1_0 & !s_state_a1_1 & e_hbusreq0 -> X(s_state_a1_0) & !X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(s_state_a1_0 & !s_state_a1_1 & !e_hbusreq0 -> !X(s_state_a1_0) & !X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(!s_state_a1_0 & !s_state_a1_1 & s_hmastlock & s_hmaster0 & !e_hburst0 & !e_hburst1 -> !X(s_state_a1_0) & X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(!s_state_a1_0 & s_state_a1_1 & e_hbusreq1 -> !X(s_state_a1_0) & X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(!s_state_a1_0 & s_state_a1_1 & !e_hbusreq1 -> !X(s_state_a1_0) & !X(s_state_a1_1))"
+  },
+  {
+   "fixed": "G(!e_hready -> !X(s_start))"
+  },
+  {
+   "fixed": "G(!s_state_g2_0 & !s_hmastlock -> !X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(!s_state_g2_0 & !s_start -> !X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(!s_state_g2_0 & e_hburst0 -> !X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(!s_state_g2_0 & e_hburst1 -> !X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(!s_state_g2_0 & s_hmaster0 -> !X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(!s_state_g2_0 & s_hmastlock & s_start & !e_hburst0 & !e_hburst1 & !s_hmaster0 -> X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(s_state_g2_0 & !s_start & e_hbusreq0 -> X(s_state_g2_0))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(s_state_g2_0 & s_start)"
+  },
+  {
+   "fixed": "G(s_state_g2_0 & !s_start & !e_hbusreq0 -> !X(s_state_g2_0))"
+  },
+  {
+   "fixed": "G(!s_state_g2_1 & !s_hmastlock -> !X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(!s_state_g2_1 & !s_start -> !X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(!s_state_g2_1 & e_hburst0 -> !X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(!s_state_g2_1 & e_hburst1 -> !X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(!s_state_g2_1 & !s_hmaster0 -> !X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(!s_state_g2_1 & s_hmastlock & s_start & !e_hburst0 & !e_hburst1 & s_hmaster0 -> X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(s_state_g2_1 & !s_start & e_hbusreq1 -> X(s_state_g2_1))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(s_state_g2_1 & s_start)"
+  },
+  {
+   "fixed": "G(s_state_g2_1 & !s_start & !e_hbusreq1 -> !X(s_state_g2_1))"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2 & (!s_hmastlock | !s_start | e_hburst0 | !e_hburst1) -> !X(s_state_g3_0) & !X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2 & s_hmastlock & s_start & !e_hburst0 & e_hburst1 & !e_hready -> X(s_state_g3_0) & !X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2 & s_hmastlock & s_start & !e_hburst0 & e_hburst1 & e_hready -> !X(s_state_g3_0) & X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2 & !s_start & !e_hready -> X(s_state_g3_0) & !X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2 & !s_start & e_hready -> !X(s_state_g3_0) & X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2 & s_start)"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & s_state_g3_1 & !s_state_g3_2 & !s_start & !e_hready -> !X(s_state_g3_0) & X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & s_state_g3_1 & !s_state_g3_2 & !s_start & e_hready -> X(s_state_g3_0) & X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(!s_state_g3_0 & s_state_g3_1 & !s_state_g3_2 & s_start)"
+  },
+  {
+   "fixed": "G(s_state_g3_0 & s_state_g3_1 & !s_state_g3_2 & !s_start & !e_hready -> X(s_state_g3_0) & X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(s_state_g3_0 & s_state_g3_1 & !s_state_g3_2 & !s_start & e_hready -> !X(s_state_g3_0) & !X(s_state_g3_1) & X(s_state_g3_2))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(s_state_g3_0 & s_state_g3_1 & !s_state_g3_2 & s_start)"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & !s_state_g3_1 & s_state_g3_2 & !s_start & !e_hready -> !X(s_state_g3_0) & !X(s_state_g3_1) & X(s_state_g3_2))"
+  },
+  {
+   "fixed": "G(!s_state_g3_0 & !s_state_g3_1 & s_state_g3_2 & !s_start & e_hready -> !X(s_state_g3_0) & !X(s_state_g3_1) & !X(s_state_g3_2))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(!s_state_g3_0 & !s_state_g3_1 & s_state_g3_2 & s_start)"
+  },
+  {
+   "fixed": "G(e_hready -> (s_hgrant0 <-> !X(s_hmaster0)))"
+  },
+  {
+   "fixed": "G(e_hready -> (s_hgrant1 <-> X(s_hmaster0)))"
+  },
+  {
+   "fixed": "G(e_hready -> (!s_hlocked <-> !X(s_hmastlock)))"
+  },
+  {
+   "fixed": "G(!X(s_start) -> (!s_hmaster0 <-> !X(s_hmaster0)))"
+  },
+  {
+   "fixed": "G(!X(s_start) -> (s_hmaster0 <-> X(s_hmaster0)))"
+  },
+  {
+   "fixed": "G(!X(s_start) -> (s_hmastlock <-> X(s_hmastlock)))"
+  },
+  {
+   "fixed": "G(s_decide & e_hlock0 & X(s_hgrant0) -> X(s_hlocked))"
+  },
+  {
+   "fixed": "G(s_decide & !e_hlock0 & X(s_hgrant0) -> !X(s_hlocked))"
+  },
+  {
+   "fixed": "G(s_decide & e_hlock1 & X(s_hgrant1) -> X(s_hlocked))"
+  },
+  {
+   "fixed": "G(s_decide & !e_hlock1 & X(s_hgrant1) -> !X(s_hlocked))"
+  },
+  {
+   "fixed": "G(s_decide & !e_hbusreq0 & !e_hbusreq1 -> X(s_hgrant0))"
+  },
+  {
+   "fixed": "G(!s_decide -> (!s_hgrant0 <-> !X(s_hgrant0)))"
+  },
+  {
+   "fixed": "G(!s_decide -> (!s_hgrant1 <-> !X(s_hgrant1)))"
+  },
+  {
+   "fixed": "G(!s_decide -> (!s_hlocked <-> !X(s_hlocked)))"
+  },
+  {
+   "fixed": "G(!s_state_g10_1 & (s_hgrant1 | e_hbusreq1) -> !X(s_state_g10_1))"
+  },
+  {
+   "fixed": "G(!s_state_g10_1 & !s_hgrant1 & !e_hbusreq1 -> X(s_state_g10_1))"
+  },
+  {
+   "fixed": "G(s_state_g10_1 & !s_hgrant1 & !e_hbusreq1 -> X(s_state_g10_1))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "globally",
+   "s": "!(s_state_g10_1 & s_hgrant1 & !e_hbusreq1)"
+  },
+  {
+   "fixed": "G(s_state_g10_1 & e_hbusreq1 -> !X(s_state_g10_1))"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "!s_state_g2_0"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "!s_state_g2_1"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "!s_state_g3_0 & !s_state_g3_1 & !s_state_g3_2"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "!s_hmaster0 | !e_hbusreq0"
+  },
+  {
+   "pattern": "response",
+   "scope": "globally",
+   "p": "true",
+   "s": "s_hmaster0 | !e_hbusreq1"
+  }
+ ],
+ "in_atoms": [
+  "e_hready",
+  "e_hbusreq0",
+  "e_hlock0",
+  "e_hbusreq1",
+  "e_hlock1",
+  "e_hburst0",
+  "e_hburst1"
+ ],
+ "out_atoms": [
+  "s_hmaster0",
+  "s_hmastlock",
+  "s_start",
+  "s_decide",
+  "s_hlocked",
+  "s_hgrant0",
+  "s_hgrant1",
+  "s_state_a1_0",
+  "s_state_a1_1",
+  "s_state_g2_0",
+  "s_state_g2_1",
+  "s_state_g3_0",
+  "s_state_g3_1",
+  "s_state_g3_2",
+  "s_state_g10_1"
+ ]
+}

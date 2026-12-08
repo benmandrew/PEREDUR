@@ -155,6 +155,11 @@ inline void to_json(nlohmann::json& jobj, const Requirement& req) {
     // Atom names carry the internal k_atom_prefix in memory; strip it so the
     // serialised form shows the user's original names.
     const Requirement stripped = strip_atom_prefix(req);
+    // A fixed requirement is its formula and nothing else, as on PSP.
+    if (stripped.m_fixed) {
+        jobj = {{"fixed", stripped.m_fixed->to_string()}};
+        return;
+    }
     jobj = {{"condition", stripped.m_condition.to_string()},
             {"condition-type",
              stripped.m_condition_type == ConditionType::Trigger ? "trigger"
@@ -209,6 +214,9 @@ namespace serialisation {
 /// as a from_json ADL overload because Requirement is not
 /// default-constructible.
 inline Requirement requirement_from_json(const nlohmann::json& jobj) {
+    if (jobj.contains("fixed")) {
+        return Requirement::fixed(Formula(jobj.at("fixed").get<std::string>()));
+    }
     const auto ctype_str = jobj.at("condition-type").get<std::string>();
     const ConditionType ctype = ctype_str == "trigger"
                                     ? ConditionType::Trigger
@@ -404,10 +412,43 @@ inline std::optional<std::string> validate_scope_json(
     return std::nullopt;
 }
 
+// A fixed requirement: `fixed`, a formula that may be temporal, and at most
+// `"weakenable": false`, since a fixed requirement is never weakenable.
+inline std::optional<std::string> validate_fixed_requirement_json(
+    const nlohmann::json& req, const std::string& path) {
+    for (const auto& item : req.items()) {
+        if (item.key() != "fixed" && item.key() != "weakenable") {
+            return path + "." + item.key() +
+                   ": a fixed requirement takes no other field";
+        }
+    }
+    if (req.contains("weakenable")) {
+        if (!req.at("weakenable").is_boolean()) {
+            return path + ".weakenable: must be a boolean";
+        }
+        if (req.at("weakenable").get<bool>()) {
+            return path +
+                   ".weakenable: a fixed requirement is never weakenable";
+        }
+    }
+    const nlohmann::json& value = req.at("fixed");
+    if (!value.is_string()) {
+        return path + ".fixed: must be a string";
+    }
+    if (!Formula::try_parse(value.get<std::string>())) {
+        return path + ".fixed: not a formula: '" + value.get<std::string>() +
+               "'";
+    }
+    return std::nullopt;
+}
+
 inline std::optional<std::string> validate_requirement_json(
     const nlohmann::json& req, const std::string& path) {
     if (!req.is_object()) {
         return path + ": expected object";
+    }
+    if (req.contains("fixed")) {
+        return validate_fixed_requirement_json(req, path);
     }
     for (const char* field : {"condition", "response"}) {
         if (!req.contains(field)) {
