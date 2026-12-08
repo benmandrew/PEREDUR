@@ -1,0 +1,15 @@
+{
+  "base": "sc26-button",
+  "cluster": "tsl_paper/button",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[2] ;; GUARANTEE[2]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(u0pic0f1drender2button0count1b) ;; G(u0count0f1dincrement0count1b)",
+  "after": "G(u0count0f1dincrement0count1b) ;; G(!(u0count0f1dincrement0count1b))",
+  "base_path": "examples/syntcomp26/lowered/button.tlsf",
+  "stratum": "headline",
+  "p1": 0.0074,
+  "p2": 0.0058
+}

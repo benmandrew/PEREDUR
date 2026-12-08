@@ -1,0 +1,15 @@
+{
+  "base": "sc26-radarboard",
+  "cluster": "tsl_paper/radarboard",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[4] ;; GUARANTEE[8]",
+  "edits": "swap-signal,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(u0bufferdradius0f1dgetenemyradius0enemies0counter1b) ;; G((!(p0p0eq0counter0f1dinc0f1denemycount1b1b)) -> (((p0p0eq0xcoord0f1dcartesianx0ramcosineout0bufferdradius1b) & (p0p0eq0ycoord0f1dcartesiany0ramsineout0bufferdradius1b)) <-> (u0tmpcolor0buffercolor)))",
+  "after": "G(u0outx0xcoord) ;; G((((p0p0eq0xcoord0f1dcartesianx0ramcosineout0bufferdradius1b) & (p0p0eq0ycoord0f1dcartesiany0ramsineout0bufferdradius1b)) <-> (u0tmpcolor0buffercolor)) -> (!(p0p0eq0counter0f1dinc0f1denemycount1b1b)))",
+  "base_path": "examples/syntcomp26/lowered/radarboard.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

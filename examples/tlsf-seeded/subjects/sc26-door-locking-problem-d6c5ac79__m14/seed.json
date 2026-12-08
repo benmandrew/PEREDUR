@@ -1,0 +1,15 @@
+{
+  "base": "sc26-door-locking-problem-d6c5ac79",
+  "cluster": "tsl_smart_home_jarvis/door",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!(((u02door29ctrl0f1dunlock1b) & (!((u02door29ctrl0f1dlock1b) | (u02door29ctrl02door29ctrl)))) <-> ((!(((u02door29ctrl0f1dlock1b) & (!(u02door29ctrl02door29ctrl))) <-> ((u02door29ctrl02door29ctrl) & (!(u02door29ctrl0f1dlock1b))))) & (!(u02door29ctrl0f1dunlock1b))))) ;; G(!(((u02door29ctrl0f1dunlock1b) & (!((u02door29ctrl0f1dlock1b) | (u02door29ctrl02door29ctrl)))) <-> ((!(((u02door29ctrl0f1dlock1b) & (!(u02door29ctrl02door29ctrl))) <-> ((u02door29ctrl02door29ctrl) & (u02door29ctrl0f1dlock1b)))) & (!(u02door29ctrl0f1dunlock1b)))))",
+  "after": "G(!(((u02door29ctrl0f1dunlock1b) & (!((u02door29ctrl0f1dlock1b) | (u02door29ctrl02door29ctrl)))) <-> ((!(((u02door29ctrl0f1dlock1b) & (!(u02door29ctrl02door29ctrl))) <-> ((u02door29ctrl02door29ctrl) & (u02door29ctrl0f1dlock1b)))) & (!(u02door29ctrl0f1dunlock1b))))) ;; G(!(((!(u02door29ctrl0f1dunlock1b)) & (!((u02door29ctrl0f1dlock1b) | (u02door29ctrl02door29ctrl)))) <-> ((!(((u02door29ctrl0f1dlock1b) & (!(u02door29ctrl02door29ctrl))) <-> ((u02door29ctrl02door29ctrl) & (u02door29ctrl0f1dlock1b)))) & (!(u02door29ctrl0f1dunlock1b)))))",
+  "base_path": "examples/syntcomp26/lowered/door-locking-problem-d6c5ac79.tlsf",
+  "stratum": "headline",
+  "p1": 0.0014,
+  "p2": 0.0014
+}

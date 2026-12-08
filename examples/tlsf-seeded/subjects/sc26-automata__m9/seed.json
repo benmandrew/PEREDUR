@@ -1,0 +1,15 @@
+{
+  "base": "sc26-automata",
+  "cluster": "tsl_paper/automata",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[11] ;; GUARANTEE[1] ;; GUARANTEE[12]",
+  "edits": "widen-literal,narrow-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G((u0out0f1dconst81b) -> (X((p0b0wait) R ((((p0b0wait) -> (((p0b0start) R ((p0b0start) -> (u0out0f1dconst241b))) & ((u0out0f1dnone1b) W (p0b0start)))) & ((!(p0b0wait)) -> (u0out0f1dnone1b))) & ((p0b0wait) <-> (u0finished0p1dbt1b)))))) ;; (p0b0start) R ((p0b0start) -> (u0out0f1dconst241b)) ;; G((u0finished0p1dbt1b) -> (X((u0out0f1dconst81b) R (u0finished0p1dbf1b))))",
+  "after": "G((u0out0f1dconst81b) -> (X((p0b0wait) R ((((p0b0wait) -> (((p0b0start) R ((p0b0start) -> (u0out0f1dconst241b))) & ((u0out0f1dnone1b) W (p0b0start)))) & (((!(p0b0wait)) | (u0out0f1dconst81b)) -> (u0out0f1dnone1b))) & ((p0b0wait) <-> (u0finished0p1dbt1b)))))) ;; (p0b0start) R ((p0b0start) -> ((u0out0f1dconst241b) & (u0finished0finished))) ;; G((u0finished0p1dbt1b) -> (X((u0out0f1dconst81b) R (u0out0f1dconst81b))))",
+  "base_path": "examples/syntcomp26/lowered/automata.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

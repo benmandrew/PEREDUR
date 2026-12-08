@@ -1,0 +1,15 @@
+{
+  "base": "sc26-moddifiedledmatrix5x",
+  "cluster": "tsl_paper/ledmatrix",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[9] ;; ASSERT[0]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(((u0ramwrite0f1dwriteramnone1b) & (!((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) | (u0ramwrite0ramwrite)))) <-> ((!(((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) & (!(u0ramwrite0ramwrite))) <-> ((u0ramwrite0ramwrite) & (!(u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b))))) & (!(u0ramwrite0f1dwriteramnone1b)))) ;; !(((u0buffer2pin0f1dhigh1b) & (!((u0buffer2pin0f1dlow1b) | (u0buffer2pin0buffer2pin)))) <-> ((!(((u0buffer2pin0f1dlow1b) & (!(u0buffer2pin0buffer2pin))) <-> ((u0buffer2pin0buffer2pin) & (!(u0buffer2pin0f1dlow1b))))) & (!(u0buffer2pin0f1dhigh1b))))",
+  "after": "!(((u0ramwrite0f1dwriteramnone1b) & (!((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) | (u0ramwrite0ramwrite)))) <-> ((!(((u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b) & (u0ramwrite0ramwrite)) <-> ((u0ramwrite0ramwrite) & (!(u0ramwrite0f1dwriteram0writecolor0xcoordinate0ycoordinate1b))))) & (!(u0ramwrite0f1dwriteramnone1b)))) ;; !(((u0buffer2pin0f1dhigh1b) & (!((u0buffer2pin0f1dlow1b) | (u0driver2pin0f1dlow1b)))) <-> ((!(((u0buffer2pin0f1dlow1b) & (!(u0buffer2pin0buffer2pin))) <-> ((u0buffer2pin0buffer2pin) & (!(u0buffer2pin0f1dlow1b))))) & (!(u0buffer2pin0f1dhigh1b))))",
+  "base_path": "examples/syntcomp26/lowered/moddifiedledmatrix5x.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

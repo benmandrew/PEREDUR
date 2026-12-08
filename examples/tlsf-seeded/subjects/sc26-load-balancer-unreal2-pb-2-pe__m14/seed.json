@@ -1,0 +1,15 @@
+{
+  "base": "sc26-load-balancer-unreal2-pb-2-pe",
+  "cluster": "load_balancer_unreal",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[1] ;; GUARANTEE[1] ;; ASSERT[5]",
+  "edits": "flip-literal,widen-literal,narrow-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(X(grant_0)) -> (request_0) ;; !(F(G((request_1) & (X(!(grant_1)))))) ;; ((request_0) & (X(request_1))) -> (F((grant_0) & (grant_1)))",
+  "after": "(X(!(grant_0))) -> (request_0) ;; !(F(G(((request_1) | (grant_1)) & (X(!(grant_1)))))) ;; ((request_0) & (X(request_1))) -> (F(((grant_0) & (request_0)) & (grant_1)))",
+  "base_path": "examples/syntcomp26/lowered/load-balancer-unreal2-pb-2-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0016,
+  "p2": 0.0002
+}

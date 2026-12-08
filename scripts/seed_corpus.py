@@ -16,8 +16,9 @@ of O's sections or requirements is satisfiable. B is then O's known repair.
 
 The bases are the lines of ``bases.tsv`` in the corpus
 (``examples/<lang>-seeded``): id, path, cluster and source. A cluster is a
-system, whose bases are not independent. A base is seeded when it has 3 to 20
-live guarantee-side conjuncts, as in the FRETISH corpus, and gets
+system, whose bases are not independent. A base is seeded when it has
+``--min-guarantees`` (TLSF 2, PSP 3, as in the FRETISH corpus) to 20 live
+guarantee-side conjuncts, and gets
 ``--per-base`` candidates, each drawn with a seed derived from ``--seed`` and
 its id.
 
@@ -204,6 +205,9 @@ class Lang:
     ext: str
     seed: int
     per_base: int
+    # The fewest guarantee-side conjuncts of a seeded base. Two is the least
+    # that can pass the single-conjunct filter.
+    min_guarantees: int
     singles: Callable[[Path, Path], list[Path]]
     conjunction: Callable[..., str | bool]
     guarantees: Callable[..., int | None]
@@ -212,12 +216,13 @@ class Lang:
 
 
 # per_base: about as many candidates as the FRETISH corpus's 1,680 (112 bases
-# at 15): TLSF has 109 bases in range, PSP 22.
+# at 15) when the corpora were first built, with 109 TLSF bases in range and 22
+# PSP. The TLSF corpus kept 15 when its SYNTCOMP 2026 bases raised it to 236.
 LANGS = {
-    "tlsf": Lang(ext="tlsf", seed=20261204, per_base=15,
+    "tlsf": Lang(ext="tlsf", seed=20261204, per_base=15, min_guarantees=2,
                  singles=tlsf_singles, conjunction=tlsf_conjunction,
                  guarantees=tlsf_guarantees, atom_prefix=""),
-    "psp": Lang(ext="psp", seed=20261120, per_base=75,
+    "psp": Lang(ext="psp", seed=20261120, per_base=75, min_guarantees=3,
                 singles=psp_singles, conjunction=psp_conjunction,
                 guarantees=psp_guarantees, atom_prefix="iap_"),
 }
@@ -531,7 +536,8 @@ def main() -> int:
                          "uniformly per candidate")
     ap.add_argument("--per-base", type=int, default=None,
                     help="candidates drawn per base (TLSF 15, PSP 75)")
-    ap.add_argument("--min-guarantees", type=int, default=3)
+    ap.add_argument("--min-guarantees", type=int, default=None,
+                    help="default: TLSF 2, PSP 3")
     ap.add_argument("--max-guarantees", type=int, default=20)
     ap.add_argument("--cap", type=int, default=40,
                     help="headline subjects per cluster")
@@ -564,6 +570,8 @@ def main() -> int:
     args.work = args.work or REPO / f"build-{args.lang}-seeded"
     args.seed = lang.seed if args.seed is None else args.seed
     args.per_base = args.per_base or lang.per_base
+    if args.min_guarantees is None:
+        args.min_guarantees = lang.min_guarantees
 
     if args.merge:
         return merge(args)

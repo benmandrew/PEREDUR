@@ -22,12 +22,29 @@ SYNTCOMP 2019 LTL-Real set (``experiments/examples/syntcomp2019/LTL-Real``):
     python3 scripts/import_tlsf_bases.py LTL-Real \\
         --syfco /nix/store/...-syfco-1.1.0.0/bin/syfco \\
         --dest examples/tlsf-seeded/bases/sc19 >> examples/tlsf-seeded/bases.tsv
+
+``--release CSV`` instead reads a release table that is already lowered and
+decided (``examples/syntcomp26/release.csv``, described by the
+``PROVENANCE.txt`` beside it) and prints, solving nothing, the ``bases.tsv``
+line of each file tagged realizable, found REALIZABLE within ``--max-seconds``
+and with ``--min-live`` to ``--max-live`` live guarantee-side conjuncts. The
+cluster is the release's source directory, except in the two TSL directories
+of ``PREFIXES``, which mix unrelated systems: there it is the longest listed
+prefix of the stem, after a leading ``check``, ``all``, ``moddified`` or
+``lazy-`` is removed (``lampcontroller`` counts as ``light``), and a stem with
+no listed prefix is its own cluster. The 2026-12-07 corpus took its 236 bases
+in 47 clusters from the SYNTCOMP 2026 v2 release:
+
+    python3 scripts/import_tlsf_bases.py --release \\
+        examples/syntcomp26/release.csv --max-seconds 10 --prefix sc26 \\
+        >> examples/tlsf-seeded/bases.tsv
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
+import csv
 import re
 import subprocess
 import sys
@@ -37,6 +54,17 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 COLLECTIONS = {"ltl2dba", "ltl2dpa", "lilydemo"}
+# The release directories that hold unrelated systems, with the stem prefixes
+# that name a system in each.
+PREFIXES = {
+    "tsl_smart_home_jarvis": (
+        "alarm coff heating light shades window door morning warnlight time "
+        "room felixspec core test jarvis").split(),
+    "tsl_paper": (
+        "automata escalator game kitchentimer ledmatrix musicapp onecounter "
+        "sensor slider spi torcs twocounters underapprox zoo").split(),
+}
+STEM_ALIASES = {"lampcontroller": "light"}
 
 
 def lower_signals(text: str) -> str | None:
@@ -72,11 +100,51 @@ def realise_seconds(binary: Path, path: Path, timeout: int) -> float | None:
     return time.monotonic() - start
 
 
+def release_cluster(row: dict[str, str]) -> str:
+    """The cluster of a release.csv row: its source directory, or in a
+    directory of PREFIXES the system its stem names."""
+    top = row["family"].split("/")[0]
+    if top not in PREFIXES:
+        return row["family"]
+    stem = re.sub(r"^(check|all|moddified|lazy-)", "", row["stem"])
+    stem = STEM_ALIASES.get(stem, stem)
+    hits = [p for p in PREFIXES[top] if stem.startswith(p)]
+    return top + "/" + (max(hits, key=len) if hits else row["stem"])
+
+
+def from_release(args) -> int:
+    """Prints the bases.tsv line of each base in the release table."""
+    with args.release.open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    kept = [r for r in rows
+            if r["status_tag"] == "realizable"
+            and r["verdict"] == "REALIZABLE"
+            and float(r["seconds"]) <= args.max_seconds
+            and args.min_live <= int(r["live_guarantee_conjuncts"] or 0)
+            <= args.max_live]
+    for r in kept:
+        print(f"{args.prefix}-{r['id']}\t{r['lowered_path']}\t"
+              f"{release_cluster(r)}\t{args.source}")
+    print(f"{len(kept)} bases in {len(set(map(release_cluster, kept)))} "
+          "clusters", file=sys.stderr)
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    ap.add_argument("src", type=Path)
+    ap.add_argument("src", type=Path, nargs="?")
+    ap.add_argument("--release", type=Path, default=None,
+                    help="select from this release.csv; lowers and solves "
+                         "nothing")
+    ap.add_argument("--min-live", type=int, default=2,
+                    help="with --release, the fewest live guarantee-side "
+                         "conjuncts")
+    ap.add_argument("--max-live", type=int, default=20)
+    ap.add_argument("--source", default=None,
+                    help="the source column (default: syntcomp2019, or "
+                         "syntcomp2026 with --release)")
     ap.add_argument("--syfco", default="syfco")
-    ap.add_argument("--dest", type=Path, required=True)
+    ap.add_argument("--dest", type=Path, default=None)
     ap.add_argument("--bin", type=Path, default=REPO / "build-release")
     ap.add_argument("--timeout", type=int, default=10)
     ap.add_argument("--max-seconds", type=float, default=3.0)
@@ -86,6 +154,12 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=8)
     args = ap.parse_args()
 
+    if args.release:
+        args.source = args.source or "syntcomp2026"
+        return from_release(args)
+    if args.src is None or args.dest is None:
+        ap.error("give SRC and --dest, or --release")
+    args.source = args.source or "syntcomp2019"
     args.dest.mkdir(parents=True, exist_ok=True)
     lowered: dict[str, Path] = {}
     for f in sorted(args.src.glob("*/*.tlsf")):
@@ -124,7 +198,7 @@ def main() -> int:
                 if args.dest.resolve().is_relative_to(REPO) \
                 else args.dest / f"{name}.tlsf"
             print(f"{args.prefix}-{name}\t{path}\t{args.prefix}-{label}\t"
-                  "syntcomp2019")
+                  f"{args.source}")
     for name, p in lowered.items():
         if name not in kept:
             p.unlink()

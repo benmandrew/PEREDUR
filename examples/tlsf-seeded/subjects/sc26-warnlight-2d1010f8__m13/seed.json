@@ -1,0 +1,15 @@
+{
+  "base": "sc26-warnlight-2d1010f8",
+  "cluster": "tsl_smart_home_jarvis/warnlight",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!(((u02warnlight29control0f1d2warnlight29turn2on1b) & (!((u02warnlight29control0f1d2warnlight29turn2off1b) | (u02warnlight29control02warnlight29control)))) <-> ((!(((u02warnlight29control0f1d2warnlight29turn2off1b) & (!(u02warnlight29control02warnlight29control))) <-> ((u02warnlight29control02warnlight29control) & (!(u02warnlight29control0f1d2warnlight29turn2off1b))))) & (!(u02warnlight29control0f1d2warnlight29turn2on1b))))) ;; G(!(((u02warnlight29control0f1d2warnlight29turn2on1b) & (!((u02warnlight29control0f1d2warnlight29turn2off1b) | (u02warnlight29control02warnlight29control)))) <-> ((!(((!(u02warnlight29control0f1d2warnlight29turn2off1b)) & (!(u02warnlight29control02warnlight29control))) <-> ((u02warnlight29control02warnlight29control) & (!(u02warnlight29control0f1d2warnlight29turn2off1b))))) & (!(u02warnlight29control0f1d2warnlight29turn2on1b)))))",
+  "after": "G(!(((u02warnlight29control0f1d2warnlight29turn2on1b) & (!((u02warnlight29control0f1d2warnlight29turn2off1b) | (u02warnlight29control02warnlight29control)))) <-> ((!(((!(u02warnlight29control0f1d2warnlight29turn2off1b)) & (!(u02warnlight29control02warnlight29control))) <-> ((u02warnlight29control02warnlight29control) & (!(u02warnlight29control0f1d2warnlight29turn2off1b))))) & (!(u02warnlight29control0f1d2warnlight29turn2on1b))))) ;; G(!(((u02warnlight29control0f1d2warnlight29turn2on1b) & (!((u02warnlight29control0f1d2warnlight29turn2off1b) | (u02warnlight29control0f1d2warnlight29turn2on1b)))) <-> ((!(((!(u02warnlight29control0f1d2warnlight29turn2off1b)) & (!(u02warnlight29control02warnlight29control))) <-> ((u02warnlight29control02warnlight29control) & (!(u02warnlight29control0f1d2warnlight29turn2off1b))))) & (!(u02warnlight29control0f1d2warnlight29turn2on1b)))))",
+  "base_path": "examples/syntcomp26/lowered/warnlight-2d1010f8.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-heating-b02056d6",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[1] ;; GUARANTEE[1] ;; GUARANTEE[1]",
+  "edits": "swap-signal,drop-conjunct,narrow-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!(((u0room29heating29ctrl0f1dturn2on1b) & (!((u0room29heating29ctrl0f1dturn2off1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) & (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2off1b))))) & (!(u0room29heating29ctrl0f1dturn2on1b))))) ;; (G(((!((p0b0room29heating29off) <-> (p0b0room29heating29on))) & ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on))))) & ((u0room29heating29ctrl0f1dturn2off1b) -> (F((u0room29heating29ctrl0f1dturn2on1b) R (p0b0room29heating29off)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F(p0b0room29heating29off)))) ;; (G((!((p0b0room29heating29off) <-> (p0b0room29heating29on))) & ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F(p0b0room29heating29off)))) ;; (G((!((p0b0room29heating29off) <-> (p0b0room29heating29on))) & ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F((p0b0room29heating29off) & (p0b0room29heating29on)))))",
+  "after": "G(!(((u0room29heating29ctrl0room29heating29ctrl) & (!((u0room29heating29ctrl0f1dturn2off1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) & (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2off1b))))) & (!(u0room29heating29ctrl0f1dturn2on1b))))) ;; (G((!((p0b0room29heating29off) <-> (p0b0room29heating29on))) & ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F(p0b0room29heating29off)))) ;; (G((!((p0b0room29heating29off) <-> (p0b0room29heating29on))) & ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F((p0b0room29heating29off) & (p0b0room29heating29on))))) ;; (G((!((!(p0b0room29heating29off)) <-> (p0b0room29heating29on))) & ((u0room29heating29ctrl0f1dturn2on1b) -> (F((u0room29heating29ctrl0f1dturn2off1b) R (p0b0room29heating29on)))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F((p0b0room29heating29off) & (p0b0room29heating29on)))))",
+  "base_path": "examples/syntcomp26/lowered/heating-b02056d6.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0064,
+  "p2": 0.0124
+}

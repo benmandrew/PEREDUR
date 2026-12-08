@@ -1,0 +1,15 @@
+{
+  "base": "sc26-alarmmin-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/alarm",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0] ;; GUARANTEE[1] ;; GUARANTEE[0]",
+  "edits": "swap-signal,swap-signal,drop-antecedent,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) & (!(u0room29shades29ctrl0room29shades29ctrl))))) ;; G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))))) ;; (G((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) -> (F(((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) & (!(u0room29shades29ctrl0room29shades29ctrl))) R (p0b0room29shades29closed))))) -> (G((p0b0bed29enter) -> (F(((p0p0between0t29pm70t29pm8) -> (p0b0room29shades29closed)) W ((p0b0alarm) & (F(((!(p0p0bright0outside29brightness)) -> (p0b0room29shades29closed)) W (p0b0bed29exit)))))))) ;; G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)))))",
+  "after": "G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))))) ;; G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))))) ;; (G((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) -> (F(((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) & (!(u0room29shades29ctrl0room29shades29ctrl))) R (p0b0room29shades29closed))))) -> (G((p0b0bed29enter) -> (F(((p0p0between0t29pm70t29pm8) -> (p0b0room29shades29closed)) W ((p0b0alarm) & (F((p0b0room29shades29closed) W (p0b0bed29exit)))))))) ;; G(!(((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)))))",
+  "base_path": "examples/syntcomp26/lowered/alarmmin-efe2feaf.tlsf",
+  "stratum": "headline",
+  "p1": 0.0062,
+  "p2": 0.0034
+}

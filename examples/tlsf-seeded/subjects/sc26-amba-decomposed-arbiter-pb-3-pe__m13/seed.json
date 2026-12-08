@@ -1,0 +1,15 @@
+{
+  "base": "sc26-amba-decomposed-arbiter-pb-3-pe",
+  "cluster": "amba/amba_decomposed",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[0] ;; GUARANTEE[1]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(((!(hgrant_0)) & (!(hgrant_1))) & (true)) | ((((!(hgrant_0)) & (true)) | ((true) & (!(hgrant_1)))) & (!(hgrant_2))) ;; hgrant_0",
+  "after": "(((!(hgrant_0)) & (!(hgrant_1))) & (true)) | ((((!(hgrant_0)) & (true)) | ((true) & (!(hgrant_0)))) & (!(hgrant_2))) ;; hgrant_2",
+  "base_path": "examples/syntcomp26/lowered/amba-decomposed-arbiter-pb-3-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

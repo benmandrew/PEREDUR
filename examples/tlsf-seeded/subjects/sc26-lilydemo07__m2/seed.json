@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lilydemo07",
+  "cluster": "lily",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[0] ;; ASSERT[2] ;; ASSERT[2] ;; ASSERT[1]",
+  "edits": "flip-literal,drop-disjunct,drop-disjunct,narrow-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(cancel) -> (X((!(grant)) U (go))) ;; (req) -> (((grant) | (cancel)) | (X(((grant) | (cancel)) | (X(((grant) | (cancel)) | (X((grant) | (cancel)))))))) ;; (req) -> (((grant) | (cancel)) | (X(X(((grant) | (cancel)) | (X((grant) | (cancel))))))) ;; (grant) -> (X(!(grant)))",
+  "after": "(cancel) -> (X((grant) U (go))) ;; (req) -> (((grant) | (cancel)) | (X(X(((grant) | (cancel)) | (X((grant) | (cancel))))))) ;; (req) -> (((grant) | (cancel)) | (X(X(((grant) | (cancel)) | (X(cancel)))))) ;; (grant) -> (X((!(grant)) & (!(cancel))))",
+  "base_path": "examples/syntcomp26/lowered/lilydemo07.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

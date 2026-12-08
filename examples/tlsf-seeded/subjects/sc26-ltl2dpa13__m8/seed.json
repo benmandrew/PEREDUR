@@ -1,0 +1,15 @@
+{
+  "base": "sc26-ltl2dpa13",
+  "cluster": "ltl2dpa",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "flip-literal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((((G(F(a))) & (F(G(b)))) | (F(G(!(a))))) | (!(b))) <-> ((G(F(p0))) | ((G(F(p2))) & (!(G(F(p1)))))) ;; ((((G(F(a))) & (F(G(!(b))))) | (F(G(!(a))))) | (!(b))) <-> ((G(F(p0))) | ((G(F(p2))) & (!(G(F(p1)))))) ;; ((((G(F(a))) & (F(G(!(b))))) | (F(G(!(a))))) | (!(b))) <-> ((G(F(!(p0)))) | ((G(F(p2))) & (!(G(F(p1))))))",
+  "after": "((((G(F(a))) & (F(G(!(b))))) | (F(G(!(a))))) | (!(b))) <-> ((G(F(p0))) | ((G(F(p2))) & (!(G(F(p1)))))) ;; ((((G(F(a))) & (F(G(!(b))))) | (F(G(!(a))))) | (!(b))) <-> ((G(F(!(p0)))) | ((G(F(p2))) & (!(G(F(p1)))))) ;; ((((G(F(b))) & (F(G(!(b))))) | (F(G(!(a))))) | (!(b))) <-> ((G(F(!(p0)))) | ((G(F(p2))) & (!(G(F(p1))))))",
+  "base_path": "examples/syntcomp26/lowered/ltl2dpa13.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

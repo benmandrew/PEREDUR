@@ -1,0 +1,42 @@
+INFO {
+  TITLE:       "Parameterized Load Balancer"
+  DESCRIPTION: "Parameterized Load Balancer (generalized version of the Acacia+ benchmark)"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    idle;
+    request_0;
+    request_1;
+    request_2;
+    request_3;
+  }
+  OUTPUTS {
+    grant_0;
+    grant_1;
+    grant_2;
+    grant_3;
+  }
+  ASSUME {
+    G(F(idle));
+    G(((idle) && (X((((!(grant_0)) && (!(grant_1))) && (!(grant_2))) && (!(grant_3))))) -> (X(idle)));
+    G((X(!(grant_0))) || (X(((!(request_0)) && (!(idle))) U ((!(request_0)) && (idle)))));
+  }
+  GUARANTEE {
+    !(F(G((request_0) && (X(!(grant_0))))));
+    !(F(G((request_1) && (X(!(grant_1))))));
+    !(F(G((request_2) && (X(!(grant_2))))));
+    !(F(F((request_1) && (X(!(grant_3))))));
+    G (X((((!(grant_0)) && (!(grant_1))) && (((!(grant_2)) && (true)) || ((true) && (!(grant_3))))) || ((((!(grant_0)) && (true)) || ((true) && (!(grant_1)))) && ((!(grant_2)) && (!(grant_3))))));
+    G ((X(grant_0)) -> (request_0));
+    G ((X(grant_1)) -> (request_1));
+    G ((X(grant_2)) -> (request_2));
+    G ((X(grant_3)) -> (request_3));
+    G ((request_0) -> (grant_1));
+    G ((request_0) -> (grant_2));
+    G ((request_0) -> (grant_3));
+    G ((!(idle)) -> (X((((!(grant_0)) && (!(grant_1))) && (!(grant_2))) && (!(grant_3)))));
+  }
+}
