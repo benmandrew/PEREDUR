@@ -1,0 +1,99 @@
+{
+  "assumptions": [
+    {
+      "condition": "power_failed",
+      "condition-type": "continual",
+      "response": "c_m_failed",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "power_failed",
+      "condition-type": "continual",
+      "response": "door_failed",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((c_m_intent_c_m_intent) & (!(c_m_intent_ready))) <-> ((c_m_intent_ready) & (!(c_m_intent_c_m_intent))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((power_intent_power_intent) & (!(power_intent_on))) <-> ((power_intent_on) & (!(power_intent_power_intent))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((system_system) & (!(system_notify_c_m))) <-> ((system_notify_c_m) & (!(system_system))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((maschine_a_intent_maschine_a_intent) & (!(maschine_a_intent_stop))) <-> ((maschine_a_intent_stop) & (!(maschine_a_intent_maschine_a_intent))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((!(c_m_failed)) -> ((time_8am) -> (X((c_m_intent_ready) W ((time_6pm) | (c_m_failed))))))"
+    },
+    {
+      "condition": "!(c_m_failed)",
+      "condition-type": "continual",
+      "response": "(c_m_intent_ready) -> (power_intent_on)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "c_m_failed",
+      "condition-type": "continual",
+      "response": "system_notify_c_m",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "maschine_b_failed",
+      "condition-type": "continual",
+      "response": "maschine_a_intent_stop",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "c_m_failed",
+    "door_failed",
+    "maschine_b_failed",
+    "power_failed",
+    "time_6pm",
+    "time_8am"
+  ],
+  "out_atoms": [
+    "c_m_intent_c_m_intent",
+    "c_m_intent_ready",
+    "maschine_a_intent_maschine_a_intent",
+    "maschine_a_intent_stop",
+    "power_intent_on",
+    "power_intent_power_intent",
+    "system_notify_c_m",
+    "system_system"
+  ]
+}

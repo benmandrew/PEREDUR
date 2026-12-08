@@ -1,0 +1,13 @@
+{
+  "gt_outside_temperature_room_temperature": "p0p0gt0outside29temperature02room29temperature",
+  "window_all_windows_closed_window_room": "p0p02window29all2windows2closed02window29room",
+  "heating_on": "p0b02heating29on",
+  "heating_off": "p0b02heating29off",
+  "window_closed": "p0b02window29closed",
+  "window_opened": "p0b02window29opened",
+  "music_ctrl_play_overture": "u0music29ctrl0f1dplay0f1doverture1b1b",
+  "music_ctrl_music_ctrl": "u0music29ctrl0music29ctrl",
+  "heating_ctrl_heating_turn_off": "u02heating29ctrl0f1d2heating29turn2off1b",
+  "heating_ctrl_heating_turn_on": "u02heating29ctrl0f1d2heating29turn2on1b",
+  "heating_ctrl_heating_ctrl": "u02heating29ctrl02heating29ctrl"
+}

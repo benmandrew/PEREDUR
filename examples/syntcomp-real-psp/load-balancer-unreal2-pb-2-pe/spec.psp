@@ -1,0 +1,51 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "idle"
+    },
+    {
+      "fixed": "G(((idle) & (X((!(grant)) & (!(grant_1))))) -> (X(idle)))"
+    },
+    {
+      "fixed": "G((X(!(grant))) | (X(((!(request)) & (!(idle))) U ((!(request)) & (idle)))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "fixed": "G(X(((!(grant)) & (true)) | ((true) & (!(grant_1)))))"
+    },
+    {
+      "fixed": "G((X(grant)) -> (request))"
+    },
+    {
+      "fixed": "G((X(grant_1)) -> (request_1))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request) -> (grant_1)"
+    },
+    {
+      "fixed": "G((!(idle)) -> (X((!(grant)) & (!(grant_1)))))"
+    },
+    {
+      "fixed": "G(((request) & (X(request_1))) -> (F((grant) & (grant_1))))"
+    },
+    {
+      "fixed": "!(F(G((request) & (X(!(grant))))))"
+    },
+    {
+      "fixed": "!(F(G((request_1) & (X(!(grant_1))))))"
+    }
+  ],
+  "in_atoms": [
+    "idle",
+    "request",
+    "request_1"
+  ],
+  "out_atoms": [
+    "grant",
+    "grant_1"
+  ]
+}

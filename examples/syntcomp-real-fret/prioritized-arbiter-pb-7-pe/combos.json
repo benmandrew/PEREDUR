@@ -1,0 +1,14 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [
+    15,
+    16,
+    17
+   ],
+   "source": "G((r_m) -> (X(((((((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & (!(g_4))) & (!(g_5))) & (!(g_6)))) U (g_m))))",
+   "justification": "G(c -> X(r U s)), c = r_m, r = conjunction of !g_i (i=0..6), s = g_m, is G(c -> X(r W s)) & G(c -> X F s). Weak part: inside a run of r_m the next-timepoint member gives the one-step part (r_m -> (r | g_m)), and at the tick after a run's last r_m the After-scope until member gives r W s; the After scope's tick-0 clause lands on the first falling edge of r_m, never before an r_m. Eventuality: within a run of r_m, X F g_m propagates; after a run's last r_m the After-scope eventually member gives F g_m; a run of r_m that never ends falsifies the assumption G F !r_m, so no member is needed for it."
+  }
+ ]
+}

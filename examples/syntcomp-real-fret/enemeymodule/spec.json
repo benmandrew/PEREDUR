@@ -1,0 +1,74 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((angle_angle) & (!(angle_resetangle))) <-> ((angle_resetangle) & (!(angle_angle))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((color_color) & (!(color_incolor))) <-> ((color_incolor) & (!(color_color))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((radius_startradius) & (!((radius_dec_radius) | (radius_radius)))) <-> ((!(((radius_dec_radius) & (!(radius_radius))) <-> ((radius_radius) & (!(radius_dec_radius))))) & (!(radius_startradius))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "color_incolor",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(on_reset) <-> (radius_startradius)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(on_reset) <-> (angle_resetangle)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((on_clock) & (!(on_reset))) <-> (radius_dec_radius)",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "on_clock",
+    "on_reset"
+  ],
+  "out_atoms": [
+    "angle_angle",
+    "angle_resetangle",
+    "color_color",
+    "color_incolor",
+    "radius_dec_radius",
+    "radius_radius",
+    "radius_startradius"
+  ]
+}

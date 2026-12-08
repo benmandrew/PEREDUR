@@ -1,0 +1,9 @@
+{
+ "plug_intent_off": "p0b02plug29intent29off",
+ "plug_intent_on": "p0b02plug29intent29on",
+ "plug_off": "p0b02plug29off",
+ "plug_on": "p0b02plug29on",
+ "plug_ctrl_plug_coff": "u02plug29ctrl0f1d2plug29coff1b",
+ "plug_ctrl_plug_con": "u02plug29ctrl0f1d2plug29con1b",
+ "plug_ctrl_plug_ctrl": "u02plug29ctrl02plug29ctrl"
+}

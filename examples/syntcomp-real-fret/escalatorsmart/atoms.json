@@ -1,0 +1,9 @@
+{
+ "exit_event_top": "p0p0exit2event0top",
+ "exit_event_bottom": "p0p0exit2event0bottom",
+ "enter_event_top": "p0p0enter2event0top",
+ "enter_event_bottom": "p0p0enter2event0bottom",
+ "steps_move_up": "u0steps0f1dmove2up1b",
+ "steps_move_down": "u0steps0f1dmove2down1b",
+ "steps_steps": "u0steps0steps"
+}

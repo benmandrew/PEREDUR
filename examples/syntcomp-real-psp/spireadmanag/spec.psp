@@ -1,0 +1,111 @@
+{
+ "assumptions": [
+  {
+   "pattern": "universality",
+   "s": "!((eqz_counter) & (gt_counter_eighteen))"
+  },
+  {
+   "pattern": "response",
+   "p": "counter_one",
+   "s": "eq_counter_thirtyfour"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((counter_one) & (!((counter_incmod_counter_thirtysix) | (counter_counter)))) <-> ((!(((counter_incmod_counter_thirtysix) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_incmod_counter_thirtysix))))) & (!(counter_one))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((cs_high) & (!((cs_low) | (cs_cs)))) <-> ((!(((cs_low) & (!(cs_cs))) <-> ((cs_cs) & (!(cs_low))))) & (!(cs_high))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((prescaler_prescaler) & (!(prescaler_inc_prescaler))) <-> ((prescaler_inc_prescaler) & (!(prescaler_prescaler))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((read_address_read_address) & (!(read_address_get_read_address_read_control))) <-> ((read_address_get_read_address_read_control) & (!(read_address_read_address))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((read_response_wrap_data_temp_data_bot) & (!((read_response_wrap_data_temp_data_top) | (read_response_read_response)))) <-> ((!(((read_response_wrap_data_temp_data_top) & (!(read_response_read_response))) <-> ((read_response_read_response) & (!(read_response_wrap_data_temp_data_top))))) & (!(read_response_wrap_data_temp_data_bot))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((temp_data_zero) & (!((temp_data_custom_set_bit_temp_data_sdo) | (temp_data_temp_data)))) <-> ((!(((temp_data_custom_set_bit_temp_data_sdo) & (!(temp_data_temp_data))) <-> ((temp_data_temp_data) & (!(temp_data_custom_set_bit_temp_data_sdo))))) & (!(temp_data_zero))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "prescaler_inc_prescaler"
+  },
+  {
+   "pattern": "universality",
+   "s": "((eqzi_prescaler) & (!(eqz_counter))) <-> (counter_incmod_counter_thirtysix)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((do_read_read_control) & (eqz_counter)) <-> (read_address_get_read_address_read_control)"
+  },
+  {
+   "fixed": "G(((do_read_read_control) & (eqz_counter)) -> ((cs_low) U (eq_counter_thirtyfour)))"
+  },
+  {
+   "pattern": "response",
+   "p": "true",
+   "s": "cs_high"
+  },
+  {
+   "pattern": "universality",
+   "s": "((eq_counter_thirtyfive) & (eqzi_prescaler)) <-> (read_response_wrap_data_temp_data_top)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(!((eq_counter_thirtyfive) & (eqzi_prescaler))) <-> (read_response_wrap_data_temp_data_bot)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((do_read_read_control) & (eqz_counter)) <-> (counter_one)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(eqz_counter) -> (temp_data_zero)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((!(eqz_counter)) & (!((((!(is_even_counter)) & (lt_counter_thirtyfour)) & (gt_counter_eighteen)) & (eqzi_prescaler)))) -> (temp_data_temp_data)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((((!(is_even_counter)) & (lt_counter_thirtyfour)) & (gt_counter_eighteen)) & (eqzi_prescaler)) <-> (temp_data_custom_set_bit_temp_data_sdo)"
+  }
+ ],
+ "in_atoms": [
+  "lt_counter_thirtyfour",
+  "gt_counter_eighteen",
+  "eq_counter_thirtyfour",
+  "eq_counter_thirtyfive",
+  "is_even_counter",
+  "eqzi_prescaler",
+  "eqz_counter",
+  "do_read_read_control"
+ ],
+ "out_atoms": [
+  "temp_data_custom_set_bit_temp_data_sdo",
+  "temp_data_zero",
+  "temp_data_temp_data",
+  "read_response_wrap_data_temp_data_top",
+  "read_response_wrap_data_temp_data_bot",
+  "read_response_read_response",
+  "read_address_get_read_address_read_control",
+  "read_address_read_address",
+  "prescaler_inc_prescaler",
+  "prescaler_prescaler",
+  "cs_low",
+  "cs_high",
+  "cs_cs",
+  "counter_incmod_counter_thirtysix",
+  "counter_one",
+  "counter_counter"
+ ]
+}

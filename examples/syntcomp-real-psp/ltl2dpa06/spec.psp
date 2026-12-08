@@ -1,0 +1,21 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "(p0) <-> (!(p1))"
+  },
+  {
+   "fixed": "(G(((a) | (b)) | (c))) <-> (G(F(p0)))"
+  }
+ ],
+ "in_atoms": [
+  "c",
+  "b",
+  "a"
+ ],
+ "out_atoms": [
+  "p1",
+  "p0"
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((!(((system_start_new_timer_hour_4) & (!(system_start_new_timer_system_start_new_timer))) <-> ((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_hour_4))))) & (!((system_start_new_timer_hour_5) | (system_start_new_timer_min_5_3)))) <-> ((!(((system_start_new_timer_hour_5) & (!(system_start_new_timer_min_5_3))) <-> ((system_start_new_timer_min_5_3) & (!(system_start_new_timer_hour_5))))) & (!((system_start_new_timer_hour_4) | (system_start_new_timer_system_start_new_timer)))))"
+    },
+    {
+      "pattern": "response",
+      "p": "system_start_new_timer_min_5_3",
+      "s": "timeout"
+    },
+    {
+      "pattern": "response",
+      "p": "system_start_new_timer_hour_4",
+      "s": "timeout"
+    },
+    {
+      "pattern": "response",
+      "p": "system_start_new_timer_hour_5",
+      "s": "timeout"
+    }
+  ],
+  "in_atoms": [
+    "timeout"
+  ],
+  "out_atoms": [
+    "system_start_new_timer_hour_4",
+    "system_start_new_timer_hour_5",
+    "system_start_new_timer_min_5_3",
+    "system_start_new_timer_system_start_new_timer"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+ "unlocked_door_intent": "p0p0unlocked02door29intent",
+ "locked_door_intent": "p0p0locked02door29intent",
+ "door_unlocked": "p0b02door29unlocked",
+ "door_locked": "p0b02door29locked",
+ "door_door_door_unlock": "u02door29door0f1d2door29unlock1b",
+ "door_door_door_lock": "u02door29door0f1d2door29lock1b",
+ "door_door_door_door": "u02door29door02door29door"
+}

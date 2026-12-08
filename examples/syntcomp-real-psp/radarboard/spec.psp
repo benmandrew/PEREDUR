@@ -1,0 +1,94 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "((((((((((!(((buffercolor_buffercolor) & (!(buffercolor_getenemycolor_enemies_counter))) <-> ((buffercolor_getenemycolor_enemies_counter) & (!(buffercolor_buffercolor))))) & (!(((bufferdradius_bufferdradius) & (!(bufferdradius_getenemyradius_enemies_counter))) <-> ((bufferdradius_getenemyradius_enemies_counter) & (!(bufferdradius_bufferdradius)))))) & (!(((color_tmpcolor) & (!((color_whitecolor) | (color_color)))) <-> ((!(((color_whitecolor) & (!(color_color))) <-> ((color_color) & (!(color_whitecolor))))) & (!(color_tmpcolor)))))) & (!(((counter_counter) & (!(counter_incmod_counter_inc_inc_enemycount))) <-> ((counter_incmod_counter_inc_inc_enemycount) & (!(counter_counter)))))) & (!(((outx_outx) & (!(outx_xcoord))) <-> ((outx_xcoord) & (!(outx_outx)))))) & (!(((outy_outy) & (!(outy_ycoord))) <-> ((outy_ycoord) & (!(outy_outy)))))) & (!(((ramreqcosine_ramreqcosine) & (!(ramreqcosine_sub_getenemyangle_enemies_counter_rotation))) <-> ((ramreqcosine_sub_getenemyangle_enemies_counter_rotation) & (!(ramreqcosine_ramreqcosine)))))) & (!(((ramreqsine_ramreqsine) & (!(ramreqsine_sub_getenemyangle_enemies_counter_rotation))) <-> ((ramreqsine_sub_getenemyangle_enemies_counter_rotation) & (!(ramreqsine_ramreqsine)))))) & (!(((tmpcolor_tmpcolor) & (!((tmpcolor_blackcolor) | (tmpcolor_buffercolor)))) <-> ((!(((tmpcolor_blackcolor) & (!(tmpcolor_buffercolor))) <-> ((tmpcolor_buffercolor) & (!(tmpcolor_blackcolor))))) & (!(tmpcolor_tmpcolor)))))) & (!(((xcoord_xcoord) & (!(xcoord_inccoord_xcoord))) <-> ((xcoord_inccoord_xcoord) & (!(xcoord_xcoord)))))) & (!(((ycoord_ycoord) & (!(ycoord_inccoord_ycoord))) <-> ((ycoord_inccoord_ycoord) & (!(ycoord_ycoord)))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "counter_incmod_counter_inc_inc_enemycount"
+  },
+  {
+   "pattern": "universality",
+   "s": "(eq_counter_inc_enemycount) <-> (xcoord_inccoord_xcoord)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((eq_counter_inc_enemycount) & (eq_xcoord_dec_sizex)) <-> (ycoord_inccoord_ycoord)"
+  },
+  {
+   "pattern": "universality",
+   "s": "bufferdradius_getenemyradius_enemies_counter"
+  },
+  {
+   "pattern": "universality",
+   "s": "buffercolor_getenemycolor_enemies_counter"
+  },
+  {
+   "pattern": "universality",
+   "s": "ramreqsine_sub_getenemyangle_enemies_counter_rotation"
+  },
+  {
+   "pattern": "universality",
+   "s": "ramreqcosine_sub_getenemyangle_enemies_counter_rotation"
+  },
+  {
+   "pattern": "universality",
+   "s": "(!(eq_counter_inc_enemycount)) -> (((eq_xcoord_cartesianx_ramcosineout_bufferdradius) & (eq_ycoord_cartesiany_ramsineout_bufferdradius)) <-> (tmpcolor_buffercolor))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(eq_counter_inc_enemycount) <-> (outx_xcoord)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(eq_counter_inc_enemycount) <-> (outy_ycoord)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(eq_counter_inc_enemycount) <-> (tmpcolor_blackcolor)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((eq_counter_inc_enemycount) & (ismiddel_xcoord_ycoord)) <-> (color_whitecolor)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((eq_counter_inc_enemycount) & (!(ismiddel_xcoord_ycoord))) <-> (color_tmpcolor)"
+  }
+ ],
+ "in_atoms": [
+  "ismiddel_xcoord_ycoord",
+  "eq_ycoord_cartesiany_ramsineout_bufferdradius",
+  "eq_xcoord_cartesianx_ramcosineout_bufferdradius",
+  "eq_xcoord_dec_sizex",
+  "eq_counter_inc_enemycount"
+ ],
+ "out_atoms": [
+  "ycoord_inccoord_ycoord",
+  "ycoord_ycoord",
+  "xcoord_inccoord_xcoord",
+  "xcoord_xcoord",
+  "tmpcolor_blackcolor",
+  "tmpcolor_tmpcolor",
+  "tmpcolor_buffercolor",
+  "ramreqsine_sub_getenemyangle_enemies_counter_rotation",
+  "ramreqsine_ramreqsine",
+  "ramreqcosine_sub_getenemyangle_enemies_counter_rotation",
+  "ramreqcosine_ramreqcosine",
+  "outy_ycoord",
+  "outy_outy",
+  "outx_xcoord",
+  "outx_outx",
+  "counter_incmod_counter_inc_inc_enemycount",
+  "counter_counter",
+  "color_whitecolor",
+  "color_tmpcolor",
+  "color_color",
+  "bufferdradius_getenemyradius_enemies_counter",
+  "bufferdradius_bufferdradius",
+  "buffercolor_getenemycolor_enemies_counter",
+  "buffercolor_buffercolor"
+ ]
+}

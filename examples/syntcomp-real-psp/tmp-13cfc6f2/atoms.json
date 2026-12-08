@@ -1,0 +1,15 @@
+{
+ "is_open_shutter_input": "p0p0is26open0shutter26input",
+ "is_closed_shutter_input": "p0p0is26closed0shutter26input",
+ "is_off_light_input": "p0p0is26off0light26input",
+ "is_on_light_input": "p0p0is26on0light26input",
+ "user_is_sleeping": "p0b0user26is26sleeping",
+ "env_outside_is_bright": "p0b0env26outside26is26bright",
+ "shutter_ctrl_do_stop": "u0shutter26ctrl0f1ddo26stop1b",
+ "shutter_ctrl_do_open": "u0shutter26ctrl0f1ddo26open1b",
+ "shutter_ctrl_do_close": "u0shutter26ctrl0f1ddo26close1b",
+ "shutter_ctrl_shutter_ctrl": "u0shutter26ctrl0shutter26ctrl",
+ "light_ctrl_do_turn_off": "u0light26ctrl0f1ddo26turn2off1b",
+ "light_ctrl_do_turn_on": "u0light26ctrl0f1ddo26turn2on1b",
+ "light_ctrl_light_ctrl": "u0light26ctrl0light26ctrl"
+}

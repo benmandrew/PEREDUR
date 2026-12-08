@@ -1,0 +1,190 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(r_m)",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & ((((!(g_4)) & (!(g_5))) & (true)) | ((((!(g_4)) & (true)) | ((true) & (!(g_5)))) & (!(g_6))))) | (((((!(g_0)) & (!(g_1))) & (((!(g_2)) & (true)) | ((true) & (!(g_3))))) | ((((!(g_0)) & (true)) | ((true) & (!(g_1)))) & ((!(g_2)) & (!(g_3))))) & (((!(g_4)) & (!(g_5))) & (!(g_6))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_0))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_1))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_2))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_3))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_4))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_5))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((g_m) & (g_6))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "r_0",
+   "condition-type": "continual",
+   "response": "g_0",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_1",
+   "condition-type": "continual",
+   "response": "g_1",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_2",
+   "condition-type": "continual",
+   "response": "g_2",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_3",
+   "condition-type": "continual",
+   "response": "g_3",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_4",
+   "condition-type": "continual",
+   "response": "g_4",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_5",
+   "condition-type": "continual",
+   "response": "g_5",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_6",
+   "condition-type": "continual",
+   "response": "g_6",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_m",
+   "condition-type": "continual",
+   "response": "(r_m) -> (((((((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & (!(g_4))) & (!(g_5))) & (!(g_6)))) | (g_m))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "!(r_m)",
+   "condition-type": "trigger",
+   "response": "(((((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & (!(g_4))) & (!(g_5))) & (!(g_6)))",
+   "timing": {
+    "type": "Until",
+    "stop": "g_m"
+   },
+   "scope": {
+    "type": "After",
+    "mode": "r_m"
+   }
+  },
+  {
+   "condition": "!(r_m)",
+   "condition-type": "trigger",
+   "response": "g_m",
+   "timing": {
+    "type": "Eventually"
+   },
+   "scope": {
+    "type": "After",
+    "mode": "r_m"
+   }
+  }
+ ],
+ "modes": [
+  "r_m"
+ ],
+ "in_atoms": [
+  "r_m",
+  "r_0",
+  "r_1",
+  "r_2",
+  "r_3",
+  "r_4",
+  "r_5",
+  "r_6"
+ ],
+ "out_atoms": [
+  "g_m",
+  "g_0",
+  "g_1",
+  "g_2",
+  "g_3",
+  "g_4",
+  "g_5",
+  "g_6"
+ ]
+}

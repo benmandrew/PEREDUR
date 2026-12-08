@@ -1,0 +1,14 @@
+{
+  "clicked_toggle_button": "p0p0clicked0toggle2button",
+  "clicked_counter_button": "p0p0clicked0counter2button",
+  "activated_toggle": "p0p0activated0toggle",
+  "value_inc_value": "u0value0f1dinc0value1b",
+  "value_zero": "u0value0f1dzero1b",
+  "value_value": "u0value0value",
+  "toggle_on": "u0toggle0f1don1b",
+  "toggle_off": "u0toggle0f1doff1b",
+  "toggle_toggle": "u0toggle0toggle",
+  "counter_button_set_label_counter_button_minus_one": "u0counter2button0f1dset2label0counter2button0f1dminus2one1b1b",
+  "counter_button_set_label_counter_button_value": "u0counter2button0f1dset2label0counter2button0value1b",
+  "counter_button_counter_button": "u0counter2button0counter2button"
+}

@@ -1,0 +1,90 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((button_pressed_up) & (button_pressed_down))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(in_range_counter) & (counter_counter)",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(in_range_inc_counter) & (counter_inc_counter)",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(in_range_dec_counter) & (counter_dec_counter)",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((counter_dec_counter) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((button_pressed_up) & (in_range_inc_counter)) <-> (counter_inc_counter)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((button_pressed_down) & (in_range_dec_counter)) <-> (counter_dec_counter)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "in_range_counter",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "button_pressed_down",
+    "button_pressed_up",
+    "in_range_counter",
+    "in_range_dec_counter",
+    "in_range_inc_counter"
+  ],
+  "out_atoms": [
+    "counter_counter",
+    "counter_dec_counter",
+    "counter_inc_counter"
+  ]
+}

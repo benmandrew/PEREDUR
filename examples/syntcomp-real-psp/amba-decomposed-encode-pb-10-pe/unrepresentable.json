@@ -1,0 +1,4 @@
+{
+ "conjunct": "ASSERT ((hready) -> ((X (((((true) && (! (hmaster_3))) && (! (hmaster_2))) && (! (hmaster_1))) && (! (hmaster_0)))) <-> (hgrant_0)))",
+ "reason": "no weakenable guarantee"
+}

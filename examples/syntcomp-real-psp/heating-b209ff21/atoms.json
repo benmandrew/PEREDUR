@@ -1,0 +1,8 @@
+{
+  "gt_outside_temperature_room_temperature": "p0p0gt0outside29temperature02room29temperature",
+  "heating_on": "p0b02heating29on",
+  "heating_off": "p0b02heating29off",
+  "heating_ctrl_heating_turn_off": "u02heating29ctrl0f1d2heating29turn2off1b",
+  "heating_ctrl_heating_turn_on": "u02heating29ctrl0f1d2heating29turn2on1b",
+  "heating_ctrl_heating_ctrl": "u02heating29ctrl02heating29ctrl"
+}

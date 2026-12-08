@@ -1,0 +1,46 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((shades_open) & (shades_closed))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((shades_ctrl_shades_move_to_shades_percent_4_3_3) -> (F(((!(shades_ctrl_shades_move_to_shades_percent_4_3_3)) & (!(shades_ctrl_shades_ctrl))) R (shades_open))))"
+    },
+    {
+      "fixed": "G((shades_ctrl_shades_move_to_shades_percent_3) -> (F(((!(shades_ctrl_shades_move_to_shades_percent_3)) & (!(shades_ctrl_shades_ctrl))) R (shades_closed))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((shades_ctrl_shades_move_to_shades_percent_4_3_3) & (!((shades_ctrl_shades_move_to_shades_percent_3) | (shades_ctrl_shades_ctrl)))) <-> ((!(((shades_ctrl_shades_move_to_shades_percent_3) & (!(shades_ctrl_shades_ctrl))) <-> ((shades_ctrl_shades_ctrl) & (!(shades_ctrl_shades_move_to_shades_percent_3))))) & (!(shades_ctrl_shades_move_to_shades_percent_4_3_3))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "bright_outside_brightness",
+      "condition-type": "continual",
+      "response": "shades_closed",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "in_atoms": [
+    "bright_outside_brightness",
+    "shades_closed",
+    "shades_open"
+  ],
+  "out_atoms": [
+    "shades_ctrl_shades_ctrl",
+    "shades_ctrl_shades_move_to_shades_percent_3",
+    "shades_ctrl_shades_move_to_shades_percent_4_3_3"
+  ]
+}

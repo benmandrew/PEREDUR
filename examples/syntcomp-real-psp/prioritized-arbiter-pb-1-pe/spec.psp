@@ -1,0 +1,12 @@
+{
+ "assumptions": [
+  {"pattern": "response", "p": "true", "s": "!(r_m)"}
+ ],
+ "guarantees": [
+  {"pattern": "universality", "s": "!((g_m) & (g_0))"},
+  {"pattern": "response", "p": "r_0", "s": "g_0"},
+  {"fixed": "G((r_m) -> (X((!(g_0)) U (g_m))))"}
+ ],
+ "in_atoms": ["r_m", "r_0"],
+ "out_atoms": ["g_m", "g_0"]
+}

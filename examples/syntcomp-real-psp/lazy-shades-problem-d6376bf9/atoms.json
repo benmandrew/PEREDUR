@@ -1,0 +1,11 @@
+{
+  "time_6am": "p0b02time296am",
+  "time_4_3pm": "p0b02time292423pm",
+  "reaching_closed": "p0b0reaching2closed",
+  "reaching_open": "p0b0reaching2open",
+  "closed": "p0b0closed",
+  "open": "p0b0open",
+  "ctrl_move_to_percent_3": "u0ctrl0f1dmove2to0f1dpercent231b1b",
+  "ctrl_move_to_percent_4_3_3": "u0ctrl0f1dmove2to0f1dpercent2423231b1b",
+  "ctrl_ctrl": "u0ctrl0ctrl"
+}

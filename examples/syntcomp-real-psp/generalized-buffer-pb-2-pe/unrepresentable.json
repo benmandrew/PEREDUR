@@ -1,0 +1,4 @@
+{
+ "conjunct": "GUARANTEE ((((! (s2b_req_0)) && (G (((s2b_req_0) && (! (b2s_ack_0))) -> (X (s2b_req_0))))) && (G ((b2s_ack_0) -> (X (! (s2b_req_0)))))) -> ((((G (((! (s2b_req_0)) && (X (s2b_req_0))) -> (X ((! (b2s_ack_0)) && (X (F (b2s_ack_0))))))) && (G (((! (b2s_ack_0)) && (X (! (s2b_req_0)))) -> (X (! (b2s_ack_0)))))) && (G ((! (b2s_ack_0)) || (! (b2s_ack_1))))) && (! (b2s_ack_0))))",
+ "reason": "no weakenable guarantee"
+}
