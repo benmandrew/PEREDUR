@@ -3,6 +3,8 @@
 
 Layout, as in examples/syntcomp-unreal-fret/ (its TRANSLATING.md is the method):
   <specs>/<name>/spec.json      FRETISH translation, readable atom names
+  <specs>/<name>/spec.psp       PSP translation, read the same way when no
+                                spec.json is present (examples/syntcomp-real-psp)
   <specs>/<name>/atoms.json     {"readable": "original", ...}, a bijection
   <specs>/<name>/lift.json      optional: {"assume", "g0", "g1"} in original
                                 atoms, for specs of shape g0 & (assume -> g1)
@@ -22,6 +24,10 @@ Three verbs, so lowering runs locally and solving runs on a lab host
 
 A query is "phi xor psi"; UNSAT under black means equivalent. Each query is
 also handed to `ltlfilt --equivalent-to`, and the two must agree.
+
+The corpus is read in two layouts (tlsf_src): <corpus>/<name>/spec.tlsf for the
+unrealisable corpus, and a flat <corpus>/<name>.tlsf for the SYNTCOMP 2026
+lowered corpus (examples/syntcomp26/lowered). The nested layout is unchanged.
 """
 from __future__ import annotations
 
@@ -252,25 +258,42 @@ def atoms_of(formula: str) -> set[str]:
     return {t for t in TOKEN.findall(formula) if t not in KEYWORDS}
 
 
+def tlsf_src(corpus: Path, name: str) -> Path:
+    """The TLSF source for a spec. Two layouts: the unrealisable corpus keeps
+    <corpus>/<name>/spec.tlsf; the SYNTCOMP 2026 lowered corpus keeps a flat
+    <corpus>/<name>.tlsf. The flat path is tried only when the nested one is
+    absent, so the nested corpus reads exactly as before."""
+    nested = corpus / name / "spec.tlsf"
+    return nested if nested.is_file() else corpus / f"{name}.tlsf"
+
+
+def spec_file(d: Path) -> Path | None:
+    """The translation file in a spec directory: spec.json for FRETISH,
+    spec.psp for PSP. `ltl` lowers both to the same [assumption]/[guarantee]
+    LTL lines, so the equivalence check reads them the same way."""
+    for base in ("spec.json", "spec.psp"):
+        if (d / base).is_file():
+            return d / base
+    return None
+
+
 def lower(args: argparse.Namespace) -> None:
     corpus, specs = Path(args.corpus), Path(args.specs)
     only = set(args.only.split(",")) if args.only else None
-    spec_file = args.spec_file
-    template = args.source_template
     queries: dict[str, dict] = {}
     for d in sorted(p for p in specs.iterdir() if p.is_dir()):
         if only and d.name not in only:
             continue
-        if not (d / spec_file).is_file():
+        sf = spec_file(d)
+        if sf is None:
             continue
         entry: dict = {"queries": {}}
         try:
-            orig, ins, outs = tlsf_lowering(
-                args.ltl, corpus / template.format(name=d.name))
+            orig, ins, outs = tlsf_lowering(args.ltl, tlsf_src(corpus, d.name))
             mapping = json.loads((d / "atoms.json").read_text())
             if len(set(mapping.values())) != len(mapping):
                 raise ValueError("atoms.json is not a bijection")
-            spec = json.loads((d / spec_file).read_text())
+            spec = json.loads(sf.read_text())
             declared = set(spec["in_atoms"]) | set(spec["out_atoms"])
             if set(mapping) != declared:
                 raise ValueError(f"atoms.json keys differ from declared atoms: "
@@ -278,7 +301,7 @@ def lower(args: argparse.Namespace) -> None:
             if {mapping[a] for a in spec["in_atoms"]} != set(ins) or \
                {mapping[a] for a in spec["out_atoms"]} != set(outs):
                 raise ValueError("atom sides differ from the TLSF INPUTS/OUTPUTS")
-            fa, fg = fret_lowering(args.ltl, d / spec_file)
+            fa, fg = fret_lowering(args.ltl, sf)
             fa = [rename(f, mapping) for f in fa]
             fg = [rename(f, mapping) for f in fg]
             fret = f"({conj(fa)}) -> ({conj(fg)})" if fa else conj(fg)
@@ -296,7 +319,7 @@ def lower(args: argparse.Namespace) -> None:
             pj = d / "parts.json"
             pjs = json.loads(pj.read_text()) if pj.is_file() else {}
             if "parts" in pjs:
-                secs, combined = tlsf_sections(args.ltl, corpus / d.name / "spec.tlsf")
+                secs, combined = tlsf_sections(args.ltl, tlsf_src(corpus, d.name))
                 if combined != orig:
                     raise ValueError("ltl printed two different lowerings")
                 entry["queries"].update(part_queries(
@@ -430,11 +453,13 @@ def report(args: argparse.Namespace) -> None:
     for ln in Path(args.results).read_text().splitlines():
         r = json.loads(ln)
         latest[(r["spec"], r["kind"], r["hash"])] = r
-    name_root = specs if getattr(args, "names_from", "corpus") == "specs" \
-        else corpus
     rows = []
-    for d in sorted(p for p in name_root.iterdir() if p.is_dir()):
-        name = d.name
+    nested = sorted(p.name for p in corpus.iterdir() if p.is_dir())
+    # A flat corpus (SYNTCOMP 2026 lowered: <corpus>/<name>.tlsf) has no
+    # subdirectories, so the specs directory enumerates the names instead.
+    names = nested if nested else sorted(
+        p.name for p in specs.iterdir() if p.is_dir())
+    for name in names:
         sd = specs / name
         row = {"spec": name, "class": "", "strict": "", "lift": "",
                "g0_output_only": "", "combos": "", "detail": ""}
@@ -529,11 +554,6 @@ def main() -> int:
     lo.add_argument("queries")
     lo.add_argument("--ltl", default="build/ltl")
     lo.add_argument("--only")
-    # The unrealisable corpus keeps each source at <corpus>/<name>/spec.tlsf;
-    # the real corpus keeps a flat <corpus>/<name>.tlsf. --spec-file points at
-    # spec.psp for the PSP translations. Defaults reproduce the old behaviour.
-    lo.add_argument("--source-template", default="{name}/spec.tlsf")
-    lo.add_argument("--spec-file", default="spec.json")
     so = sub.add_parser("solve")
     so.add_argument("queries")
     so.add_argument("results")
@@ -543,10 +563,6 @@ def main() -> int:
     re_ = sub.add_parser("report")
     for a in ("corpus", "specs", "queries", "results", "out"):
         re_.add_argument(a)
-    # The real corpus is a flat directory of .tlsf files, so the spec names
-    # come from the specs directory instead. Default keeps the old behaviour.
-    re_.add_argument("--names-from", choices=("corpus", "specs"),
-                     default="corpus")
     args = ap.parse_args()
     {"lower": lower, "solve": solve, "report": report}[args.verb](args)
     return 0

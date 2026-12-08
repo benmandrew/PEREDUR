@@ -1,0 +1,106 @@
+{
+  "assumptions": [
+    {
+      "fixed": "in_range_counter"
+    },
+    {
+      "fixed": "!(button_pressed_up)"
+    },
+    {
+      "fixed": "!(button_pressed_down)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((button_pressed_up) & (button_pressed_down))"
+    },
+    {
+      "fixed": "G((button_up_disable) -> (X((button_up_enable) R (!(button_pressed_up)))))"
+    },
+    {
+      "fixed": "G((button_down_disable) -> (X((button_down_enable) R (!(button_pressed_down)))))"
+    },
+    {
+      "fixed": "G(((in_range_counter) & (counter_counter)) -> (X(in_range_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_inc_counter) & (counter_counter)) -> (X(in_range_inc_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_dec_counter) & (counter_counter)) -> (X(in_range_dec_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_inc_counter) & (counter_inc_counter)) -> (X(in_range_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_dec_counter) & (counter_dec_counter)) -> (X(in_range_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_inc_inc_counter) & (counter_inc_counter)) -> (X(in_range_inc_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_dec_inc_counter) & (counter_dec_counter)) -> (X(in_range_inc_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_inc_dec_counter) & (counter_inc_counter)) -> (X(in_range_dec_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_dec_dec_counter) & (counter_dec_counter)) -> (X(in_range_dec_counter)))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((button_down_disable) & (!((button_down_enable) | (button_down_button_down)))) <-> ((!(((button_down_enable) & (!(button_down_button_down))) <-> ((button_down_button_down) & (!(button_down_enable))))) & (!(button_down_disable))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((button_up_disable) & (!((button_up_enable) | (button_up_button_up)))) <-> ((!(((button_up_enable) & (!(button_up_button_up))) <-> ((button_up_button_up) & (!(button_up_enable))))) & (!(button_up_disable))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((counter_dec_counter) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(((in_range_inc_inc_counter) & (in_range_dec_inc_counter)) & (in_range_inc_counter)) -> (button_up_enable)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(((in_range_inc_dec_counter) & (in_range_dec_dec_counter)) & (in_range_dec_counter)) -> (button_down_enable)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(button_pressed_up) <-> (counter_inc_counter)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(button_pressed_down) <-> (counter_dec_counter)"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_counter"
+    }
+  ],
+  "in_atoms": [
+    "button_pressed_down",
+    "button_pressed_up",
+    "in_range_counter",
+    "in_range_dec_counter",
+    "in_range_dec_dec_counter",
+    "in_range_dec_inc_counter",
+    "in_range_inc_counter",
+    "in_range_inc_dec_counter",
+    "in_range_inc_inc_counter"
+  ],
+  "out_atoms": [
+    "button_down_button_down",
+    "button_down_disable",
+    "button_down_enable",
+    "button_up_button_up",
+    "button_up_disable",
+    "button_up_enable",
+    "counter_counter",
+    "counter_dec_counter",
+    "counter_inc_counter"
+  ]
+}

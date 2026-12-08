@@ -1,0 +1,84 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(godown)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(goup)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(ws)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((godown) & (goup))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(ws)",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "(!(ws)) & (ss)",
+      "condition-type": "continual",
+      "response": "!(ws)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "fixed": "G((ws) -> (X((!(ws)) | (X((!(ws)) | (X((!(ws)) | (X(!(ws))))))))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "fixed": "G(!((ws) & (X(ss))))"
+    },
+    {
+      "condition": "goup",
+      "condition-type": "continual",
+      "response": "!(ss)",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "godown",
+      "condition-type": "continual",
+      "response": "ss",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "in_atoms": [
+    "godown",
+    "goup",
+    "ws"
+  ],
+  "out_atoms": [
+    "ss"
+  ]
+}

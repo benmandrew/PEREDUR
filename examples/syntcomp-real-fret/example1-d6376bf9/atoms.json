@@ -1,0 +1,16 @@
+{
+  "maschine_b_failed": "p0b02maschine2b29failed",
+  "time_6pm": "p0b02time296pm",
+  "time_8am": "p0b02time298am",
+  "door_failed": "p0b02door29failed",
+  "c_m_failed": "p0b02c2m29failed",
+  "power_failed": "p0b02power29failed",
+  "maschine_a_intent_stop": "u02maschine2a29intent0f1dstop1b",
+  "maschine_a_intent_maschine_a_intent": "u02maschine2a29intent02maschine2a29intent",
+  "system_notify_c_m": "u02system0f1dnotify0f1d2c2m1b1b",
+  "system_system": "u02system02system",
+  "power_intent_on": "u02power29intent0f1don1b",
+  "power_intent_power_intent": "u02power29intent02power29intent",
+  "c_m_intent_ready": "u02c2m29intent0f1dready1b",
+  "c_m_intent_c_m_intent": "u02c2m29intent02c2m29intent"
+}

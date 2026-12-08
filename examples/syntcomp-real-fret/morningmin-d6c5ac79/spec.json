@@ -1,0 +1,86 @@
+{
+  "assumptions": [
+    {
+      "fixed": "G((((cm_ctrl_turn_on) & (cm_standby)) -> (X(cm_busy))) U (((cm_ctrl_make_coffee) | (cm_ctrl_turn_off)) R (cm_ready)))"
+    },
+    {
+      "condition": "system_start_new_timer_hour_5",
+      "condition-type": "continual",
+      "response": "timeout",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((!(((cm_ctrl_make_coffee) & (!(cm_ctrl_cm_ctrl))) <-> ((cm_ctrl_cm_ctrl) & (!(cm_ctrl_make_coffee))))) & (!((cm_ctrl_turn_off) | (cm_ctrl_turn_on)))) <-> ((!(((cm_ctrl_turn_off) & (!(cm_ctrl_turn_on))) <-> ((cm_ctrl_turn_on) & (!(cm_ctrl_turn_off))))) & (!((cm_ctrl_make_coffee) | (cm_ctrl_cm_ctrl)))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((system_start_new_timer_hour_5) & (!((system_start_new_timer_min_5_3) | (system_start_new_timer_system_start_new_timer)))) <-> ((!(((system_start_new_timer_min_5_3) & (!(system_start_new_timer_system_start_new_timer))) <-> ((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_min_5_3))))) & (!(system_start_new_timer_hour_5))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((radio_ctrl_radio_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((room_shades_ctrl_room_shades_ctrl) & (!(room_shades_ctrl_move_to_percent_4_3_3))) <-> ((room_shades_ctrl_move_to_percent_4_3_3) & (!(room_shades_ctrl_room_shades_ctrl))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((tv_ctrl_tv_ctrl) & (!(tv_ctrl_turn_on))) <-> ((tv_ctrl_turn_on) & (!(tv_ctrl_tv_ctrl))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G(((wakeup) & (between_t_am5_t_am_4_3)) -> ((cm_ctrl_make_coffee) & (F((cm_ready) & (((((t_saturday) | (t_sunday)) & (radio_ctrl_turn_on)) & ((system_start_new_timer_min_5_3) & (F((timeout) & ((asleep_partner) -> (room_shades_ctrl_move_to_percent_4_3_3)))))) | (((!((t_saturday) | (t_sunday))) & (tv_ctrl_turn_on)) & ((system_start_new_timer_min_5_3) & (F((timeout) & ((asleep_partner) -> (room_shades_ctrl_move_to_percent_4_3_3)))))))))))"
+    }
+  ],
+  "in_atoms": [
+    "asleep_partner",
+    "between_t_am5_t_am_4_3",
+    "cm_busy",
+    "cm_ready",
+    "cm_standby",
+    "t_saturday",
+    "t_sunday",
+    "timeout",
+    "wakeup"
+  ],
+  "out_atoms": [
+    "cm_ctrl_cm_ctrl",
+    "cm_ctrl_make_coffee",
+    "cm_ctrl_turn_off",
+    "cm_ctrl_turn_on",
+    "radio_ctrl_radio_ctrl",
+    "radio_ctrl_turn_on",
+    "room_shades_ctrl_move_to_percent_4_3_3",
+    "room_shades_ctrl_room_shades_ctrl",
+    "system_start_new_timer_hour_5",
+    "system_start_new_timer_min_5_3",
+    "system_start_new_timer_system_start_new_timer",
+    "tv_ctrl_turn_on",
+    "tv_ctrl_tv_ctrl"
+  ]
+}

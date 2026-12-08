@@ -1,0 +1,121 @@
+{
+  "assumptions": [
+    {
+      "condition": "pos_add_pos_vel",
+      "condition-type": "continual",
+      "response": "!(left_most_pos)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "pos_sub_pos_vel",
+      "condition-type": "continual",
+      "response": "!(right_most_pos)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((score_zero) & (!((score_add_score_one) | (score_score)))) <-> ((!(((score_add_score_one) & (!(score_score))) <-> ((score_score) & (!(score_add_score_one))))) & (!(score_zero))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((vel_one) & (!((vel_add_vel_one) | (vel_vel)))) <-> ((!(((vel_add_vel_one) & (!(vel_vel))) <-> ((vel_vel) & (!(vel_add_vel_one))))) & (!(vel_one))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "left_most_pos",
+      "condition-type": "continual",
+      "response": "pos_add_pos_vel",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "right_most_pos",
+      "condition-type": "continual",
+      "response": "pos_sub_pos_vel",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "(!(left_most_pos)) & (!(right_most_pos))",
+      "condition-type": "continual",
+      "response": "(pos_sub_pos_vel) | (pos_add_pos_vel)",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "left_most_pos",
+      "condition-type": "continual",
+      "response": "!(pos_sub_pos_vel)",
+      "timing": {
+        "type": "Until",
+        "stop": "right_most_pos"
+      }
+    },
+    {
+      "condition": "right_most_pos",
+      "condition-type": "continual",
+      "response": "!(pos_add_pos_vel)",
+      "timing": {
+        "type": "Until",
+        "stop": "left_most_pos"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((center_pos) & (clicked_button)) <-> ((score_add_score_one) & (vel_add_vel_one))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((!(center_pos)) & (clicked_button)) <-> ((score_zero) & (vel_one))",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "center_pos",
+    "clicked_button",
+    "left_most_pos",
+    "right_most_pos"
+  ],
+  "out_atoms": [
+    "pos_add_pos_vel",
+    "pos_pos",
+    "pos_sub_pos_vel",
+    "score_add_score_one",
+    "score_score",
+    "score_zero",
+    "vel_add_vel_one",
+    "vel_one",
+    "vel_vel"
+  ]
+}

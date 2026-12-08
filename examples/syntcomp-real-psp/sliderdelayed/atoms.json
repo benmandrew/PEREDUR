@@ -1,0 +1,15 @@
+{
+  "right_most_pos": "p0p0right2most0pos",
+  "left_most_pos": "p0p0left2most0pos",
+  "clicked_button": "p0p0clicked0button",
+  "center_pos": "p0p0center0pos",
+  "vel_add_vel_one": "u0vel0f1dadd0vel0f1done1b1b",
+  "vel_one": "u0vel0f1done1b",
+  "vel_vel": "u0vel0vel",
+  "score_add_score_one": "u0score0f1dadd0score0f1done1b1b",
+  "score_zero": "u0score0f1dzero1b",
+  "score_score": "u0score0score",
+  "pos_sub_pos_vel": "u0pos0f1dsub0pos0vel1b",
+  "pos_add_pos_vel": "u0pos0f1dadd0pos0vel1b",
+  "pos_pos": "u0pos0pos"
+}

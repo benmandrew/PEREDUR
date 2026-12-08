@@ -1,0 +1,63 @@
+{
+  "assumptions": [
+    {
+      "pattern": "precedence",
+      "p": "activated_toggle",
+      "s": "toggle_on"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((clicked_toggle_button) & (clicked_counter_button))"
+    },
+    {
+      "fixed": "G((toggle_on) -> (X((activated_toggle) W (toggle_off))))"
+    },
+    {
+      "fixed": "G((toggle_off) -> (X((!(activated_toggle)) W (toggle_on))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((counter_button_set_label_counter_button_minus_one) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((toggle_off) & (!((toggle_on) | (toggle_toggle)))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((value_value) & (!(value_inc_value))) <-> ((value_inc_value) & (!(value_value))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(activated_toggle)) <-> (counter_button_set_label_counter_button_value)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(activated_toggle) <-> (counter_button_set_label_counter_button_minus_one)"
+    },
+    {
+      "fixed": "G((clicked_toggle_button) <-> ((activated_toggle) <-> (X(!(activated_toggle)))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((clicked_counter_button) & (activated_toggle)) <-> (value_inc_value)"
+    }
+  ],
+  "in_atoms": [
+    "activated_toggle",
+    "clicked_counter_button",
+    "clicked_toggle_button"
+  ],
+  "out_atoms": [
+    "counter_button_counter_button",
+    "counter_button_set_label_counter_button_minus_one",
+    "counter_button_set_label_counter_button_value",
+    "toggle_off",
+    "toggle_on",
+    "toggle_toggle",
+    "value_inc_value",
+    "value_value"
+  ]
+}

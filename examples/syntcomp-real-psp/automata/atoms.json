@@ -1,0 +1,17 @@
+{
+  "wait": "p0b0wait",
+  "start": "p0b0start",
+  "out_none": "u0out0f1dnone1b",
+  "out_const8": "u0out0f1dconst81b",
+  "out_const7": "u0out0f1dconst71b",
+  "out_const6": "u0out0f1dconst61b",
+  "out_const5": "u0out0f1dconst51b",
+  "out_const4": "u0out0f1dconst41b",
+  "out_const3": "u0out0f1dconst31b",
+  "out_const_5": "u0out0f1dconst251b",
+  "out_const_4": "u0out0f1dconst241b",
+  "out_out": "u0out0out",
+  "finished_p1dbf": "u0finished0p1dbf1b",
+  "finished_p1dbt": "u0finished0p1dbt1b",
+  "finished_finished": "u0finished0finished"
+}
