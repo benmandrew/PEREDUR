@@ -1,0 +1,13 @@
+# ltl2dba-c2-unreal-pb-3-pe
+
+Auto-translated under the fixed-entry rule: each source conjunct is a
+weakenable PSP pattern where its lowering matches, else a `fixed`
+entry. Atoms are the identity map (readable = original TLSF atom).
+
+Weakenable guarantee slots: 1. Fixed entries: 4.
+
+Fixed entries (no PSP pattern form):
+- [guarantee] `(((G(F(r_0))) & (G(F(r_1)))) & (G(F(r_2)))) <-> (G(F(g)))` -- contains a next step, a nested temporal operator, a disjunction/biconditional between temporal formulas, or an F G; no PSP pattern lowers to it.
+- [guarantee] `G(((r_0) & (r_1)) -> (G(!(g))))` -- contains a next step, a nested temporal operator, a disjunction/biconditional between temporal formulas, or an F G; no PSP pattern lowers to it.
+- [guarantee] `G(((r_0) & (r_2)) -> (G(!(g))))` -- contains a next step, a nested temporal operator, a disjunction/biconditional between temporal formulas, or an F G; no PSP pattern lowers to it.
+- [guarantee] `G(((r_1) & (r_2)) -> (G(!(g))))` -- contains a next step, a nested temporal operator, a disjunction/biconditional between temporal formulas, or an F G; no PSP pattern lowers to it.

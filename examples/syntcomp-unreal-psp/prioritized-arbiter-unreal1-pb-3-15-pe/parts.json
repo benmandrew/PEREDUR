@@ -1,0 +1,96 @@
+{
+ "parts": [
+  {
+   "tlsf": "ASSUME 0",
+   "fret": [
+    "assumptions 0"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 0",
+   "fret": [
+    "guarantees 0"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 1",
+   "fret": [
+    "guarantees 1"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 2",
+   "fret": [
+    "guarantees 2"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 3",
+   "fret": [
+    "guarantees 3"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 0",
+   "fret": [
+    "guarantees 7"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 1",
+   "fret": [
+    "guarantees 8"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 2",
+   "fret": [
+    "guarantees 9"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 4",
+   "fret": [
+    "guarantees 4"
+   ],
+   "context": [
+    "ASSERT 0"
+   ]
+  },
+  {
+   "tlsf": "ASSERT 5",
+   "fret": [
+    "guarantees 5"
+   ],
+   "context": [
+    "ASSERT 0"
+   ]
+  },
+  {
+   "tlsf": "ASSERT 6",
+   "fret": [
+    "guarantees 6"
+   ],
+   "context": [
+    "ASSERT 0"
+   ]
+  },
+  {
+   "tlsf": "GUARANTEE 3",
+   "fret": [
+    "guarantees 10"
+   ],
+   "context": [
+    "ASSUME 0"
+   ]
+  }
+ ]
+}

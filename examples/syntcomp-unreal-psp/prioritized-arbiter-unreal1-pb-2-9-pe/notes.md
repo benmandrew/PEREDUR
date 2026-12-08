@@ -1,0 +1,10 @@
+# prioritized-arbiter-unreal1-pb-2-9-pe — fixed entries
+
+5 weakenable guarantee(s); 2 fixed guarantee(s), 0 fixed assumption(s).
+
+1. (guarantee) `G((request_0) -> X(!(request_1)))`
+   — a next-step/bounded-window obligation (bare X), which no PSP timing writes.
+
+2. (guarantee) `(G ((request_m) -> (X (((! (grant_0)) & (! (grant_1))) U (grant_m)))))`
+   — a nested-temporal structure with no single-pattern PSP body.
+

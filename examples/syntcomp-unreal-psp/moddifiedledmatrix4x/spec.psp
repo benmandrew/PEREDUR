@@ -1,0 +1,155 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "wait_counter_zero"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(buffer_high & !buffer_low & !buffer_keep) | (!buffer_high & buffer_low & !buffer_keep) | (!buffer_high & !buffer_low & buffer_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(color_keep & !color_ramout) | (!color_keep & color_ramout)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(color4_keep & !color4_ramout) | (!color4_keep & color4_ramout)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(color5_keep & !color5_ramout) | (!color5_keep & color5_ramout)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(x_keep & !inc_x) | (!x_keep & inc_x)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(y_keep & !inc_y) | (!y_keep & inc_y)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(driver_keep & !driver_low) | (!driver_keep & driver_low)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(clock_high & !clock_low & !clock_keep) | (!clock_high & clock_low & !clock_keep) | (!clock_high & !clock_low & clock_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(ram_pos_r & !ram_pos_4 & !ram_pos_5 & !ram_pos_keep) | (!ram_pos_r & ram_pos_4 & !ram_pos_5 & !ram_pos_keep) | (!ram_pos_r & !ram_pos_4 & ram_pos_5 & !ram_pos_keep) | (!ram_pos_r & !ram_pos_4 & !ram_pos_5 & ram_pos_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(ram_write_none & !ram_write_color & !ram_write_keep) | (!ram_write_none & ram_write_color & !ram_write_keep) | (!ram_write_none & !ram_write_color & ram_write_keep)"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "!color4_ramout & !color5_ramout & !color_ramout & clock_low"
+    },
+    {
+      "fixed": "G((!(ram_pos_4)) -> X(!(color4_ramout)))"
+    },
+    {
+      "fixed": "G((!(ram_pos_5)) -> X(!(color5_ramout)))"
+    },
+    {
+      "fixed": "G((!(ram_pos_r)) -> X(!(color_ramout)))"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "clock_low"
+    },
+    {
+      "pattern": "response",
+      "p": "clock_low",
+      "s": "clock_high"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "color_ramout"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "inc_x"
+    },
+    {
+      "pattern": "universality",
+      "s": "(clock_high) -> (color4_keep & color5_keep & x_keep & y_keep)"
+    },
+    {
+      "fixed": "(((!(inc_x & X(!inc_x))) U ((inc_x & X(!inc_x)) & X(G((!(!(inc_x)) & X(!(inc_x))) -> X((!(inc_x) & X(!(inc_x) & X(!(inc_x) & X((inc_x))))))) & ((!(inc_x)) -> (!(inc_x) & X(!(inc_x) & X(!(inc_x) & X((inc_x))))))))) | G(!(inc_x & X(!inc_x))))"
+    },
+    {
+      "fixed": "G((clock_low) -> ((color4_ramout) R (!(clock_high))))"
+    },
+    {
+      "fixed": "G((clock_low) -> ((color5_ramout) R (!(clock_high))))"
+    },
+    {
+      "fixed": "G((clock_low) -> ((inc_x) R (!(((((color4_ramout) | (color5_ramout)) | (clock_high)) | (ram_pos_4)) | (ram_pos_5)))))"
+    },
+    {
+      "fixed": "(G ((inc_x) -> (X ((clock_high) R (! (inc_x))))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(inc_x & eq_x_dec_size_x) <-> inc_y"
+    },
+    {
+      "pattern": "universality",
+      "s": "(on_write) -> (ram_write_color)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!on_write) -> (ram_write_none)"
+    },
+    {
+      "fixed": "G((buffer_high) -> X(inc_x))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(buffer_high | buffer_low) & driver_low"
+    }
+  ],
+  "in_atoms": [
+    "eq_x_dec_size_x",
+    "on_write",
+    "wait_counter_zero"
+  ],
+  "out_atoms": [
+    "ram_write_color",
+    "ram_write_none",
+    "ram_write_keep",
+    "ram_pos_r",
+    "ram_pos_5",
+    "ram_pos_4",
+    "ram_pos_keep",
+    "clock_low",
+    "clock_high",
+    "clock_keep",
+    "driver_low",
+    "driver_keep",
+    "inc_y",
+    "y_keep",
+    "inc_x",
+    "x_keep",
+    "color5_ramout",
+    "color5_keep",
+    "color4_ramout",
+    "color4_keep",
+    "color_ramout",
+    "color_keep",
+    "buffer_low",
+    "buffer_high",
+    "buffer_keep"
+  ]
+}

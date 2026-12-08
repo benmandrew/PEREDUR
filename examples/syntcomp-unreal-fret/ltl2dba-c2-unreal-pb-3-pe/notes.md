@@ -1,0 +1,13 @@
+# ltl2dba-c2-unreal-pb-3-pe
+
+Auto-translated under the fixed-entry rule: each source conjunct is a
+weakenable FRETISH sentence where its lowering matches, else a
+`fixed` entry. Atoms are the identity map (readable = original).
+
+Weakenable guarantee slots: 1. Fixed entries: 4.
+
+Fixed entries (no FRETISH sentence form):
+- [guarantee] `(((G(F(r_0))) & (G(F(r_1)))) & (G(F(r_2)))) <-> (G(F(g)))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G(((r_0) & (r_1)) -> (G(!(g))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G(((r_0) & (r_2)) -> (G(!(g))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.
+- [guarantee] `G(((r_1) & (r_2)) -> (G(!(g))))` -- nested temporal operator, a strong until/release or X of a non-propositional, an F G, or a temporal disjunction/biconditional; no FRETISH sentence lowers to it.

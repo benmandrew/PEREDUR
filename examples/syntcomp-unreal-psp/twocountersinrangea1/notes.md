@@ -1,0 +1,7 @@
+# twocountersinrangea1 — fixed entries
+
+8 weakenable guarantee(s); 0 fixed guarantee(s), 1 fixed assumption(s).
+
+1. (assumption) `G(((in_range_first_counter) & (first_counter_keep)) -> X(in_range_first_counter))`
+   — a next-step/bounded-window obligation (bare X), which no PSP timing writes.
+

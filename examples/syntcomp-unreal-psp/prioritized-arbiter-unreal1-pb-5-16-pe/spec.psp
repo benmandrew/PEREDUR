@@ -1,0 +1,109 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!request_m"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(grant_0 & grant_1) & !(grant_0 & grant_2) & !(grant_0 & grant_3) & !(grant_0 & grant_4) & !(grant_1 & grant_2) & !(grant_1 & grant_3) & !(grant_1 & grant_4) & !(grant_2 & grant_3) & !(grant_2 & grant_4) & !(grant_3 & grant_4)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_0)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_1)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_2)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_3)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_4)"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_1)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_2)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_3)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_2)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_3)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_3)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_4)))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_0",
+      "s": "grant_0"
+    },
+    {
+      "pattern": "response",
+      "p": "request_1",
+      "s": "grant_1"
+    },
+    {
+      "pattern": "response",
+      "p": "request_2",
+      "s": "grant_2"
+    },
+    {
+      "pattern": "response",
+      "p": "request_3",
+      "s": "grant_3"
+    },
+    {
+      "pattern": "response",
+      "p": "request_4",
+      "s": "grant_4"
+    },
+    {
+      "fixed": "(G ((request_m) -> (X ((((((! (grant_0)) & (! (grant_1))) & (! (grant_2))) & (! (grant_3))) & (! (grant_4))) U (grant_m)))))"
+    }
+  ],
+  "in_atoms": [
+    "request_m",
+    "request_0",
+    "request_1",
+    "request_2",
+    "request_3",
+    "request_4"
+  ],
+  "out_atoms": [
+    "grant_m",
+    "grant_0",
+    "grant_1",
+    "grant_2",
+    "grant_3",
+    "grant_4"
+  ]
+}

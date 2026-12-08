@@ -1,0 +1,5 @@
+{
+ "conjunct": "GUARANTEE G((((req) -> (X((grant) | (X((grant) | (X(grant))))))) & ((grant) -> (X(!(grant))))) & ((cancel) -> (X((!(grant)) U (go)))))",
+ "reason": "Every top-level guarantee conjunct is a next-step obligation under G: G(req -> X(grant | X(grant | X grant))) (a bounded response window [1,3]), G(grant -> X !grant), and G(cancel -> X(!grant U go)). Each binds a signal at the next tick or across a bounded window, which no FRETISH pattern states: a requirement body is G(C -> B(r)) with B one of F, G, W, R over a propositional r, none yielding a bare X or a bounded window, and the lilydemo02 note records the window as selectable by no FRETISH condition, edge or scope. With every guarantee a fixed entry, repair weakens nothing, so the specification cannot be repaired. Recorded as no weakenable guarantee.",
+ "no_weakenable_guarantee": true
+}
