@@ -79,8 +79,8 @@ std::vector<std::string> tlsf_status_components(
 /// present or deleted on one side only scores 0. Each other pair contributes
 /// the harmonic mean of its two bounded-model-counting containment ratios at
 /// bound `cfg.default_model_counting_bound`. A REQUIRE or ASSERT pair counts
-/// `G psi` for both entries, as the lowering states them; the syntactic
-/// component still compares them as written. The score is in [0, 1].
+/// `G psi` for both entries, as the lowering states them, and the syntactic
+/// component compares them the same way. The score is in [0, 1].
 AggregateWeightedFitnessFunctionT<tlsf::Specification>
 tlsf_get_fitness_function(const tlsf::Specification& original,
                           const Config& cfg);

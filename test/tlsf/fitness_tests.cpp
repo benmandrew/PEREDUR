@@ -116,11 +116,37 @@ TEST(test_semantic_similarity_boxes_the_invariants) {
         parse_main(atoms + "ASSERT { a; } GUARANTEE { a; }");
     const tlsf::Specification repair =
         parse_main(atoms + "ASSERT { a; } GUARANTEE { a & X !a; }");
-    expect(tlsf_syntactic_similarity(repair, original, cfg) ==
+    expect(tlsf_syntactic_similarity(repair, original, cfg) !=
                tlsf_syntactic_similarity(
                    parse_main(atoms + "ASSERT { a & X !a; } GUARANTEE { a; }"),
                    original, cfg),
-           "syntactic: an ASSERT slot compares entries as written");
+           "syntactic: an ASSERT slot does not compare entries as written");
+}
+
+// The syntactic objective reads a REQUIRE or ASSERT slot as the lowering
+// states it, `G psi`, as the semantic objective does. The extra `G` node
+// differs between `G a` and `G (a & X !a)`, so the boxed pair scores lower than
+// the unboxed one.
+TEST(test_syntactic_similarity_boxes_the_invariants) {
+    const Config cfg;
+    const std::string atoms = "INPUTS { r; } OUTPUTS { a; } ";
+    const auto score = [&](const std::string& section,
+                           const std::string& original,
+                           const std::string& repair) {
+        return tlsf_syntactic_similarity(
+            parse_main(atoms + section + " { " + repair + "; }"),
+            parse_main(atoms + section + " { " + original + "; }"), cfg);
+    };
+    const double asserted = score("ASSERT", "a", "a & X !a");
+    const double required = score("REQUIRE", "a", "a & X !a");
+    const double boxed = score("GUARANTEE", "G a", "G (a & X !a)");
+    const double unboxed = score("GUARANTEE", "a", "a & X !a");
+    expect(asserted == boxed && required == boxed,
+           "syntactic: a REQUIRE or ASSERT slot scores its formula under G");
+    expect(boxed < unboxed,
+           "syntactic: the boxed pair scores below the unboxed one");
+    expect(score("ASSERT", "a & X !a", "a & X !a") == 1.0,
+           "syntactic: an unchanged ASSERT slot still scores 1");
 }
 
 TEST(test_status_realizable_is_one) {
