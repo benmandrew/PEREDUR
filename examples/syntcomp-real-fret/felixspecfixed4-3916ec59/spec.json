@@ -1,0 +1,421 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(room_empty) -> (!(switch_toggled))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "room_somebody_enters",
+   "condition-type": "continual",
+   "response": "!(room_empty)",
+   "timing": {
+    "type": "Until",
+    "stop": "room_somebody_leaves"
+   }
+  },
+  {
+   "condition": "(room_somebody_leaves) & (room_empty)",
+   "condition-type": "continual",
+   "response": "room_empty",
+   "timing": {
+    "type": "Until",
+    "stop": "room_somebody_enters"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((cm_ready) | (cm_standby)) | (cm_busy)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(cm_ready) -> ((!(cm_standby)) & (!(cm_busy)))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(cm_standby) -> ((!(cm_busy)) & (!(cm_ready)))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(cm_busy) -> ((!(cm_ready)) & (!(cm_standby)))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((((cm_ctrl_turn_on) & (cm_standby)) -> (X(cm_busy))) U (((cm_ctrl_make_coffee) | (cm_ctrl_turn_off)) R (cm_ready)))"
+  },
+  {
+   "fixed": "G((((cm_ctrl_turn_off) & (cm_ready)) -> (X(cm_busy))) U ((cm_ctrl_turn_on) R (cm_standby)))"
+  },
+  {
+   "fixed": "G((((cm_ctrl_make_coffee) & (cm_ready)) -> (X(cm_busy))) U ((cm_finished) & (((cm_ctrl_make_coffee) | (cm_ctrl_turn_off)) R (cm_ready))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((room_light_on) <-> (room_light_off))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((room_light_turn_on) | ((room_light_toggle) & (room_light_off))) -> (X(F(((room_light_turn_off) | (room_light_toggle)) R (room_light_on)))))"
+  },
+  {
+   "fixed": "G(((room_light_turn_off) | ((room_light_toggle) & (room_light_on))) -> (X(F(((room_light_turn_on) | (room_light_toggle)) R (room_light_off)))))"
+  },
+  {
+   "condition": "system_start_new_timer_hour_5",
+   "condition-type": "continual",
+   "response": "timeout",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((room_shades_open) & (room_shades_closed))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((room_shades_ctrl_move_to_percent_4_3_3) -> (F(((!(room_shades_ctrl_move_to_percent_4_3_3)) & (!(room_shades_ctrl_room_shades_ctrl))) R (room_shades_open))))"
+  },
+  {
+   "fixed": "G((room_shades_ctrl_move_to_percent_3) -> (F(((!(room_shades_ctrl_move_to_percent_3)) & (!(room_shades_ctrl_room_shades_ctrl))) R (room_shades_closed))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((room_heating_off) <-> (room_heating_on))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((room_heating_ctrl_turn_on) -> (F((room_heating_ctrl_turn_off) R (room_heating_on))))"
+  },
+  {
+   "fixed": "G((room_heating_ctrl_turn_off) -> (F((room_heating_ctrl_turn_on) R (room_heating_off))))"
+  },
+  {
+   "condition": "room_window_opened",
+   "condition-type": "continual",
+   "response": "!(all_windows_closed_room)",
+   "timing": {
+    "type": "Until",
+    "stop": "room_window_closed"
+   }
+  },
+  {
+   "condition": "system_start_new_timer_hour_4",
+   "condition-type": "continual",
+   "response": "timeout",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(room_warnlight_on) <-> (!(room_warnlight_off))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "room_warnlight_on",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "room_warnlight_off",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "system_start_new_timer_min_5_3",
+   "condition-type": "continual",
+   "response": "timeout",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "between_t_am5_t_am_4_3",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(between_t_am5_t_am_4_3)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "t_saturday",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(t_saturday)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "t_sunday",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(t_sunday)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "between_t_pm7_t_pm8",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(between_t_pm7_t_pm8)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "alarm",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(alarm)",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(((((((((!(((!(((cm_ctrl_make_coffee) & (!(cm_ctrl_cm_ctrl))) <-> ((cm_ctrl_cm_ctrl) & (!(cm_ctrl_make_coffee))))) & (!((cm_ctrl_turn_off) | (cm_ctrl_turn_on)))) <-> ((!(((cm_ctrl_turn_off) & (!(cm_ctrl_turn_on))) <-> ((cm_ctrl_turn_on) & (!(cm_ctrl_turn_off))))) & (!((cm_ctrl_make_coffee) | (cm_ctrl_cm_ctrl)))))) & (!(((!(((room_light_turn_off) & (!(room_light_room_light))) <-> ((room_light_room_light) & (!(room_light_turn_off))))) & (!((room_light_toggle) | (room_light_turn_on)))) <-> ((!(((room_light_toggle) & (!(room_light_turn_on))) <-> ((room_light_turn_on) & (!(room_light_toggle))))) & (!((room_light_turn_off) | (room_light_room_light))))))) & (!(((!(((system_start_new_timer_hour_4) & (!(system_start_new_timer_system_start_new_timer))) <-> ((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_hour_4))))) & (!((system_start_new_timer_min_5_3) | (system_start_new_timer_hour_5)))) <-> ((!(((system_start_new_timer_min_5_3) & (!(system_start_new_timer_hour_5))) <-> ((system_start_new_timer_hour_5) & (!(system_start_new_timer_min_5_3))))) & (!((system_start_new_timer_hour_4) | (system_start_new_timer_system_start_new_timer))))))) & (!(((room_shades_ctrl_move_to_percent_4_3_3) & (!((room_shades_ctrl_move_to_percent_3) | (room_shades_ctrl_room_shades_ctrl)))) <-> ((!(((room_shades_ctrl_move_to_percent_3) & (!(room_shades_ctrl_room_shades_ctrl))) <-> ((room_shades_ctrl_room_shades_ctrl) & (!(room_shades_ctrl_move_to_percent_3))))) & (!(room_shades_ctrl_move_to_percent_4_3_3)))))) & (!(((room_heating_ctrl_turn_on) & (!((room_heating_ctrl_turn_off) | (room_heating_ctrl_room_heating_ctrl)))) <-> ((!(((room_heating_ctrl_turn_off) & (!(room_heating_ctrl_room_heating_ctrl))) <-> ((room_heating_ctrl_room_heating_ctrl) & (!(room_heating_ctrl_turn_off))))) & (!(room_heating_ctrl_turn_on)))))) & (!(((room_warnlight_control_turn_on) & (!((room_warnlight_control_turn_off) | (room_warnlight_control_room_warnlight_control)))) <-> ((!(((room_warnlight_control_turn_off) & (!(room_warnlight_control_room_warnlight_control))) <-> ((room_warnlight_control_room_warnlight_control) & (!(room_warnlight_control_turn_off))))) & (!(room_warnlight_control_turn_on)))))) & (!(((alarm_control_turn_on) & (!((alarm_control_turn_off) | (alarm_control_alarm_control)))) <-> ((!(((alarm_control_turn_off) & (!(alarm_control_alarm_control))) <-> ((alarm_control_alarm_control) & (!(alarm_control_turn_off))))) & (!(alarm_control_turn_on)))))) & (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl)))))) & (!(((radio_ctrl_radio_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl)))))) & (!(((tv_ctrl_tv_ctrl) & (!(tv_ctrl_turn_on))) <-> ((tv_ctrl_turn_on) & (!(tv_ctrl_tv_ctrl)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((room_somebody_enters) -> (F((cm_ready) W ((room_somebody_leaves) & (room_empty)))))"
+  },
+  {
+   "condition": "!(!(room_empty))",
+   "condition-type": "continual",
+   "response": "!(room_light_on)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((room_somebody_leaves) & (room_empty)) -> (system_start_new_timer_hour_5)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((room_somebody_leaves) & (room_empty)) -> (F((room_somebody_enters) | ((timeout) & (F((room_light_off) W (room_somebody_enters)))))))"
+  },
+  {
+   "condition": "bright_outside_brightness",
+   "condition-type": "continual",
+   "response": "room_shades_closed",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "(room_screen_lowered) & (bright_outside_brightness)",
+   "condition-type": "continual",
+   "response": "room_shades_closed",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(room_window_opened) -> (music_ctrl_play_overture)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((room_window_opened) -> (F((room_heating_off) W ((room_window_closed) & (all_windows_closed_room)))))"
+  },
+  {
+   "condition": "gt_outside_temperature_room_temperature",
+   "condition-type": "continual",
+   "response": "room_heating_off",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((room_window_closed) & (all_windows_closed_room)) -> (system_start_new_timer_hour_4)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((room_window_closed) & (all_windows_closed_room)) -> (F((room_window_opened) | (F((((too_high_room_co_5_level) -> (room_warnlight_on)) & ((!(too_high_room_co_5_level)) -> (room_warnlight_off))) W (room_window_opened))))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((wakeup) & (between_t_am5_t_am_4_3)) -> (cm_ctrl_make_coffee)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((wakeup) & (between_t_am5_t_am_4_3)) -> (F((cm_ready) & (((((t_saturday) | (t_sunday)) & (radio_ctrl_turn_on)) & ((system_start_new_timer_min_5_3) & (F((timeout) & ((asleep_partner) -> (room_shades_ctrl_move_to_percent_4_3_3)))))) | (((!((t_saturday) | (t_sunday))) & (tv_ctrl_turn_on)) & ((system_start_new_timer_min_5_3) & (F((timeout) & ((asleep_partner) -> (room_shades_ctrl_move_to_percent_4_3_3))))))))))"
+  },
+  {
+   "fixed": "G((bed_enter) -> (F(((between_t_pm7_t_pm8) -> (room_shades_closed)) W ((alarm) & (F(((!(bright_outside_brightness)) -> (room_shades_closed)) W (bed_exit)))))))"
+  },
+  {
+   "fixed": "G((((t_am63_3) & (!((t_saturday) | (t_sunday)))) & (bed_occupied)) -> (F((((room_shades_open) <-> (bright_outside_brightness)) & ((room_light_on) <-> (!(bright_outside_brightness)))) W ((room_somebody_leaves) & (room_empty)))))"
+  },
+  {
+   "fixed": "G((((t_am63_3) & (!((t_saturday) | (t_sunday)))) & (bed_occupied)) -> (F((bed_exit) | ((t_am7) & (F((alarm) W (bed_exit)))))))"
+  },
+  {
+   "fixed": "G((bright_outside_brightness) -> (((switch_toggled) & (room_light_off)) -> (X(F((room_light_on) W ((switch_toggled) | (room_empty)))))))"
+  }
+ ],
+ "in_atoms": [
+  "gt_outside_temperature_room_temperature",
+  "between_t_pm7_t_pm8",
+  "between_t_am5_t_am_4_3",
+  "asleep_partner",
+  "too_high_room_co_5_level",
+  "bright_outside_brightness",
+  "all_windows_closed_room",
+  "t_am7",
+  "bed_occupied",
+  "t_am63_3",
+  "bed_exit",
+  "bed_enter",
+  "wakeup",
+  "room_screen_lowered",
+  "alarm",
+  "t_sunday",
+  "t_saturday",
+  "room_warnlight_off",
+  "room_warnlight_on",
+  "room_window_closed",
+  "room_window_opened",
+  "room_heating_on",
+  "room_heating_off",
+  "room_shades_closed",
+  "room_shades_open",
+  "timeout",
+  "room_light_off",
+  "room_light_on",
+  "cm_finished",
+  "cm_busy",
+  "cm_standby",
+  "cm_ready",
+  "room_somebody_leaves",
+  "room_somebody_enters",
+  "switch_toggled",
+  "room_empty"
+ ],
+ "out_atoms": [
+  "tv_ctrl_turn_on",
+  "tv_ctrl_tv_ctrl",
+  "radio_ctrl_turn_on",
+  "radio_ctrl_radio_ctrl",
+  "music_ctrl_play_overture",
+  "music_ctrl_music_ctrl",
+  "alarm_control_turn_off",
+  "alarm_control_turn_on",
+  "alarm_control_alarm_control",
+  "room_warnlight_control_turn_off",
+  "room_warnlight_control_turn_on",
+  "room_warnlight_control_room_warnlight_control",
+  "room_heating_ctrl_turn_off",
+  "room_heating_ctrl_turn_on",
+  "room_heating_ctrl_room_heating_ctrl",
+  "room_shades_ctrl_move_to_percent_3",
+  "room_shades_ctrl_move_to_percent_4_3_3",
+  "room_shades_ctrl_room_shades_ctrl",
+  "system_start_new_timer_min_5_3",
+  "system_start_new_timer_hour_4",
+  "system_start_new_timer_hour_5",
+  "system_start_new_timer_system_start_new_timer",
+  "room_light_toggle",
+  "room_light_turn_off",
+  "room_light_turn_on",
+  "room_light_room_light",
+  "cm_ctrl_turn_off",
+  "cm_ctrl_make_coffee",
+  "cm_ctrl_turn_on",
+  "cm_ctrl_cm_ctrl"
+ ]
+}

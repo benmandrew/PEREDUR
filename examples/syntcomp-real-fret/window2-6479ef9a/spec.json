@@ -1,0 +1,100 @@
+{
+ "assumptions": [
+  {
+   "condition": "timer_start_new_timer_timer_min_5_3",
+   "condition-type": "continual",
+   "response": "timer_timeout",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "timer_start_new_timer_timer_hour_4",
+   "condition-type": "continual",
+   "response": "timer_timeout",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "timer_start_new_timer_timer_hour_5",
+   "condition-type": "continual",
+   "response": "timer_timeout",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(warnlight_on) <-> (!(warnlight_off))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "(warnlight_control_warnlight_turn_on) & (!(warnlight_control_warnlight_turn_off))",
+   "condition-type": "continual",
+   "response": "warnlight_on",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(warnlight_control_warnlight_turn_off) & (!(warnlight_control_warnlight_turn_on))",
+   "condition-type": "continual",
+   "response": "warnlight_off",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "window_opened",
+   "condition-type": "continual",
+   "response": "!(window_all_windows_closed_window_room)",
+   "timing": {
+    "type": "Until",
+    "stop": "window_closed"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(((!(((timer_start_new_timer_timer_hour_4) & (!(timer_start_new_timer_timer_start_new_timer))) <-> ((timer_start_new_timer_timer_start_new_timer) & (!(timer_start_new_timer_timer_hour_4))))) & (!((timer_start_new_timer_timer_hour_5) | (timer_start_new_timer_timer_min_5_3)))) <-> ((!(((timer_start_new_timer_timer_hour_5) & (!(timer_start_new_timer_timer_min_5_3))) <-> ((timer_start_new_timer_timer_min_5_3) & (!(timer_start_new_timer_timer_hour_5))))) & (!((timer_start_new_timer_timer_hour_4) | (timer_start_new_timer_timer_start_new_timer)))))) & (!(((warnlight_control_warnlight_turn_on) & (!((warnlight_control_warnlight_turn_off) | (warnlight_control_warnlight_control)))) <-> ((!(((warnlight_control_warnlight_turn_off) & (!(warnlight_control_warnlight_control))) <-> ((warnlight_control_warnlight_control) & (!(warnlight_control_warnlight_turn_off))))) & (!(warnlight_control_warnlight_turn_on)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((window_closed) & (window_all_windows_closed_window_room)) -> (timer_start_new_timer_timer_hour_4)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((window_closed) & (window_all_windows_closed_window_room)) -> (F((window_opened) | (F((((too_high_room_co_5_level) -> (X(warnlight_on))) & ((!(too_high_room_co_5_level)) -> (X(warnlight_off)))) W (window_opened))))))"
+  }
+ ],
+ "in_atoms": [
+  "too_high_room_co_5_level",
+  "window_all_windows_closed_window_room",
+  "window_closed",
+  "window_opened",
+  "warnlight_off",
+  "warnlight_on",
+  "timer_timeout"
+ ],
+ "out_atoms": [
+  "warnlight_control_warnlight_turn_off",
+  "warnlight_control_warnlight_turn_on",
+  "warnlight_control_warnlight_control",
+  "timer_start_new_timer_timer_hour_5",
+  "timer_start_new_timer_timer_hour_4",
+  "timer_start_new_timer_timer_min_5_3",
+  "timer_start_new_timer_timer_start_new_timer"
+ ]
+}

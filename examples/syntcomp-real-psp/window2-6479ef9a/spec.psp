@@ -1,0 +1,67 @@
+{
+ "assumptions": [
+  {
+   "pattern": "response",
+   "p": "timer_start_new_timer_timer_min_5_3",
+   "s": "timer_timeout"
+  },
+  {
+   "pattern": "response",
+   "p": "timer_start_new_timer_timer_hour_4",
+   "s": "timer_timeout"
+  },
+  {
+   "pattern": "response",
+   "p": "timer_start_new_timer_timer_hour_5",
+   "s": "timer_timeout"
+  },
+  {
+   "pattern": "universality",
+   "s": "(warnlight_on) <-> (!(warnlight_off))"
+  },
+  {
+   "fixed": "G(((warnlight_control_warnlight_turn_on) -> (X(warnlight_on))) W (warnlight_control_warnlight_turn_off))"
+  },
+  {
+   "fixed": "G(((warnlight_control_warnlight_turn_off) -> (X(warnlight_off))) W (warnlight_control_warnlight_turn_on))"
+  },
+  {
+   "fixed": "G((window_opened) -> ((!(window_all_windows_closed_window_room)) W (window_closed)))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((!(((timer_start_new_timer_timer_hour_4) & (!(timer_start_new_timer_timer_start_new_timer))) <-> ((timer_start_new_timer_timer_start_new_timer) & (!(timer_start_new_timer_timer_hour_4))))) & (!((timer_start_new_timer_timer_hour_5) | (timer_start_new_timer_timer_min_5_3)))) <-> ((!(((timer_start_new_timer_timer_hour_5) & (!(timer_start_new_timer_timer_min_5_3))) <-> ((timer_start_new_timer_timer_min_5_3) & (!(timer_start_new_timer_timer_hour_5))))) & (!((timer_start_new_timer_timer_hour_4) | (timer_start_new_timer_timer_start_new_timer)))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((warnlight_control_warnlight_turn_on) & (!((warnlight_control_warnlight_turn_off) | (warnlight_control_warnlight_control)))) <-> ((!(((warnlight_control_warnlight_turn_off) & (!(warnlight_control_warnlight_control))) <-> ((warnlight_control_warnlight_control) & (!(warnlight_control_warnlight_turn_off))))) & (!(warnlight_control_warnlight_turn_on))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "((window_closed) & (window_all_windows_closed_window_room)) -> (timer_start_new_timer_timer_hour_4)"
+  },
+  {
+   "fixed": "G(((window_closed) & (window_all_windows_closed_window_room)) -> (F((window_opened) | (F((((too_high_room_co_5_level) -> (X(warnlight_on))) & ((!(too_high_room_co_5_level)) -> (X(warnlight_off)))) W (window_opened))))))"
+  }
+ ],
+ "in_atoms": [
+  "too_high_room_co_5_level",
+  "window_all_windows_closed_window_room",
+  "window_closed",
+  "window_opened",
+  "warnlight_off",
+  "warnlight_on",
+  "timer_timeout"
+ ],
+ "out_atoms": [
+  "warnlight_control_warnlight_turn_off",
+  "warnlight_control_warnlight_turn_on",
+  "warnlight_control_warnlight_control",
+  "timer_start_new_timer_timer_hour_5",
+  "timer_start_new_timer_timer_hour_4",
+  "timer_start_new_timer_timer_min_5_3",
+  "timer_start_new_timer_timer_start_new_timer"
+ ]
+}
