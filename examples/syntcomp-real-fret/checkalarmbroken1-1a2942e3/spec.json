@@ -1,0 +1,29 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((alarm_control_turn_on) & (!((alarm_control_turn_off) | (alarm_control_alarm_control)))) <-> ((!(((alarm_control_turn_off) & (!(alarm_control_alarm_control))) <-> ((alarm_control_alarm_control) & (!(alarm_control_turn_off))))) & (!(alarm_control_turn_on))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "true",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "alarm"
+ ],
+ "out_atoms": [
+  "alarm_control_turn_off",
+  "alarm_control_turn_on",
+  "alarm_control_alarm_control"
+ ]
+}

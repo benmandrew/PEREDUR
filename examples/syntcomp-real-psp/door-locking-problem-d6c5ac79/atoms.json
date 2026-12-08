@@ -1,0 +1,11 @@
+{
+ "firesensor_fire_extinquished": "p0b02firesensor29fire2extinquished",
+ "firesensor_fire": "p0b02firesensor29fire",
+ "door_reaching_locked": "p0b02door29reaching2locked",
+ "door_reaching_unlocked": "p0b02door29reaching2unlocked",
+ "door_unlocked": "p0b02door29unlocked",
+ "door_locked": "p0b02door29locked",
+ "door_ctrl_lock": "u02door29ctrl0f1dlock1b",
+ "door_ctrl_unlock": "u02door29ctrl0f1dunlock1b",
+ "door_ctrl_door_ctrl": "u02door29ctrl02door29ctrl"
+}

@@ -1,0 +1,103 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "((!(((finished_bot) & (!((finished_top) | (finished_finished)))) <-> ((!(((finished_top) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_top))))) & (!(finished_bot))))) & (!(((!(((!(((reg_manager_cmd_set_register_module_type_five_spi_response) & (!(reg_manager_cmd_set_register_module_type_two_spi_response))) <-> ((reg_manager_cmd_set_register_module_type_two_spi_response) & (!(reg_manager_cmd_set_register_module_type_five_spi_response))))) & (!((reg_manager_cmd_reg_manager_cmd) | (reg_manager_cmd_set_register_module_type_one_spi_response)))) <-> ((!(((reg_manager_cmd_reg_manager_cmd) & (!(reg_manager_cmd_set_register_module_type_one_spi_response))) <-> ((reg_manager_cmd_set_register_module_type_one_spi_response) & (!(reg_manager_cmd_reg_manager_cmd))))) & (!((reg_manager_cmd_set_register_module_type_five_spi_response) | (reg_manager_cmd_set_register_module_type_two_spi_response)))))) & (!((((reg_manager_cmd_set_register_module_type_zero_spi_response) | (reg_manager_cmd_set_register_module_type_three_spi_response)) | (reg_manager_cmd_set_register_module_type_four_spi_response)) | (reg_manager_cmd_no_command)))) <-> ((!(((!(((reg_manager_cmd_set_register_module_type_four_spi_response) & (!(reg_manager_cmd_set_register_module_type_zero_spi_response))) <-> ((reg_manager_cmd_set_register_module_type_zero_spi_response) & (!(reg_manager_cmd_set_register_module_type_four_spi_response))))) & (!((reg_manager_cmd_no_command) | (reg_manager_cmd_set_register_module_type_three_spi_response)))) <-> ((!(((reg_manager_cmd_no_command) & (!(reg_manager_cmd_set_register_module_type_three_spi_response))) <-> ((reg_manager_cmd_set_register_module_type_three_spi_response) & (!(reg_manager_cmd_no_command))))) & (!((reg_manager_cmd_set_register_module_type_four_spi_response) | (reg_manager_cmd_set_register_module_type_zero_spi_response)))))) & (!((((reg_manager_cmd_set_register_module_type_two_spi_response) | (reg_manager_cmd_set_register_module_type_one_spi_response)) | (reg_manager_cmd_set_register_module_type_five_spi_response)) | (reg_manager_cmd_reg_manager_cmd))))))) & (!(((sensor_type_sensor_type) & (!(sensor_type_my_sensor_type))) <-> ((sensor_type_my_sensor_type) & (!(sensor_type_sensor_type)))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((!(((!(((spi_control_read_cmd_reg_4) & (!(spi_control_read_cmd_reg5))) <-> ((spi_control_read_cmd_reg5) & (!(spi_control_read_cmd_reg_4))))) & (!((spi_control_spi_control) | (spi_control_read_cmd_reg3)))) <-> ((!(((spi_control_spi_control) & (!(spi_control_read_cmd_reg3))) <-> ((spi_control_read_cmd_reg3) & (!(spi_control_spi_control))))) & (!((spi_control_read_cmd_reg_4) | (spi_control_read_cmd_reg5)))))) & (!((((spi_control_read_cmd_reg6) | (spi_control_read_cmd_reg4)) | (spi_control_read_cmd_reg_5)) | (spi_control_read_cmd_none)))) <-> ((!(((!(((spi_control_read_cmd_reg_5) & (!(spi_control_read_cmd_reg6))) <-> ((spi_control_read_cmd_reg6) & (!(spi_control_read_cmd_reg_5))))) & (!((spi_control_read_cmd_none) | (spi_control_read_cmd_reg4)))) <-> ((!(((spi_control_read_cmd_none) & (!(spi_control_read_cmd_reg4))) <-> ((spi_control_read_cmd_reg4) & (!(spi_control_read_cmd_none))))) & (!((spi_control_read_cmd_reg_5) | (spi_control_read_cmd_reg6)))))) & (!((((spi_control_read_cmd_reg5) | (spi_control_read_cmd_reg3)) | (spi_control_read_cmd_reg_4)) | (spi_control_spi_control)))))"
+  },
+  {
+   "fixed": "(on_start_mod) R ((spi_control_read_cmd_none) & ((on_start_mod) -> (X(spi_control_read_cmd_reg_4))))"
+  },
+  {
+   "fixed": "(spi_control_read_cmd_reg6) R (finished_bot)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((((((spi_control_read_cmd_none) | (spi_control_read_cmd_reg_4)) | (spi_control_read_cmd_reg_5)) | (spi_control_read_cmd_reg3)) | (spi_control_read_cmd_reg4)) | (spi_control_read_cmd_reg5)) | (spi_control_read_cmd_reg6)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((((((reg_manager_cmd_set_register_module_type_zero_spi_response) | (reg_manager_cmd_set_register_module_type_one_spi_response)) | (reg_manager_cmd_set_register_module_type_two_spi_response)) | (reg_manager_cmd_set_register_module_type_three_spi_response)) | (reg_manager_cmd_set_register_module_type_four_spi_response)) | (reg_manager_cmd_set_register_module_type_five_spi_response)) | (reg_manager_cmd_no_command)"
+  },
+  {
+   "fixed": "G((spi_control_read_cmd_reg_4) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_read_cmd_reg_5)) & ((!(spi_finished_spi_response)) -> (spi_control_read_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_read_cmd_reg_5) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_read_cmd_reg3)) & ((!(spi_finished_spi_response)) -> (spi_control_read_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_read_cmd_reg3) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_read_cmd_reg4)) & ((!(spi_finished_spi_response)) -> (spi_control_read_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_read_cmd_reg4) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_read_cmd_reg5)) & ((!(spi_finished_spi_response)) -> (spi_control_read_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_read_cmd_reg5) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_read_cmd_reg6)) & ((!(spi_finished_spi_response)) -> (spi_control_read_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_read_cmd_reg6) -> (X((spi_finished_spi_response) R ((((spi_finished_spi_response) -> ((on_start_mod) R ((spi_control_read_cmd_none) & ((on_start_mod) -> (X(spi_control_read_cmd_reg_4)))))) & ((!(spi_finished_spi_response)) -> (spi_control_read_cmd_none))) & ((spi_finished_spi_response) <-> (finished_top))))))"
+  },
+  {
+   "fixed": "G((finished_top) -> (X((spi_control_read_cmd_reg6) R (finished_bot))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(spi_control_read_cmd_reg_5) <-> (reg_manager_cmd_set_register_module_type_zero_spi_response)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(spi_control_read_cmd_reg3) <-> (reg_manager_cmd_set_register_module_type_one_spi_response)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(spi_control_read_cmd_reg4) <-> (reg_manager_cmd_set_register_module_type_two_spi_response)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(spi_control_read_cmd_reg5) <-> (reg_manager_cmd_set_register_module_type_three_spi_response)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(spi_control_read_cmd_reg6) <-> (reg_manager_cmd_set_register_module_type_four_spi_response)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(finished_top) <-> (reg_manager_cmd_set_register_module_type_five_spi_response)"
+  },
+  {
+   "pattern": "universality",
+   "s": "sensor_type_my_sensor_type"
+  }
+ ],
+ "in_atoms": [
+  "spi_finished_spi_response",
+  "on_start_mod"
+ ],
+ "out_atoms": [
+  "spi_control_read_cmd_reg6",
+  "spi_control_read_cmd_reg5",
+  "spi_control_read_cmd_reg4",
+  "spi_control_read_cmd_reg3",
+  "spi_control_read_cmd_reg_5",
+  "spi_control_read_cmd_reg_4",
+  "spi_control_read_cmd_none",
+  "spi_control_spi_control",
+  "sensor_type_my_sensor_type",
+  "sensor_type_sensor_type",
+  "reg_manager_cmd_set_register_module_type_zero_spi_response",
+  "reg_manager_cmd_set_register_module_type_two_spi_response",
+  "reg_manager_cmd_set_register_module_type_three_spi_response",
+  "reg_manager_cmd_set_register_module_type_one_spi_response",
+  "reg_manager_cmd_set_register_module_type_four_spi_response",
+  "reg_manager_cmd_set_register_module_type_five_spi_response",
+  "reg_manager_cmd_no_command",
+  "reg_manager_cmd_reg_manager_cmd",
+  "finished_top",
+  "finished_bot",
+  "finished_finished"
+ ]
+}

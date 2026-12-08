@@ -255,19 +255,22 @@ def atoms_of(formula: str) -> set[str]:
 def lower(args: argparse.Namespace) -> None:
     corpus, specs = Path(args.corpus), Path(args.specs)
     only = set(args.only.split(",")) if args.only else None
+    spec_file = args.spec_file
+    template = args.source_template
     queries: dict[str, dict] = {}
     for d in sorted(p for p in specs.iterdir() if p.is_dir()):
         if only and d.name not in only:
             continue
-        if not (d / "spec.json").is_file():
+        if not (d / spec_file).is_file():
             continue
         entry: dict = {"queries": {}}
         try:
-            orig, ins, outs = tlsf_lowering(args.ltl, corpus / d.name / "spec.tlsf")
+            orig, ins, outs = tlsf_lowering(
+                args.ltl, corpus / template.format(name=d.name))
             mapping = json.loads((d / "atoms.json").read_text())
             if len(set(mapping.values())) != len(mapping):
                 raise ValueError("atoms.json is not a bijection")
-            spec = json.loads((d / "spec.json").read_text())
+            spec = json.loads((d / spec_file).read_text())
             declared = set(spec["in_atoms"]) | set(spec["out_atoms"])
             if set(mapping) != declared:
                 raise ValueError(f"atoms.json keys differ from declared atoms: "
@@ -275,7 +278,7 @@ def lower(args: argparse.Namespace) -> None:
             if {mapping[a] for a in spec["in_atoms"]} != set(ins) or \
                {mapping[a] for a in spec["out_atoms"]} != set(outs):
                 raise ValueError("atom sides differ from the TLSF INPUTS/OUTPUTS")
-            fa, fg = fret_lowering(args.ltl, d / "spec.json")
+            fa, fg = fret_lowering(args.ltl, d / spec_file)
             fa = [rename(f, mapping) for f in fa]
             fg = [rename(f, mapping) for f in fg]
             fret = f"({conj(fa)}) -> ({conj(fg)})" if fa else conj(fg)
@@ -427,8 +430,10 @@ def report(args: argparse.Namespace) -> None:
     for ln in Path(args.results).read_text().splitlines():
         r = json.loads(ln)
         latest[(r["spec"], r["kind"], r["hash"])] = r
+    name_root = specs if getattr(args, "names_from", "corpus") == "specs" \
+        else corpus
     rows = []
-    for d in sorted(p for p in corpus.iterdir() if p.is_dir()):
+    for d in sorted(p for p in name_root.iterdir() if p.is_dir()):
         name = d.name
         sd = specs / name
         row = {"spec": name, "class": "", "strict": "", "lift": "",
@@ -524,6 +529,11 @@ def main() -> int:
     lo.add_argument("queries")
     lo.add_argument("--ltl", default="build/ltl")
     lo.add_argument("--only")
+    # The unrealisable corpus keeps each source at <corpus>/<name>/spec.tlsf;
+    # the real corpus keeps a flat <corpus>/<name>.tlsf. --spec-file points at
+    # spec.psp for the PSP translations. Defaults reproduce the old behaviour.
+    lo.add_argument("--source-template", default="{name}/spec.tlsf")
+    lo.add_argument("--spec-file", default="spec.json")
     so = sub.add_parser("solve")
     so.add_argument("queries")
     so.add_argument("results")
@@ -533,6 +543,10 @@ def main() -> int:
     re_ = sub.add_parser("report")
     for a in ("corpus", "specs", "queries", "results", "out"):
         re_.add_argument(a)
+    # The real corpus is a flat directory of .tlsf files, so the spec names
+    # come from the specs directory instead. Default keeps the old behaviour.
+    re_.add_argument("--names-from", choices=("corpus", "specs"),
+                     default="corpus")
     args = ap.parse_args()
     {"lower": lower, "solve": solve, "report": report}[args.verb](args)
     return 0

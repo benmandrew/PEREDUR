@@ -1,0 +1,68 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "(((((!(((a_c_4) & (!((a_c_5) | (a_a)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4))))) & (!(((b_c_4) & (!((b_c5) | (b_b)))) <-> ((!(((b_c5) & (!(b_b))) <-> ((b_b) & (!(b_c5))))) & (!(b_c_4)))))) & (!(((c_c) & (!(c_c3))) <-> ((c_c3) & (!(c_c)))))) & (!(((d_d) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(d_d)))))) & (!(((e_e) & (!(e_fun_p1db_in3))) <-> ((e_fun_p1db_in3) & (!(e_e)))))) & (!(((f_f) & (!(f_c6))) <-> ((f_c6) & (!(f_f)))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((g_g) & (!(g_c3))) <-> ((g_c3) & (!(g_g))))"
+  },
+  {
+   "fixed": "!((a_c_4) & (b_c_4))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(in_4) -> (a_c_4)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(a_c_5) <-> (c_c3)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((in_5) & (in3)) -> ((d_fun_p1db_in_5) | (e_e))"
+  },
+  {
+   "pattern": "universality",
+   "s": "((in_5) | (in4)) <-> (e_fun_p1db_in3)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(a_c_5) | (b_c5)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(c_c3) <-> (f_c6)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(((in_5) | (in3)) | (in4)) -> (g_c3)"
+  }
+ ],
+ "in_atoms": [
+  "in4",
+  "in3",
+  "in_5",
+  "in_4"
+ ],
+ "out_atoms": [
+  "g_c3",
+  "g_g",
+  "f_c6",
+  "f_f",
+  "e_fun_p1db_in3",
+  "e_e",
+  "d_fun_p1db_in_5",
+  "d_d",
+  "c_c3",
+  "c_c",
+  "b_c5",
+  "b_c_4",
+  "b_b",
+  "a_c_5",
+  "a_c_4",
+  "a_a"
+ ]
+}

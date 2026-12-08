@@ -1,0 +1,101 @@
+{
+ "assumptions": [
+  {
+   "pattern": "response",
+   "p": "true",
+   "s": "!(r_m)"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "(((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & ((((!(g_4)) & (!(g_5))) & (true)) | ((((!(g_4)) & (true)) | ((true) & (!(g_5)))) & (!(g_6))))) | (((((!(g_0)) & (!(g_1))) & (((!(g_2)) & (true)) | ((true) & (!(g_3))))) | ((((!(g_0)) & (true)) | ((true) & (!(g_1)))) & ((!(g_2)) & (!(g_3))))) & (((!(g_4)) & (!(g_5))) & (!(g_6))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_0))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_1))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_2))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_3))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_4))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_5))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((g_m) & (g_6))"
+  },
+  {
+   "pattern": "response",
+   "p": "r_0",
+   "s": "g_0"
+  },
+  {
+   "pattern": "response",
+   "p": "r_1",
+   "s": "g_1"
+  },
+  {
+   "pattern": "response",
+   "p": "r_2",
+   "s": "g_2"
+  },
+  {
+   "pattern": "response",
+   "p": "r_3",
+   "s": "g_3"
+  },
+  {
+   "pattern": "response",
+   "p": "r_4",
+   "s": "g_4"
+  },
+  {
+   "pattern": "response",
+   "p": "r_5",
+   "s": "g_5"
+  },
+  {
+   "pattern": "response",
+   "p": "r_6",
+   "s": "g_6"
+  },
+  {
+   "fixed": "G((r_m) -> (X(((((((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & (!(g_4))) & (!(g_5))) & (!(g_6)))) U (g_m))))"
+  }
+ ],
+ "in_atoms": [
+  "r_m",
+  "r_0",
+  "r_1",
+  "r_2",
+  "r_3",
+  "r_4",
+  "r_5",
+  "r_6"
+ ],
+ "out_atoms": [
+  "g_m",
+  "g_0",
+  "g_1",
+  "g_2",
+  "g_3",
+  "g_4",
+  "g_5",
+  "g_6"
+ ]
+}

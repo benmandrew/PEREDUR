@@ -1,0 +1,10 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [2, 3, 4],
+   "source": "G((r_m) -> (X((!(g_0)) U (g_m))))",
+   "justification": "G(c -> X(r U s)), c = r_m, r = !g_0, s = g_m, is G(c -> X(r W s)) & G(c -> X F s). Weak part: inside a run of c, guarantees[2] (continual r_m, next (r_m -> (!g_0 | g_m))) gives the one-step part, and at the tick after a run's last c, guarantees[3] (after r_m, trigger !r_m, !g_0 until g_m) gives r W s; the After scope's tick-0 clause lands on the first falling edge of r_m, never before an r_m. Eventuality: within a run of c, X F g_m at one tick follows from X F g_m at the next; after a run's last c, guarantees[4] (after r_m, trigger !r_m, eventually g_m) gives F g_m; a run of r_m that never ends falsifies the assumption G F !r_m, so no requirement is needed for it."
+  }
+ ]
+}

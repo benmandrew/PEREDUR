@@ -1,0 +1,120 @@
+{
+ "assumptions": [
+  {
+   "condition": "(r) & (!(g))",
+   "condition-type": "continual",
+   "response": "r",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(r)) & (g)",
+   "condition-type": "continual",
+   "response": "!(r)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((r) & (g))",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "(r_1) & (!(g_1))",
+   "condition-type": "continual",
+   "response": "r_1",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(r_1)) & (g_1)",
+   "condition-type": "continual",
+   "response": "!(r_1)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((r_1) & (g_1))",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "(r_2) & (!(g_2))",
+   "condition-type": "continual",
+   "response": "r_2",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(r_2)) & (g_2)",
+   "condition-type": "continual",
+   "response": "!(r_2)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((r_2) & (g_2))",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "r",
+   "condition-type": "continual",
+   "response": "g",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_1",
+   "condition-type": "continual",
+   "response": "g_1",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "r_2",
+   "condition-type": "continual",
+   "response": "g_2",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "in_atoms": [
+  "r",
+  "r_1",
+  "r_2"
+ ],
+ "out_atoms": [
+  "g",
+  "g_1",
+  "g_2"
+ ]
+}

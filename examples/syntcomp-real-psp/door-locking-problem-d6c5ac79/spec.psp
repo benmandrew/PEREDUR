@@ -1,0 +1,25 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((door_ctrl_unlock) & (!((door_ctrl_lock) | (door_ctrl_door_ctrl)))) <-> ((!(((door_ctrl_lock) & (!(door_ctrl_door_ctrl))) <-> ((door_ctrl_door_ctrl) & (!(door_ctrl_lock))))) & (!(door_ctrl_unlock))))"
+  },
+  {
+   "fixed": "(((G((door_locked) <-> (!(door_unlocked)))) & (G((door_ctrl_unlock) -> (X((door_reaching_unlocked) U ((door_unlocked) W (door_ctrl_lock))))))) & (G((door_ctrl_lock) -> (X((door_reaching_locked) U ((door_locked) W (door_ctrl_unlock))))))) -> (G((firesensor_fire) -> (X((door_reaching_unlocked) U ((door_unlocked) W (firesensor_fire_extinquished))))))"
+  }
+ ],
+ "in_atoms": [
+  "firesensor_fire_extinquished",
+  "firesensor_fire",
+  "door_reaching_locked",
+  "door_reaching_unlocked",
+  "door_unlocked",
+  "door_locked"
+ ],
+ "out_atoms": [
+  "door_ctrl_lock",
+  "door_ctrl_unlock",
+  "door_ctrl_door_ctrl"
+ ]
+}

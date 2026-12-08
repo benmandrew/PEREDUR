@@ -1,0 +1,45 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((steps_move) & (!((steps_stop) | (steps_steps)))) <-> ((!(((steps_stop) & (!(steps_steps))) <-> ((steps_steps) & (!(steps_stop))))) & (!(steps_move))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((!(((users_dec_users) & (!(users_users))) <-> ((users_users) & (!(users_dec_users))))) & (!((users_inc_users) | (users_reset_to_zero)))) <-> ((!(((users_inc_users) & (!(users_reset_to_zero))) <-> ((users_reset_to_zero) & (!(users_inc_users))))) & (!((users_dec_users) | (users_users)))))"
+  },
+  {
+   "fixed": "users_reset_to_zero"
+  },
+  {
+   "fixed": "X(G(!(users_reset_to_zero)))"
+  },
+  {
+   "fixed": "X(G(((enter_event_bottom) & (!(exit_event_top))) <-> (users_inc_users)))"
+  },
+  {
+   "fixed": "X(G(((exit_event_top) & (!(enter_event_bottom))) <-> (users_dec_users)))"
+  },
+  {
+   "fixed": "X(G(((zero_users) & (enter_event_bottom)) <-> (steps_move)))"
+  },
+  {
+   "fixed": "X(G((((!(zero_users)) & (X(zero_users))) & (X(!(enter_event_bottom)))) <-> (X(steps_stop))))"
+  }
+ ],
+ "in_atoms": [
+  "zero_users",
+  "exit_event_top",
+  "enter_event_bottom"
+ ],
+ "out_atoms": [
+  "users_inc_users",
+  "users_dec_users",
+  "users_reset_to_zero",
+  "users_users",
+  "steps_stop",
+  "steps_move",
+  "steps_steps"
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "assumptions": [
+  {
+   "pattern": "universality",
+   "s": "(leave_app_sys) -> ((!(play_button_sys)) & (!(pause_button_sys)))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((play_button_sys) & (pause_button_sys))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((leave_app_sys) & (resume_app_sys))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((ctrl_pause_mp) & (!((ctrl_play_tr_track_pos_mp) | (ctrl_ctrl)))) <-> ((!(((ctrl_play_tr_track_pos_mp) & (!(ctrl_ctrl))) <-> ((ctrl_ctrl) & (!(ctrl_play_tr_track_pos_mp))))) & (!(ctrl_pause_mp))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(play_button_sys) -> (ctrl_play_tr_track_pos_mp)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(pause_button_sys) -> (ctrl_pause_mp)"
+  },
+  {
+   "pattern": "universality",
+   "s": "(ctrl_pause_mp) -> ((leave_app_sys) | (pause_button_sys))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(ctrl_play_tr_track_pos_mp) -> (!(leave_app_sys))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(((ctrl_pause_mp) & (pause_button_sys)) -> (!(ctrl_play_tr_track_pos_mp))) | (play_button_sys)"
+  },
+  {
+   "fixed": "G(((ctrl_play_tr_track_pos_mp) & ((!(ctrl_pause_mp)) U (leave_app_sys))) -> ((!((ctrl_pause_mp) & ((!((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp))) W (((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp)) & (!(leave_app_sys)))))) W (((ctrl_pause_mp) & ((!((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp))) W (((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp)) & (!(leave_app_sys))))) & (leave_app_sys))))"
+  }
+ ],
+ "in_atoms": [
+  "resume_app_sys",
+  "play_button_sys",
+  "pause_button_sys",
+  "leave_app_sys"
+ ],
+ "out_atoms": [
+  "ctrl_play_tr_track_pos_mp",
+  "ctrl_pause_mp",
+  "ctrl_ctrl"
+ ]
+}
