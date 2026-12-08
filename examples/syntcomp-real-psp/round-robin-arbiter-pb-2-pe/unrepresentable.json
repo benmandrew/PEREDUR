@@ -1,4 +1,0 @@
-{
- "conjunct": "ASSUME (G ((((((r_0) && (! (g_0))) -> (X (r_0))) && (((! (r_0)) && (g_0)) -> (X (! (r_0))))) && (F (! ((r_0) && (g_0))))) && (((((r_1) && (! (g_1))) -> (X (r_1))) && (((! (r_1)) && (g_1)) -> (X (! (r_1))))) && (F (! ((r_1) && (g_1)))))))",
- "reason": "The single assumption is G of a conjunction that includes ((r_0 & !g_0) -> X r_0) and ((!r_0 & g_0) -> X !r_0). PSP pattern fields are propositional and PSP has no next-step (X) pattern. This conjunct relates the current state to the next step through X, which no PSP pattern expresses. (The FRETISH translation uses NextTimepoint timing, which PSP lacks.)"
-}

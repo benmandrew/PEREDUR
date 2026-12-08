@@ -1,4 +1,4 @@
 {
  "conjunct": "ASSERT ((hready) -> ((X (((((true) && (! (hmaster_3))) && (! (hmaster_2))) && (! (hmaster_1))) && (! (hmaster_0)))) <-> (hgrant_0)))",
- "reason": "Each of the first ten ASSERT conjuncts relates hgrant_i to a next-step master code through X ((X mcode) <-> hgrant_i). PSP pattern fields are propositional and PSP has no next-step (X) pattern. This conjunct relates the current state to the next step through X, which no PSP pattern expresses. (The FRETISH translation uses NextTimepoint timing, which PSP lacks.)"
+ "reason": "no weakenable guarantee"
 }

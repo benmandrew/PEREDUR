@@ -1,0 +1,181 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((eqz_counter) & (gt_counter_eighteen))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "counter_one",
+   "condition-type": "continual",
+   "response": "eq_counter_thirtyfour",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((counter_one) & (!((counter_incmod_counter_thirtysix) | (counter_counter)))) <-> ((!(((counter_incmod_counter_thirtysix) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_incmod_counter_thirtysix))))) & (!(counter_one))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((cs_high) & (!((cs_low) | (cs_cs)))) <-> ((!(((cs_low) & (!(cs_cs))) <-> ((cs_cs) & (!(cs_low))))) & (!(cs_high))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((prescaler_prescaler) & (!(prescaler_inc_prescaler))) <-> ((prescaler_inc_prescaler) & (!(prescaler_prescaler))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((read_address_read_address) & (!(read_address_get_read_address_read_control))) <-> ((read_address_get_read_address_read_control) & (!(read_address_read_address))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((read_response_wrap_data_temp_data_bot) & (!((read_response_wrap_data_temp_data_top) | (read_response_read_response)))) <-> ((!(((read_response_wrap_data_temp_data_top) & (!(read_response_read_response))) <-> ((read_response_read_response) & (!(read_response_wrap_data_temp_data_top))))) & (!(read_response_wrap_data_temp_data_bot))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((temp_data_zero) & (!((temp_data_custom_set_bit_temp_data_sdo) | (temp_data_temp_data)))) <-> ((!(((temp_data_custom_set_bit_temp_data_sdo) & (!(temp_data_temp_data))) <-> ((temp_data_temp_data) & (!(temp_data_custom_set_bit_temp_data_sdo))))) & (!(temp_data_zero))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "prescaler_inc_prescaler",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((eqzi_prescaler) & (!(eqz_counter))) <-> (counter_incmod_counter_thirtysix)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((do_read_read_control) & (eqz_counter)) <-> (read_address_get_read_address_read_control)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((do_read_read_control) & (eqz_counter)) -> ((cs_low) U (eq_counter_thirtyfour)))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "cs_high",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((eq_counter_thirtyfive) & (eqzi_prescaler)) <-> (read_response_wrap_data_temp_data_top)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!((eq_counter_thirtyfive) & (eqzi_prescaler))) <-> (read_response_wrap_data_temp_data_bot)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((do_read_read_control) & (eqz_counter)) <-> (counter_one)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(eqz_counter) -> (temp_data_zero)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((!(eqz_counter)) & (!((((!(is_even_counter)) & (lt_counter_thirtyfour)) & (gt_counter_eighteen)) & (eqzi_prescaler)))) -> (temp_data_temp_data)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((((!(is_even_counter)) & (lt_counter_thirtyfour)) & (gt_counter_eighteen)) & (eqzi_prescaler)) <-> (temp_data_custom_set_bit_temp_data_sdo)",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "lt_counter_thirtyfour",
+  "gt_counter_eighteen",
+  "eq_counter_thirtyfour",
+  "eq_counter_thirtyfive",
+  "is_even_counter",
+  "eqzi_prescaler",
+  "eqz_counter",
+  "do_read_read_control"
+ ],
+ "out_atoms": [
+  "temp_data_custom_set_bit_temp_data_sdo",
+  "temp_data_zero",
+  "temp_data_temp_data",
+  "read_response_wrap_data_temp_data_top",
+  "read_response_wrap_data_temp_data_bot",
+  "read_response_read_response",
+  "read_address_get_read_address_read_control",
+  "read_address_read_address",
+  "prescaler_inc_prescaler",
+  "prescaler_prescaler",
+  "cs_low",
+  "cs_high",
+  "cs_cs",
+  "counter_incmod_counter_thirtysix",
+  "counter_one",
+  "counter_counter"
+ ]
+}

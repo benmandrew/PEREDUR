@@ -1,4 +1,0 @@
-{
- "conjunct": "GUARANTEE (! ((u0a0f1dc241b) && (u0b0f1dc241b)))",
- "reason": "This guarantee constrains only the initial state (!(a_c24 & b_c24) at tick 0, with no G). Every PSP pattern lowers under a temporal wrapper -- globally gives G(body) -- so PSP has no form that binds tick 0 alone. (The FRETISH translation uses a trigger with condition true, which binds tick 0 only.)"
-}
