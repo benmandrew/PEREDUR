@@ -1177,14 +1177,15 @@ phases = [ {{ profile = "fretish-order-pairs", jobs = 2 {phase_extra}}} ]
     only_mem = confined('confine = { av2 = { memory_max = "24G" } }')
     check(C.confine_prefix(only_mem, "av2", unit),
           ["systemd-run", "--user", "--scope", "-q", "--collect", "--unit",
-           unit, "-p", "MemoryMax=24G", "-p", "MemorySwapMax=0"],
-          "memory_max alone is a scope with no swap, and no taskset")
+           unit, "-p", "MemoryMax=24G", "-p", "MemorySwapMax=0", "-p",
+           "Delegate=yes"],
+          "memory_max alone is a delegated scope with no swap, and no taskset")
     both = confined('confine = { av2 = { cpus = "0-15", memory_max = "24G" } }')
     check(C.phase_command(both, [0, 1], "av2",
                           prefix=C.confine_prefix(both, "av2", unit)),
           "systemd-run --user --scope -q --collect --unit "
           "peredur-007-confined-p1 -p MemoryMax=24G -p MemorySwapMax=0 "
-          "taskset -c 0-15 " + base_cmd,
+          "-p Delegate=yes taskset -c 0-15 " + base_cmd,
           "both keys wrap the scope around taskset around the runner")
     over = confined('confine = { av2 = { cpus = "0-15", memory_max = "24G" } }',
                     ', confine = { av2 = { cpus = "0-7" }, av3 = {} }')
@@ -1195,7 +1196,7 @@ phases = [ {{ profile = "fretish-order-pairs", jobs = 2 {phase_extra}}} ]
                            "av2", unit)[-1], "0-3,8,10-11",
           "a comma-separated CPU list is passed through as written")
     check(C.confine_prefix(confined('confine = { av2 = { memory_max = "50%" } }'),
-                           "av2", unit)[-3], "MemoryMax=50%",
+                           "av2", unit)[-5], "MemoryMax=50%",
           "a percentage cap is accepted")
 
     for bad, want in (
@@ -1266,7 +1267,7 @@ confine = { av2 = { cpus = "0-7" }, av3 = {} }
     check(C.confine_prefix(pool_p, "av3", unit),
           ["systemd-run", "--user", "--scope", "-q", "--collect", "--unit",
            unit, "-p", "MemoryMax=24G", "-p", "MemorySwapMax=0",
-           "taskset", "-c", "16-31"],
+           "-p", "Delegate=yes", "taskset", "-c", "16-31"],
           "a pool phase inherits the campaign's confine")
     check(C.confine_prefix(pool_p, "av2", unit), [],
           "and only on the host it names")
@@ -1661,8 +1662,9 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
                "and its command is pooled_reduce.py's")
     check(C.confine_prefix(red, "av2", "u"),
           ["systemd-run", "--user", "--scope", "-q", "--collect", "--unit", "u",
-           "-p", "MemoryMax=28G", "-p", "MemorySwapMax=0", "taskset", "-c",
-           "0-13"], "it inherits the campaign's confine")
+           "-p", "MemoryMax=28G", "-p", "MemorySwapMax=0", "-p",
+           "Delegate=yes", "taskset", "-c", "0-13"],
+          "it inherits the campaign's confine")
     check(C.gather_command(red, "av3", "av2", Path("/r")),
           ["rsync", "-a", "--delete", "-e", " ".join(["ssh", *C.SSH_OPTS]),
            f"{C.source_root('av3')}/experiments/x/",
@@ -2970,7 +2972,7 @@ os.execvp(args[i], args[i:])
     check(wrapped.read_text().splitlines(),
           ["systemd-run --user --scope -q --collect --unit "
            "peredur-001-confined-p0 -p MemoryMax=1G -p MemorySwapMax=0 "
-           f"taskset -c 0 {sys.executable} {stub} --profile fretish-order-pairs "
+           f"-p Delegate=yes taskset -c 0 {sys.executable} {stub} --profile fretish-order-pairs "
            f"--jobs 1 --seeds 0 1 XDG=/run/user/{os.getuid()}",
            f"taskset -c 0 {sys.executable} {stub} --profile fretish-order-pairs "
            f"--jobs 1 --seeds 0 1 XDG=/run/user/{os.getuid()}"],

@@ -21,7 +21,7 @@ Specs split by expected cost between av2 and av3, 16 jobs on CPUs 0-31 under 100
 
 On 7 Dec at about 16:00Z av3 was freed (user's request). It had finished 53 of its 158 rows. Those rows and their run directories were copied into av2's results, and the 16 runs it had in progress were stopped. `probe-av3` now runs on av2 after `probe-av2`, resuming past the copied rows, so av3's rows at d7cb44e4 sit beside av2's rows at the commit that moved the phase. The two commits differ only in this campaign's `campaign.toml` and `PLAN.md`.
 
-Each row records `cpu_time_s`, the run's user plus system time from wait4 (its tool calls included), so CPU over wall time shows how much of its 2 threads a run uses. Two 3-minute local runs used 1.69 and 0.89 cores. The read-out decides the threads per run of the main campaign.
+Each row records `cpu_time_s`, so CPU over wall time shows how much of its 2 threads a run uses. The rows at d7cb44e4 and 2a93fa4e took it from wait4 on PEREDUR, which misses the tools the Spot server's zygote runs: their median CPU over wall time is 0.08 on a host with a load average near 30. Rows from later commits take it from a cgroup per run, which counts every process the run started (see "The declaration" in `docs/dev/campaigns.md`). Two 3-minute local runs used 1.69 and 0.89 cores. The read-out decides the threads per run of the main campaign.
 
 ## Read-out
 

@@ -1594,39 +1594,129 @@ def derive_config(config_path: Path, output_dir: Path, parallel_k: int) -> Path:
     return derived
 
 
-def run_with_rusage(cmd: list[str], timeout: float,
-                    log_file) -> tuple[int, bool, float]:
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+
+
+def delegated_cgroup(proc_cgroup: Path = Path("/proc/self/cgroup"),
+                     cgroup_root: Path = CGROUP_ROOT,
+                     show=None) -> tuple[Path | None, str]:
+    """This runner's cgroup v2 directory if systemd delegated it, and why not.
+
+    Only a delegated unit's cgroup may be split into child cgroups: systemd
+    owns every other one and may move or prune what it did not create. The
+    campaign's confine scope is started with Delegate=yes, which `show` reads
+    back from the user manager. Returns (None, reason) anywhere else, such as
+    a run from a shell or under a confine with `cpus` alone.
+    """
+    try:
+        lines = proc_cgroup.read_text().splitlines()
+    except OSError as e:
+        return None, f"cannot read {proc_cgroup}: {e}"
+    unified = [ln[3:] for ln in lines if ln.startswith("0::")]
+    if not unified:
+        return None, "no cgroup v2 hierarchy"
+    path = cgroup_root / unified[0].lstrip("/")
+    unit = path.name
+    if not unit.endswith((".scope", ".service")):
+        return None, f"cgroup {unit} is not a unit's own"
+    if show is None:
+        def show(name: str) -> str:
+            return subprocess.run(
+                ["systemctl", "--user", "show", "-p", "Delegate", "--value",
+                 name], capture_output=True, text=True, timeout=30,
+            ).stdout.strip()
+    try:
+        delegate = show(unit)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, f"cannot ask systemd about {unit}: {e}"
+    if delegate != "yes":
+        return None, f"{unit} is not delegated"
+    if not os.access(path, os.W_OK):
+        return None, f"{path} is not writable"
+    return path, f"delegated {unit}"
+
+
+# Puts the shell in the cgroup whose cgroup.procs is $1, then becomes the
+# command, so PEREDUR and every process it starts are born inside it. A
+# preexec_fn would do the same in the forked child, but is unsafe in a process
+# with threads, and the runner's jobs are threads.
+CGROUP_ENTER = 'echo $$ > "$1" || exit 125; shift; exec "$@"'
+
+
+def drain_cgroup(cgroup: Path, timeout: float = 30.0) -> None:
+    """Kill whatever is left in `cgroup` and wait until it is empty.
+
+    PEREDUR's tool processes need not be its children: the Spot server's
+    zygote is never reaped, by design. cgroup.kill reaches them all.
+    """
+    (cgroup / "cgroup.kill").write_text("1")
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if "populated 0" in (cgroup / "cgroup.events").read_text():
+            return
+        time.sleep(0.05)
+
+
+def cgroup_cpu_seconds(cgroup: Path) -> float:
+    """Total CPU time of every process that ever ran in `cgroup`."""
+    for line in (cgroup / "cpu.stat").read_text().splitlines():
+        name, _, value = line.partition(" ")
+        if name == "usage_usec":
+            return round(int(value) / 1e6, 2)
+    raise ValueError(f"no usage_usec in {cgroup / 'cpu.stat'}")
+
+
+def run_measured(cmd: list[str], timeout: float, log_file,
+                 parent_cgroup: Path | None,
+                 name: str) -> tuple[int, bool, float | str]:
     """Run `cmd` with output to `log_file`, killing it after `timeout` s.
 
-    Returns (exit code, timed out, CPU seconds). The CPU time is user plus
-    system time from wait4 on this one child, so it counts every descendant
-    the child waited for (its ltlsynt and other tool calls) and none of the
-    concurrent runs, which a process-wide RUSAGE_CHILDREN would mix in. A
-    killed run's CPU time covers the work up to the kill.
+    Returns (exit code, timed out, CPU seconds). With a delegated
+    `parent_cgroup`, the run gets a child cgroup of its own named `name`, and
+    the CPU time is that cgroup's: PEREDUR, its threads and every tool it
+    started, reaped or not, and none of the concurrent runs. A killed run's
+    CPU time covers the work up to the kill. Without one, the CPU time is
+    blank: wait4 on PEREDUR misses the tools the Spot server runs, so it
+    would understate the run's CPU many times over.
     """
-    proc = subprocess.Popen(cmd, stdout=log_file, stderr=subprocess.STDOUT)
-    deadline = time.monotonic() + timeout
-    timed_out = False
-    while True:
-        pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
-        if pid:
-            break
-        if time.monotonic() >= deadline:
+    cgroup = None
+    if parent_cgroup is not None:
+        cgroup = parent_cgroup / name
+        if cgroup.exists():
+            # Left by a runner killed mid-run; this attempt starts afresh.
+            drain_cgroup(cgroup)
+            cgroup.rmdir()
+        cgroup.mkdir()
+        cmd = ["sh", "-c", CGROUP_ENTER, "peredur-run",
+               str(cgroup / "cgroup.procs"), *cmd]
+    cpu: float | str = ""
+    try:
+        proc = subprocess.Popen(cmd, stdout=log_file,
+                                stderr=subprocess.STDOUT)
+        timed_out = False
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
             proc.kill()
-            pid, status, usage = os.wait4(proc.pid, 0)
+            proc.wait()
             timed_out = True
-            break
-        time.sleep(0.1)
-    # wait4 reaped the child, so Popen must not try to.
-    proc.returncode = os.waitstatus_to_exitcode(status)
-    return (proc.returncode, timed_out,
-            round(usage.ru_utime + usage.ru_stime, 2))
+        if cgroup is not None:
+            drain_cgroup(cgroup)
+            cpu = cgroup_cpu_seconds(cgroup)
+    finally:
+        if cgroup is not None:
+            try:
+                cgroup.rmdir()
+            except OSError:
+                pass
+    return proc.returncode, timed_out, cpu
 
 
 def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
             seed: int, timeout: int, results_dir: Path, parallel_k=None,
             run_id: str | None = None,
-            compare_timeout: int = COMPARE_TIMEOUT_S) -> dict | None:
+            compare_timeout: int = COMPARE_TIMEOUT_S,
+            cpu_cgroup: Path | None = None) -> dict | None:
     """Execute PEREDUR (+ compare) once; return the metric columns.
 
     The returned dict carries spec/seed and all metric fields but no
@@ -1664,7 +1754,8 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
 
     t_start = time.monotonic()
     with open(log_path, "wb") as log_file:
-        returncode, timed_out, cpu = run_with_rusage(cmd, timeout, log_file)
+        returncode, timed_out, cpu = run_measured(
+            cmd, timeout, log_file, cpu_cgroup, f"run-{run_id}")
         if timed_out:
             print(f"    [{run_id}] TIMEOUT after {timeout}s  (see {log_path})")
         elif returncode != 0:
@@ -1803,6 +1894,9 @@ def main() -> None:
     print(f"    configs: {configs_dir}")
     print(f"    runs:    {results_dir}")
     print(f"    results: {results_csv}")
+    cpu_cgroup, cpu_why = delegated_cgroup()
+    print(f"    cpu:     {'one cgroup per run' if cpu_cgroup else 'not measured'}"
+          f" ({cpu_why})")
     print(f"    binary:  {version_label('peredur')}, "
           f"{version_label('compare')}")
     print("=" * 64)
@@ -2023,7 +2117,8 @@ def main() -> None:
 
         result = run_one(cfg, c_sweep, c_level, spec_name, seed,
                          timeout, results_dir, parallel_k, run_id,
-                         profile.get("compare_timeout", COMPARE_TIMEOUT_S))
+                         profile.get("compare_timeout", COMPARE_TIMEOUT_S),
+                         cpu_cgroup)
 
         with lock:
             state["completed"] += 1

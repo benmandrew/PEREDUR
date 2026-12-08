@@ -2742,13 +2742,15 @@ def confine_prefix(phase: dict, host: str | None, unit: str) -> list:
     place, so the runner keeps the tick as its parent and dequeue's process
     tree still reaches it. `--collect` lets a scope the OOM killer failed be
     unloaded, or the next attempt's scope of the same name would be refused.
+    `Delegate=yes` hands the scope's cgroup to the runner, which gives each
+    run a child cgroup to measure its CPU time by.
     """
     limits = (phase.get("confine") or {}).get(host or "") or {}
     prefix: list = []
     if limits.get("memory_max"):
         prefix += ["systemd-run", "--user", "--scope", "-q", "--collect",
                    "--unit", unit, "-p", f"MemoryMax={limits['memory_max']}",
-                   "-p", "MemorySwapMax=0"]
+                   "-p", "MemorySwapMax=0", "-p", "Delegate=yes"]
     if limits.get("cpus"):
         prefix += ["taskset", "-c", limits["cpus"]]
     return prefix
