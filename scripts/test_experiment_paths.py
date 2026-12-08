@@ -397,6 +397,17 @@ check(("controller_reuse_min_guarantees = 10" in _toml,
 check("controller_reuse" in G.make_toml({}), False,
       "a config not overriding the store keys leaves them out")
 
+# A default moved to on leaves the ablation arms that turn its feature off
+# off: base, and the no-<f> arm of that feature.
+O = dict(G.SWEEP_O)
+check((O["base"]["blame_targeted_slots"], O["no-blame"]["blame_targeted_slots"],
+       O["base"]["climb_output"], O["no-climb"]["climb_output"],
+       F["base"]["climb_output"], F["no-climb"]["climb_output"]),
+      (False,) * 6,
+      "sweeps O and F turn blame and climb off in base and no-<f>")
+check("blame_targeted_slots = false" in G.make_toml(O["no-blame"]), True,
+      "sweep O's no-blame config writes blame off")
+
 # A PSP run writes repair_N.psp beside a repair_N.fitness.json sidecar; the
 # sidecars are not repairs, and the best total is read from them.
 with tempfile.TemporaryDirectory() as tmp:
