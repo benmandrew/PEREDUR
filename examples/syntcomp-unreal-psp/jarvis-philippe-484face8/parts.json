@@ -1,0 +1,474 @@
+{
+ "lift_guarantee": [
+  {
+   "source": [
+    0
+   ],
+   "fret": [
+    "guarantees 16"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    1
+   ],
+   "fret": [
+    "guarantees 15"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    2
+   ],
+   "fret": [
+    "guarantees 14"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    3
+   ],
+   "fret": [
+    "guarantees 13"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    4
+   ],
+   "fret": [
+    "guarantees 12"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    5
+   ],
+   "fret": [
+    "guarantees 11"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    6
+   ],
+   "fret": [
+    "guarantees 10"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    7
+   ],
+   "fret": [
+    "guarantees 9"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    8
+   ],
+   "fret": [
+    "guarantees 8"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    9
+   ],
+   "fret": [
+    "guarantees 7"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    10
+   ],
+   "fret": [
+    "guarantees 6"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    11
+   ],
+   "fret": [
+    "guarantees 5"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    12
+   ],
+   "fret": [
+    "guarantees 4"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    13
+   ],
+   "fret": [
+    "guarantees 3"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    14
+   ],
+   "fret": [
+    "guarantees 2"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    15
+   ],
+   "fret": [
+    "guarantees 1"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    16
+   ],
+   "fret": [
+    "guarantees 0"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    17
+   ],
+   "fret": [
+    "guarantees 17"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    18
+   ],
+   "fret": [
+    "guarantees 18"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    19
+   ],
+   "fret": [
+    "guarantees 19"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    20
+   ],
+   "fret": [
+    "guarantees 20"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    21
+   ],
+   "fret": [
+    "guarantees 21"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    22
+   ],
+   "fret": [
+    "guarantees 22"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    23
+   ],
+   "fret": [
+    "guarantees 23"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    24
+   ],
+   "fret": [
+    "guarantees 24"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    25
+   ],
+   "fret": [
+    "guarantees 25"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    26
+   ],
+   "fret": [
+    "guarantees 26"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    27
+   ],
+   "fret": [
+    "guarantees 27"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    28
+   ],
+   "fret": [
+    "guarantees 28"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    29
+   ],
+   "fret": [
+    "guarantees 29"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    30
+   ],
+   "fret": [
+    "guarantees 30"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    31
+   ],
+   "fret": [
+    "guarantees 31"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    32
+   ],
+   "fret": [
+    "guarantees 32"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    33
+   ],
+   "fret": [
+    "guarantees 33"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    34
+   ],
+   "fret": [
+    "guarantees 34"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    35
+   ],
+   "fret": [
+    "guarantees 35"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    36
+   ],
+   "fret": [
+    "guarantees 36"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    37
+   ],
+   "fret": [
+    "guarantees 37"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    38
+   ],
+   "fret": [
+    "guarantees 38"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    39
+   ],
+   "fret": [
+    "guarantees 39"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    40
+   ],
+   "fret": [
+    "guarantees 40"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    41
+   ],
+   "fret": [
+    "guarantees 41"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    42
+   ],
+   "fret": [
+    "guarantees 42"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    43
+   ],
+   "fret": [
+    "guarantees 43"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    44
+   ],
+   "fret": [
+    "guarantees 44"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    45
+   ],
+   "fret": [
+    "guarantees 45"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    46
+   ],
+   "fret": [
+    "guarantees 46"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    47
+   ],
+   "fret": [
+    "guarantees 47"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    48
+   ],
+   "fret": [
+    "guarantees 48",
+    "guarantees 49",
+    "guarantees 50"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    49
+   ],
+   "fret": [
+    "guarantees 51"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    50
+   ],
+   "fret": [
+    "guarantees 52"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    51
+   ],
+   "fret": [
+    "guarantees 53"
+   ],
+   "context": []
+  }
+ ]
+}

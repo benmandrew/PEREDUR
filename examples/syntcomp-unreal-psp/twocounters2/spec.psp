@@ -1,0 +1,100 @@
+{
+  "assumptions": [
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "in_range_first & in_range_second"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(first_selected & second_selected)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(button_up & button_down)"
+    },
+    {
+      "fixed": "G(((first_selected) & (selected_keep)) -> X(first_selected))"
+    },
+    {
+      "fixed": "G((!((first_selected) & (selected_keep))) -> X(!(first_selected)))"
+    },
+    {
+      "fixed": "G(((second_selected) & (selected_keep)) -> X(second_selected))"
+    },
+    {
+      "fixed": "G((!((second_selected) & (selected_keep))) -> X(!(second_selected)))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(first_inc | first_dec | first_keep) & !(first_inc & first_dec) & !(first_inc & first_keep) & !(first_dec & first_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(second_inc | second_dec | second_keep) & !(second_inc & second_dec) & !(second_inc & second_keep) & !(second_dec & second_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(selected_toggle | selected_keep) & !(selected_toggle & selected_keep)"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "first_selected",
+      "r": "button_switch",
+      "s": "((button_up & in_range_inc_first) <-> first_inc) & ((button_down & in_range_dec_first) <-> first_dec)"
+    },
+    {
+      "pattern": "universality",
+      "scope": "afteruntil",
+      "q": "second_selected",
+      "r": "button_switch",
+      "s": "((button_up & in_range_inc_second) <-> second_inc) & ((button_down & in_range_dec_second) <-> second_dec)"
+    },
+    {
+      "pattern": "universality",
+      "s": "button_switch <-> selected_toggle"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_first"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_second"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(first_inc & second_inc)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(first_dec & second_dec)"
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "in_range_inc_second",
+    "in_range_inc_first",
+    "in_range_dec_second",
+    "in_range_dec_first",
+    "in_range_second",
+    "in_range_first",
+    "first_selected",
+    "button_up",
+    "button_switch",
+    "button_down"
+  ],
+  "out_atoms": [
+    "selected_toggle",
+    "selected_keep",
+    "second_inc",
+    "second_dec",
+    "second_keep",
+    "first_inc",
+    "first_dec",
+    "first_keep"
+  ]
+}

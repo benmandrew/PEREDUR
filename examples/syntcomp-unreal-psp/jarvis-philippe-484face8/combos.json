@@ -1,0 +1,14 @@
+{
+ "combos": [
+  {
+   "section": "guarantees",
+   "indices": [
+    48,
+    49,
+    50
+   ],
+   "source": "G ((p0p0new2day0time) -> ((u0sitting2arrganent0f1dgenerate0calendar1b) && (X ((u0sitting2arragment0f1dsitting02arragment1b) U (p0p0new2day0time)))))",
+   "justification": "G(n -> (gen & X(sit U n))) is G(n -> gen) & G(n -> X(sit W n)) & G(n -> X F n), since U is W plus eventually. Requirement 48 (continual n, immediately gen) is the first conjunct. Requirement 49 (continual n, always (sit | n)) is the second, by the identity G(p -> X(q W p)) == G(p -> G(q | p)). Requirement 50 (after n, continual true, eventually n) lowers to GF n | G !n, which equals G(n -> X F n): if n ever holds it must recur after every occurrence, which is GF n. No member implies another: 48 is the only one that mentions gen, 49 the only one that mentions sit, and 50 the only one that forces a later n."
+  }
+ ]
+}
