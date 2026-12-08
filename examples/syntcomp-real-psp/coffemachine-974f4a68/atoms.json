@@ -1,0 +1,12 @@
+{
+ "standby_c_m_intend": "p0p0standby02c2m29intend",
+ "ready_c_m_intend": "p0p0ready02c2m29intend",
+ "c_m_finished": "p0b02c2m29finished",
+ "c_m_busy": "p0b02c2m29busy",
+ "c_m_standby": "p0b02c2m29standby",
+ "c_m_ready": "p0b02c2m29ready",
+ "c_m_ctrl_c_m_turn_off": "u02c2m29ctrl0f1d2c2m29turn2off1b",
+ "c_m_ctrl_c_m_make_coffee": "u02c2m29ctrl0f1d2c2m29make2coffee1b",
+ "c_m_ctrl_c_m_turn_on": "u02c2m29ctrl0f1d2c2m29turn2on1b",
+ "c_m_ctrl_c_m_ctrl": "u02c2m29ctrl02c2m29ctrl"
+}

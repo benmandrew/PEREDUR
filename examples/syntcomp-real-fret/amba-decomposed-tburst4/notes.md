@@ -1,0 +1,4 @@
+# Fixed entries (FRETISH)
+
+- `G((decide) -> (X(X((((burst4) & (locked)) -> ((!(ready2)) U (((hready) & (!(ready2))) & (X((!(ready2)) U (((hready) & (!(ready2))) & (X((!(ready2)) U (((hready) & (!(ready2))) & (X((!(ready2)) U (((hready) & (!(ready2))) & (X(ready2)))))))))))))) & ((!((burst4) & (locked))) -> (ready2))))))` (guarantee) — a response due exactly two ticks later (`X X`) whose body is a chain of strong untils `U` nested under the `X`; no FRETISH timing expresses a 2-tick-delayed nested-until obligation.
+- `G((ready2) -> (X((decide) -> (X(!(ready2))))))` (guarantee) — the `!ready2` part of ASSERT[2] is due two ticks after `ready2 & X decide` (`X X`); the one-tick part of that conjunct is kept as a weakenable NextTimepoint guarantee, and only this 2-tick remainder is fixed. The blocker is the second `X`.

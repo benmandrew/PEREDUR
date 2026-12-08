@@ -1,0 +1,27 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((door_door_door_lock) & (!((door_door_door_unlock) | (door_door_door_door)))) <-> ((!(((door_door_door_unlock) & (!(door_door_door_door))) <-> ((door_door_door_door) & (!(door_door_door_unlock))))) & (!(door_door_door_lock))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "(((((G(!((door_locked) <-> (door_unlocked)))) & (G((door_door_door_lock) -> (X((door_locked) W (door_door_door_unlock)))))) & (G((door_door_door_unlock) -> (X((door_unlocked) W (door_door_door_lock)))))) & (G((locked_door_intent) | (unlocked_door_intent)))) & (G(!((locked_door_intent) & (unlocked_door_intent))))) -> ((G((locked_door_intent) -> (F((door_locked) W (!(locked_door_intent)))))) & (G((unlocked_door_intent) -> (F((door_unlocked) W (!(unlocked_door_intent)))))))"
+  }
+ ],
+ "in_atoms": [
+  "unlocked_door_intent",
+  "locked_door_intent",
+  "door_unlocked",
+  "door_locked"
+ ],
+ "out_atoms": [
+  "door_door_door_unlock",
+  "door_door_door_lock",
+  "door_door_door_door"
+ ]
+}

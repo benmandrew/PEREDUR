@@ -1,0 +1,123 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(((beep_p1dbt) & (!((beep_p1dbf) | (beep_beep)))) <-> ((!(((beep_p1dbf) & (!(beep_beep))) <-> ((beep_beep) & (!(beep_p1dbf))))) & (!(beep_p1dbt))))) & (!(((dsp_dsp) & (!(dsp_display_time))) <-> ((dsp_display_time) & (!(dsp_dsp)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((!(((time_inc_minutes_time) & (!((time_time) | (time_countdown_time_dt)))) <-> ((!(((time_time) & (!(time_countdown_time_dt))) <-> ((time_countdown_time_dt) & (!(time_time))))) & (!(time_inc_minutes_time))))) & (!(((time_countup_time_dt) | (time_inc_seconds_time)) | (time_zero)))) <-> ((!(((time_inc_seconds_time) & (!((time_zero) | (time_countup_time_dt)))) <-> ((!(((time_zero) & (!(time_countup_time_dt))) <-> ((time_countup_time_dt) & (!(time_zero))))) & (!(time_inc_seconds_time))))) & (!(((time_countdown_time_dt) | (time_inc_minutes_time)) | (time_time)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!((time_countup_time_dt) | (time_countdown_time_dt))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "(X((time_countup_time_dt) | (time_countdown_time_dt))) -> ((((!(btn_start_stop)) & (X(btn_start_stop))) & (!((!(btn_min)) & (X(btn_min))))) & (!((!(btn_sec)) & (X(btn_sec)))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!(time_inc_seconds_time)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!(time_inc_minutes_time)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "beep_p1dbf",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((btn_min) & (btn_sec)) <-> (time_zero)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((((!((time_countup_time_dt) | (time_countdown_time_dt))) & ((!(btn_min)) & (X(btn_min)))) & (X(!(btn_sec)))) <-> (X(time_inc_minutes_time)))"
+  },
+  {
+   "fixed": "G((((!((time_countup_time_dt) | (time_countdown_time_dt))) & ((!(btn_sec)) & (X(btn_sec)))) & (X(!(btn_min)))) <-> (X(time_inc_seconds_time)))"
+  },
+  {
+   "fixed": "G((eq_time_zero) -> ((((time_time) & ((((!(btn_start_stop)) & (X(btn_start_stop))) & (!((!(btn_min)) & (X(btn_min))))) & (!((!(btn_sec)) & (X(btn_sec)))))) -> (X(((time_countup_time_dt) & (!((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop)))))) W (((btn_min) & (btn_sec)) | ((time_countup_time_dt) & ((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop))))))))) W ((time_inc_minutes_time) | (time_inc_seconds_time))))"
+  },
+  {
+   "fixed": "G(((time_inc_minutes_time) | (time_inc_seconds_time)) -> ((((!((time_countup_time_dt) | (time_countdown_time_dt))) & ((((!(btn_start_stop)) & (X(btn_start_stop))) & (!((!(btn_min)) & (X(btn_min))))) & (!((!(btn_sec)) & (X(btn_sec)))))) -> (X(((time_countdown_time_dt) & (!((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop)))))) W (((btn_min) & (btn_sec)) | ((time_countdown_time_dt) & ((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop))))))))) W (X(eq_time_zero))))"
+  },
+  {
+   "fixed": "G(((!((time_countup_time_dt) | (time_countdown_time_dt))) & ((((((!(btn_start_stop)) & (X(btn_start_stop))) & ((!(btn_min)) & (X(btn_min)))) & (X(!(btn_sec)))) & (X(X(!(btn_sec))))) | (((((!(btn_start_stop)) & (X(btn_start_stop))) & ((!(btn_sec)) & (X(btn_sec)))) & (X(!(btn_min)))) & (X(X(!(btn_min))))))) -> (X(X(((time_countdown_time_dt) & (!((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop)))))) W (((btn_min) & (btn_sec)) | ((time_countdown_time_dt) & ((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop))))))))))"
+  },
+  {
+   "fixed": "G(((((time_countup_time_dt) | (time_countdown_time_dt)) & ((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop))))) & (X(!((btn_min) & (btn_sec))))) -> (X(((time_time) & (!((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop)))))) W (((btn_min) & (btn_sec)) | ((time_time) & ((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop)))))))))"
+  },
+  {
+   "fixed": "G(((X(!((time_countup_time_dt) | (time_countdown_time_dt)))) & (X(X((time_countup_time_dt) | (time_countdown_time_dt))))) -> (((X((((!(btn_start_stop)) & (X(btn_start_stop))) & (!((!(btn_min)) & (X(btn_min))))) & (!((!(btn_sec)) & (X(btn_sec)))))) | (((((!(btn_start_stop)) & (X(btn_start_stop))) & ((!(btn_min)) & (X(btn_min)))) & (X(!(btn_sec)))) & (X(X(!(btn_sec)))))) | (((((!(btn_start_stop)) & (X(btn_start_stop))) & ((!(btn_sec)) & (X(btn_sec)))) & (X(!(btn_min)))) & (X(X(!(btn_min)))))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "dsp_display_time",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((beep_p1dbt) <-> (beep_p1dbf))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((X((time_countdown_time_dt) & (eq_time_zero))) | ((((!(btn_min)) & (X(btn_min))) | ((!(btn_sec)) & (X(btn_sec)))) | ((!(btn_start_stop)) & (X(btn_start_stop))))) <-> (X(beep_p1dbt)))"
+  }
+ ],
+ "in_atoms": [
+  "eq_time_zero",
+  "btn_start_stop",
+  "btn_sec",
+  "btn_min"
+ ],
+ "out_atoms": [
+  "time_countup_time_dt",
+  "time_countdown_time_dt",
+  "time_inc_seconds_time",
+  "time_inc_minutes_time",
+  "time_zero",
+  "time_time",
+  "dsp_display_time",
+  "dsp_dsp",
+  "beep_p1dbf",
+  "beep_p1dbt",
+  "beep_beep"
+ ]
+}
