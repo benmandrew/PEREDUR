@@ -1,0 +1,17 @@
+{
+ "reason": "no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07).",
+ "guarantee_conjuncts": [
+  {
+   "conjunct": "G((req) -> (X((grant) | (X((grant) | (X(grant)))))))",
+   "blocker": "next-step obligation `X`, which PSP has no pattern for"
+  },
+  {
+   "conjunct": "G((grant) -> (X(!(grant))))",
+   "blocker": "next-step obligation `X`, which PSP has no pattern for"
+  },
+  {
+   "conjunct": "G((cancel) -> ((!(grant)) U (go)))",
+   "blocker": "a strong until/weak-until/release, which no PSP pattern lowers to"
+  }
+ ]
+}

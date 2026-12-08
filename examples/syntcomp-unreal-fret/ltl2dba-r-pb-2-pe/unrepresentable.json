@@ -1,4 +1,9 @@
 {
- "conjunct": "GUARANTEE ((((G (F (p_0))) || (F (G (p_1)))) && (G (F (p_1)))) <-> (G (F (acc))));",
- "reason": "phi <-> GF acc with phi temporal: a FRETISH spec lowers to assumptions -> guarantees, which states one direction of the biconditional, and no FRETISH requirement states a biconditional between two temporal formulas."
+ "reason": "no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so the specification cannot be repaired (addendum, 2026-12-07).",
+ "guarantee_conjuncts": [
+  {
+   "conjunct": "(((G(F(p_0))) | (F(G(p_1)))) & (G(F(p_1)))) <-> (G(F(acc)))",
+   "blocker": "temporal biconditional `A <-> B`; both sides are temporal, so neither implication of the split is a weakenable pattern or sentence and no propositional part can be moved out"
+  }
+ ]
 }
