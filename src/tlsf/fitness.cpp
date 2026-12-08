@@ -190,7 +190,11 @@ std::vector<std::string> tlsf_status_components(
 
 double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
                    const std::vector<std::size_t>& admission_order,
-                   ComponentCheck component_check) {
+                   ComponentCheck component_check,
+                   std::vector<std::size_t>* refused_slots) {
+    if (refused_slots != nullptr) {
+        refused_slots->clear();
+    }
     SatisfiabilityChecker& sat = global_sat_checker();
     RealizabilityChecker& real = global_real_checker();
     if (cfg.status_grading == StatusGrading::Aurus) {
@@ -215,9 +219,11 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
         component_check == ComponentCheck::Included
             ? tlsf_status_components(spec)
             : std::vector<std::string>{};
-    const std::vector<tlsf::CoreFormula> parts =
-        tlsf::split_guarantee_parts(spec);
-    return status_score_mrs(
+    std::vector<std::size_t> owners;
+    const std::vector<tlsf::CoreFormula> parts = tlsf::split_guarantee_parts(
+        spec, refused_slots != nullptr ? &owners : nullptr);
+    std::vector<std::size_t> refused_parts;
+    const double score = status_score_mrs(
         components, parts.size(), sat,
         [&spec, &parts, &real](const std::vector<std::size_t>& indices) {
             const tlsf::Specification subset =
@@ -232,7 +238,19 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
         },
         admission_order,
         "(" + spec.assumption_ltl() + ") & (" + spec.guarantee_ltl() + ")",
-        cfg.mrs_speculation_depth);
+        cfg.mrs_speculation_depth,
+        refused_slots != nullptr ? &refused_parts : nullptr);
+    if (refused_slots != nullptr) {
+        // Several parts can come from one conjunct. The parts ascend, and so
+        // do their owners, so a refused conjunct repeats only adjacently.
+        for (const std::size_t part : refused_parts) {
+            const std::size_t slot = owners[part];
+            if (refused_slots->empty() || refused_slots->back() != slot) {
+                refused_slots->push_back(slot);
+            }
+        }
+    }
+    return score;
 }
 
 namespace {
@@ -250,13 +268,13 @@ struct TlsfScorers {
         return tlsf_semantic_similarity_terms(spec, original, cfg);
     }
 
-    // The walk's parts are conjuncts split out of whole sections, which no
-    // section slot names, so nothing is reported as refused.
+    // The walk's parts are split out of section conjuncts, and each refused
+    // part reports the conjunct it came from.
     static double status(const tlsf::Specification& spec, const Config& cfg,
                          const std::vector<std::size_t>& order,
                          ComponentCheck component_check,
-                         std::vector<std::size_t>* /*refused*/) {
-        return tlsf_status(spec, cfg, order, component_check);
+                         std::vector<std::size_t>* refused) {
+        return tlsf_status(spec, cfg, order, component_check, refused);
     }
 
     static std::vector<std::string> status_components(

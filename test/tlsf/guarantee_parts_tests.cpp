@@ -189,4 +189,22 @@ TEST(test_splits_a_wide_conjunction_without_recursing) {
     });
 }
 
+TEST(test_parts_name_the_conjunct_they_came_from) {
+    // Owners index guarantee_slots(): PRESET, ASSERT, GUARANTEE, tombstones
+    // included, so the tombstone at ASSERT entry 1 shifts nothing.
+    tlsf::Specification spec;
+    spec.m_preset.emplace_back(Formula("a"));
+    spec.m_assert.emplace_back(Formula("b & c"));
+    spec.m_assert.emplace_back(Formula("d"), true);
+    spec.m_assert.emplace_back(Formula("e"));
+    spec.m_guarantee.emplace_back(Formula::make_unary(
+        Formula::Kind::Globally,
+        Formula::make_binary(Formula::Kind::And, Formula("f"), Formula("g"))));
+    std::vector<std::size_t> owners;
+    const auto parts = tlsf::split_guarantee_parts(spec, &owners);
+    expect(parts.size() == 6 &&
+               owners == std::vector<std::size_t>{0, 1, 1, 3, 4, 4},
+           "guarantee parts: each part should name its conjunct's slot");
+}
+
 }  // namespace

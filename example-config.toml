@@ -114,12 +114,12 @@ p_add_assumption = 0.05
 # before the operator existed.
 p_remove_guarantee = 0.05
 p_conditional_assumption = 0.25
-# FRETISH and PSP only: aim a rewrite at the guarantees the parent's MRS walk refused
-# (and the assumptions) when the parent is unrealizable, or at the slots that
-# differ from the original when it is realizable. Off by default.
-blame_targeted_slots = false
-# FRETISH and PSP only, under blame_targeted_slots: narrow a realizable parent's rewrite
-# to the slots that differ from the original. Set to false to narrow only an
+# Aim a rewrite at the guarantees the parent's MRS walk refused (and the
+# assumptions) when the parent is unrealizable, or at the slots that differ
+# from the original when it is realizable. On by default.
+blame_targeted_slots = true
+# Under blame_targeted_slots: narrow a realizable parent's rewrite to the
+# slots that differ from the original. Set to false to narrow only an
 # unrealizable parent. On by default.
 blame_realizable = true
 # FRETISH and PSP only: weaken an unrealizable parent and strengthen a realizable one

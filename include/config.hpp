@@ -300,16 +300,16 @@ struct Config {
     /// stronger than `G(c -> F <input>)`, so the unconditional form keeps the
     /// majority of the draw.
     double p_conditional_assumption = 0.25;
-    /// FRETISH only: draw a rewrite's slot from where the parent's status
-    /// points rather than from every live weakenable slot. An unrealizable
-    /// parent draws from the guarantees its MRS walk refused plus every
-    /// assumption, and a realizable one from the slots that differ from the
-    /// original. An empty list, a crossover offspring, or a run without a
-    /// status objective keeps the full list. It filters the list the one draw
-    /// indexes, so it costs no draw; off, the stream is the one before it
-    /// existed.
-    bool blame_targeted_slots = false;
-    /// FRETISH only, under blame_targeted_slots: whether a realizable parent's
+    /// Draw a rewrite's slot from where the parent's status points rather
+    /// than from every live weakenable slot. An unrealizable parent draws from
+    /// the guarantees its MRS walk refused plus every assumption, and a
+    /// realizable one from the slots that differ from the original. On TLSF
+    /// the side is drawn first and only its list is narrowed. An empty list, a
+    /// crossover offspring, or a run without a status objective keeps the full
+    /// list. It filters the list the one draw indexes, so it costs no draw;
+    /// off, the stream is the one before it existed.
+    bool blame_targeted_slots = true;
+    /// Under blame_targeted_slots: whether a realizable parent's
     /// slot is drawn from the slots that differ from the original. False
     /// leaves a realizable parent every live weakenable slot, while an
     /// unrealizable parent is still narrowed. Costs no draw.

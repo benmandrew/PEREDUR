@@ -247,9 +247,18 @@ inline void cross_offspring(BreedSlot<psp::Specification>& slot,
         offspring, slot.sorted_pop[partner].specification, slot.random_source);
 }
 
+// TLSF reads the parent context for blame narrowing alone, so it is built only
+// under that key, and without the coverage and flip lineage it never reads.
 inline void mutate_offspring(BreedSlot<tlsf::Specification>& slot,
                              tlsf::Specification& offspring) {
-    offspring = tlsf_mutate(offspring, slot.random_source, slot.cfg);
+    if (!slot.cfg.blame_targeted_slots) {
+        offspring = tlsf_mutate(offspring, slot.random_source, slot.cfg);
+        return;
+    }
+    const ParentContextT<tlsf::Specification> parent =
+        parent_context(slot.sorted_pop[slot.index], slot.original,
+                       slot.status_objective, nullptr, nullptr, slot.cfg);
+    offspring = tlsf_mutate(offspring, slot.random_source, slot.cfg, &parent);
 }
 
 template <typename Spec>
