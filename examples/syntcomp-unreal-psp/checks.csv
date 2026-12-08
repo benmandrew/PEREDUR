@@ -1,17 +1,45 @@
 spec,family,mechanism,solvers,detail
+alllights-06e9cad4,alllights,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+alllights-2c5b09da,alllights,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+alllights-63831f8c,alllights,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+alllights-aeb1d897,alllights,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+alllights-b209ff21,alllights,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+allshades-66f450a4,allshades,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 assumptions-a50cadd7,assumptions,strict,both,
 checkalarm-6bea956e,checkalarm,lift,both,
+checkcoffemachine-3461125b,checkcoffemachine,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+checkcoffemachine-f3987563,checkcoffemachine,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+checkdoor-c2b9e44d,checkdoor,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 checkheating-2418b67e,checkheating,strict,both,
 checkheating-3461125b,checkheating,strict,both,
+checklight-007df645,checklight,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+checklight-aeb1d897,checklight,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+checkroom-06e9cad4,checkroom,strict,both,Hand translation (first 22).
+checkroom-2c5b09da,checkroom,strict,both,Hand translation (first 22).
+checkroom-3916ec59,checkroom,strict,both,Hand translation (first 22).
+checkroom-70523fbe,checkroom,strict,both,Hand translation (first 22).
 checkshades-1a2942e3,checkshades,strict,both,
 checkshades-3461125b,checkshades,strict,both,
+checkshades-4d4ca5c4,checkshades,strict,both,Hand translation (first 22).
 checkshades-aeb1d897,checkshades,strict,both,
+checktime-3916ec59,checktime,strict,both,Hand translation (first 22).
+checktime-4b5e6eaa,checktime,strict,both,Hand translation (first 22).
+checktime-54e1f7d2,checktime,strict,both,Hand translation (first 22).
+checktimer-54e1f7d2,checktimer,lift,both,Hand translation (first 22).
+checktimer-fa8592c8,checktimer,lift,both,Hand translation (first 22).
 checkwarnlight-1cf58fc1,checkwarnlight,lift,both,
 checkwarnlight-4b5a2bad,checkwarnlight,lift,both,
 checkwarnlight-54e1f7d2,checkwarnlight,lift,both,
 checkwarnlight-6bea956e,checkwarnlight,lift,both,
+checkwindows-54e1f7d2,checkwindows,strict,both,Hand translation (first 22).
+coffee-f1477cc5,coffee,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 coffemachine-a50cadd7,coffemachine,strict,both,
+core-4b5a2bad,core,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+core-66f450a4,core,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+core-fa4d4ce3,core,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+devicebehaviorchec-fa8592c8,devicebehaviorchec,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 felixspecfixed2-2-core-fa8592c8,felixspecfixed,strict,both,
+felixspecfixed3-core-b209ff21,felixspecfixed3-core,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 felixspecfixed4guaranteesonly-88f351a6,felixspecfixed,parts(sh),both,
 full-arbiter-unreal1-pb-2-1-pe,full-arbiter,parts,both,
 full-arbiter-unreal1-pb-2-10-pe,full-arbiter,parts,both,
@@ -53,8 +81,113 @@ full-arbiter-unreal1-pb-4-5-pe,full-arbiter,parts,both,
 full-arbiter-unreal2-pb-2-pe,full-arbiter,parts,both,
 full-arbiter-unreal2-pb-3-pe,full-arbiter,parts,both,
 full-arbiter-unreal2-pb-4-pe,full-arbiter,parts,both,
+intenddemo-42dc4fff,intenddemo,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+jarvis-gideon-a02758ea,jarvis-gideon,strict,both,Hand translation (first 22).
 jarvis-philippe-484face8,jarvis,lift,both,
+light-a50cadd7,light,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+light-aeb1d897,light,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 lights2-f1477cc5,lights2,parts(sh),both,
+lightstotal-2c5b09da,lightstotal,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+lilydemo01,lilydemo01,unrepresentable,,"no weakenable guarantee: the source's three guarantees — G(req -> X(grant & X(grant & X grant))), G(grant -> X!grant) and G(cancel -> X(!grant U go)) — are each nested-temporal (X/U) with no propositional part to move out, so a faithful translation is all fixed and nothing can be weakened. (The pre-"
+lilydemo02,lilydemo02,unrepresentable,,"Every top-level guarantee conjunct is a next-step obligation under G: G(req -> X(grant | X(grant | X grant))) (a bounded response window [1,3]), G(grant -> X !grant), and G(cancel -> X(!grant U go)). Each binds a signal at the next tick or across a bounded window, which no FRETISH pattern states: a "
+lilydemo04-modified,lilydemo04-modified,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+lilydemo11,lilydemo11,strict,both,Hand translation (first 22).
+load-balancer-unreal1-pb-2-1-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-10-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-11-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-12-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-13-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-14-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-15-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-16-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-2-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-3-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-4-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-5-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-6-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-7-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-8-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-2-9-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-1-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-10-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-11-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-12-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-2-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-3-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-4-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-5-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-6-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-7-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-8-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-3-9-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-1-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-10-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-11-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-12-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-2-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-3-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-4-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-5-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-6-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-7-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-8-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-4-9-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-5-2-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-5-3-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-5-4-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-5-5-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-5-6-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-5-7-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-6-1-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-6-2-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-6-3-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal1-pb-6-4-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal2-pb-3-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal2-pb-4-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal2-pb-5-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+load-balancer-unreal2-pb-6-pe,load-balancer,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-10-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-11-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-12-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-13-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-14-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-15-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-16-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-2-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-25-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-3-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-4-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-5-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-50-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-6-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-7-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-8-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-c2-unreal-pb-9-pe,ltl2dba-c2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+ltl2dba-r-pb-10-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-11-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-2-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-3-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-4-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-5-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-6-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-7-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-r-pb-8-pe,ltl2dba-r,unrepresentable,,"no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07)."
+ltl2dba-theta-pb-1-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!((G(F(p_0))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`) and `G F acc -> phi` (equivalently `F G !acc |"
+ltl2dba-theta-pb-10-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8)))) & (G(F(p_9)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only outp"
+ltl2dba-theta-pb-100-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8"
+ltl2dba-theta-pb-12-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8)))) & (G(F(p_9)))) & (G(F(p_10)))) & (G(F(p_11)))) -> (G((q) -> (F(r)))))) is a tempora"
+ltl2dba-theta-pb-14-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8)))) & (G(F(p_9)))) & (G(F(p_10)))) & (G(F(p_11)))) & (G(F(p_12)))) & (G(F(p_13)))) ->"
+ltl2dba-theta-pb-16-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8)))) & (G(F(p_9)))) & (G(F(p_10)))) & (G(F(p_11)))) & (G(F(p_12)))) & (G(F(p_13)))) "
+ltl2dba-theta-pb-2-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((G(F(p_0))) & (G(F(p_1)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`) and `G F acc -> phi` (equivale"
+ltl2dba-theta-pb-25-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!((((((((((((((((((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8)))) & (G(F(p_9)))) & (G(F(p_10)))) & (G(F(p_11)))) & (G(F(p_12)))) & (G(F("
+ltl2dba-theta-pb-3-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`) and `G F acc -"
+ltl2dba-theta-pb-4-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`"
+ltl2dba-theta-pb-5-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently "
+ltl2dba-theta-pb-50-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((((((((((((((((((((((((((((((((((((((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) & (G(F(p_8)))) & (G(F(p_9)))) & (G(F(p_10)))) & (G(F(p_11)))"
+ltl2dba-theta-pb-6-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc"
+ltl2dba-theta-pb-7-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two implications gives"
+ltl2dba-theta-pb-8-pe,ltl2dba-theta,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (!(((((((((G(F(p_0))) & (G(F(p_1)))) & (G(F(p_2)))) & (G(F(p_3)))) & (G(F(p_4)))) & (G(F(p_5)))) & (G(F(p_6)))) & (G(F(p_7)))) -> (G((q) -> (F(r)))))) is a temporal formula and acc is the only output. Splitting it into its two im"
+ltl2dba27,ltl2dba27,unrepresentable,,"The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (F(G(!(p)))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`) and `G F acc -> phi` (equivalently `F G !acc | phi`); neither is a FRETI"
 moddifiedledmatrix4x,moddifiedledmatrix,lift,black-only,ltlfilt exceeds Spot's 32-acceptance-set limit on the guarantee
 morning-14a3b3a2,morning,parts(sh),both,
 morning-4b5e6eaa,morning,parts(sh),both,
@@ -62,6 +195,18 @@ morning-c92eb242,morning,parts(sh),both,
 morning-f1477cc5,morning,parts(sh),both,
 morning-f2774e0b,morning,parts(sh),both,
 morning2-1cf58fc1,morning,parts(sh),both,
+onecountergui,onecountergui,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia1,onecounterguia1,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia2,onecounterguia2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia3,onecounterguia3,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia4,onecounterguia4,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia5,onecounterguia5,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia6,onecounterguia6,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia7,onecounterguia7,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterguia8,onecounterguia8,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterinrange,onecounterinrange,lift,both,Hand translation (first 22).
+onecounterinrangea1,onecounterinrangea1,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+onecounterinrangea2,onecounterinrangea2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 prioritized-arbiter-unreal1-pb-2-10-pe,prioritized-arbiter,parts,both,
 prioritized-arbiter-unreal1-pb-2-11-pe,prioritized-arbiter,parts,both,
 prioritized-arbiter-unreal1-pb-2-12-pe,prioritized-arbiter,parts,both,
@@ -126,6 +271,52 @@ prioritized-arbiter-unreal2-pb-5-pe,prioritized-arbiter,parts,both,
 prioritized-arbiter-unreal2-pb-6-pe,prioritized-arbiter,parts,both,
 prioritized-arbiter-unreal2-pb-7-pe,prioritized-arbiter,parts,both,
 prioritized-arbiter-unreal2-pb-8-pe,prioritized-arbiter,parts,both,
+room-a50cadd7,room,strict,both,Hand translation (first 22).
+round-robin-arbiter-unreal1-pb-2-1-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-10-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-11-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-12-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-13-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-14-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-15-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-16-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-2-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-3-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-4-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-5-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-6-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-7-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-8-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-2-9-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-1-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-10-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-11-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-12-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-13-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-14-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-15-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-16-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-2-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-20-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-22-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-3-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-4-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-5-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-6-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-7-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-8-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-3-9-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-1-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-2-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-3-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-4-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-5-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-6-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal1-pb-4-7-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal2-pb-2-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal2-pb-3-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal2-pb-4-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+round-robin-arbiter-unreal2-pb-5-pe,round-robin-arbiter,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
 simple-arbiter-unreal1-pb-16-1-pe,simple-arbiter,parts,both,
 simple-arbiter-unreal1-pb-16-2-pe,simple-arbiter,parts,both,
 simple-arbiter-unreal1-pb-16-3-pe,simple-arbiter,parts,both,
@@ -190,6 +381,12 @@ simple-arbiter-unreal2-pb-6-pe,simple-arbiter,parts,both,
 simple-arbiter-unreal2-pb-7-pe,simple-arbiter,parts,both,
 simple-arbiter-unreal2-pb-8-pe,simple-arbiter,parts,both,
 singlecontoller-d65ed84e,singlecontoller,parts(sh),both,
+system-b0840146,system,lift,both,Hand translation (first 22).
+test4-4b82b1f4,test4,strict,both,Hand translation (first 22).
+test8-88f351a6,test8,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+test9-dd3a27e1,test9,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+time-a50cadd7,time,strict,both,Hand translation (first 22).
+twocounters,twocounters,lift,both,Hand translation (first 22).
 twocounters2,twocounters,lift,both,
 twocounters5,twocounters,lift,both,
 twocountersdisbuta0,twocounters,lift,both,
@@ -203,9 +400,15 @@ twocountersdisbuta7,twocounters,lift,both,
 twocountersdisbuta8,twocounters,lift,both,
 twocountersdisbuta9,twocounters,lift,both,
 twocountersdisbutac,twocounters,lift,both,
+twocountersgui,twocountersgui,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+twocountersinrange,twocountersinrange,lift,both,Hand translation (first 22).
 twocountersinrangea1,twocounters,lift,both,
 twocountersinrangea2,twocounters,lift,both,
 twocountersinrangea3,twocounters,lift,both,
 twocountersinrangea4,twocounters,lift,both,
 twocountersinrangea5,twocounters,lift,both,
 twocountersinrangem0,twocounters,lift,both,
+twocountersrefined,twocountersrefined,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
+underapproxdemo2,underapproxdemo2,lift,both,Hand translation (first 22).
+warnlight-a50cadd7,warnlight,strict,both,Hand translation (first 22).
+window2-f1477cc5,window2,strict-or-parts,both,"Half-a fixed-entry translation; whole-formula or by parts (one requirement per source conjunct), black and ltlfilt agree. The route was recorded only in aggregate."
