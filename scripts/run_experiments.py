@@ -305,36 +305,6 @@ PSP_SPECS: dict[str, dict[str, Path]] = {
     )
 }
 
-# The unrealisable SYNTECH17 imports (examples/psp-syntech, written by
-# scripts/import_spectra.py; manifest.csv). None has an ideal, and none uses
-# an event-delimited scope.
-SYNTECH_DIR = EXAMPLES_DIR / "psp-syntech"
-PSP_SYNTECH_UNREALISABLE: tuple[str, ...] = (
-    "SimpleVehicle_VehicleSpec_79",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_177",
-    "SimpleVehicle_VehicleSpec_31",
-    "SimpleVehicle_VehicleSpec_78",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_182",
-    "Elevator_cmp_Elevator_88",
-    "SimpleVehicle_VehicleSpec_134",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_183",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_176",
-)
-PSP_SYNTECH_SPECS: dict[str, dict[str, Path]] = {
-    "syntech-" + name: {"input": SYNTECH_DIR / "specs" / f"{name}.psp",
-                        "ideals_dir": SYNTECH_DIR / "fixes" / name}
-    for name in PSP_SYNTECH_UNREALISABLE
-}
-# An import with fewer than two weakenable guarantee slots gives repair too
-# little to choose between, so import_spectra.py marks only the rest
-# eval_candidate. Since the importer lifts state constraints to patterns, all
-# 9 unrealisable imports qualify.
-with (SYNTECH_DIR / "manifest.csv").open(newline="") as _f:
-    PSP_SYNTECH_EVAL: tuple[str, ...] = tuple(
-        "syntech-" + r["spec"] for r in csv.DictReader(_f)
-        if r["eval_candidate"] == "True"
-        and "syntech-" + r["spec"] in PSP_SYNTECH_SPECS)
-
 # The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_corpus.py):
 # each subject is a realisable base with 2 to 4 composed faults
 # (sample-mutants --psp-seeded --edit-sizes), with the base as its one ideal,
@@ -359,8 +329,7 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
-                                     **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS,
-                                     **TLSF_SEEDED_SPECS}
+                                     **PSP_SEEDED_SPECS, **TLSF_SEEDED_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and

@@ -1,0 +1,69 @@
+INFO {
+  TITLE:       "HumanoidLTL_742_Humanoid_unrealizable"
+  DESCRIPTION: "SYNTECH15/unrealizable/HumanoidLTL_742_Humanoid_unrealizable.spectra at spectra-specs aa9ddb4, imported by scripts/import_spectra.py"
+  SEMANTICS:   Mealy,Strict
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    e_obstacle__b0;
+  }
+  OUTPUTS {
+    s_left_motor__b0;
+    s_left_motor__b1;
+    s_left_motor__b2;
+    s_right_motor__b0;
+    s_right_motor__b1;
+    s_right_motor__b2;
+    s_head_motor__b0;
+    s_head_motor__b1;
+    s_next_move_mode__b0;
+    s_next_move_mode__b1;
+    s_spec_state__b0;
+    s_spec_state__b1;
+    s_turn_state__b0;
+    s_turn_state__b1;
+  }
+  PRESET {
+    !s_spec_state__b0 && !s_spec_state__b1;
+    !s_turn_state__b0 && !s_turn_state__b1;
+  }
+  REQUIRE {
+    !s_next_move_mode__b0 && !s_next_move_mode__b1 && X(e_obstacle__b0) -> X(X(e_obstacle__b0));
+    s_next_move_mode__b0 && !s_next_move_mode__b1 && !X(e_obstacle__b0) -> !X(X(e_obstacle__b0));
+  }
+  ASSERT {
+    !s_left_motor__b2 || !s_left_motor__b1 || !s_left_motor__b0;
+    !s_right_motor__b2 || !s_right_motor__b1 || !s_right_motor__b0;
+    !s_head_motor__b1 || !s_head_motor__b0;
+    !s_next_move_mode__b1 || !s_next_move_mode__b0;
+    !s_spec_state__b0 && !s_spec_state__b1 && !s_next_move_mode__b0 && !s_next_move_mode__b1 && X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) -> X(s_spec_state__b0) && !X(s_spec_state__b1);
+    s_spec_state__b0 && !s_spec_state__b1 && s_next_move_mode__b0 && !s_next_move_mode__b1 && !X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) -> !X(s_spec_state__b0) && X(s_spec_state__b1);
+    !(!s_spec_state__b0 && s_spec_state__b1 && !s_next_move_mode__b0 && !s_next_move_mode__b1 && X(s_next_move_mode__b0) && !X(s_next_move_mode__b1));
+    s_spec_state__b0 && !s_spec_state__b1 && X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) -> X(s_spec_state__b0) && !X(s_spec_state__b1);
+    !s_spec_state__b0 && s_spec_state__b1 && !X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) -> !X(s_spec_state__b0) && X(s_spec_state__b1);
+    !s_next_move_mode__b0 && s_next_move_mode__b1 -> !X(s_spec_state__b0) && !X(s_spec_state__b1);
+    e_obstacle__b0 -> !(!s_next_move_mode__b0 && !s_next_move_mode__b1);
+    s_next_move_mode__b0 && !s_next_move_mode__b1 && !X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) <-> !X(s_left_motor__b0) && !X(s_left_motor__b1) && !X(s_left_motor__b2) && X(s_right_motor__b0) && !X(s_right_motor__b1) && !X(s_right_motor__b2);
+    !s_next_move_mode__b0 && !s_next_move_mode__b1 && X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) <-> X(s_left_motor__b0) && !X(s_left_motor__b1) && !X(s_left_motor__b2) && !X(s_right_motor__b0) && !X(s_right_motor__b1) && !X(s_right_motor__b2);
+    X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) -> !s_next_move_mode__b0 && !s_next_move_mode__b1 || s_next_move_mode__b0 && !s_next_move_mode__b1;
+    s_next_move_mode__b0 && !s_next_move_mode__b1 -> !X(s_next_move_mode__b0) && !X(s_next_move_mode__b1) || X(s_next_move_mode__b0) && !X(s_next_move_mode__b1);
+    !X(s_turn_state__b0) && !X(s_turn_state__b1) -> !s_turn_state__b0 && !s_turn_state__b1 || s_turn_state__b0 && s_turn_state__b1;
+    !s_turn_state__b0 && !s_turn_state__b1 && !(!s_next_move_mode__b0 && s_next_move_mode__b1) -> !X(s_turn_state__b0) && !X(s_turn_state__b1);
+    !X(s_next_move_mode__b0) && X(s_next_move_mode__b1) && !s_next_move_mode__b0 && !s_next_move_mode__b1 && !X(s_turn_state__b0) && !X(s_turn_state__b1) -> X(X(s_turn_state__b0)) && !X(X(s_turn_state__b1));
+    s_turn_state__b0 && !s_turn_state__b1 -> !X(s_turn_state__b0) && X(s_turn_state__b1) && !s_next_move_mode__b0 && s_next_move_mode__b1;
+    !s_turn_state__b0 && s_turn_state__b1 && !s_next_move_mode__b0 && s_next_move_mode__b1 -> X(s_turn_state__b0) && !X(s_turn_state__b1);
+    !s_turn_state__b0 && s_turn_state__b1 && !s_next_move_mode__b0 && !s_next_move_mode__b1 -> X(s_turn_state__b0) && X(s_turn_state__b1);
+    s_turn_state__b0 && s_turn_state__b1 && !s_next_move_mode__b0 && !s_next_move_mode__b1 -> !X(s_turn_state__b0) && !X(s_turn_state__b1);
+    s_turn_state__b0 && s_turn_state__b1 && (s_next_move_mode__b0 && !s_next_move_mode__b1 || !s_next_move_mode__b0 && s_next_move_mode__b1) -> !X(s_turn_state__b0) && X(s_turn_state__b1);
+    !s_turn_state__b0 && s_turn_state__b1 && !e_obstacle__b0 -> !s_next_move_mode__b0 && !s_next_move_mode__b1;
+    !s_turn_state__b0 && !s_turn_state__b1 && X(s_turn_state__b0) && !X(s_turn_state__b1) <-> s_left_motor__b0 && !s_left_motor__b1 && s_left_motor__b2 && s_right_motor__b0 && !s_right_motor__b1 && s_right_motor__b2;
+    !X(s_turn_state__b0) && X(s_turn_state__b1) <-> !s_left_motor__b0 && !s_left_motor__b1 && !s_left_motor__b2 && s_right_motor__b0 && s_right_motor__b1 && !s_right_motor__b2;
+    !s_turn_state__b0 && s_turn_state__b1 <-> s_left_motor__b0 && !s_left_motor__b1 && !s_left_motor__b2 && !s_right_motor__b0 && !s_right_motor__b1 && s_right_motor__b2;
+    !(!s_left_motor__b0 && s_left_motor__b1 && s_left_motor__b2 && !s_right_motor__b0 && s_right_motor__b1 && s_right_motor__b2);
+  }
+  GUARANTEE {
+    G(F(!s_next_move_mode__b0 && !s_next_move_mode__b1));
+  }
+}

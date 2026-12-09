@@ -213,7 +213,7 @@ These runs predate the maximal-output screen (#274), which changes which repairs
 
 ## Corpus
 
-The PSP subjects come from three sources, and `scripts/run_experiments.py` registers each in its own table: `PSP_SPECS` (hand-written), `PSP_SYNTECH_SPECS` (SYNTECH17) and `PSP_SEEDED_SPECS` (seeded). All three join `SPECS`. The 5 hand-written, 9 SYNTECH17 and 122 seeded subjects make 136 unrealisable subjects. `PSP_SYNTECH_EVAL` holds the SYNTECH17 imports with 2 or more weakenable guarantee slots (the `eval_candidate` column of `manifest.csv`), all 9 since the import lifts state constraints. An *event-delimited* slot below is one under before, after, between or after-until, the scopes FRETISH lacks.
+The PSP subjects come from two sources, and `scripts/run_experiments.py` registers each in its own table: `PSP_SPECS` (hand-written) and `PSP_SEEDED_SPECS` (seeded). Both join `SPECS`. The 5 hand-written and 122 seeded subjects make 127 unrealisable subjects. An *event-delimited* slot below is one under before, after, between or after-until, the scopes FRETISH lacks.
 
 ### Hand-written subjects
 
@@ -231,30 +231,7 @@ Five specifications under `examples/psp-*`, each unrealisable with a known repai
 
 ### SYNTECH17
 
-`scripts/import_spectra.py` converts the Spectra specifications of SYNTECH17 (`SpectraSynthesizer/spectra-specs`, read at commit `aa9ddb4`) into `.psp` files under `examples/psp-syntech/specs/`, with one row per file in `examples/psp-syntech/manifest.csv`. Its docstring gives the Spectra subset it reads. The essentials:
-
-- SYNTECH17 calls three of the Dwyer library's patterns, and each becomes a weakenable PSP requirement: `pRespondsToS(p, s)` a globally response, `pHolds_afterQuntilR(p, q, r)` an after-until universality, and `pBecomesTrue_betweenQandR(p, q, r)` a between existence. A pattern call whose arguments use `next` becomes a fixed entry.
-- A safety line `G phi` or a justice line `G F phi` whose body reads only the current state (no `next`, no `PREV`) is lifted to the pattern it equals, and is weakenable: universality globally with S = phi, or response globally with P = true and S = phi. Every other `asm` and `gar` line (an initial constraint, or a body with `next` or `PREV`) becomes a fixed entry, and so do the domain and monitor entries.
-- An assumption or guarantee that is valid on its own is dropped, and the manifest's `dropped_valid` column names it. A valid guarantee would make the vacuity filter (`psp::specification_is_vacuous`) discard every candidate that keeps it, so the run would score only its input. `ltlfilt --equivalent-to=1` decides validity, on a Boolean abstraction where the formula reads only the current and next states. Lifting and dropping leave each specification equivalent to its earlier import.
-- Enumerations and bounded integers are bit-blasted with a log encoding, and a fixed entry restricts a code whose domain is not a power of two. `env` variables are inputs. `sys`, `aux` and monitor variables are outputs, and a monitor's constraints become fixed guarantees.
-- Validation lowers each specification to `(A) -> (G)` and asks `ltlsynt --realizability --decompose=no` with a 300 s limit. `--decompose=no` avoids Spot issue #651, which answers unrealisable for some realisable specifications with a `G F` assumption. A specification is kept only when its verdict matches the Spectra folder it came from (`all_realizable` or `all_unrealizable`).
-
-Of 149 files (123 realisable, 26 unrealisable), 60 are imported: 51 realisable and 9 unrealisable. The other 89 are excluded, and the manifest gives each reason.
-
-| Reason | Files |
-|---|---|
-| `ltlsynt` timed out at 300 s | 78 |
-| verdict differs from Spectra | 6 |
-| uses `SINCE` | 4 |
-| unknown predicate | 1 |
-
-Of the 6 mismatches, 5 are unrealisable in Spectra and realisable here. Four of those have an assumption that reads a monitor (`monitor_in_assumptions`), so the system can break the monitor's guarantees and falsify the assumption. The fifth, a SimpleVehicle, has no reason found. The sixth, a realisable Elevator, comes out unrealisable, because its monitor constraints contradict each other between floors.
-
-Lifting makes 531 of the 1,460 slots of the 60 imports weakenable (36%), and 100 of the 250 slots of the 9 unrealisable imports (40%). Before lifting the shares were 5% and 7%, so on `SimpleVehicle_VehicleSpec_31` the conflict lay in a fixed guarantee that no weakening could reach. All 9 unrealisable imports now have 2 or more weakenable guarantee slots (`eval_candidate` in the manifest); before, only `SimpleVehicle_VehicleSpec_31` had. None has an event-delimited slot, and none has a known repair. The seeded corpus therefore carries the evaluation of the scopes, and the realisable imports serve as its bases.
-
-The validity screen drops guarantees from 6 imports (`eyesOnTheRoad` and `useYourRearviewMirror` from SimpleVehicle 22, 24 and 31, and a monitor constraint of `stopAtNearestStation` from AirportShuttle 144, 145 and 153) and assumptions from 6 (three unnamed ones from each of ConvoyCar 86 and 121, V2 296 and v1 294, and `returnToOBringsUsToFloor0` from Elevator 88). The excluded files hold more, listed in the manifest. Lifting and dropping keep each specification equivalent, so the verdicts were reused (`--reuse-verdicts`), and `realize` confirmed all 60 on 22 Nov.
-
-`--fretish-dir` also writes each import as FRETISH, to `<dir>/<name>/spec.json`, the layout of the FRETISH subjects, from the same intermediate specification, so both languages share every atom name and every fixed entry (`fretish_requirement`). Universality globally becomes `condition true, continual, immediately`, response globally `condition P, continual, eventually`, and after-until universality `condition (Q) & !(R), continual, until R`, each with S as the response; `--check` asks `ltlfilt --equivalent-to` that each lowers to its PSP. Existence between Q and R has no FRETISH form, since FRETISH has no event-delimited scope, so it becomes a FRETISH `fixed` entry and stops being weakenable; the manifest's `fretish_assumptions_weakenable`, `fretish_guarantees_weakenable` and `fretish_eval_candidate` columns count what is left. Converted from the tracked `.psp` files on 7 Dec, the 60 imports keep 528 of their 531 weakenable slots, and `realize` gives the FRETISH and PSP forms of 8 of them (4 realisable, 4 unrealisable) the same verdict. No FRETISH corpus is tracked yet: writing one needs a spectra-specs checkout, and the manifest's new columns need the same rerun.
+The SYNTECH imports are no longer PSP. `scripts/import_spectra.py` writes them as TLSF under the strict GR(1) semantics, to `examples/tlsf-syntech/`; that directory's README and the importer's docstring describe them. The seeded corpus below was drawn from realisable PSP imports that are no longer tracked: `examples/psp-seeded/bases.tsv` still names their old paths under `examples/psp-syntech/specs/`, and each subject keeps its own `spec.psp` and `seed.json`, so the corpus runs as it is but cannot be redrawn from those bases.
 
 ### Seeded corpus
 

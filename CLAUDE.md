@@ -91,7 +91,7 @@ Tests use `expect`/`fail` from `test/test_support.hpp` and register themselves w
 
 ### Campaigns and provenance
 
-- A PSP subject is registered in `scripts/run_experiments.py` in one of three tables, which all join `SPECS`: `PSP_SPECS` (hand-written, `examples/psp-*`), `PSP_SYNTECH_SPECS` (the unrealisable names in `PSP_SYNTECH_UNREALISABLE`, under `examples/psp-syntech/specs/`) and `PSP_SEEDED_SPECS` (read from `examples/psp-seeded/selected.txt`). `PSP_SYNTECH_EVAL` holds the imports that `manifest.csv` marks `eval_candidate` (2 or more weakenable guarantee slots); a campaign over the SYNTECH17 imports runs those. Unlike the FRETISH seeded corpora, the PSP seeded corpus is tracked under `examples/`.
+- A PSP subject is registered in `scripts/run_experiments.py` in one of two tables, which both join `SPECS`: `PSP_SPECS` (hand-written, `examples/psp-*`) and `PSP_SEEDED_SPECS` (read from `examples/psp-seeded/selected.txt`). The SYNTECH imports are TLSF under `examples/tlsf-syntech/`, written by `scripts/import_spectra.py`, and no table registers them yet. Unlike the FRETISH seeded corpora, the PSP seeded corpus is tracked under `examples/`.
 - Everything that acts on a campaign goes through `scripts/campaign.py`, reading `experiments/<name>/campaign.toml`. Never hand-roll an ssh launch or choose a seed range at the prompt.
 - `campaign.py status` is the source of truth. Re-run it instead of recalling state, never poll in a loop, and never spawn an agent to watch a run: `enqueue` and let the tick drive it.
 - `KEY_FIELDS` in `merge_experiments.py` and the resume key in `run_experiments.py` are off limits, and `commit`/`dirty` never join either. Renaming a factor directory means extending `canonical_scheme()` in both scripts.
