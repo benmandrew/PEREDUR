@@ -51,6 +51,18 @@ The subset of Spectra read is what SYNTECH17 uses:
   PREV is shifted one step: `G phi` becomes `phi@0 & G(phi@1)`, where `phi@t`
   reads every variable `t` steps on and `PREV` at time 0 is false (Spectra's
   initial value of a PREV auxiliary).
+- The past operators `a SINCE b` (also `S`), `a TRIGGERED b` (`T`),
+  `ONCE b` (`O`) and `HISTORICALLY a` (`H`) over the current state. Each
+  `a SINCE b` gets a fresh input `p_since<k>` that reads as `PREV(a SINCE b)`:
+  false at time 0 and `G(X p <-> (b | (a & p)))`, two fixed assumptions. The
+  operator itself is then `b | (a & p)`, so it stays propositional and a
+  pattern argument holding it stays weakenable. At time 0 it is b, as the
+  Spectra user guide defines it. ONCE, HISTORICALLY and TRIGGERED reduce to
+  SINCE (`Lowering.past`). The atom is an input rather than a monitor output
+  because the assumptions read it: an output there would let the system
+  falsify the assumption by breaking the atom's definition, as the four
+  `monitor_in_assumptions` files below do. The environment can always keep
+  the definition, since the next value depends on the current state alone.
 - Arithmetic (`+ - * / mod`) and comparisons over bounded integers, evaluated
   by cases over the operands' values; a value outside a domain equals nothing,
   as in Spectra.
@@ -74,20 +86,26 @@ The subset of Spectra read is what SYNTECH17 uses:
   `G((q & !r) -> (!r W (p & !r)))`, which is equivalent to the between row.
   A pattern call whose arguments use `next` is lowered to a fixed entry, since
   PSP's P, S, Q and R are propositional.
+- One local `pattern` declaration, `respondsTo(trigger, response)`, which
+  SYNTECH15 and forklift files declare with an auxiliary variable. It is
+  recognised by its body, up to renaming (`pattern_shape`), and its calls
+  are lowered as `pRespondsToS(trigger, response)` (`local_patterns` gives
+  the argument).
 
-Unsupported, and the specification is excluded with the reason: `SINCE`,
-`TRIGGERED`, `ONCE`, `HISTORICALLY`, `counter`, `trig`, `regexp`, local
-`pattern` declarations, any other library pattern, `PREV` inside a pattern
-argument, and any import other than the Dwyer library.
+Unsupported, and the specification is excluded with the reason: `counter`,
+`trig`, `regexp`, any other local `pattern` declaration, any other library
+pattern, `PREV` inside a pattern argument, a past operator over `next` or
+`PREV`, and any import other than the Dwyer library.
 
 Enumerations and bounded integers are bit-blasted with a log encoding, the
 code of a value being its index in the domain. When the domain size is not a
 power of two, a fixed non-weakenable entry `G(<valid codes>)` restricts the
 code: an assumption for an `env` variable and a guarantee otherwise. Atom
 names are the variable's name in snake_case behind a prefix for its kind
-(`e_` env, `s_` sys, `a_` aux, `m_` monitor), with `__i<k>` for array cell k
-and `__b<j>` for code bit j. Every name is lowercase and starts with one of
-those prefixes, so it passes the atom screen (`src/runner/atom_names.hpp`).
+(`e_` env, `s_` sys, `a_` aux, `m_` monitor), with `__i<k>` for array cell
+k and `__b<j>` for code bit j; a SINCE atom is `p_since<k>`. Every name is
+lowercase and starts with one of those prefixes, so it passes the atom
+screen (`src/runner/atom_names.hpp`) and no two kinds share a name.
 
 Patterns are weakenable; fixed entries never are. Domain and monitor entries
 stay fixed, so are never lifted.
@@ -151,11 +169,22 @@ CONSTRAINT_KINDS = {"G": "safety", "alw": "safety", "always": "safety",
                     "GF": "justice", "alwEv": "justice",
                     "alwaysEventually": "justice", "ini": "ini",
                     "initially": "ini"}
-UNSUPPORTED_KEYWORDS = {"counter", "trig", "regexp", "pattern"}
-PAST_UNSUPPORTED = {"SINCE": "SINCE", "S": "SINCE", "TRIGGERED": "TRIGGERED",
-                    "T": "TRIGGERED"}
-PAST_UNARY_UNSUPPORTED = {"ONCE": "ONCE", "O": "ONCE",
-                          "HISTORICALLY": "HISTORICALLY", "H": "HISTORICALLY"}
+UNSUPPORTED_KEYWORDS = {"counter", "trig", "regexp"}
+PAST_BINARY = {"SINCE": "SINCE", "S": "SINCE", "TRIGGERED": "TRIGGERED",
+               "T": "TRIGGERED"}
+PAST_UNARY = {"ONCE": "ONCE", "O": "ONCE", "HISTORICALLY": "HISTORICALLY",
+              "H": "HISTORICALLY"}
+# The one local pattern read, declared verbatim by 14 SYNTECH15 files and
+# three forklift files. A local pattern is recognised by its body, up to the
+# names of its parameters and variable (`pattern_shape`), not by its name.
+RESPONDS_TO_TEXT = """
+pattern respondsTo(trigger, response) {
+  var boolean responded;
+  responded;
+  G (next(responded) iff (response or responded and !trigger));
+  GF (responded);
+}
+"""
 MAX_PREV_DEPTH = 4
 
 
@@ -202,7 +231,7 @@ def tokenize(text):
 # Expression nodes are tuples: ("num", n), ("bool", b), ("id", name),
 # ("index", base, idx), ("call", name, args), ("not", e), ("neg", e),
 # ("next", e), ("prev", e), ("bin", op, a, b), and ("past", op, ...) for
-# the past operators that are not lowered.
+# SINCE, TRIGGERED, ONCE and HISTORICALLY.
 
 
 class Parser:
@@ -293,8 +322,8 @@ class Parser:
 
     def past_binary(self):
         left = self.unary()
-        while self.peek()[1] in PAST_UNSUPPORTED and self.peek()[0] == "id":
-            op = PAST_UNSUPPORTED[self.take()]
+        while self.peek()[1] in PAST_BINARY and self.peek()[0] == "id":
+            op = PAST_BINARY[self.take()]
             left = ("past", op, left, self.unary())
         return left
 
@@ -306,8 +335,8 @@ class Parser:
         if self.at("PREV") or self.at("Y"):
             self.take()
             return ("prev", self.unary())
-        if self.peek()[1] in PAST_UNARY_UNSUPPORTED:
-            return ("past", PAST_UNARY_UNSUPPORTED[self.take()], self.unary())
+        if self.peek()[1] in PAST_UNARY:
+            return ("past", PAST_UNARY[self.take()], self.unary())
         return self.primary()
 
     def primary(self):
@@ -383,7 +412,7 @@ def parse(text):
     p = Parser(tokenize(text))
     out = {"imports": [], "types": {}, "vars": [], "defines": {},
            "predicates": {}, "monitors": [], "constraints": [],
-           "dropped": []}
+           "patterns": {}, "dropped": []}
 
     def constraint_body():
         kind_tok = p.peek()[1]
@@ -451,6 +480,25 @@ def parse(text):
             while not p.accept("}"):
                 cons.append(constraint_body())
             out["monitors"].append((name, typ, cons))
+        elif kw == "pattern":
+            name = p.take(kind="id")
+            p.take("(")
+            params = []
+            while not p.at(")"):
+                params.append(p.take(kind="id"))
+                p.accept(",")
+            p.take(")")
+            p.take("{")
+            pvars, cons = [], []
+            while not p.accept("}"):
+                if p.accept("var"):
+                    typ = p.type_expr()
+                    pvars.append((p.take(kind="id"), typ))
+                    p.take(";")
+                else:
+                    cons.append(constraint_body())
+            out["patterns"][name] = (tuple(params), tuple(pvars),
+                                     tuple(cons))
         elif kw == "weight":
             if p.peek()[0] == "id" and p.at(":", 1):
                 p.i += 2
@@ -472,6 +520,44 @@ def parse(text):
             raise Unsupported(kw)
         else:
             raise SpectraError(f"unexpected {kw!r} at the top level")
+    return out
+
+
+def pattern_shape(decl):
+    """A local pattern's declaration with its parameters and variables
+    renamed by position, so that two declarations with the same body up to
+    those names compare equal."""
+    params, pvars, cons = decl
+    names = {n: ("param", i) for i, n in enumerate(params)}
+    names.update({n: ("var", j) for j, (n, _) in enumerate(pvars)})
+
+    def walk(node):
+        if not isinstance(node, tuple):
+            return node
+        if node and node[0] == "id" and node[1] in names:
+            return ("id", names[node[1]])
+        return tuple(walk(x) for x in node)
+    return (len(params), tuple(t for _, t in pvars),
+            tuple((kind, walk(e)) for kind, e in cons))
+
+
+RESPONDS_TO_SHAPE = pattern_shape(
+    parse(RESPONDS_TO_TEXT)["patterns"]["respondsTo"])
+
+
+def local_patterns(parsed):
+    """Each local pattern as the library pattern it equals. `respondsTo`'s
+    body equals `G(trigger -> F response)`: `responded` starts true, falls on
+    a trigger without a response, and rises on a response, so it holds
+    infinitely often exactly when every trigger is answered then or later
+    (checked with Spot when this importer was written: the body's automaton,
+    with `responded` projected away by `autfilt --remove-ap`, is equivalent
+    to the response row). Any other local pattern is unsupported."""
+    out = {}
+    for name, decl in parsed["patterns"].items():
+        if pattern_shape(decl) != RESPONDS_TO_SHAPE:
+            raise Unsupported(f"local pattern {name}")
+        out[name] = PATTERNS["pRespondsToS"]
     return out
 
 
@@ -695,6 +781,9 @@ class Lowering:
         self.prev_underflow = False
         self.define_cache = {}
         self.expanding = set()
+        self.local_patterns = local_patterns(parsed)
+        # (a, b) at time 0 -> the atom of `Y(a SINCE b)`, in creation order.
+        self.since_atoms = {}
         decls = list(parsed["vars"]) + [("monitor", n, t)
                                         for n, t, _ in parsed["monitors"]]
         seen_atoms = {}
@@ -775,11 +864,63 @@ class Lowering:
                 return self.f.F
             return self.boolean(self.eval(node[1], k - 1, env))
         if op == "past":
-            raise Unsupported(node[1])
+            return self.past(node, k, env)
         if op == "bin":
             return self.binary(node[1], self.eval(node[2], k, env),
                                self.eval(node[3], k, env))
         raise SpectraError(f"cannot evaluate {op}")
+
+    def past(self, node, k, env):
+        """SINCE, TRIGGERED, ONCE and HISTORICALLY at time k. `a SINCE b`
+        holds when b holds now, or held at some past state and a has held at
+        every state after it up to now (Spectra user guide); at time 0 it is
+        b. With y a fresh atom for `PREV(a SINCE b)`, false at time 0 and
+        `G(X y <-> (b | (a & y)))`, it is `b | (a & y)`, which reads the
+        current state only. The others reduce to it: `ONCE b` is
+        `true SINCE b`, `HISTORICALLY a` is `!ONCE !a`, and `a TRIGGERED b`
+        is `!(!a SINCE !b)`, as in NuSMV."""
+        f = self.f
+        op = node[1]
+        left, right = (node[2], node[3]) if len(node) == 4 else (None,
+                                                                   node[2])
+        negate = op in ("TRIGGERED", "HISTORICALLY")
+
+        def operand(e, t):
+            if e is None:
+                return f.T
+            v = self.boolean(self.eval(e, t, env))
+            return f.neg(v) if negate else v
+
+        def a(t):
+            return operand(left, t)
+
+        def b(t):
+            return operand(right, t)
+
+        saved, self.prev_underflow = self.prev_underflow, False
+        a0, b0 = a(0), b(0)
+        if self.prev_underflow or f.is_temporal(a0) or f.is_temporal(b0):
+            raise Unsupported(f"{op} over next or PREV")
+        self.prev_underflow = saved
+        name = self.since_atoms.setdefault(
+            (a0, b0), f"p_since{len(self.since_atoms)}")
+        out = f.disj([b(k), f.conj([a(k), f.ap(name, k)])])
+        return f.neg(out) if negate else out
+
+    def since_assumptions(self):
+        """The fixed assumptions that define each SINCE atom. The atom is an
+        input, so the environment must keep it true to the past to meet the
+        assumptions, and always can, since its next value depends on the
+        current state alone. As an output read by an assumption, the system
+        could break its definition to falsify that assumption."""
+        f = self.f
+        out = []
+        for (a0, b0), name in self.since_atoms.items():
+            y = f.ap(name)
+            out.append((name, f"!{name}"))
+            out.append((name, f"G(X({name}) <-> "
+                              f"({f.show(f.disj([b0, f.conj([a0, y])]))}))"))
+        return out
 
     def lookup(self, name, k, env):
         if name in env:
@@ -806,9 +947,13 @@ class Lowering:
             return self.cell_value(var, (), k)
         if name in self.enum_values:
             return EnumLit(name)
-        if name in PATTERNS or LIBRARY_PATTERN_NAME.match(name):
+        if self.is_pattern(name):
             raise SpectraError(f"pattern {name} inside an expression")
         raise SpectraError(f"unknown name {name}")
+
+    def is_pattern(self, name):
+        return name in PATTERNS or name in self.local_patterns or \
+            bool(LIBRARY_PATTERN_NAME.match(name))
 
     def index(self, node, k, env):
         base = self.eval(node[1], k, env)
@@ -822,7 +967,7 @@ class Lowering:
     def call(self, node, k, env):
         name, args = node[1], node[2]
         if name not in self.predicates:
-            if name in PATTERNS or LIBRARY_PATTERN_NAME.match(name):
+            if self.is_pattern(name):
                 raise SpectraError(f"pattern {name} inside an expression")
             raise SpectraError(f"unknown predicate {name}")
         params, body = self.predicates[name]
@@ -1138,7 +1283,7 @@ def import_spec(text, source="", commit=""):
         # `G p(...)` occurs on pattern calls in SYNTECH17 and Spectra
         # accepts it; G of a G-formula is the formula itself.
         if kind in ("ini", "safety") and expr[0] == "call" and \
-                (expr[1] in PATTERNS or LIBRARY_PATTERN_NAME.match(expr[1])):
+                low.is_pattern(expr[1]):
             target.append(import_pattern(low, name, expr))
             continue
         lifted = lift_constraint(low, name, kind, expr)
@@ -1150,6 +1295,10 @@ def import_spec(text, source="", commit=""):
             continue
         target.append({"fixed": ltl, "name": name, "kind": kind,
                        "weakenable": False})
+    for atom, ltl in low.since_assumptions():
+        spec["assumptions"].append({"fixed": ltl, "name": f"past:{atom}",
+                                    "kind": "past", "weakenable": False})
+    spec["in_atoms"].extend(low.since_atoms.values())
     return spec
 
 
@@ -1178,9 +1327,10 @@ def lift_constraint(low, name, kind, expr):
 
 def import_pattern(low, name, expr):
     call, args = expr[1], expr[2]
-    if call not in PATTERNS:
+    shape = low.local_patterns.get(call, PATTERNS.get(call))
+    if shape is None:
         raise Unsupported(f"library pattern {call}")
-    pattern, scope, fields = PATTERNS[call]
+    pattern, scope, fields = shape
     if len(args) != len(fields):
         raise SpectraError(f"{call} takes {len(fields)} arguments")
     f = low.f

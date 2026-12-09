@@ -323,15 +323,17 @@ env Int(0..3) x;
 
 
 def test_unsupported_constructs_are_named():
-    raises("env boolean a;\nenv boolean b;\ngar G (a SINCE b);",
-           I.Unsupported, "SINCE")
+    raises("env boolean a;\nenv boolean b;\ngar G (next(a) SINCE b);",
+           I.Unsupported, "SINCE over next or PREV")
+    raises("env boolean a;\nenv boolean b;\ngar G (a SINCE PREV(b));",
+           I.Unsupported, "SINCE over next or PREV")
     raises("env boolean a;\ncounter n(0..3) { n = 0; inc: a; }",
            I.Unsupported, "counter")
     raises("env boolean a;\ngar pattern05(a, a);", I.Unsupported,
            "library pattern pattern05")
     raises("env boolean a;\nsys boolean c;\ngar pRespondsToS(PREV(a), c);",
            I.Unsupported, "PREV inside a pattern argument")
-    raises("env boolean a;\ngar G ONCE(a);", I.Unsupported, "ONCE")
+    raises("env boolean a;\ngar G ONCE(next(a));", I.Unsupported, "ONCE")
     raises("env boolean a;\ngar G b;", I.SpectraError, "unknown name b")
     try:
         I.import_spec('import "Other.spectra"\nmodule M\nenv boolean a;')
@@ -339,6 +341,125 @@ def test_unsupported_constructs_are_named():
         assert "Other.spectra" in str(exc)
     else:
         raise AssertionError("another import is accepted")
+
+
+RESPONDS_TO = """
+// a counter in a comment is not a counter
+pattern answers(ask, reply) {
+  var boolean done;
+  done;
+  G (next(done) iff (reply or done and !ask));
+  GF (done);
+}
+"""
+
+
+def test_local_responds_to_is_the_response_row():
+    s = spec(RESPONDS_TO + """
+env boolean a;
+sys boolean c;
+asm answers(a, !c);
+gar named: answers(a, c);
+gar G answers(a, next(c));
+""")
+    assert s["assumptions"][0] == {
+        "pattern": "response", "scope": "globally", "p": "e_a",
+        "s": "!s_c", "name": None, "weakenable": True}, s["assumptions"]
+    g = s["guarantees"]
+    assert g[0] == {"pattern": "response", "scope": "globally", "p": "e_a",
+                    "s": "s_c", "name": "named", "weakenable": True}, g[0]
+    assert g[1]["fixed"] == "G((e_a) -> F(X(s_c)))", g[1]
+    assert g[1]["source_pattern"] == "answers"
+    assert s["out_atoms"] == ["s_c"]
+    assert I.local_patterns(I.parse(I.RESPONDS_TO_TEXT)) == {
+        "respondsTo": I.PATTERNS["pRespondsToS"]}
+
+
+def test_other_local_patterns_are_unsupported():
+    for change in [("GF (done);", ""),
+                   ("  done;\n", "  !done;\n"),
+                   ("done and !ask", "done and ask"),
+                   ("(ask, reply)", "(ask, reply, more)")]:
+        body = RESPONDS_TO.replace(*change)
+        assert body != RESPONDS_TO, change
+        raises(body + "env boolean a;\nsys boolean c;\n"
+               "gar answers(a, c);", I.Unsupported, "local pattern answers")
+    raises(RESPONDS_TO + "env boolean a;\nsys boolean c;\n"
+           "gar G (answers(a, c) | c);", I.SpectraError,
+           "pattern answers inside an expression")
+
+
+def test_responds_to_body_equals_the_response_row():
+    """The check behind `local_patterns`: the body, with `done` projected
+    away, accepts exactly `G(ask -> F reply)`."""
+    tools = [shutil.which(t) for t in ("ltl2tgba", "autfilt")]
+    if None in tools:
+        print("skipped: no ltl2tgba or autfilt")
+        return
+    ltl2tgba, autfilt = tools
+    with tempfile.TemporaryDirectory() as tmp:
+        body, row = Path(tmp) / "body.hoa", Path(tmp) / "row.hoa"
+        aut = subprocess.run(
+            [ltl2tgba, "-f", "d & G(X d <-> (r | (d & !a))) & GF d"],
+            capture_output=True, text=True, check=True).stdout
+        body.write_text(subprocess.run(
+            [autfilt, "--remove-ap=d"], input=aut, capture_output=True,
+            text=True, check=True).stdout)
+        row.write_text(subprocess.run(
+            [ltl2tgba, "-f", "G(a -> F r)"], capture_output=True, text=True,
+            check=True).stdout)
+        res = subprocess.run([autfilt, str(body), f"--equivalent-to={row}",
+                              "-c"], capture_output=True, text=True,
+                             check=False)
+        assert res.stdout.strip() == "1", res
+
+
+def test_since_is_an_input_defined_by_assumptions():
+    s = spec("""
+env boolean a;
+env boolean b;
+sys boolean c;
+asm pRespondsToS(a SINCE b, c);
+gar G ((a S b) -> c);
+""")
+    assert s["in_atoms"] == ["e_a", "e_b", "p_since0"]
+    asm = s["assumptions"]
+    assert asm[0]["pattern"] == "response" and asm[0]["weakenable"], asm[0]
+    assert asm[0]["p"] == "e_b | e_a & p_since0", asm[0]
+    assert [e["fixed"] for e in asm[1:]] == [
+        "!p_since0", "G(X(p_since0) <-> (e_b | e_a & p_since0))"]
+    assert all(not e["weakenable"] for e in asm[1:])
+    assert s["guarantees"][0]["s"] == "e_b | e_a & p_since0 -> s_c"
+    assert not I.monitor_in_assumptions(s)
+
+
+def test_past_operators_follow_their_definitions():
+    """Each operator, read through its SINCE atoms run by their definition,
+    against the operator's definition over every trace of length 5."""
+    low = lowering("env boolean a;\nenv boolean b;")
+    f = low.f
+    cases = {
+        "a SINCE b": lambda a, b, t: any(
+            b[s] and all(a[u] for u in range(s + 1, t + 1))
+            for s in range(t + 1)),
+        "ONCE b": lambda a, b, t: any(b[: t + 1]),
+        "HISTORICALLY a": lambda a, b, t: all(a[: t + 1]),
+        "a TRIGGERED b": lambda a, b, t: all(
+            b[s] or any(a[u] for u in range(s + 1, t + 1))
+            for s in range(t + 1)),
+    }
+    formulas = {text: evaluate(low, text) for text in cases}
+    defs = {name: (a0, b0) for (a0, b0), name in low.since_atoms.items()}
+    for trace in itertools.product([False, True], repeat=10):
+        a, b = trace[:5], trace[5:]
+        y = {name: False for name in defs}
+        for t in range(5):
+            env = {"e_a": a[t], "e_b": b[t]} | y
+            for text, want in cases.items():
+                got = truth(f, formulas[text], env)
+                assert got == want(a, b, t), (text, a, b, t)
+            y = {name: truth(f, f.disj([b0, f.conj([a0, f.ap(name)])]),
+                             env) for name, (a0, b0) in defs.items()}
 
 
 def test_psp_document_and_spec_ltl():
