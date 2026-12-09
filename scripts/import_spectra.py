@@ -50,7 +50,20 @@ The subset of Spectra read is what SYNTECH17 uses:
 - `next(e)` and the past operator `PREV(e)` (also `Y`). A constraint holding
   PREV is shifted one step: `G phi` becomes `phi@0 & G(phi@1)`, where `phi@t`
   reads every variable `t` steps on and `PREV` at time 0 is false (Spectra's
-  initial value of a PREV auxiliary).
+  initial value of a PREV auxiliary). A define is expanded with the same
+  shift, wherever it is used. The user guide (2021) defines `PREV phi` as
+  "phi was true in the previous state" and says nothing of the first state,
+  which has none; it notes that a violation of `alw (PREV(speed=0) ->
+  speed=1)` "is only detected one step later", that is, on the transition
+  into the state. A safety *assumption* drops `phi@0` (every `phi@t` before
+  the shift) when it reads a system variable, and keeps `G(phi@1)`. The
+  guide lets an initial assumption read environment variables only, so the
+  system's first move cannot falsify an assumption in Spectra, and Spectra
+  was found to skip that instance. Kept, with `PREV` false at time 0, it
+  would let the system meet `A -> G` at once by falsifying `A`. A guarantee
+  keeps `phi@0`. The guide holds a safety guarantee in the initial state
+  too, over any variable, and the instance can only make the system's task
+  harder, never easier; no probe has shown Spectra skipping it.
 - The past operators `a SINCE b` (also `S`), `a TRIGGERED b` (`T`),
   `ONCE b` (`O`) and `HISTORICALLY a` (`H`) over the current state. Each
   `a SINCE b` gets a fresh input `p_since<k>` that reads as `PREV(a SINCE b)`:
@@ -907,6 +920,11 @@ class Lowering:
         out = f.disj([b(k), f.conj([a(k), f.ap(name, k)])])
         return f.neg(out) if negate else out
 
+    def system_atoms(self):
+        """The atoms of every variable the system controls."""
+        return {atom for var in self.vars.values() if var.kind != "env"
+                for atoms, _ in var.cells.values() for atom in atoms}
+
     def since_assumptions(self):
         """The fixed assumptions that define each SINCE atom. The atom is an
         input, so the environment must keep it true to the past to meet the
@@ -927,17 +945,23 @@ class Lowering:
             arg, arg_env = env[name]
             return self.eval(arg, k, arg_env)
         if name in self.defines:
+            # The cache keeps whether the value read PREV at time 0, so that
+            # a define reused from it still marks the underflow.
             key = (name, k)
             if key not in self.define_cache:
                 if name in self.expanding:
                     raise SpectraError(f"define {name} is recursive")
                 self.expanding.add(name)
+                saved, self.prev_underflow = self.prev_underflow, False
                 try:
-                    self.define_cache[key] = self.eval(self.defines[name], k,
-                                                       {})
+                    value = self.eval(self.defines[name], k, {})
+                    self.define_cache[key] = (value, self.prev_underflow)
                 finally:
                     self.expanding.discard(name)
-            return self.define_cache[key]
+                    self.prev_underflow = saved
+            value, underflow = self.define_cache[key]
+            self.prev_underflow = self.prev_underflow or underflow
+            return value
         if name in self.vars:
             var = self.vars[name]
             if var.dims:
@@ -1227,9 +1251,11 @@ def pattern_ltl(pattern, fields, scope=None):
     raise ValueError(pattern)
 
 
-def lower_constraint(low, kind, expr):
+def lower_constraint(low, kind, expr, side="guarantee"):
     """The LTL of an initial, safety or justice constraint, with PREV
-    shifted away."""
+    shifted away. Of a safety assumption, an instance before the shift
+    (`phi@t` with t below the PREV depth) that reads a system variable is
+    dropped, as the module docstring explains."""
     f = low.f
     if kind == "ini":
         return f.show(low.boolean(low.eval(expr, 0, {})))
@@ -1243,6 +1269,9 @@ def lower_constraint(low, kind, expr):
     if kind == "justice":
         return f"G(F({f.show(body)}))" if body != f.T else "true"
     prefix = [low.boolean(low.eval(expr, t, {})) for t in range(depth)]
+    if side == "assumption":
+        system = low.system_atoms()
+        prefix = [p for p in prefix if not f.atoms(p) & system]
     parts = [f.show(p) for p in prefix if p != f.T]
     if body != f.T:
         parts.append(f"G({f.show(body)})")
@@ -1275,7 +1304,7 @@ def import_spec(text, source="", commit=""):
             if kind == "justice":
                 raise SpectraError(f"justice in monitor {name}")
             spec["guarantees"].append({
-                "fixed": lower_constraint(low, kind, expr),
+                "fixed": lower_constraint(low, kind, expr, "guarantee"),
                 "name": f"monitor:{name}", "kind": "monitor",
                 "weakenable": False})
     for side, name, kind, expr in parsed["constraints"]:
@@ -1290,7 +1319,7 @@ def import_spec(text, source="", commit=""):
         if lifted is not None:
             target.append(lifted)
             continue
-        ltl = lower_constraint(low, kind, expr)
+        ltl = lower_constraint(low, kind, expr, side)
         if ltl == "true":
             continue
         target.append({"fixed": ltl, "name": name, "kind": kind,

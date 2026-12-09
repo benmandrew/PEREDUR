@@ -216,6 +216,39 @@ gar PREV(a) | b;
     assert s["assumptions"][0]["fixed"] == "G(F(e_a))"
 
 
+def test_a_define_with_prev_is_shifted_at_every_use():
+    """A define read from the cache still marks PREV at time 0, so a second
+    constraint using it is shifted like the first."""
+    s = spec("""
+env boolean a;
+sys boolean b;
+define was := PREV(a);
+gar G (was -> b);
+gar G (was -> !b | a);
+""")
+    g = entries(s, "guarantees")
+    assert g[0]["fixed"] == "G(e_a -> X(s_b))", g[0]
+    assert g[1]["fixed"] == "G(e_a -> !X(s_b) | X(e_a))", g[1]
+
+
+def test_an_assumption_drops_a_first_instance_reading_the_system():
+    s = spec("""
+env boolean e;
+sys boolean s;
+asm G (PREV(e) | s);
+asm G (PREV(e) | e);
+gar G (PREV(e) | s);
+""")
+    a = entries(s, "assumptions")
+    # PREV is false at time 0. The first assumption's time-0 instance reads
+    # only `s`, which the system could falsify, so it goes; the second's
+    # reads only the environment and stays.
+    assert a[0]["fixed"] == "G(e_e | X(s_s))", a[0]
+    assert a[1]["fixed"] == "(e_e) & (G(e_e | X(e_e)))", a[1]
+    g = entries(s, "guarantees")
+    assert g[0]["fixed"] == "(s_s) & (G(e_e | X(s_s)))", g[0]
+
+
 def test_monitors_are_outputs_with_fixed_guarantees():
     s = spec("""
 env boolean sound;
