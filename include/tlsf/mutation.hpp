@@ -59,7 +59,7 @@ tlsf::Specification tlsf_mutate(
 /// Formula::simplify(), which leaves any temporal nodes (and therefore the
 /// temporal skeleton) intact. Returns the simplified specification.
 ///
-/// TLSF has no counterpart to the FRETISH Requirement::m_weakenable lock, which
-/// exempts a requirement from mutation, crossover and simplification:
-/// tlsf_simplify and tlsf_mutate touch every formula.
+/// A locked conjunct (`SectionEntry::m_locked`, the counterpart of FRETISH's
+/// Requirement::m_weakenable) is left as it is, as tlsf_mutate and
+/// tlsf_crossover leave it.
 tlsf::Specification tlsf_simplify(tlsf::Specification spec);

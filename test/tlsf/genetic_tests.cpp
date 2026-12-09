@@ -841,4 +841,73 @@ TEST(test_blame_mutates_only_slots_off_the_original) {
     }
 }
 
+// A subject whose ASSERT is locked, as the Spectra reader locks an integer's
+// range, beside one unlocked guarantee.
+tlsf::Specification locked_subject() {
+    tlsf::Specification spec = parse_main(
+        "INPUTS { req; } OUTPUTS { grant; busy; } "
+        "ASSUME { G F req; } "
+        "ASSERT { !(grant && busy); } "
+        "GUARANTEE { G (req -> F grant); }");
+    spec.m_assert[0].m_locked = true;
+    return spec;
+}
+
+TEST(test_mutation_never_touches_a_locked_conjunct) {
+    const tlsf::Specification spec = locked_subject();
+    for (const double p_remove : {0.0, 1.0}) {
+        Config cfg;
+        cfg.p_add_assumption = 0.0;
+        cfg.p_remove_guarantee = p_remove;
+        for (std::size_t seed = 0; seed < 60; ++seed) {
+            const tlsf::Specification mutated =
+                tlsf_mutate(spec, make_random_source_from_seed(seed), cfg);
+            expect(mutated.m_assert[0] == spec.m_assert[0],
+                   "lock: seed " + std::to_string(seed) +
+                       " rewrote or removed a locked conjunct");
+            expect(!mutated.m_guarantee[0].m_removed,
+                   "lock: the last unlocked guarantee was removed");
+        }
+    }
+}
+
+TEST(test_crossover_never_touches_a_locked_conjunct) {
+    const tlsf::Specification parent_a = locked_subject();
+    tlsf::Specification parent_b = locked_subject();
+    parent_b.m_assert[0] = tlsf::SectionEntry(Formula("busy"), false, true);
+    for (std::size_t seed = 0; seed < 40; ++seed) {
+        const tlsf::Specification child = tlsf_crossover(
+            parent_a, parent_b, make_random_source_from_seed(seed));
+        expect(child.m_assert[0] == parent_a.m_assert[0],
+               "lock: a locked conjunct was the target of a merge");
+        expect(child.m_guarantee[0].m_formula.to_string().find("busy") ==
+                   std::string::npos,
+               "lock: a locked conjunct was a donor");
+    }
+}
+
+TEST(test_simplify_leaves_a_locked_conjunct) {
+    tlsf::Specification spec = parse_main(
+        "INPUTS { req; } OUTPUTS { grant; } "
+        "ASSERT { grant && true; } GUARANTEE { grant && true; }");
+    spec.m_assert[0].m_locked = true;
+    const tlsf::Specification simplified = tlsf_simplify(spec);
+    expect(simplified.m_assert[0] == spec.m_assert[0],
+           "lock: simplify rewrote a locked conjunct");
+    expect(!(simplified.m_guarantee[0] == spec.m_guarantee[0]),
+           "lock: simplify should still rewrite an unlocked conjunct");
+}
+
+TEST(test_lock_joins_identity) {
+    const tlsf::Specification locked = locked_subject();
+    tlsf::Specification unlocked = locked;
+    unlocked.m_assert[0].m_locked = false;
+    expect(!(locked == unlocked), "lock: the flag is part of equality");
+    expect(unlocked.m_assert[0] < locked.m_assert[0],
+           "lock: an unlocked entry orders before its locked twin");
+    expect(std::hash<tlsf::Specification>{}(locked) !=
+               std::hash<tlsf::Specification>{}(unlocked),
+           "lock: the flag is part of the hash");
+}
+
 }  // namespace

@@ -1,5 +1,7 @@
 #include "tlsf/mucs.hpp"
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cassert>
 #include <cstddef>
@@ -24,16 +26,19 @@ constexpr std::size_t k_guarantee = 5;
 // The guarantee-side formulae of `spec`, in a stable order (PRESET, then
 // ASSERT, then GUARANTEE), each tagged with its section for reconstruction.
 // Deleted conjuncts are left out: a core is a subset of what the specification
-// says, and they say nothing. A candidate spec is built fresh from the subset,
-// so the tombstones do not travel with it.
+// says, and they say nothing. So are locked conjuncts, which define the
+// encoding and so stay in every candidate (`build_candidate_spec`). A candidate
+// spec is built fresh from the subset, so the tombstones do not travel with it.
 std::vector<CoreFormula> guarantee_side_candidates(const Specification& spec) {
     std::vector<CoreFormula> candidates;
     candidates.reserve(spec.m_preset.size() + spec.m_assert.size() +
                        spec.m_guarantee.size());
     const auto collect = [&candidates](std::size_t section_id,
                                        const Section& section) {
-        for (const Formula& formula : live_formulae(section)) {
-            candidates.push_back({section_id, formula});
+        for (const SectionEntry& entry : section) {
+            if (!entry.m_removed && !entry.m_locked) {
+                candidates.push_back({section_id, entry.m_formula});
+            }
         }
     };
     collect(k_preset, spec.m_preset);
@@ -71,6 +76,16 @@ Specification build_candidate_spec(const Specification& base,
     sub.m_initially = base.m_initially;
     sub.m_require = base.m_require;
     sub.m_assume = base.m_assume;
+    const auto keep_locked = [](const Section& from, Section& into) {
+        for (const SectionEntry& entry : from) {
+            if (!entry.m_removed && entry.m_locked) {
+                into.push_back(entry);
+            }
+        }
+    };
+    keep_locked(base.m_preset, sub.m_preset);
+    keep_locked(base.m_assert, sub.m_assert);
+    keep_locked(base.m_guarantee, sub.m_guarantee);
     for (const CoreFormula& entry : subset) {
         append_by_section(sub, entry);
     }
@@ -167,7 +182,19 @@ MinimalUnrealizableCore extract_muc(const Specification& spec,
            "extract_muc precondition: spec must be unrealizable");
     const std::vector<CoreFormula> candidates = guarantee_side_candidates(spec);
     MinimalUnrealizableCore result;
-    if (candidates.empty()) {
+    // The locked conjuncts sit in every candidate, so when they conflict on
+    // their own the core is empty. Asked only when a lock exists, so a `.tlsf`
+    // input costs no extra query.
+    const std::array<const Section*, 3> sections = guarantee_sections_of(spec);
+    const bool locked = std::any_of(
+        sections.begin(), sections.end(), [](const Section* section) {
+            return std::any_of(section->begin(), section->end(),
+                               [](const SectionEntry& entry) {
+                                   return !entry.m_removed && entry.m_locked;
+                               });
+        });
+    if (candidates.empty() ||
+        (locked && is_conflict(spec, {}, is_realizable))) {
         result.spec = build_candidate_spec(spec, {});
         return result;
     }
