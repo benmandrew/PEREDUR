@@ -8,6 +8,7 @@ one Spot check is skipped when ``ltlfilt`` is not on the path.
 """
 
 import itertools
+import os
 import re
 import shutil
 import subprocess
@@ -27,8 +28,12 @@ def spec(body):
     return I.import_spec(HEADER + body, "snippet.spectra", "c0ffee")
 
 
-def entries(s, side):
-    return [e for e in s[side] if e.get("kind") != "domain"]
+def entries(s, section):
+    return [e for e in s[section] if e.get("kind") != "domain"]
+
+
+def ltls(s, section):
+    return [e["ltl"] for e in entries(s, section)]
 
 
 def raises(body, cls, text):
@@ -114,24 +119,19 @@ weight w: -3 next(on);
                              "e_level__b2"]
     assert s["out_atoms"] == ["s_mode__b0", "s_mode__b1", "s_grant__i0",
                               "s_grant__i1", "a_busy"]
-    doms = [e for e in s["assumptions"] if e.get("kind") == "domain"]
-    assert [e["name"] for e in doms] == ["domain:level"]
-    assert doms[0]["fixed"] == "G(!e_level__b2 | !e_level__b1)", doms
-    sys_doms = [e for e in s["guarantees"] if e.get("kind") == "domain"]
+    doms = [e for e in s["require"] if e["kind"] == "domain"]
+    assert [(e["name"], e["ltl"]) for e in doms] == [
+        ("domain:level", "!e_level__b2 | !e_level__b1")], doms
+    sys_doms = [e for e in s["assert"] if e["kind"] == "domain"]
     assert [e["name"] for e in sys_doms] == ["domain:mode"]
-    a = entries(s, "assumptions")
-    assert [(e["name"], e["kind"]) for e in a] == [("named", "safety"),
-                                                   (None, "ini")]
-    assert a[0]["fixed"] == "G(e_req -> !X(e_req))"
-    assert a[1]["fixed"] == "!e_req"
-    g = entries(s, "guarantees")
-    assert [e["kind"] for e in g] == ["lifted-justice", "lifted-justice",
-                                      "lifted-safety"]
-    assert I.entry_ltl(g[0]) == "G((true) -> F(s_mode__b0 & !s_mode__b1))"
-    assert I.entry_ltl(g[1]) == "G((true) -> F(a_busy))"
-    assert g[2]["s"] == "s_grant__i0 -> s_mode__b0 & !s_mode__b1"
-    assert all(e["weakenable"] for e in g)
-    assert all(not e["weakenable"] for e in s["assumptions"])
+    r = entries(s, "require")
+    assert [(e["name"], e["kind"], e["ltl"]) for e in r] == [
+        ("named", "safety", "e_req -> !X(e_req)")], r
+    assert ltls(s, "initially") == ["!e_req"]
+    assert ltls(s, "guarantee") == ["G(F(s_mode__b0 & !s_mode__b1))",
+                                    "G(F(a_busy))"]
+    assert ltls(s, "assert") == ["s_grant__i0 -> s_mode__b0 & !s_mode__b1"]
+    assert s["preset"] == [] and s["assume"] == []
     assert s["commit"] == "c0ffee" and s["source"] == "snippet.spectra"
 
 
@@ -151,7 +151,7 @@ gar G (Fail | gate | XPos = 1 | Go);
     assert "e_fail" in s["in_atoms"] and "e_xpos__b1" in s["in_atoms"]
 
 
-def test_patterns_map_to_psp_fields():
+def test_patterns_are_their_ltl():
     s = spec("""
 env boolean a;
 env boolean b;
@@ -160,21 +160,13 @@ gar resp: pRespondsToS(a, c);
 gar pHolds_afterQuntilR(c, a, b);
 asm pBecomesTrue_betweenQandR(b, a, c);
 """)
-    g = s["guarantees"]
-    assert g[0] == {"pattern": "response", "scope": "globally", "p": "e_a",
-                    "s": "s_c", "name": "resp", "weakenable": True}, g[0]
-    assert g[1] == {"pattern": "universality", "scope": "afteruntil",
-                    "s": "s_c", "q": "e_a", "r": "e_b", "name": None,
-                    "weakenable": True}, g[1]
-    a = s["assumptions"][0]
-    assert a == {"pattern": "existence", "scope": "between", "s": "e_b",
-                 "q": "e_a", "r": "s_c", "name": None,
-                 "weakenable": True}, a
-    counts = I.slot_counts(s)
-    assert counts["guarantees_weakenable"] == 2
-    assert counts["guarantees_event_scoped"] == 1
-    assert counts["assumptions_event_scoped"] == 1
-    assert I.entry_ltl(g[1]) == "G(((e_a) & !(e_b)) -> ((s_c) W (e_b)))"
+    g = s["guarantee"]
+    assert [(e["ltl"], e["name"], e["kind"]) for e in g] == [
+        ("G((e_a) -> F(s_c))", "resp", "pattern:pRespondsToS"),
+        ("G(((e_a) & !(e_b)) -> ((s_c) W (e_b)))", None,
+         "pattern:pHolds_afterQuntilR")], g
+    assert ltls(s, "assume") == [
+        "G(((e_a) & !(s_c) & F(s_c)) -> (!(s_c) U ((e_b) & !(s_c))))"]
 
 
 def test_a_pattern_under_g_is_the_pattern():
@@ -183,19 +175,16 @@ env boolean a;
 sys boolean c;
 gar G (pRespondsToS(a, c));
 """)
-    assert s["guarantees"][0]["pattern"] == "response"
+    assert ltls(s, "guarantee") == ["G((e_a) -> F(s_c))"]
 
 
-def test_a_temporal_pattern_argument_is_fixed():
+def test_a_temporal_pattern_argument_is_kept():
     s = spec("""
 env boolean a;
 sys boolean c;
 gar pRespondsToS(a, next(c));
 """)
-    e = s["guarantees"][0]
-    assert e["fixed"] == "G((e_a) -> F(X(s_c)))", e
-    assert not e["weakenable"]
-    assert e["kind"] == "pattern-temporal-argument"
+    assert ltls(s, "guarantee") == ["G((e_a) -> F(X(s_c)))"]
 
 
 def test_prev_is_shifted_one_step():
@@ -207,13 +196,11 @@ gar G (PREV(!a) | b);
 asm GF PREV(a);
 gar PREV(a) | b;
 """)
-    g = entries(s, "guarantees")
     # PREV is false at time 0, so the first step of the first constraint is
-    # vacuous and of the second it is `b`.
-    assert g[0]["fixed"] == "G(e_a -> X(s_b))", g[0]
-    assert g[1]["fixed"] == "(s_b) & (G(!e_a | X(s_b)))", g[1]
-    assert g[2]["fixed"] == "s_b", g[2]
-    assert s["assumptions"][0]["fixed"] == "G(F(e_a))"
+    # vacuous, and of the second and of the initial constraint it is `b`.
+    assert ltls(s, "assert") == ["e_a -> X(s_b)", "!e_a | X(s_b)"]
+    assert ltls(s, "preset") == ["s_b", "s_b"]
+    assert ltls(s, "assume") == ["G(F(e_a))"]
 
 
 def test_a_define_with_prev_is_shifted_at_every_use():
@@ -226,9 +213,9 @@ define was := PREV(a);
 gar G (was -> b);
 gar G (was -> !b | a);
 """)
-    g = entries(s, "guarantees")
-    assert g[0]["fixed"] == "G(e_a -> X(s_b))", g[0]
-    assert g[1]["fixed"] == "G(e_a -> !X(s_b) | X(e_a))", g[1]
+    assert ltls(s, "assert") == ["e_a -> X(s_b)",
+                                 "e_a -> !X(s_b) | X(e_a)"]
+    assert s["preset"] == []
 
 
 def test_an_assumption_drops_a_first_instance_reading_the_system():
@@ -239,17 +226,16 @@ asm G (PREV(e) | s);
 asm G (PREV(e) | e);
 gar G (PREV(e) | s);
 """)
-    a = entries(s, "assumptions")
     # PREV is false at time 0. The first assumption's time-0 instance reads
     # only `s`, which the system could falsify, so it goes; the second's
     # reads only the environment and stays.
-    assert a[0]["fixed"] == "G(e_e | X(s_s))", a[0]
-    assert a[1]["fixed"] == "(e_e) & (G(e_e | X(e_e)))", a[1]
-    g = entries(s, "guarantees")
-    assert g[0]["fixed"] == "(s_s) & (G(e_e | X(s_s)))", g[0]
+    assert ltls(s, "require") == ["e_e | X(s_s)", "e_e | X(e_e)"]
+    assert ltls(s, "initially") == ["e_e"]
+    assert ltls(s, "preset") == ["s_s"]
+    assert ltls(s, "assert") == ["e_e | X(s_s)"]
 
 
-def test_monitors_are_outputs_with_fixed_guarantees():
+def test_monitors_are_outputs_in_preset_and_assert():
     s = spec("""
 env boolean sound;
 monitor boolean clapped {
@@ -258,8 +244,10 @@ monitor boolean clapped {
 }
 """)
     assert s["out_atoms"] == ["m_clapped"]
-    assert [e["fixed"] for e in s["guarantees"]] == [
-        "!m_clapped", "G(e_sound <-> (X(m_clapped) <-> !m_clapped))"]
+    assert ltls(s, "preset") == ["!m_clapped"]
+    assert ltls(s, "assert") == [
+        "e_sound <-> (X(m_clapped) <-> !m_clapped)"]
+    assert {e["kind"] for e in s["preset"] + s["assert"]} == {"monitor"}
 
 
 def test_predicates_expand_by_name():
@@ -276,8 +264,8 @@ gar G stay(!up);
 sys Int(0..3) m;
 sys boolean up;
 """)
-    assert len(entries(s, "guarantees")) == 2
-    assert "X(s_m__b0)" in s["guarantees"][0]["fixed"]
+    assert len(entries(s, "assert")) == 2
+    assert "X(s_m__b0)" in s["assert"][0]["ltl"]
     assert low.vars["m"].cells[()][0] == ["s_m__b0", "s_m__b1"]
 
 
@@ -395,14 +383,11 @@ asm answers(a, !c);
 gar named: answers(a, c);
 gar G answers(a, next(c));
 """)
-    assert s["assumptions"][0] == {
-        "pattern": "response", "scope": "globally", "p": "e_a",
-        "s": "!s_c", "name": None, "weakenable": True}, s["assumptions"]
-    g = s["guarantees"]
-    assert g[0] == {"pattern": "response", "scope": "globally", "p": "e_a",
-                    "s": "s_c", "name": "named", "weakenable": True}, g[0]
-    assert g[1]["fixed"] == "G((e_a) -> F(X(s_c)))", g[1]
-    assert g[1]["source_pattern"] == "answers"
+    assert ltls(s, "assume") == ["G((e_a) -> F(!s_c))"]
+    g = s["guarantee"]
+    assert [(e["ltl"], e["name"], e["kind"]) for e in g] == [
+        ("G((e_a) -> F(s_c))", "named", "pattern:answers"),
+        ("G((e_a) -> F(X(s_c)))", None, "pattern:answers")], g
     assert s["out_atoms"] == ["s_c"]
     assert I.local_patterns(I.parse(I.RESPONDS_TO_TEXT)) == {
         "respondsTo": I.PATTERNS["pRespondsToS"]}
@@ -456,14 +441,11 @@ asm pRespondsToS(a SINCE b, c);
 gar G ((a S b) -> c);
 """)
     assert s["in_atoms"] == ["e_a", "e_b", "p_since0"]
-    asm = s["assumptions"]
-    assert asm[0]["pattern"] == "response" and asm[0]["weakenable"], asm[0]
-    assert asm[0]["p"] == "e_b | e_a & p_since0", asm[0]
-    assert [e["fixed"] for e in asm[1:]] == [
-        "!p_since0", "G(X(p_since0) <-> (e_b | e_a & p_since0))"]
-    assert all(not e["weakenable"] for e in asm[1:])
-    assert s["guarantees"][0]["s"] == "e_b | e_a & p_since0 -> s_c"
-    assert not I.monitor_in_assumptions(s)
+    assert ltls(s, "assume") == ["G((e_b | e_a & p_since0) -> F(s_c))"]
+    assert ltls(s, "initially") == ["!p_since0"]
+    assert ltls(s, "require") == ["X(p_since0) <-> (e_b | e_a & p_since0)"]
+    assert {e["kind"] for e in s["initially"] + s["require"]} == {"past"}
+    assert ltls(s, "assert") == ["e_b | e_a & p_since0 -> s_c"]
 
 
 def test_past_operators_follow_their_definitions():
@@ -495,30 +477,66 @@ def test_past_operators_follow_their_definitions():
                              env) for name, (a0, b0) in defs.items()}
 
 
-def test_psp_document_and_spec_ltl():
-    s = spec("""
+TLSF_BODY = """
 env boolean a;
 env Int(0..2) x;
 sys boolean c;
+asm !a;
 asm G (a -> x = 1);
+asm GF a;
+gar c;
 gar pRespondsToS(a, c);
 gar G (c -> !a);
-""")
-    doc = I.to_psp(s)
-    assert set(doc) == {"assumptions", "guarantees", "in_atoms", "out_atoms"}
-    assert doc["assumptions"] == [
-        {"fixed": "G(!e_x__b1 | !e_x__b0)"},
-        {"pattern": "universality", "scope": "globally",
-         "s": "e_a -> e_x__b0 & !e_x__b1"}]
-    assert doc["guarantees"] == [
-        {"pattern": "response", "scope": "globally", "p": "e_a", "s": "s_c"},
-        {"pattern": "universality", "scope": "globally", "s": "s_c -> !e_a"}]
-    assert I.spec_ltl(s) == (
-        "((G(!e_x__b1 | !e_x__b0)) & (G(e_a -> e_x__b0 & !e_x__b1))) -> "
-        "((G((e_a) -> F(s_c))) & (G(s_c -> !e_a)))")
+"""
 
 
-def test_state_constraints_are_lifted_to_patterns():
+def test_tlsf_document_and_strict_ltl():
+    s = spec(TLSF_BODY)
+    assert I.to_tlsf(s, "Snippet") == """INFO {
+  TITLE:       "Snippet"
+  DESCRIPTION: "snippet.spectra at spectra-specs c0ffee, imported by \
+scripts/import_spectra.py"
+  SEMANTICS:   Mealy,Strict
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    e_a;
+    e_x__b0;
+    e_x__b1;
+  }
+  OUTPUTS {
+    s_c;
+  }
+  INITIALLY {
+    !e_a;
+  }
+  PRESET {
+    s_c;
+  }
+  REQUIRE {
+    !e_x__b1 || !e_x__b0;
+    e_a -> e_x__b0 && !e_x__b1;
+  }
+  ASSUME {
+    G(F(e_a));
+  }
+  ASSERT {
+    s_c -> !e_a;
+  }
+  GUARANTEE {
+    G((e_a) -> F(s_c));
+  }
+}
+"""
+    require = "(!e_x__b1 | !e_x__b0) & (e_a -> e_x__b0 & !e_x__b1)"
+    assert I.strict_ltl(s) == (
+        f"((!e_a)) -> ((s_c) & (((s_c -> !e_a)) W (!({require}))) & "
+        f"(((G({require})) & (G(F(e_a)))) -> ((G((e_a) -> F(s_c))))))")
+
+
+def test_constraints_go_to_their_sections():
     s = spec("""
 env boolean a;
 sys boolean b;
@@ -531,19 +549,10 @@ gar a -> b;
 gar G true;
 gar G false;
 """)
-    g = s["guarantees"]
-    assert g[0] == {"pattern": "universality", "scope": "globally",
-                    "s": "e_a -> s_b", "name": None, "kind": "lifted-safety",
-                    "weakenable": True}, g[0]
-    assert g[1] == {"pattern": "response", "scope": "globally", "p": "true",
-                    "s": "s_b & !e_a", "name": None,
-                    "kind": "lifted-justice", "weakenable": True}, g[1]
-    # next, PREV, an initial constraint and a constant body stay fixed;
-    # `G true` is dropped as before.
-    assert [e["kind"] for e in g[2:]] == ["safety", "justice", "safety",
-                                          "ini", "safety"], g[2:]
-    assert not any(e["weakenable"] for e in g[2:])
-    assert g[-1]["fixed"] == "G(false)", g[-1]
+    assert ltls(s, "assert") == ["e_a -> s_b", "e_a -> X(s_b)",
+                                 "e_a -> X(s_b)", "false"]
+    assert ltls(s, "guarantee") == ["G(F(s_b & !e_a))", "G(F(X(s_b)))"]
+    assert ltls(s, "preset") == ["e_a -> s_b"]
 
 
 def ltlfilt_or_none():
@@ -567,10 +576,12 @@ gar GF (fwd -> a);
 gar pRespondsToS(a, true);
 """)
     dropped = I.drop_valid(s, ltlfilt)
-    assert dropped == ["asm:fine", "gar:eyes", "gar:#3", "gar:#4"], dropped
+    assert dropped == ["require:fine", "assert:eyes", "guarantee:#1",
+                       "guarantee:#2"], dropped
     assert s["dropped_valid"] == dropped
-    assert [e["kind"] for e in s["assumptions"]] == ["safety"]
-    assert [e.get("kind") for e in s["guarantees"]] == ["lifted-safety"]
+    assert [e["name"] for e in s["require"]] == [None]
+    assert [e["name"] for e in s["assert"]] == [None]
+    assert s["guarantee"] == []
     assert not I.is_valid("G(e_a)", ltlfilt, 60)
 
 
@@ -599,91 +610,15 @@ gar pBecomesTrue_betweenQandR(c, a, next(a));
 gar G (PREV(c) -> !c);
 """)
     res = subprocess.run([ltlfilt, "-F", "-", "--stats=%x"],
-                         input=I.spec_ltl(s), capture_output=True, text=True,
-                         check=False)
+                         input=I.strict_ltl(s), capture_output=True,
+                         text=True, check=False)
     assert res.returncode == 0, res.stderr
 
 
-FRETISH_BODY = """
-env boolean a;
-env boolean b;
-env Int(0..2) x;
-sys boolean c;
-sys boolean d;
-asm GF (a | b);
-asm pBecomesTrue_betweenQandR(b, a, c);
-gar resp: pRespondsToS(a, c);
-gar pHolds_afterQuntilR(c, a, b);
-gar G (c -> !d);
-gar G (a -> next(d));
-"""
-
-
-def test_fretish_document_maps_each_shape():
-    s = spec(FRETISH_BODY)
-    doc = I.to_fretish(s)
-    psp = I.to_psp(s)
-    assert list(doc) == ["assumptions", "guarantees", "in_atoms",
-                         "out_atoms"], list(doc)
-    assert (doc["in_atoms"], doc["out_atoms"]) == \
-        (psp["in_atoms"], psp["out_atoms"])
-    between = "G(((e_a) & !(s_c) & F(s_c)) -> " \
-        "(!(s_c) U ((e_b) & !(s_c))))"
-    assert doc["assumptions"] == [
-        {"fixed": "G(!e_x__b1 | !e_x__b0)"},
-        {"condition": "true", "condition-type": "continual",
-         "response": "e_a | e_b", "timing": {"type": "Eventually"}},
-        {"fixed": between}], doc["assumptions"]
-    assert doc["guarantees"] == [
-        {"condition": "e_a", "condition-type": "continual",
-         "response": "s_c", "timing": {"type": "Eventually"}},
-        {"condition": "(e_a) & !(e_b)", "condition-type": "continual",
-         "response": "s_c", "timing": {"type": "Until", "stop": "e_b"}},
-        {"condition": "true", "condition-type": "continual",
-         "response": "s_c -> !s_d", "timing": {"type": "Immediately"}},
-        {"fixed": "G(e_a -> X(s_d))"}], doc["guarantees"]
-    # A fixed entry carries the PSP's LTL string unchanged.
-    for side in ("assumptions", "guarantees"):
-        for e, f in zip(psp[side], doc[side]):
-            if "fixed" in e:
-                assert f == e, (e, f)
-    # The between existence is weakenable in PSP and fixed in FRETISH.
-    assert I.slot_counts(s)["assumptions_weakenable"] == 2
-    assert I.fretish_counts(s) == {"fretish_assumptions_weakenable": 1,
-                                   "fretish_guarantees_weakenable": 3}
-    assert I.fretish_ltl(doc["guarantees"][1]) == \
-        "G(((e_a) & !(e_b)) -> ((s_c) W (e_b)))"
-
-
-def test_a_locked_pattern_stays_locked_in_fretish():
-    entry = {"pattern": "response", "scope": "globally", "p": "a", "s": "b",
-             "weakenable": False}
-    req, weakenable = I.fretish_requirement(entry)
-    assert not weakenable and req["weakenable"] is False, req
-
-
-def test_fretish_lowering_is_equivalent_to_the_psp():
-    ltlfilt = shutil.which("ltlfilt")
-    if ltlfilt is None:
-        return
-    s = spec(FRETISH_BODY)
-    assert I.fretish_mismatches(s, ltlfilt) == []
-    want = I.spec_ltl(s)
-    got = I.fretish_spec_ltl(I.to_fretish(s))
-    res = subprocess.run([ltlfilt, f"--equivalent-to={want}", "-f", got],
-                         capture_output=True, text=True, check=False)
-    assert res.returncode == 0 and res.stdout.strip(), (want, got)
-    # A wrong mapping is caught: until where the pattern says weak until.
-    wrong = {"pattern": "universality", "scope": "afteruntil", "s": "c",
-             "q": "a", "r": "b"}
-    res = subprocess.run([ltlfilt, f"--equivalent-to={I.entry_ltl(wrong)}",
-                          "-f", "G((a & !b) -> (c U b))"],
-                         capture_output=True, text=True, check=False)
-    assert not res.stdout.strip()
-
-
 def engine_ltl():
-    """PEREDUR's `ltl` driver, where a build is present."""
+    """PEREDUR's `ltl` driver: $PEREDUR_LTL, or a build in this checkout."""
+    if os.environ.get("PEREDUR_LTL"):
+        return Path(os.environ["PEREDUR_LTL"])
     root = Path(__file__).resolve().parent.parent
     for build in ("build", "build-release"):
         path = root / build / "ltl"
@@ -692,50 +627,83 @@ def engine_ltl():
     return None
 
 
-def test_engine_lowers_the_fretish_document_as_written():
+def test_engine_lowers_the_tlsf_as_strict_ltl():
+    """PEREDUR's `ltl` reads the written file, and its combined LTL is
+    equivalent to `strict_ltl`."""
     ltl, ltlfilt = engine_ltl(), shutil.which("ltlfilt")
     if ltl is None or ltlfilt is None:
+        print("skipped: no ltl build or ltlfilt")
         return
-    s = spec(FRETISH_BODY)
-    doc = I.to_fretish(s)
+    s = spec(TLSF_BODY + RESPONDS_TO + """
+env boolean b;
+sys boolean d;
+monitor boolean m { !m; G next(m) = (m | d); }
+asm G (PREV(a) | d);
+asm G ((a SINCE b) -> next(b));
+gar answers(b, d);
+gar pHolds_afterQuntilR(d, a, b);
+gar G (PREV(d) -> m);
+""")
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "spec.json"
-        path.write_text(I.json.dumps(doc, indent=1) + "\n")
+        path = Path(tmp) / "spec.tlsf"
+        path.write_text(I.to_tlsf(s, "Snippet"))
         res = subprocess.run([str(ltl), str(path)], capture_output=True,
                              text=True, check=False)
     assert res.returncode == 0, res.stdout + res.stderr
-    lowered = [line.split("LTL: ", 1)[1] for line in res.stdout.splitlines()
-               if line.strip().startswith("LTL: ")]
-    written = doc["assumptions"] + doc["guarantees"]
-    assert len(lowered) == len(written), lowered
-    for req, got in zip(written, lowered):
-        res = subprocess.run(
-            [ltlfilt, f"--equivalent-to={I.fretish_ltl(req)}", "-f", got],
-            capture_output=True, text=True, check=False)
-        assert res.stdout.strip(), (req, got)
+    got = [line.strip().removeprefix("combined LTL: ")
+           for line in res.stdout.splitlines()
+           if line.strip().startswith("combined LTL: ")]
+    assert len(got) == 1, res.stdout
+    res = subprocess.run(
+        [ltlfilt, f"--equivalent-to={I.strict_ltl(s)}", "-f", got[0]],
+        capture_output=True, text=True, check=False)
+    assert res.stdout.strip(), (I.strict_ltl(s), got[0])
 
 
-def test_fretish_dir_writes_one_directory_per_spec():
+def test_tlsf_dir_and_verdict_reuse():
     if shutil.which("ltlfilt") is None:
         return
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         folder = root / "checkout" / "SYNTECH17" / "all_unrealizable"
         folder.mkdir(parents=True)
-        (folder / "Snippet_1.spectra").write_text(HEADER + FRETISH_BODY)
-        out = root / "fretish"
-        manifest = root / "manifest.csv"
+        (folder / "Snippet_1.spectra").write_text(HEADER + TLSF_BODY)
+        (folder / "Snippet_2.spectra").write_text(HEADER + TLSF_BODY)
+        (folder / "Snippet_3.spectra").write_text(HEADER + "gar trig x;")
+        out, manifest = root / "tlsf", root / "manifest.csv"
         I.main([str(root / "checkout"), "--commit", "c0ffee",
-                "--fretish-dir", str(out), "--psp-dir", str(root / "psp"),
-                "--manifest", str(manifest)])
-        written = I.json.loads((out / "Snippet_1" / "spec.json").read_text())
-        assert written == I.to_fretish(spec(FRETISH_BODY))
-        assert (root / "psp" / "Snippet_1.psp").is_file()
-        row = next(I.csv.DictReader(manifest.open()))
-        assert row["guarantees_weakenable"] == "3"
-        assert row["fretish_guarantees_weakenable"] == "3"
-        assert row["fretish_assumptions_weakenable"] == "1"
-        assert row["fretish_eval_candidate"] == "True"
+                "--tlsf-dir", str(out), "--manifest", str(manifest),
+                "--only", "Snippet_1", "--only", "Snippet_3"])
+        rows = list(I.csv.DictReader(manifest.open()))
+        assert list(rows[0]) == I.MANIFEST_FIELDS
+        assert [(r["spec"], r["status"]) for r in rows] == [
+            ("Snippet_1", "unchecked"), ("Snippet_3", "excluded")]
+        assert rows[1]["reason"] == "unsupported: trig"
+        assert (rows[0]["require"], rows[0]["assert"]) == ("2", "1")
+        assert not out.exists()
+        # A verdict is reused only for the document it was decided on, and
+        # only a specification whose verdict agrees with Spectra is written.
+        old = root / "old.csv"
+        rows[0].update(verdict="unrealizable", ltlsynt_seconds="1.0")
+        other = dict(rows[0], spec="Snippet_2", tlsf_sha256="0" * 16)
+        with old.open("w", newline="") as fh:
+            w = I.csv.DictWriter(fh, I.MANIFEST_FIELDS)
+            w.writeheader()
+            w.writerows([rows[0], other])
+        I.main([str(root / "checkout"), "--commit", "c0ffee",
+                "--tlsf-dir", str(out), "--manifest", str(manifest),
+                "--reuse-verdicts", str(old),
+                "--only", "Snippet_1", "--only", "Snippet_2"])
+        rows = {r["spec"]: r for r in I.csv.DictReader(manifest.open())}
+        assert rows["Snippet_1"]["status"] == "imported"
+        assert rows["Snippet_1"]["verdict_match"] == "True"
+        assert rows["Snippet_2"]["status"] == "unchecked"
+        assert sorted(p.name for p in out.iterdir()) == ["Snippet_1.tlsf"]
+        text = (out / "Snippet_1.tlsf").read_text()
+        assert text == I.to_tlsf(I.import_spec(
+            HEADER + TLSF_BODY, "SYNTECH17/all_unrealizable/"
+            "Snippet_1.spectra", "c0ffee"), "Snippet_1")
+        assert rows["Snippet_1"]["tlsf_sha256"] == I.tlsf_digest(text)
 
 
 def test_commit_is_read_without_git():
