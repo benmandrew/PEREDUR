@@ -155,7 +155,7 @@ Elevator_cmp_Elevator_62,SYNTECH17/all_unrealizable,unrealizable,unchecked,no ve
 Elevator_cmp_Elevator_88,SYNTECH17/all_unrealizable,unrealizable,imported,,unrealizable,True,3.2,5b5881608aeed086,12,11,3,6,5,0,29,1,assume:returnToOBringsUsToFloor0
 SimpleVehicle_VehicleSpecNoManualWithButtonUnealizable_286,SYNTECH17/all_unrealizable,unrealizable,unchecked,no verdict yet,,,,14902f3deb946391,15,12,1,11,16,16,45,3,
 SimpleVehicle_VehicleSpecNoManualWithOutButtonUnealizable_286,SYNTECH17/all_unrealizable,unrealizable,unchecked,no verdict yet,,,,5f2a9f4edefbaef9,14,12,1,11,16,15,44,3,
-SimpleVehicle_VehicleSpec_133,SYNTECH17/all_unrealizable,unrealizable,unchecked,no verdict yet,,,,8ca15b55af4440a0,10,11,1,3,6,2,21,1,
+SimpleVehicle_VehicleSpec_133,SYNTECH17/all_unrealizable,unrealizable,unchecked,no verdict yet,,,,529efe452bfd79db,16,11,7,3,12,2,21,1,
 SimpleVehicle_VehicleSpec_134,SYNTECH17/all_unrealizable,unrealizable,imported,,unrealizable,True,3.4,d81daa3778db5747,10,11,1,3,5,2,21,1,
 SimpleVehicle_VehicleSpec_139,SYNTECH17/all_unrealizable,unrealizable,unchecked,no verdict yet,,,,74b43d4c5af36e8c,10,11,1,4,5,18,20,1,
 SimpleVehicle_VehicleSpec_31,SYNTECH17/all_unrealizable,unrealizable,imported,,unrealizable,True,0.1,5acc5ac43ff57ba5,12,15,1,2,4,2,13,4,assert:eyesOnTheRoad;assert:useYourRearviewMirror
