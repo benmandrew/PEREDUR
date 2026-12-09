@@ -14,8 +14,9 @@ unrealisable; every live guarantee-side conjunct of O is realisable alone
 under O's assumptions, so the conflict needs two or more; and the conjunction
 of O's sections or requirements is satisfiable. B is then O's known repair.
 
-The bases are the lines of ``bases.tsv`` in the corpus
-(``examples/<lang>-seeded``): id, path, cluster and source. A cluster is a
+The bases are the lines of ``--bases``, by default ``bases.tsv`` in the
+corpus (``examples/tlsf-seeded``; PSP has no tracked corpus, so
+``--lang psp`` needs ``--bases``): id, path, cluster and source. A cluster is a
 system, whose bases are not independent. A base is seeded when it has
 ``--min-guarantees`` (TLSF 2, PSP 3, as in the FRETISH corpus) to 20 live
 guarantee-side conjuncts, and gets
@@ -525,7 +526,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--lang", choices=sorted(LANGS), required=True)
     ap.add_argument("--bases", type=Path, default=None,
-                    help="default: examples/<lang>-seeded/bases.tsv")
+                    help="default: examples/tlsf-seeded/bases.tsv; "
+                         "required with --lang psp")
     ap.add_argument("--out", type=Path, default=None,
                     help="default: examples/<lang>-seeded")
     ap.add_argument("--bin", type=Path, default=REPO / "build-release",
@@ -565,6 +567,8 @@ def main() -> int:
 
     lang = LANGS[args.lang]
     args.out = args.out or REPO / "examples" / f"{args.lang}-seeded"
+    if args.bases is None and args.lang == "psp":
+        ap.error("--lang psp needs --bases: no PSP corpus is tracked")
     args.bases = args.bases or \
         REPO / "examples" / f"{args.lang}-seeded" / "bases.tsv"
     args.work = args.work or REPO / f"build-{args.lang}-seeded"
