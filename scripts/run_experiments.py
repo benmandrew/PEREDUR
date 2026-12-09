@@ -305,21 +305,11 @@ PSP_SPECS: dict[str, dict[str, Path]] = {
     )
 }
 
-# The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_corpus.py):
-# each subject is a realisable base with 2 to 4 composed faults
-# (sample-mutants --psp-seeded --edit-sizes), with the base as its one ideal,
-# as in the FRETISH sideways corpus. Unlike the FRETISH corpora it is tracked;
-# selected.txt names the subjects to run, the headline ones and 10 trivially
-# reverted controls, as the FRETISH choose.py selects them.
-PSP_SEEDED_DIR = EXAMPLES_DIR / "psp-seeded"
-PSP_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
-    PSP_SEEDED_DIR, ext="psp")
-
 # The TLSF seeded corpus (examples/tlsf-seeded, written by
 # scripts/seed_corpus.py): each subject is a realisable base (a SYNTCOMP 2026
 # v2 instance with 2 to 20 live guarantee-side conjuncts) with 2 to 4 composed
 # faults (sample-mutants --tlsf-seeded --edit-sizes), with the base as its one
-# ideal. Tracked and selected like the PSP corpus. Names carry the prefix
+# ideal. Tracked; selected.txt names the subjects to run. Names carry the prefix
 # "ts-", so that none clashes with a name in another table.
 TLSF_SEEDED_DIR = EXAMPLES_DIR / "tlsf-seeded"
 TLSF_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
@@ -329,7 +319,7 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
-                                     **PSP_SEEDED_SPECS, **TLSF_SEEDED_SPECS}
+                                     **TLSF_SEEDED_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
