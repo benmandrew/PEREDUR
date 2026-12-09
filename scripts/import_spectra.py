@@ -74,6 +74,13 @@ The subset of Spectra read is what SYNTECH uses:
   The guide holds a safety guarantee in the initial state too, over any
   variable, and the instance can only make the system's task harder, never
   easier; no probe has shown Spectra skipping it.
+  A safety assumption whose shifted form would read a system variable after
+  the current step is not shifted. Shifted, a system move that breaks it
+  would break REQUIRE one step early and so release the ASSERT entries that
+  govern that very move, which Spectra still checks. Each `PREV(e)` in it
+  reads a fresh input `p_prev<k>`, defined like a SINCE atom by INITIALLY
+  `!p` and REQUIRE `X p <-> e`, and the step-0 instance that reads a system
+  variable stays exempt through the input for `PREV(true)`.
 - The past operators `a SINCE b` (also `S`), `a TRIGGERED b` (`T`),
   `ONCE b` (`O`) and `HISTORICALLY a` (`H`) over the current state. Each
   `a SINCE b` gets a fresh input `p_since<k>` that reads as `PREV(a SINCE b)`,
@@ -121,9 +128,9 @@ power of two, a REQUIRE entry (for an `env` variable) or an ASSERT entry
 (otherwise) restricts the code to the valid ones. Atom names are the
 variable's name in snake_case behind a prefix for its kind (`e_` env, `s_`
 sys, `a_` aux, `m_` monitor), with `__i<k>` for array cell k and `__b<j>` for
-code bit j; a SINCE atom is `p_since<k>`. Every name is lowercase and starts
-with one of those prefixes, so it passes the atom screen
-(`src/runner/atom_names.hpp`) and no two kinds share a name.
+code bit j; a SINCE atom is `p_since<k>` and a PREV atom `p_prev<k>`.
+Every name is lowercase and starts with one of those prefixes, so it passes
+the atom screen (`src/runner/atom_names.hpp`) and no two kinds share a name.
 
 An entry that is valid on its own is dropped (`drop_valid`), and the
 manifest's `dropped_valid` column names each one (its section and Spectra
@@ -676,6 +683,23 @@ class Formulas:
         memo[a] = out
         return out
 
+    def timed_atoms(self, a):
+        """The (atom, step) pairs that the formula reads."""
+        out, seen, todo = set(), set(), [a]
+        while todo:
+            b = todo.pop()
+            if b in seen:
+                continue
+            seen.add(b)
+            node = self.nodes[b]
+            if node[0] == "ap":
+                out.add((node[1], node[2]))
+            elif node[0] in ("and", "or"):
+                todo.extend(node[1])
+            elif node[0] in ("not", "iff", "imp"):
+                todo.extend(node[1:])
+        return out
+
     def atoms(self, a, out=None, memo=None):
         out = set() if out is None else out
         memo = set() if memo is None else memo
@@ -793,6 +817,11 @@ class Lowering:
         self.local_patterns = local_patterns(parsed)
         # (a, b) at time 0 -> the atom of `Y(a SINCE b)`, in creation order.
         self.since_atoms = {}
+        # With prev_atoms_mode set, PREV(e) reads a fresh input defined as
+        # PREV(e) (`prev_atom`) instead of shifting the constraint; e at
+        # time 0 -> the atom, in creation order.
+        self.prev_atoms_mode = False
+        self.prev_atoms = {}
         decls = list(parsed["vars"]) + [("monitor", n, t)
                                         for n, t, _ in parsed["monitors"]]
         seen_atoms = {}
@@ -868,6 +897,9 @@ class Lowering:
         if op == "next":
             return self.eval(node[1], k + 1, env)
         if op == "prev":
+            if self.prev_atoms_mode:
+                v0 = self.boolean(self.eval(node[1], 0, env))
+                return self.f.ap(self.prev_atom(v0), k)
             if k == 0:
                 self.prev_underflow = True
                 return self.f.F
@@ -916,6 +948,14 @@ class Lowering:
         out = f.disj([b(k), f.conj([a(k), f.ap(name, k)])])
         return f.neg(out) if negate else out
 
+    def prev_atom(self, v0):
+        """The input that reads as `PREV(e)`, for e at time 0 given as v0:
+        false at time 0, then e's previous value."""
+        if self.f.is_temporal(v0):
+            raise Unsupported("PREV over next")
+        return self.prev_atoms.setdefault(
+            v0, f"p_prev{len(self.prev_atoms)}")
+
     def system_atoms(self):
         """The atoms of every variable the system controls."""
         return {atom for var in self.vars.values() if var.kind != "env"
@@ -930,6 +970,10 @@ class Lowering:
         system could break its definition to falsify that assumption."""
         f = self.f
         out = []
+        for v0, name in self.prev_atoms.items():
+            out.append((name, "initial", f"!{name}"))
+            out.append((name, "safety", f"X({name})" if v0 == f.T
+                        else f"X({name}) <-> ({f.show(v0)})"))
         for (a0, b0), name in self.since_atoms.items():
             y = f.ap(name)
             out.append((name, "initial", f"!{name}"))
@@ -944,7 +988,7 @@ class Lowering:
         if name in self.defines:
             # The cache keeps whether the value read PREV at time 0, so that
             # a define reused from it still marks the underflow.
-            key = (name, k)
+            key = (name, k, self.prev_atoms_mode)
             if key not in self.define_cache:
                 if name in self.expanding:
                     raise SpectraError(f"define {name} is recursive")
@@ -1262,7 +1306,9 @@ def lower_constraint(low, kind, expr, side="guarantee"):
     parts, with PREV shifted away. A safety constraint `G phi` holding PREV
     becomes the initial parts `phi@t` for t below the PREV depth and the
     safety part `phi@depth`. Of a safety assumption, an initial part that
-    reads a system variable is dropped, as the module docstring explains."""
+    reads a system variable is dropped, as the module docstring explains.
+    A safety assumption whose shifted part would read a system variable
+    after the current step is not shifted (`unshifted_assumption`)."""
     f = low.f
     if kind == "ini":
         body = low.boolean(low.eval(expr, 0, {}))
@@ -1279,11 +1325,40 @@ def lower_constraint(low, kind, expr, side="guarantee"):
     prefix = [low.boolean(low.eval(expr, t, {})) for t in range(depth)]
     if side == "assumption":
         system = low.system_atoms()
+        if depth and any(atom in system and step > 0
+                         for atom, step in f.timed_atoms(body)):
+            return unshifted_assumption(low, expr, prefix, system)
         prefix = [p for p in prefix if not f.atoms(p) & system]
     parts = [("initial", f.show(p)) for p in prefix if p != f.T]
     if body != f.T:
         parts.append(("safety", f.show(body)))
     return parts
+
+
+def unshifted_assumption(low, expr, prefix, system):
+    """A safety assumption holding PREV, as one REQUIRE part with each PREV
+    read from a fresh input (`Lowering.prev_atom`). Shifted, the part would
+    read a system variable one step on, so a system move that breaks it
+    would release ASSERT one step early: on the move into that state,
+    which Spectra still checks. A step t below the PREV depth whose
+    instance `phi@t` reads a system variable is still exempt, as when
+    shifted, through the inputs for PREV^j(true), which mark step j on."""
+    f = low.f
+    low.prev_atoms_mode = True
+    try:
+        body = low.boolean(low.eval(expr, 0, {}))
+
+        def from_step(j):
+            v = f.T
+            for _ in range(j):
+                v = f.ap(low.prev_atom(v))
+            return v
+        exempt = [f.conj([from_step(t), f.neg(from_step(t + 1))])
+                  for t, p in enumerate(prefix) if f.atoms(p) & system]
+    finally:
+        low.prev_atoms_mode = False
+    body = f.disj([body] + exempt)
+    return [] if body == f.T else [("safety", f.show(body))]
 
 
 def import_spec(text, source="", commit=""):
@@ -1330,6 +1405,7 @@ def import_spec(text, source="", commit=""):
             add(side, cls, ltl, name, kind)
     for atom, cls, ltl in low.since_definitions():
         add("assumption", cls, ltl, f"past:{atom}", "past")
+    spec["in_atoms"].extend(low.prev_atoms.values())
     spec["in_atoms"].extend(low.since_atoms.values())
     return spec
 

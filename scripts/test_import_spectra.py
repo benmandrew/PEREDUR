@@ -227,12 +227,53 @@ asm G (PREV(e) | e);
 gar G (PREV(e) | s);
 """)
     # PREV is false at time 0. The first assumption's time-0 instance reads
-    # only `s`, which the system could falsify, so it goes; the second's
-    # reads only the environment and stays.
-    assert ltls(s, "require") == ["e_e | X(s_s)", "e_e | X(e_e)"]
-    assert ltls(s, "initially") == ["e_e"]
+    # only `s`, which the system could falsify, so it is exempt: p_prev1 is
+    # PREV(true), false only at time 0. Shifted, the assumption would read
+    # `s` one step on, so it is kept unshifted with PREV(e) as p_prev0. The
+    # second reads only the environment, stays shifted and keeps its
+    # time-0 instance.
+    assert s["in_atoms"] == ["e_e", "p_prev0", "p_prev1"]
+    assert ltls(s, "require") == ["p_prev0 | s_s | !p_prev1",
+                                  "e_e | X(e_e)",
+                                  "X(p_prev0) <-> (e_e)", "X(p_prev1)"]
+    assert ltls(s, "initially") == ["e_e", "!p_prev0", "!p_prev1"]
     assert ltls(s, "preset") == ["s_s"]
     assert ltls(s, "assert") == ["e_e | X(s_s)"]
+
+
+def test_an_assumption_on_the_system_does_not_release_a_step_early():
+    """Shifted, `asm G (PREV(e) -> s)` is REQUIRE `e -> X s`. The system
+    breaks it on the move into a state where `!s`, and the strict semantics
+    then releases ASSERT at the step before, so that move escapes `gar G
+    next(s)`. Spectra checks that move, and so does the unshifted lowering:
+    the system can never break the assumption, so `GF false` makes the
+    specification unrealisable."""
+    ltlsynt = shutil.which("ltlsynt")
+    if ltlsynt is None:
+        return
+    s = spec("""
+env boolean e;
+sys boolean s;
+asm G (PREV(e) -> s);
+asm GF e;
+gar G next(s);
+gar GF false;
+""")
+    assert ltls(s, "require") == ["p_prev0 -> s_s",
+                                  "X(p_prev0) <-> (e_e)"]
+    shifted = dict(s, initially=[], in_atoms=["e_e"],
+                   require=[{"ltl": "e_e -> X(s_s)", "name": None,
+                             "kind": "safety"}])
+
+    def verdict(x):
+        res = subprocess.run(
+            [ltlsynt, "--realizability", "--decompose=no",
+             "-f", I.strict_ltl(x), "--ins=" + ",".join(x["in_atoms"]),
+             "--outs=" + ",".join(x["out_atoms"])],
+            capture_output=True, text=True, check=False)
+        return res.stdout.strip()
+    assert verdict(shifted) == "REALIZABLE"
+    assert verdict(s) == "UNREALIZABLE"
 
 
 def test_monitors_are_outputs_in_preset_and_assert():
