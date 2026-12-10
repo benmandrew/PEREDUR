@@ -13,8 +13,9 @@
 // corpus, which scripts/seed_corpus.py filters. With --tlsf-seeded it writes
 // faults of a realisable TLSF specification (tlsf::seeded_edits), alone or
 // composed, for scripts/seed_corpus.py, and --spectra-seeded does the same
-// for a Spectra file (spectra::seeded_edits), writing Spectra. A .tlsf input
-// is drawn from with tlsf_mutate for the reversion probe.
+// for a Spectra file (spectra::seeded_edits), writing Spectra. A .tlsf or
+// .spectra input is drawn from with tlsf_mutate for the reversion probe, and
+// its samples are written as TLSF.
 
 #include <algorithm>
 #include <cassert>
@@ -57,7 +58,8 @@ namespace {
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
-        << " <spec.json|spec.psp> --config <cfg.toml> --out <dir>\n"
+        << " <spec.json|spec.psp|spec.tlsf|spec.spectra> --config <cfg.toml>\n"
+        << "       --out <dir>\n"
         << "       [--draws N] [--depth D] [--seed S] [--unrealizable-parent "
            "S]\n"
         << "       " << prog << " <base.psp> --psp-seeded --out <dir>\n"
@@ -73,7 +75,9 @@ void print_usage(const char* prog) {
         << "specification with mutate_specification under the config's\n"
         << "mutation keys, with no parent context unless one is given. Writes "
            "each distinct\n"
-        << "result once as <dir>/s<k>.json (s<k>.psp for a .psp input) and\n"
+        << "result once as <dir>/s<k>.json (s<k>.psp for a .psp input, "
+           "s<k>.tlsf\n"
+        << "for a .tlsf or .spectra input) and\n"
         << "<dir>/index.tsv with "
         << "columns file, depth, count.\n"
         << "\n"
@@ -857,7 +861,7 @@ int main(int argc, const char* const argv[]) {
         }
         const Config cfg = config_from_toml(opts.config_path);
         const Samples samples = [&] {
-            if (std::filesystem::path(opts.spec_path).extension() == ".tlsf") {
+            if (tlsf::is_document(opts.spec_path)) {
                 return draw_samples(opts,
                                     SpecFormat<tlsf::Specification>::load(
                                         opts.spec_path, "cannot read"),
