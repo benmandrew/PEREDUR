@@ -69,7 +69,7 @@ TEST(test_concurrent_calls_get_matching_responses) {
                     failure += " (expected ";
                     failure += expected;
                     failure += ")";
-                    std::scoped_lock lock(failures_mutex);
+                    const std::scoped_lock lock(failures_mutex);
                     failures.push_back(std::move(failure));
                 }
             }

@@ -179,7 +179,7 @@ void crash_handler(int signo, [[maybe_unused]] siginfo_t* siginfo,
         _exit(1);
     }
 
-    pid_t child_pid = handler_fork();
+    const pid_t child_pid = handler_fork();
     if (child_pid == 0) {
         close(pipefd[1]);
         // dup2 clears close-on-exec on the new descriptor, which is what lets

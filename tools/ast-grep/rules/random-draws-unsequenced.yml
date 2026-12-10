@@ -1,0 +1,28 @@
+id: random-draws-unsequenced
+language: cpp
+severity: error
+message: Two RandomSource draws whose order the compiler chooses
+note: |
+  Call arguments and the operands of an arithmetic or comparison operator are
+  evaluated in an unspecified order, and gcc and clang choose differently, so
+  a seed stops reproducing across compilers. Sequence each draw into a local.
+rule:
+  any:
+    - kind: argument_list
+      has:
+        matches: contains-draw
+        precedes:
+          matches: contains-draw
+          stopBy: end
+    - kind: binary_expression
+      not:
+        has:
+          field: operator
+          regex: '^(&&|\|\||,)$'
+      all:
+        - has:
+            field: left
+            matches: contains-draw
+        - has:
+            field: right
+            matches: contains-draw

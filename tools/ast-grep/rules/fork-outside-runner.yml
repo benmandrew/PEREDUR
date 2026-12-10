@@ -1,0 +1,15 @@
+id: fork-outside-runner
+language: cpp
+severity: error
+message: Only src/runner/process.cpp forks
+ignores:
+  - src/runner/process.cpp
+  - src/crash/crash_handler.cpp
+  - tools/spot-forkserver/**
+  # Tests the parent-death guard, which has to run in a real child.
+  - test/runner/process_tests.cpp
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(::)?(fork|vfork|_Fork|posix_spawnp?|system|popen)$'

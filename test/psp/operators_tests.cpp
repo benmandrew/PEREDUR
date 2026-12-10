@@ -355,9 +355,9 @@ TEST(psp_crossover_swaps_one_field) {
         std::size_t n_changed = 0;
         for (std::size_t slot = 0; slot < first.m_guarantees.size(); ++slot) {
             n_changed +=
-                child.m_guarantees[slot] == first.m_guarantees[slot] ? 0 : 1;
+                child.m_guarantees[slot] == first.m_guarantees[slot] ? 0U : 1U;
         }
-        n_changed += child.m_assumptions == first.m_assumptions ? 0 : 1;
+        n_changed += child.m_assumptions == first.m_assumptions ? 0U : 1U;
         expect(n_changed <= 1, "crossover: one slot changes at most");
         swapped = swapped || child.m_guarantees[0] == second.m_guarantees[0];
     }

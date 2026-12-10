@@ -525,8 +525,8 @@ double jaccard(const std::vector<bool>& lhs, const std::vector<bool>& rhs) {
     std::size_t both = 0;
     std::size_t either = 0;
     for (std::size_t idx = 0; idx < lhs.size(); ++idx) {
-        both += lhs[idx] && rhs[idx] ? 1 : 0;
-        either += lhs[idx] || rhs[idx] ? 1 : 0;
+        both += lhs[idx] && rhs[idx] ? 1U : 0U;
+        either += lhs[idx] || rhs[idx] ? 1U : 0U;
     }
     return either == 0
                ? 1.0

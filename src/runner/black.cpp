@@ -209,7 +209,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
     // 28.0 s, 87% of a 343.6 s full-arbiter-aurus run.
     const std::string cache_key = formula_key::renamed(ltl_formula);
     {
-        std::shared_lock lock(m_cache_mutex);
+        const std::shared_lock lock(m_cache_mutex);
         const auto found = m_cache.find(cache_key);
         if (found != m_cache.end()) {
             n_cache_hits++;
@@ -223,7 +223,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
     // formulae by itself.
     if (const std::optional<bool> decided = constant_answer(ltl_formula)) {
         n_constant_folded++;
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         m_cache.emplace(cache_key, decided);
         return decided;
     }
@@ -240,7 +240,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
     if (polarity == QueryPolarity::ExpectUnsat) {
         const std::optional<bool> answer =
             implication_answer(ltl_formula, spot_budget);
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         m_cache.emplace(cache_key, answer);
         return answer;
     }
@@ -258,7 +258,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability(
     } else {
         answer = black_answer(ltl_formula, m_timeout);
     }
-    std::scoped_lock lock(m_cache_mutex);
+    const std::scoped_lock lock(m_cache_mutex);
     m_cache.emplace(cache_key, answer);
     return answer;
 }
@@ -267,7 +267,7 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability_by_black(
     const std::string& ltl_formula) {
     const std::string cache_key = formula_key::renamed(ltl_formula);
     {
-        std::shared_lock lock(m_cache_mutex);
+        const std::shared_lock lock(m_cache_mutex);
         const auto found = m_cache.find(cache_key);
         if (found != m_cache.end()) {
             n_cache_hits++;
@@ -277,14 +277,14 @@ std::optional<bool> SatisfiabilityChecker::check_satisfiability_by_black(
     }
     if (const std::optional<bool> decided = constant_answer(ltl_formula)) {
         n_constant_folded++;
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         m_cache.emplace(cache_key, decided);
         return decided;
     }
     n_cache_misses++;
     const std::optional<bool> answer = black_answer(ltl_formula, m_timeout);
     if (answer.has_value()) {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         m_cache.emplace(cache_key, answer);
     }
     return answer;
@@ -409,7 +409,7 @@ std::optional<bool> SatisfiabilityChecker::black_answer(
     SolverCallStats::record_call(SolverTool::Black);
     const ProcessResult result =
         execute_and_capture_with_input(command, query.m_text, budget);
-    std::scoped_lock lock(black_stats_mutex());
+    const std::scoped_lock lock(black_stats_mutex());
     record_exec<SatisfiabilityChecker>(result, SolverTool::Black);
     if (result.m_timed_out) {
         return std::nullopt;

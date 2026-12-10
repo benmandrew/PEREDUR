@@ -457,10 +457,8 @@ void stage_breed(GenerationContext<Spec>& ctx) {
     ctx.m_sorted_parents = std::move(ctx.m_scored);
     ctx.m_scored.clear();
     ctx.m_origins.clear();
-    bool record_origins = false;
-    if constexpr (std::is_same_v<Spec, Specification>) {
-        record_origins = ctx.m_cfg.parent_verdict_filter;
-    }
+    const bool record_origins =
+        std::is_same_v<Spec, Specification> && ctx.m_cfg.parent_verdict_filter;
     ctx.m_candidates = generation_detail::breed_offspring(
         ctx.m_cfg, ctx.m_sorted_parents, ctx.m_offspring_n, ctx.m_top_n,
         ctx.m_random_source, ctx.m_budget, ctx.m_original,

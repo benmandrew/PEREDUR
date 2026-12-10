@@ -214,7 +214,7 @@ TEST(test_unproved_slot_takes_a_parent_on_a_coin) {
     const Specification rhs =
         spec({assumption0()},
              {make_req("a", "y", timing::after_ticks(2)), guarantee1()});
-    for (const std::size_t coin : {0, 1}) {
+    for (const std::size_t coin : {0U, 1U}) {
         const RandomSource source = make_source({coin}, 0);
         const OrderCrossoverOutcome outcome =
             join_crossover(lhs, rhs, 1, source);

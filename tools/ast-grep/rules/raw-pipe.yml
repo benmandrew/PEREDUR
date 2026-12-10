@@ -1,0 +1,13 @@
+id: raw-pipe
+language: cpp
+severity: error
+message: Create pipes with make_cloexec_pipe
+note: A pipe without O_CLOEXEC leaks into every child the runner forks.
+ignores:
+  - src/posix/descriptors.hpp
+  - tools/spot-forkserver/**
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(::)?pipe2?$'

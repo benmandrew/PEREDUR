@@ -18,7 +18,7 @@ constexpr std::string_view k_test_suite = "config_io";
 
 Config config_capturing_warnings(const std::string& toml,
                                  std::string& warnings) {
-    std::ostringstream captured;
+    const std::ostringstream captured;
     std::streambuf* const previous = std::cerr.rdbuf(captured.rdbuf());
     try {
         Config cfg = config_from_toml_string(toml);

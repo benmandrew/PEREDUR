@@ -70,9 +70,9 @@ std::string spot_word(const LassoWord& word) {
 }
 
 bool spot_accepts(const std::string& formula, const LassoWord& word) {
-    const ProcessResult result = execute_and_capture(
-        {ltlfilt_path(), "-f", formula, "--accept-word=" + spot_word(word)},
-        std::chrono::seconds(30));
+    const ProcessResult result = execute_and_capture_with_input(
+        {ltlfilt_path(), "-F", "-", "--accept-word=" + spot_word(word)},
+        formula + "\n", std::chrono::seconds(30));
     if (result.m_timed_out || result.m_exit_code > 1) {
         fail("ltlfilt failed on " + formula + ": " + result.m_output);
     }

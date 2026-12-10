@@ -429,9 +429,14 @@ struct ConcurrentOracle {
 
     bool operator()(const std::vector<std::size_t>& indices) {
         ++running;
-        struct Leave {
-            std::atomic<int>& count;
+        const struct Leave {
+            explicit Leave(std::atomic<int>& counter) : count(counter) {}
+            Leave(const Leave&) = delete;
+            Leave& operator=(const Leave&) = delete;
+            Leave(Leave&&) = delete;
+            Leave& operator=(Leave&&) = delete;
             ~Leave() { --count; }
+            std::atomic<int>& count;
         } leave{running};
         {
             const std::scoped_lock lock(mutex);
@@ -560,9 +565,14 @@ TEST(test_mrs_lookahead_kills_what_the_walk_abandons) {
     const auto oracle = [&on_path,
                          &running](const std::vector<std::size_t>& indices) {
         ++running;
-        struct Leave {
-            std::atomic<int>& count;
+        const struct Leave {
+            explicit Leave(std::atomic<int>& counter) : count(counter) {}
+            Leave(const Leave&) = delete;
+            Leave& operator=(const Leave&) = delete;
+            Leave(Leave&&) = delete;
+            Leave& operator=(Leave&&) = delete;
             ~Leave() { --count; }
+            std::atomic<int>& count;
         } leave{running};
         if (on_path.count(indices) == 0) {
             (void)execute_and_capture({"/bin/sh", "-c", "sleep 30"});

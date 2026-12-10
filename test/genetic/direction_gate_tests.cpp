@@ -188,7 +188,7 @@ TEST(test_step_offspring_are_settled_by_their_score) {
     scored.push_back(realizable);
     std::size_t n_same = 0;
     for (const Specification& child : stepped_children) {
-        n_same += child == stepped_children.front() ? 1 : 0;
+        n_same += child == stepped_children.front() ? 1U : 0U;
     }
     const std::size_t before = DirectionGateStats::n_steps_realizable.load();
     DirectionGateStats::settle(scored, 0);

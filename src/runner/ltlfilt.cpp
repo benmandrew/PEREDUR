@@ -95,7 +95,7 @@ std::optional<std::string> rewrite_weak_operators(const std::string& formula) {
     // no tokenisation of the output can separate.
     const std::string& key = formula_key::canonical(formula);
     {
-        std::scoped_lock lock(g_ltlfilt_mutex);
+        const std::scoped_lock lock(g_ltlfilt_mutex);
         const auto found = cache.find(key);
         if (found != cache.end()) {
             LtlfiltStats::n_remove_wm_hits++;
@@ -106,7 +106,7 @@ std::optional<std::string> rewrite_weak_operators(const std::string& formula) {
         SolverCallStats::record_call(SolverTool::Ltlfilt);
     }
     const auto remember = [&key](std::optional<std::string> result) {
-        std::scoped_lock lock(g_ltlfilt_mutex);
+        const std::scoped_lock lock(g_ltlfilt_mutex);
         // Failures are cached like successes: a formula ltlfilt cannot
         // rewrite once it cannot rewrite ever, and a timeout that blew the
         // budget once will blow it again.
@@ -121,7 +121,7 @@ std::optional<std::string> rewrite_weak_operators(const std::string& formula) {
         {binary, "--remove-wm", "-p", "-F", "-"}, spot_formula_line(key),
         k_remove_wm_output_limit, ltlfilt_timeout());
     {
-        std::scoped_lock lock(g_ltlfilt_mutex);
+        const std::scoped_lock lock(g_ltlfilt_mutex);
         record_exec<LtlfiltStats>(result, SolverTool::Ltlfilt);
     }
     // A capped rewrite is cached as a failure: the same input prints the same
@@ -151,7 +151,7 @@ std::optional<bool> spot_satisfiable(const std::string& formula,
         return std::nullopt;
     }
     {
-        std::scoped_lock lock(g_ltlfilt_mutex);
+        const std::scoped_lock lock(g_ltlfilt_mutex);
         LtlfiltStats::n_satisfiable_execs++;
         SolverCallStats::record_call(SolverTool::Ltlfilt);
     }
@@ -159,7 +159,7 @@ std::optional<bool> spot_satisfiable(const std::string& formula,
         execute_and_capture_with_input({binary, "--satisfiable", "-F", "-"},
                                        spot_formula_line(formula), timeout);
     {
-        std::scoped_lock lock(g_ltlfilt_mutex);
+        const std::scoped_lock lock(g_ltlfilt_mutex);
         record_exec<LtlfiltStats>(result, SolverTool::Ltlfilt);
     }
     // Tested before the exit code: the SIGKILL that ends a timed-out call
@@ -209,7 +209,7 @@ bool ltl_equivalent(const std::string& lhs, const std::string& rhs) {
     const ProcessResult result =
         execute_and_capture_with_input(command, input, ltlfilt_timeout());
     if (result.m_timed_out) {
-        std::scoped_lock lock(g_ltlfilt_mutex);
+        const std::scoped_lock lock(g_ltlfilt_mutex);
         LtlfiltStats::n_timeouts++;
     }
     // ltlfilt's filter convention: exit 0 means the input formula (lhs)

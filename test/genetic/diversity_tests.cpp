@@ -279,7 +279,7 @@ namespace {
 TEST(test_spread_init_weakens_the_targets_round_robin) {
     const Specification original({assumption0()}, {guarantee0(), guarantee1()},
                                  inputs(), outputs());
-    Config cfg;
+    const Config cfg;
     const RandomSource source = make_random_source_from_seed(7);
     // Guarantee 1 refused: the targets are guarantee 1 then assumption 0.
     const std::vector<Specification> seeds =

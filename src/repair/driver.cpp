@@ -179,7 +179,7 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
             cfg)) {
         return 1;
     }
-    AggregateWeightedFitnessFunction fitness_function =
+    const AggregateWeightedFitnessFunction fitness_function =
         get_fitness_function(original_spec, cfg);
     const std::vector<FilterFunction> filter_functions = get_filter_functions(
         original_spec, global_sat_checker(), cfg.max_scoring_failure_rate,
@@ -286,8 +286,8 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
             cfg)) {
         return 1;
     }
-    AggregateWeightedFitnessFunctionT<psp::Specification> fitness_function =
-        psp::get_fitness_function(original_spec, cfg);
+    const AggregateWeightedFitnessFunctionT<psp::Specification>
+        fitness_function = psp::get_fitness_function(original_spec, cfg);
     const std::vector<FilterFunctionT<psp::Specification>> filter_functions =
         get_filter_functions(original_spec, global_sat_checker(),
                              cfg.max_scoring_failure_rate,

@@ -357,7 +357,7 @@ TEST(test_never_agrees_with_formaliser) {
     std::vector<Implication> implications;
     std::vector<std::string> messages;
     struct ConditionCase {
-        ConditionType m_type;
+        ConditionType m_type{};
         const char* m_condition = nullptr;
         const char* m_name = nullptr;
     };

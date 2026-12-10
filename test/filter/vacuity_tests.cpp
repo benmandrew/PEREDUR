@@ -75,7 +75,7 @@ TEST(test_jointly_unsatisfiable_assumptions_are_vacuous) {
 
 TEST(test_filter_drops_only_the_vacuous_spec) {
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         correctness_filter("vacuity", checker, global_real_checker());
     const Specification good =
         with_assumptions({continual("req", timing::within_ticks(6))});
@@ -166,7 +166,7 @@ TEST(test_true_assumption_response_is_not_vacuous) {
 
 TEST(test_filter_drops_the_vacuous_specs) {
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         correctness_filter("vacuity", checker, global_real_checker());
     const Specification good = with_guarantees({conditional("req", "grant")});
     const auto survivors =

@@ -73,7 +73,7 @@ TEST(test_run_repair_end_to_end) {
             entry.path().filename() == "spec.tlsf") {
             continue;
         }
-        std::ifstream repair(entry.path());
+        const std::ifstream repair(entry.path());
         std::ostringstream contents;
         contents << repair.rdbuf();
         const tlsf::Specification spec = tlsf::parse(contents.str());
@@ -87,7 +87,7 @@ TEST(test_run_repair_end_to_end) {
             (entry.path().stem().string() + ".fitness.json");
         expect(std::filesystem::exists(fitness_path),
                "pipeline: each repair has a .fitness.json sidecar");
-        std::ifstream fitness_stream(fitness_path);
+        const std::ifstream fitness_stream(fitness_path);
         std::ostringstream fitness_contents;
         fitness_contents << fitness_stream.rdbuf();
         const nlohmann::json record =

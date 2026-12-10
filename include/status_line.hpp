@@ -26,6 +26,13 @@ inline bool stdout_is_tty() {
     return is_tty;
 }
 
+/// True when stderr is a terminal: the same test as stdout_is_tty(), for the
+/// drivers that draw progress on stderr to keep stdout for their report.
+inline bool stderr_is_tty() {
+    static const bool is_tty = isatty(STDERR_FILENO) != 0;
+    return is_tty;
+}
+
 /// Renders a set of named columns as a single terminal line that is
 /// overwritten on each call to render().
 ///

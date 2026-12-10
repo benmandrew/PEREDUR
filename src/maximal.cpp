@@ -19,6 +19,7 @@
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "spec_format.hpp"
+#include "status_line.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/specification.hpp"
 
@@ -286,11 +287,11 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
         checker, args.order, nullptr,
         [&reported](std::size_t done, std::size_t total) {
             reported = done;
-            if (done % 500 == 0 || done == total) {
+            if (stderr_is_tty() && (done % 500 == 0 || done == total)) {
                 std::cerr << "\r  pairs " << done << "/" << total << std::flush;
             }
         })(corpus.m_distinct);
-    if (reported > 0) {
+    if (reported > 0 && stderr_is_tty()) {
         std::cerr << "\n";
     }
     // The sweep's own counters, on stderr so the report a script parses keeps

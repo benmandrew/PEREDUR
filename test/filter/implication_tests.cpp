@@ -48,7 +48,7 @@ Specification make_spec(std::vector<Requirement> reqs) {
 
 TEST(test_single_spec_returned_unchanged) {
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop = filter({make_spec({g_req("a")})});
     expect(pop.size() == 1,
@@ -58,7 +58,7 @@ TEST(test_single_spec_returned_unchanged) {
 TEST(test_independent_specs_both_kept) {
     // G a and G b are incomparable: neither implies the other.
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop = filter({make_spec({g_req("a")}), make_spec({g_req("b")})});
     expect(pop.size() == 2,
@@ -69,7 +69,7 @@ TEST(test_dominated_spec_removed) {
     // G a -> GF a (if a holds always, it holds infinitely often), but not
     // vice versa. So G a strictly dominates GF a, and GF a must be removed.
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto spec_strong = make_spec({g_req("a")});
     const auto spec_weak = make_spec({f_req("a")});
@@ -84,7 +84,7 @@ TEST(test_equivalent_specs_collapse_to_one) {
     // Two specs with identical LTL strings imply each other. They are one
     // repair written twice, so exactly one survives.
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop = filter({make_spec({g_req("a")}), make_spec({g_req("a")})});
     expect(pop.size() == 1,
@@ -102,7 +102,7 @@ TEST(test_equivalence_tie_break_prefers_similar) {
     const Specification original = make_spec({g_req("a")});
     const Config cfg;
     for (const bool similar_first : {false, true}) {
-        FilterFunction filter =
+        const FilterFunction filter =
             make_implication_filter(checker, ImplicationOrder::Implication,
                                     syntactic_similarity_key(original, cfg));
         const Specification bulky = make_spec({g_req("a & a")});
@@ -122,7 +122,7 @@ TEST(test_equivalence_without_key_still_collapses) {
     // is what the `maximal` tool relies on: it has no original to rank
     // against, and must still not report one repair twice.
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto pop =
         filter({make_spec({g_req("a & a")}), make_spec({g_req("a")})});
@@ -135,7 +135,7 @@ TEST(test_chain_keeps_only_strongest) {
     // G a & G b  =>  G a  =>  GF a  (strict chain)
     // Only the spec with both G a and G b is maximal.
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto spec_strong = make_spec({g_req("a"), g_req("b")});
     const auto spec_mid = make_spec({g_req("a")});
@@ -154,7 +154,7 @@ TEST(test_mixed_population) {
     // (G b) & !(G a & G b) is SAT (b always true, a not), so D does not
     // imply A. Only A survives.
     SatisfiabilityChecker checker;
-    FilterFunction filter =
+    const FilterFunction filter =
         make_implication_filter(checker, ImplicationOrder::Implication);
     const auto spec_a = make_spec({g_req("a"), g_req("b")});
     const auto spec_b = make_spec({g_req("a")});
@@ -441,7 +441,7 @@ MaximalStreamRules<Specification> fretish_rules() {
 }
 
 std::string read_whole(const std::string& path) {
-    std::ifstream file(path);
+    const std::ifstream file(path);
     std::ostringstream contents;
     contents << file.rdbuf();
     return contents.str();

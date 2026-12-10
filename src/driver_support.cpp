@@ -76,7 +76,7 @@ std::vector<std::string> collect_argument_paths(int argc,
 }
 
 std::optional<std::string> read_file_contents(const std::string& path) {
-    std::ifstream file(path);
+    const std::ifstream file(path);
     if (!file) {
         return std::nullopt;
     }

@@ -1,0 +1,14 @@
+id: unseeded-randomness
+language: cpp
+severity: error
+message: Draw randomness from a seeded RandomSource
+ignores:
+  - src/repair/driver.cpp
+rule:
+  any:
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^(std::|::)?(s?rand|random|drand48)$'
+    - kind: qualified_identifier
+      regex: '^std::random_device$'
