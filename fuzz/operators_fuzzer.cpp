@@ -309,7 +309,8 @@ void monotone_case(ByteConsumer& bytes, const Draws& base) {
     const auto direction = static_cast<MonotoneDirection>(bytes.next(2));
     const std::vector<std::string> atoms(
         k_all_atoms.begin(),
-        k_all_atoms.begin() + 1 + bytes.next(k_all_atoms.size()));
+        k_all_atoms.begin() + 1 +
+            bytes.next(static_cast<std::uint32_t>(k_all_atoms.size())));
     Draws draws = base;
     draws.snapshot = bytes;
     const RandomSource rng = draws.make();
@@ -856,7 +857,8 @@ void psp_check_offspring(const psp::Specification& parent,
 void psp_requirement_case(ByteConsumer& bytes, const Draws& base) {
     const Config cfg = operator_config(bytes);
     const psp::Specification spec = psp_spec(bytes);
-    const std::size_t slot = bytes.next(spec.m_guarantees.size());
+    const std::size_t slot =
+        bytes.next(static_cast<std::uint32_t>(spec.m_guarantees.size()));
     const psp::Requirement& req = spec.m_guarantees[slot];
     if (req.m_removed) {
         return;
