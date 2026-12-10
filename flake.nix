@@ -87,7 +87,7 @@
           installPhase = ''
             runHook preInstall
             cp -r docs/sphinx $out
-            rm -rf $out/.doctrees $out/.buildinfo
+            rm -f $out/.buildinfo
             runHook postInstall
           '';
         };

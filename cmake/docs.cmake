@@ -21,6 +21,11 @@ if(DOXYGEN_FOUND AND SPHINX_BUILD_EXE AND KATEX_DIST_DIR)
     set(DOXYGEN_OUTPUT_DIR "${CMAKE_BINARY_DIR}/docs/doxygen")
     set(DOXYGEN_XML_DIR "${DOXYGEN_OUTPUT_DIR}/xml")
     set(SPHINX_OUTPUT_DIR "${CMAKE_BINARY_DIR}/docs/sphinx")
+    # Each build starts clean, so the pickled doctrees (14 MB against 9 MB of
+    # HTML) are never reused. Writing them outside the site and deleting them
+    # at once keeps them out of what the site's CI uploads, and lets the kernel
+    # drop the pages before they drain to a disk that other jobs share.
+    set(SPHINX_DOCTREE_DIR "${CMAKE_BINARY_DIR}/docs/doctrees")
 
     # Sphinx copies the contents of html_static_path into the site's _static, so
     # staging under a katex/ subdirectory lands the stylesheet next to its
@@ -58,10 +63,13 @@ if(DOXYGEN_FOUND AND SPHINX_BUILD_EXE AND KATEX_DIST_DIR)
         COMMAND ${CMAKE_COMMAND} -E make_directory "${DOXYGEN_OUTPUT_DIR}"
         COMMAND ${DOXYGEN_EXECUTABLE} "${CMAKE_BINARY_DIR}/docs/Doxyfile"
         COMMAND ${CMAKE_COMMAND} -E remove_directory "${SPHINX_OUTPUT_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E remove_directory "${SPHINX_DOCTREE_DIR}"
         COMMAND ${SPHINX_BUILD_EXE} -q -b html
             -c "${CMAKE_BINARY_DIR}/docs"
+            -d "${SPHINX_DOCTREE_DIR}"
             "${CMAKE_SOURCE_DIR}/docs"
             "${SPHINX_OUTPUT_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E remove_directory "${SPHINX_DOCTREE_DIR}"
         COMMENT "Generating documentation with Doxygen and Sphinx"
         VERBATIM
     )
