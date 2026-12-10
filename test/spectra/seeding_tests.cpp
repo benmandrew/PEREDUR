@@ -96,7 +96,7 @@ std::string read_example(const std::string& name) {
     const std::string path = std::string(PEREDUR_EXAMPLES_DIR) +
                              "/spectra-syntech/SYNTECH17/all_realizable/" +
                              name + ".spectra";
-    std::ifstream input(path);
+    const std::ifstream input(path);
     if (!input) {
         fail("cannot read " + path);
     }

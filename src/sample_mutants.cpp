@@ -251,7 +251,7 @@ std::string serialise(const SpectraSource& spec) { return spec.m_text; }
 
 // Reads a Spectra base, refusing one the reader cannot read.
 SpectraSource load_spectra(const std::string& path) {
-    std::ifstream input(path);
+    const std::ifstream input(path);
     if (!input) {
         throw std::runtime_error("cannot read " + path);
     }

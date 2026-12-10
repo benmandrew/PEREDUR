@@ -103,7 +103,7 @@ ExprPtr make_int(std::int64_t value) {
     Expr num;
     num.m_op = Expr::Op::Num;
     num.m_num = value < 0 ? -value : value;
-    ExprPtr out = make(std::move(num));
+    const ExprPtr out = make(std::move(num));
     return value < 0 ? make_node(Expr::Op::Neg, {out}) : out;
 }
 
@@ -162,7 +162,7 @@ struct Literal {
 
 ExprPtr build(const Literal& lit) {
     if (!lit.m_cmp) {
-        ExprPtr atom = make_id(lit.m_name);
+        const ExprPtr atom = make_id(lit.m_name);
         return lit.m_negated ? make_node(Expr::Op::Not, {atom}) : atom;
     }
     ExprPtr side = make_id(lit.m_name);
@@ -420,7 +420,7 @@ class Seeder {
                 continue;
             }
             if (var->m_type.m_kind == TypeExpr::Kind::Bool) {
-                ExprPtr atom = make_id(var->m_name);
+                const ExprPtr atom = make_id(var->m_name);
                 out.push_back(atom);
                 out.push_back(make_node(Expr::Op::Not, {atom}));
                 continue;
