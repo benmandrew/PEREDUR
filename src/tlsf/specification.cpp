@@ -15,7 +15,8 @@
 namespace tlsf {
 
 bool operator==(const SectionEntry& lhs, const SectionEntry& rhs) {
-    return lhs.m_removed == rhs.m_removed && lhs.m_formula == rhs.m_formula;
+    return lhs.m_removed == rhs.m_removed && lhs.m_locked == rhs.m_locked &&
+           lhs.m_formula == rhs.m_formula;
 }
 
 bool operator<(const SectionEntry& lhs, const SectionEntry& rhs) {
@@ -25,7 +26,10 @@ bool operator<(const SectionEntry& lhs, const SectionEntry& rhs) {
     if (rhs.m_formula < lhs.m_formula) {
         return false;
     }
-    return !lhs.m_removed && rhs.m_removed;
+    if (lhs.m_removed != rhs.m_removed) {
+        return !lhs.m_removed && rhs.m_removed;
+    }
+    return !lhs.m_locked && rhs.m_locked;
 }
 
 std::vector<Formula> live_formulae(const Section& section) {

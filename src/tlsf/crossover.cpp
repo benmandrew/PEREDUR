@@ -167,10 +167,10 @@ Formula combine_subformula(const Formula& into, const Formula& from,
                          Formula::make_binary(kind, lhs, rhs));
 }
 
-// Deleted conjuncts are left out on both sides, so crossover neither breeds
-// from one nor overwrites one, and can therefore neither resurrect a deleted
-// conjunct nor delete a live one.
-using tlsf::internal::live_slots;
+// Deleted and locked conjuncts are left out on both sides, so crossover neither
+// breeds from one nor overwrites one, and can therefore neither resurrect a
+// deleted conjunct, delete a live one nor rewrite a locked one.
+using tlsf::internal::editable_slots;
 using tlsf::internal::Slot;
 
 // Donors are collected per section rather than pooled, so a target can be
@@ -185,7 +185,7 @@ DonorPools live_donors(const std::array<const Section*, 3>& sections) {
     DonorPools donors;
     for (std::size_t index = 0; index < sections.size(); ++index) {
         for (const tlsf::SectionEntry& entry : *sections[index]) {
-            if (!entry.m_removed) {
+            if (!entry.m_removed && !entry.m_locked) {
                 donors[index].push_back(entry.m_formula);
             }
         }
@@ -248,10 +248,10 @@ tlsf::Specification tlsf_crossover(const tlsf::Specification& parent_a,
         return parent_a;
     }
     tlsf::Specification result = parent_a;
-    cross_side(live_slots(tlsf::mutable_assumption_sections_of(result)),
+    cross_side(editable_slots(tlsf::mutable_assumption_sections_of(result)),
                live_donors(tlsf::assumption_sections_of(parent_b)),
                random_source);
-    cross_side(live_slots(tlsf::mutable_guarantee_sections_of(result)),
+    cross_side(editable_slots(tlsf::mutable_guarantee_sections_of(result)),
                live_donors(tlsf::guarantee_sections_of(parent_b)),
                random_source);
     return result;

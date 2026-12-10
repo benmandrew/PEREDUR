@@ -159,4 +159,15 @@ TEST(tlsf_seeded_drop_tombstones_one_assumption) {
                              std::to_string(n_drops));
 }
 
+TEST(tlsf_seeded_edits_skip_locked_conjuncts) {
+    tlsf::Specification spec = base();
+    for (tlsf::Section* sec : tlsf::mutable_sections_of(spec)) {
+        for (tlsf::SectionEntry& entry : *sec) {
+            entry.m_locked = true;
+        }
+    }
+    expect(tlsf::seeded_edits(spec).empty(),
+           "a locked conjunct has no seeded fault");
+}
+
 }  // namespace

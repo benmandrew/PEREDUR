@@ -119,6 +119,10 @@ The flag is in `operator<`, `operator==` and `hash`, so a deleted guarantee cann
 
 `to_json` and `tlsf::write` omit tombstones, so a written repair carries no flag to misread.
 
+### Locked TLSF conjuncts
+
+`tlsf::SectionEntry::m_locked` is TLSF's counterpart of `Requirement::m_weakenable` false: a conjunct that is part of the specification but never a repair target. Mutation and crossover draw their target slots from `editable_slots` (`src/tlsf/slots.hpp`), which leaves out tombstoned and locked conjuncts, and crossover takes no donor from a locked one. `tlsf_simplify` and `tlsf::seeded_edits` skip it. Removal needs two editable guarantees, so a specification never keeps only its locked conjuncts on the guarantee side. MUC extraction puts every locked guarantee in each candidate and none in the core, and a lock that conflicts on its own gives an empty core. The other readers (lowering, scoring, the filters, the implication rule) treat a locked conjunct as any live one. The flag joins `operator==` and `operator<`, and joins `hash` only when set, so a specification without a lock hashes as it did before the flag existed. No `.tlsf` input sets it, and `tlsf::write` drops it.
+
 The probability is tested before the RNG is drawn, so at 0 it costs no draw. Archived configs predate the key, so reproduce them with `p_remove_guarantee = 0.0` (see "Config vintage"). `golden_config()` pins the key.
 
 Deletion helps realizability and costs nothing on similarity, so under NSGA-II a gutted candidate sits on the front. A sweep measuring that needs a `p_remove_guarantee = 0` arm as its control. `maximality_demotion` reads a tombstone as a `true` guarantee, so it demotes the gutted candidate wherever the intact one is realizable and in the pool.

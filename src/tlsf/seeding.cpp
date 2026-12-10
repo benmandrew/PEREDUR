@@ -254,6 +254,9 @@ std::vector<SeededEdit> seeded_edits(const Specification& base) {
         const Section& section = section_of(base, kind);
         const std::vector<Formula> live = live_formulae(section);
         for (const std::size_t index : live_indices(section)) {
+            if (section[index].m_locked) {
+                continue;
+            }
             const Formula& original = section[index].m_formula;
             std::set<Formula> seen;
             for (Variant& variant :
@@ -273,6 +276,9 @@ std::vector<SeededEdit> seeded_edits(const Specification& base) {
     for (const SectionKind kind : k_assumption_kinds) {
         const Section& section = section_of(base, kind);
         for (const std::size_t index : live_indices(section)) {
+            if (section[index].m_locked) {
+                continue;
+            }
             edits.push_back({kind, index, "drop-assumption",
                              section[index].m_formula, true,
                              SeedRelation::Stronger});
@@ -286,7 +292,8 @@ Specification apply_seeded_edit(const Specification& base,
     Specification edited = base;
     Section& section =
         *mutable_sections_of(edited)[static_cast<std::size_t>(edit.m_section)];
-    assert(edit.m_index < section.size() && !section[edit.m_index].m_removed);
+    assert(edit.m_index < section.size() && !section[edit.m_index].m_removed &&
+           !section[edit.m_index].m_locked);
     if (edit.m_drop) {
         section[edit.m_index].m_removed = true;
     } else {
