@@ -346,8 +346,8 @@ TEST(test_server_exits_on_end_of_input) {
     close(idle.m_write_fd);
     // Not const: macOS's WIFEXITED and WEXITSTATUS cast away const, which
     // -Wcast-qual rejects.
-    int idle_status =
-        reap_within(idle.m_pid);  // NOLINT(misc-const-correctness)
+    // NOLINTNEXTLINE(misc-const-correctness)
+    int idle_status = reap_within(idle.m_pid);
     close(idle.m_read_fd);
     expect(idle_status >= 0 && WIFEXITED(idle_status) &&
                WEXITSTATUS(idle_status) == 0,
