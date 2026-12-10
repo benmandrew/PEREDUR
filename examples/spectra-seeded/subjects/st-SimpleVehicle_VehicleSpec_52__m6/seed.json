@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_52",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[4] ;; gar[14] ;; gar[9]",
+  "edits": "widen-literal,reverse-implication,narrow-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G (((sense = BLOCKED) & (senseMotor = DRIVE)) -> !forwarding) ;; G ((sense = MEDIUM) -> (velocity = 2)) ;; GF (reverseParking | parallelParking)",
+  "after": "G ((((sense = BLOCKED) | (parkingTypeFound != NONE)) & (senseMotor = DRIVE)) -> !forwarding) ;; G ((velocity = 2) -> (sense = MEDIUM)) ;; GF (reverseParking | (parallelParking & (parking = CLEAR)))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_52.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

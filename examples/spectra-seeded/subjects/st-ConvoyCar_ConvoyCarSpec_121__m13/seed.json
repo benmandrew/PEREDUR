@@ -1,0 +1,15 @@
+{
+  "base": "st-ConvoyCar_ConvoyCarSpec_121",
+  "cluster": "ConvoyCar",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[7] ;; gar[10] ;; gar[11] ;; gar[5]",
+  "edits": "narrow-literal,flip-literal,narrow-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G (farFromNextCar -> accelerating) ;; G ((inRange & (lastDist = sense)) -> (mLeft = next(mLeft))) ;; GF ((inRange | farFromNextCar) | (tooClose & stopping)) ;; G (((-1) <= (next(mLeft) - mLeft)) & ((next(mLeft) - mLeft) <= 1))",
+  "after": "G (farFromNextCar -> (accelerating & (mLeft != 1))) ;; G ((inRange & (lastDist = sense)) -> (mLeft != next(mLeft))) ;; GF ((inRange | (farFromNextCar & (mRight = 2))) | (tooClose & stopping)) ;; G (((-1) <= (next(mRight) - mLeft)) & ((next(mLeft) - mLeft) <= 1))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/ConvoyCar_ConvoyCarSpec_121.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

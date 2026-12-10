@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_39",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[2] ;; gar[0] ;; gar[12] ;; gar[9]",
+  "edits": "drop-assumption,flip-literal,reverse-implication,drop-antecedent",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((parkingTypeFound = NONE) & (status = NONE)) ;; stopping ;; G ((senseMotor = REVERSE) -> (velocity = 1)) ;; G (forwarding -> (senseMotor = DRIVE))",
+  "after": "(dropped) ;; !stopping ;; G ((velocity = 1) -> (senseMotor = REVERSE)) ;; G (senseMotor = DRIVE)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_39.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

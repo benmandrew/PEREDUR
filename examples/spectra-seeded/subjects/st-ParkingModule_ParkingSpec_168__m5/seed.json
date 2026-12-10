@@ -1,0 +1,15 @@
+{
+  "base": "st-ParkingModule_ParkingSpec_168",
+  "cluster": "ParkingModule",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[2] ;; asm[2] ;; asm[0]",
+  "edits": "drop-assumption,drop-assumption,drop-assumption",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "GF valid_parking_spot ;; G ((status = PARALLEL) -> (next(status) = PARALLEL)) ;; (((status = PARALLEL) & (sideStatus = NONE)) & (color != GREEN))",
+  "after": "(dropped) ;; (dropped) ;; (dropped)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/ParkingModule_ParkingSpec_168.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

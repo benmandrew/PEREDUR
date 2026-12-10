@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_56",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[2] ;; gar[7] ;; gar[9]",
+  "edits": "reverse-implication,flip-literal,change-value",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G ((frontSense = BLOCKED) -> (driveMotor != FWD)) ;; G ((frontSense = VERY_FAR) -> (velocity = 4)) ;; G ((frontSense = MEDIUM) -> (velocity = 2))",
+  "after": "G ((driveMotor != FWD) -> (frontSense = BLOCKED)) ;; G ((frontSense = VERY_FAR) -> (velocity != 4)) ;; G ((frontSense = CLEAR) -> (velocity = 2))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_56.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

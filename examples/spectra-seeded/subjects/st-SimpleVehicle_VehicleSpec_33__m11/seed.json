@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_33",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[0] ;; gar[0] ;; gar[14]",
+  "edits": "flip-literal,narrow-literal,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "stopping ;; !stopping ;; G ((sense = FAR) -> (velocity = 3))",
+  "after": "!stopping ;; (!stopping & (velocity = 3)) ;; G (((sense = FAR) | (parkingTypeFound = REVERSED)) -> (velocity = 3))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_33.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}
