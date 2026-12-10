@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Estimate the trivial-reversion probability of each subject of a TLSF or PSP
-seeded corpus.
+"""Estimate the trivial-reversion probability of each subject of a TLSF, PSP or
+Spectra seeded corpus.
 
 For a mutant O with base B, ``sample-mutants`` draws chains of one and two
 undirected mutations from O with the search's own operator (the config's
@@ -104,6 +104,15 @@ def realizable(tools: Tools, paths: list[Path], budget: Budget,
         if verdict == "REALIZABLE":
             found.add(p.name)
     return found
+
+
+def spec_extension(subject: Path) -> str:
+    """The extension of @p subject's spec and base. A Spectra subject's
+    samples are TLSF, and compare reads both, so only the inputs differ."""
+    for ext in (".tlsf", ".spectra"):
+        if (subject / f"spec{ext}").is_file():
+            return ext
+    return ".psp"
 
 
 def probe(task, pin: list[str]):
@@ -252,7 +261,7 @@ def main() -> int:
         subjects = [p for p in subjects if p.name in keep]
     shard, shards = (int(x) for x in args.shard.split("/"))
     subjects = subjects[shard::shards]
-    ext = ".tlsf" if (subjects[0] / "spec.tlsf").is_file() else ".psp"
+    ext = spec_extension(subjects[0])
     work = args.work or REPO / f"build-probe-{args.corpus.name}"
     try:
         tools = Tools(args.bin)

@@ -315,6 +315,16 @@ TLSF_SEEDED_DIR = EXAMPLES_DIR / "tlsf-seeded"
 TLSF_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
     TLSF_SEEDED_DIR, prefix="ts-", ext="tlsf")
 
+# The Spectra seeded corpus (examples/spectra-seeded, written by
+# scripts/seed_corpus.py --lang spectra): each subject is a realisable SYNTECH
+# specification with 2 to 4 composed faults that keep it in GR(1)
+# (sample-mutants --spectra-seeded --edit-sizes), with the base as its one
+# ideal. Tracked; selected.txt names the subjects to run. Names carry the
+# prefix "ss-", so that none clashes with a name in another table.
+SPECTRA_SEEDED_DIR = EXAMPLES_DIR / "spectra-seeded"
+SPECTRA_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
+    SPECTRA_SEEDED_DIR, prefix="ss-", ext="spectra")
+
 # The SYNTECH specifications (examples/spectra-syntech, vendored from
 # spectra-specs), read natively from .spectra. They serve only to compare the
 # GR(1) repair tools with PEREDUR, so only the unrealisable ones are subjects:
@@ -344,7 +354,8 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
-                                     **TLSF_SEEDED_SPECS, **SYNTECH_SPECS}
+                                     **TLSF_SEEDED_SPECS, **SYNTECH_SPECS,
+                                     **SPECTRA_SEEDED_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and

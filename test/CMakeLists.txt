@@ -51,6 +51,7 @@ add_executable(peredur_tests
     thread_pool_tests.cpp
     tlsf/parser_tests.cpp
     spectra/parser_tests.cpp
+    spectra/seeding_tests.cpp
     tlsf/writer_tests.cpp
     tlsf/filter_tests.cpp
     tlsf/fitness_tests.cpp
@@ -179,6 +180,7 @@ set(peredur_test_suites
     driver_support
     tlsf_parser
     spectra_parser
+    spectra_seeding
     tlsf_writer
     tlsf_filter
     tlsf_fitness

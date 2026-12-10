@@ -1,0 +1,15 @@
+{
+  "base": "st-AirportShuttle_AirportShuttle_49",
+  "cluster": "AirportShuttle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[1] ;; asm[2]",
+  "edits": "flip-literal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G ((atStation & stopAtNearestStation) -> stopping) ;; GF !stopAtNearestStation",
+  "after": "G ((!atStation & stopAtNearestStation) -> stopping) ;; (dropped)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/AirportShuttle_AirportShuttle_49.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

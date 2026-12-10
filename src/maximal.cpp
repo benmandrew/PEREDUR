@@ -112,14 +112,14 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
     return args;
 }
 
-std::vector<std::string> expand_paths(const std::vector<std::string>& paths,
-                                      const std::string& extension) {
+template <typename Spec>
+std::vector<std::string> expand_paths(const std::vector<std::string>& paths) {
     std::vector<std::string> files;
     for (const std::string& path : paths) {
         if (std::filesystem::is_directory(path)) {
             for (const auto& entry :
                  std::filesystem::directory_iterator(path)) {
-                if (entry.path().extension() != extension) {
+                if (!SpecFormat<Spec>::accepts(entry.path())) {
                     continue;
                 }
                 // A FRETISH directory of repairs is a run's output directory,
@@ -167,7 +167,7 @@ Corpus<Spec> load_corpus(const std::vector<std::string>& files) {
         }
         Spec spec;
         try {
-            spec = SpecFormat<Spec>::parse(*contents);
+            spec = SpecFormat<Spec>::parse(*contents, file);
         } catch (const std::exception& exc) {
             std::cerr << file << ": " << exc.what() << "\n";
             ++corpus.m_parse_failures;
@@ -258,10 +258,9 @@ void print_report(const std::vector<Spec>& maximal, const Quotient& quotient,
 
 template <typename Spec>
 int run(const Args& args, SatisfiabilityChecker& checker) {
-    const std::vector<std::string> files =
-        expand_paths(args.paths, SpecFormat<Spec>::k_extension);
+    const std::vector<std::string> files = expand_paths<Spec>(args.paths);
     if (files.empty()) {
-        std::cerr << "no " << SpecFormat<Spec>::k_extension << " files found\n";
+        std::cerr << "no " << SpecFormat<Spec>::k_files << " files found\n";
         return 1;
     }
     const Corpus<Spec> corpus = load_corpus<Spec>(files);

@@ -258,10 +258,17 @@ for s, spec in R.SYNTECH_SPECS.items():
         f"SYNTECH: missing input for {s}"
     assert "unrealizable" in spec["input"].parent.name, \
         f"SYNTECH: {s} is not in an unrealisable folder"
+assert R.SPECTRA_SEEDED_SPECS, "Spectra seeded: no subject in selected.txt"
+for s, spec in R.SPECTRA_SEEDED_SPECS.items():
+    assert s.startswith("ss-"), f"Spectra seeded: {s} lacks the ss- prefix"
+    assert spec["input"].is_file(), f"Spectra seeded: missing input for {s}"
+    assert (spec["ideals_dir"] / "base.spectra").is_file(), \
+        f"Spectra seeded: missing ideal for {s}"
 check(len(R.SPECS), sum(len(t) for t in (
     R.FRETISH_SPECS, R.SEEDED_SPECS, R.SIDEWAYS_SPECS, R.TLSF_SPECS,
     R.SYNTCOMP_UNREAL_SPECS, R.SYNTCOMP_FRET_SPECS, R.PSP_SPECS,
-    R.TLSF_SEEDED_SPECS, R.SYNTECH_SPECS)), "no subject name clashes")
+    R.TLSF_SEEDED_SPECS, R.SYNTECH_SPECS, R.SPECTRA_SEEDED_SPECS)),
+    "no subject name clashes")
 
 
 # ── Commit provenance ────────────────────────────────────────────────────────

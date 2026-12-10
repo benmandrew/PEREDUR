@@ -2203,6 +2203,56 @@ TEST_IN("driver_lint_ideals", test_lint_ideals_checks_a_psp_subject) {
            "lint-ideals: a PSP subject whose ideal passes exits zero");
 }
 
+// A Spectra pair, read through the TLSF path: `G grant` implies `GF grant`.
+constexpr const char* k_spectra_strong =
+    "module strong\nenv boolean req;\nsys boolean grant;\n"
+    "asm GF req;\ngar G grant;\n";
+constexpr const char* k_spectra_weak =
+    "module weak\nenv boolean req;\nsys boolean grant;\n"
+    "asm GF req;\ngar GF grant;\n";
+
+// Directories of .spectra files are scanned as TLSF ones are; the scan once
+// kept .tlsf files alone, so every comparison of the Spectra seeded corpus
+// failed with "No .tlsf files found".
+TEST_IN("driver_compare", test_compare_reads_spectra_directories) {
+    const TempDir dir("e2e_compare_spectra");
+    const std::filesystem::path repairs = dir.path() / "repairs";
+    const std::filesystem::path ideals = dir.path() / "ideals";
+    write_text(repairs / "m0.spectra", k_spectra_strong);
+    write_text(ideals / "base.spectra", k_spectra_weak);
+    const DriverRun run = run_driver("compare", {"--repairs", repairs.string(),
+                                                 "--ideals", ideals.string()});
+    // Under the strict semantics `G grant` is an ASSERT conjunct and
+    // `GF grant` a GUARANTEE one, so the pair order finds them incomparable;
+    // what matters here is that both files are read.
+    expect(run.m_exit_code == 0 && contains(run.m_output, "m0.spectra") &&
+               contains(run.m_output, "Summary: ") &&
+               !contains(run.m_output, "No "),
+           "compare: a Spectra repair is ordered against its ideal: " +
+               run.m_output);
+}
+
+TEST_IN("driver_maximal", test_maximal_reads_a_spectra_directory) {
+    const TempDir dir("e2e_maximal_spectra");
+    write_text(dir.path() / "strong.spectra", k_spectra_strong);
+    write_text(dir.path() / "weak.spectra", k_spectra_weak);
+    const DriverRun run = run_driver("maximal", {dir.path().string()});
+    expect(run.m_exit_code == 0 && contains(run.m_output, "files      2") &&
+               !contains(run.m_output, "parse error"),
+           "maximal: a Spectra directory is read: " + run.m_output);
+}
+
+TEST_IN("driver_lint_ideals", test_lint_ideals_checks_a_spectra_subject) {
+    const TempDir dir("e2e_lint_ideals_spectra");
+    const std::filesystem::path subject = dir.path() / "subject";
+    write_text(subject / "spec.spectra", k_spectra_strong);
+    write_text(subject / "fixes" / "base.spectra", k_spectra_weak);
+    const DriverRun run = run_driver("lint-ideals", {subject.string()});
+    expect(contains(run.m_output, "(1 ideals)") &&
+               contains(run.m_output, "base.spectra"),
+           "lint-ideals: a Spectra subject's ideal is linted: " + run.m_output);
+}
+
 // Registered after each driver's own tests, so each suite checks --version
 // last.
 TEST_IN("driver_peredur", test_peredur_reports_its_version) {

@@ -4,6 +4,7 @@
 // src/spectra/parser.cpp builds them and src/spectra/lowering.cpp reads them.
 // Private to src/spectra.
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -67,6 +68,11 @@ struct Constraint {
     bool m_assumption = false;
     std::string m_name;
     KindedExpr m_body;
+    /// Source offsets: the keyword, the body (its kind word or expression),
+    /// and one past the closing `;`.
+    std::size_t m_begin = 0;
+    std::size_t m_body_begin = 0;
+    std::size_t m_end = 0;
 };
 
 struct VarDecl {

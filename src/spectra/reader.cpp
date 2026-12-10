@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "spectra/ast.hpp"
+#include "spectra/edits.hpp"
 #include "spectra/formulas.hpp"
 #include "spectra/lowering.hpp"
 
@@ -473,7 +474,11 @@ std::optional<Formula> state_abstraction(const Formula& formula) {
 }
 
 Reading read(const std::string& text, const std::string& title) {
-    const internal::File file = internal::parse_file(text);
+    return internal::read_parsed(internal::parse_file(text), title);
+}
+
+Reading internal::read_parsed(const internal::File& file,
+                              const std::string& title) {
     for (const std::string& path : file.m_imports) {
         const std::string library = "DwyerPatterns.spectra";
         if (path.size() < library.size() ||

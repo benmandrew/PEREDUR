@@ -145,7 +145,7 @@ template <typename Spec>
 std::vector<Entry<Spec>> load_entries(const std::string& dir, bool repairs) {
     std::vector<Entry<Spec>> entries;
     for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-        if (entry.path().extension() != SpecFormat<Spec>::k_extension) {
+        if (!SpecFormat<Spec>::accepts(entry.path())) {
             continue;
         }
         if (!repairs) {
@@ -185,7 +185,7 @@ bool load_or_report(const std::string& dir, bool repairs,
         return false;
     }
     if (entries.empty()) {
-        std::cerr << "No " << SpecFormat<Spec>::k_extension
+        std::cerr << "No " << SpecFormat<Spec>::k_files
                   << " files found in: " << dir << "\n";
         return false;
     }

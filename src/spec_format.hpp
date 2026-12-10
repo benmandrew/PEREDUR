@@ -71,10 +71,15 @@ inline constexpr const char* k_order_usage =
 
 template <>
 struct SpecFormat<Specification> {
-    static constexpr const char* k_extension = ".json";
+    // The files a directory scan reads, and their name in messages.
+    static constexpr const char* k_files = ".json";
+    static bool accepts(const std::filesystem::path& path) {
+        return path.extension() == ".json";
+    }
     static constexpr const char* k_alphabet = "atom alphabets";
 
-    static Specification parse(const std::string& text) {
+    static Specification parse(const std::string& text,
+                               const std::string& /*path*/) {
         return parse_specification_json(text);
     }
 
@@ -104,11 +109,18 @@ struct SpecFormat<Specification> {
 
 template <>
 struct SpecFormat<tlsf::Specification> {
-    static constexpr const char* k_extension = ".tlsf";
+    // Every document tlsf::parse_document reads, as selects_tlsf routes
+    // them: a directory of .spectra files is as much TLSF as one of .tlsf.
+    static constexpr const char* k_files = ".tlsf or .spectra";
+    static bool accepts(const std::filesystem::path& path) {
+        return tlsf::is_document(path);
+    }
     static constexpr const char* k_alphabet = "signal alphabets";
 
-    static tlsf::Specification parse(const std::string& text) {
-        return tlsf::parse(text);
+    // @p path chooses the reader, as in load.
+    static tlsf::Specification parse(const std::string& text,
+                                     const std::string& path) {
+        return tlsf::parse_document(text, path);
     }
 
     // Throws "<unreadable>: <path>" when @p path cannot be read.
@@ -137,10 +149,14 @@ struct SpecFormat<tlsf::Specification> {
 
 template <>
 struct SpecFormat<psp::Specification> {
-    static constexpr const char* k_extension = ".psp";
+    static constexpr const char* k_files = ".psp";
+    static bool accepts(const std::filesystem::path& path) {
+        return path.extension() == ".psp";
+    }
     static constexpr const char* k_alphabet = "atom alphabets";
 
-    static psp::Specification parse(const std::string& text) {
+    static psp::Specification parse(const std::string& text,
+                                    const std::string& /*path*/) {
         return psp::parse_specification(text);
     }
 

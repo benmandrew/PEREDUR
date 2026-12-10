@@ -1,0 +1,22 @@
+# Written by scripts/seed_corpus.py --lang spectra: 21 headline subjects (p1 and p2 below 0.01, at most 5 a cluster, clusters taking turns up to 0) and 0 trivial controls.
+st-AirportShuttle_AirportShuttle_49__m1
+st-AirportShuttle_AirportShuttle_49__m12
+st-ConvoyCar_ConvoyCarSpec_121__m13
+st-ConvoyCar_ConvoyCarSpec_85__m4
+st-ConvoyCar_ConvoyCarSpec_86__m4
+st-ParkingModule_ParkingSpec_168__m14
+st-ParkingModule_ParkingSpec_168__m4
+st-ParkingModule_ParkingSpec_168__m5
+st-ParkingModule_ParkingSpec_173__m2
+st-ParkingModule_ParkingSpec_173__m9
+st-SimpleVehicle_VehicleSpec_22__m0
+st-SimpleVehicle_VehicleSpec_33__m11
+st-SimpleVehicle_VehicleSpec_39__m9
+st-SimpleVehicle_VehicleSpec_52__m6
+st-SimpleVehicle_VehicleSpec_56__m7
+st-V0_ConvoyCar_ConvoyCarSpec_293__m13
+st-roboticarm_Robot_234__m10
+st-roboticarm_Robot_234__m14
+st-roboticarm_Robot_234__m2
+st-roboticarm_Robot_234__m7
+st-v1_ConvoyCar_ConvoyCarSpec_294__m5
