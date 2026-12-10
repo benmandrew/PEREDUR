@@ -170,9 +170,10 @@ TEST(test_plan_and_fold_matches_the_serial_score) {
 
     std::vector<double> objectives;
     for (const ObjectiveWork& objective : work) {
-        std::vector<double> values;
+        // Sized at construction: GCC 13 at -O3 reports a false
+        // -Wnull-dereference inside the resize of an empty vector.
+        std::vector<double> values(objective.parts.size(), 0.0);
         // Reverse order, since a part may run whenever the pool gets to it.
-        values.resize(objective.parts.size());
         for (std::size_t i = objective.parts.size(); i > 0; --i) {
             values[i - 1] = objective.parts[i - 1].run();
         }
