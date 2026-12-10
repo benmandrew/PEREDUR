@@ -58,9 +58,9 @@ void print_usage(const char* prog) {
         << " [--order O] <subject-dir> [<subject-dir> ...]\n"
         << "\n"
         << "Lints the ideal repairs of one or more subjects. A subject\n"
-        << "directory holds a spec.tlsf, spec.psp or spec.json alongside a\n"
-        << "fixes/\n"
-        << "directory of ideals, which is the layout under examples/.\n"
+        << "directory holds a spec.tlsf, spec.spectra, spec.psp or spec.json\n"
+        << "alongside a fixes/ directory of ideals, which is the layout under\n"
+        << "examples/.\n"
         << "\n"
         << "Each ideal is checked for five properties:\n"
         << "  weakening   the spec implies the ideal under --order, so a "
@@ -237,14 +237,15 @@ std::string subject_name(const std::filesystem::path& dir) {
 }
 
 // Ideal paths for a subject, sorted so the report order is stable across runs.
+template <typename Spec>
 std::vector<std::filesystem::path> ideal_paths(
-    const std::filesystem::path& fixes, const std::string& extension) {
+    const std::filesystem::path& fixes) {
     std::vector<std::filesystem::path> paths;
     if (!std::filesystem::is_directory(fixes)) {
         return paths;
     }
     for (const auto& entry : std::filesystem::directory_iterator(fixes)) {
-        if (entry.path().extension() == extension) {
+        if (SpecFormat<Spec>::accepts(entry.path())) {
             paths.push_back(entry.path());
         }
     }
@@ -308,7 +309,7 @@ std::size_t lint_subject(const std::filesystem::path& dir,
     using Format = SpecFormat<Spec>;
     const Spec spec = Format::load(spec_path.string(), "cannot read file");
     const std::vector<std::filesystem::path> paths =
-        ideal_paths(dir / "fixes", Format::k_extension);
+        ideal_paths<Spec>(dir / "fixes");
     if (paths.empty()) {
         std::cout << subject_name(dir) << ": no ideals\n";
         return 0;
@@ -399,7 +400,10 @@ int main(int argc, char** argv) {
     for (const std::string& name : dirs) {
         const std::filesystem::path dir(name);
         try {
-            const std::filesystem::path tlsf_spec = dir / "spec.tlsf";
+            std::filesystem::path tlsf_spec = dir / "spec.tlsf";
+            if (!std::filesystem::exists(tlsf_spec)) {
+                tlsf_spec = dir / "spec.spectra";
+            }
             const std::filesystem::path json_spec = dir / "spec.json";
             const std::filesystem::path psp_spec = dir / "spec.psp";
             if (std::filesystem::exists(tlsf_spec)) {
@@ -413,7 +417,8 @@ int main(int argc, char** argv) {
                                                         real, order);
             } else {
                 std::cerr << name
-                          << ": no spec.tlsf or spec.json (or spec.psp)\n";
+                          << ": no spec.tlsf or spec.json (or spec.psp or "
+                             "spec.spectra)\n";
                 return 2;
             }
         } catch (const std::exception& exc) {
