@@ -10,6 +10,7 @@
 #include "driver_support.hpp"
 #include "runner/atom_names.hpp"
 #include "runner/spot.hpp"
+#include "tlsf/document.hpp"
 #include "tlsf/specification.hpp"
 
 namespace {
@@ -69,9 +70,9 @@ int main(int argc, const char* const argv[]) {
     }
 
     const std::string path = *spec_path;
-    if (std::filesystem::path(path).extension() != ".tlsf") {
+    if (!tlsf::is_document(path)) {
         std::cerr << path
-                  << ": expected a .tlsf file (FRETISH JSON is not "
+                  << ": expected a .tlsf or .spectra file (FRETISH JSON is not "
                      "supported by mucs)\n";
         return 1;
     }

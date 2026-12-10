@@ -118,6 +118,10 @@ target_sources(peredur_core PRIVATE
     src/psp/lowering.cpp
     src/psp/requirement.cpp
     src/requirement.cpp
+    src/spectra/formulas.cpp
+    src/spectra/lowering.cpp
+    src/spectra/parser.cpp
+    src/spectra/reader.cpp
     src/tlsf/lexer.cpp
     src/tlsf/parser.cpp
     src/tlsf/specification.cpp
@@ -192,6 +196,7 @@ target_sources(peredur_fitness PRIVATE
     src/tlsf/guarantee_parts.cpp
     src/tlsf/implication.cpp
     src/tlsf/order_moves.cpp
+    src/tlsf/document.cpp
     src/tlsf/pipeline.cpp
     src/genetic/filter_report.cpp
     src/genetic/output_gate.cpp

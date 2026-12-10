@@ -18,7 +18,7 @@
 #include "config.hpp"
 #include "runner/black.hpp"
 #include "thread_pool.hpp"
-#include "tlsf/parser.hpp"
+#include "tlsf/document.hpp"
 #include "tlsf/specification.hpp"
 #include "version.hpp"
 
@@ -103,7 +103,7 @@ std::optional<tlsf::Specification> load_tlsf_or_report(
         return std::nullopt;
     }
     try {
-        return tlsf::parse(*contents);
+        return tlsf::parse_document(*contents, path);
     } catch (const std::exception& exc) {
         std::cerr << path << ": " << exc.what() << "\n";
         return std::nullopt;

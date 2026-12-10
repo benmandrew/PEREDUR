@@ -109,6 +109,8 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
 
    api/tlsf/specification
    api/tlsf/parser
+   api/tlsf/document
+   api/spectra/reader
    api/tlsf/writer
    api/tlsf/fitness
    api/tlsf/mucs
