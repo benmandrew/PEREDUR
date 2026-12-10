@@ -14,15 +14,26 @@
 
 name: Docker image
 
-# Not on pull requests. CI already builds and tests the tree on every pull
-# request, so a Dockerfile break is the only thing this run would add there,
-# at two runners for about five minutes each. A break is found on the push to
-# main, before the image is published, since a failed smoke test stops the
-# push.
+# On a pull request only when it changes the compile flags or the image. CI
+# already builds and tests the tree on every pull request, but with clang:
+# this is the one build with Ubuntu's own GCC at -O3, and under -Werror a new
+# warning flag can break it alone. #362 added -Wnull-dereference, which GCC 13
+# reports falsely inside libstdc++, and the break was found only on main. A
+# pull request builds and smoke-tests the image and never pushes it (PUSH
+# below). Any other break is found on the push to main, before the image is
+# published, since a failed smoke test stops the push.
 on:
   push:
     branches: [main]
     tags: ["v*"]
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "cmake/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/docker.yml"
   workflow_dispatch:
 
 env:
