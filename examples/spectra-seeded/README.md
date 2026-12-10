@@ -54,12 +54,12 @@ The fault-class table counts edits in the selected subjects, so a subject with t
 
 ## Imports
 
-The SYNTECH17 files import `DwyerPatterns.spectra` by a relative path, which breaks once a file moves. When the corpus was copied in, each import was rewritten to point back into the vendored copy. `spec.spectra` imports `../../../spectra-syntech/SYNTECH17/patterns/DwyerPatterns.spectra`, and `fixes/base.spectra`, one directory deeper, imports `../../../../spectra-syntech/SYNTECH17/patterns/DwyerPatterns.spectra`. `scripts/seed_corpus.py` does not make this rewrite, so a regenerated corpus needs it made by hand.
+The SYNTECH17 files import `DwyerPatterns.spectra` by a relative path, which breaks once a file moves. PEREDUR's reader checks only the import's name, but the GR(1) tools open the file. So `scripts/seed_corpus.py` rewrites each import of a subject to name, from the subject's own directory, the file its base imports. It does so when it writes a subject and again when `--merge` copies one in, resolving from the base that `seed.json` records, so a run written on another host merges correctly. `spec.spectra` imports `../../../spectra-syntech/SYNTECH17/patterns/DwyerPatterns.spectra`, and `fixes/base.spectra`, one directory deeper, imports `../../../../spectra-syntech/SYNTECH17/patterns/DwyerPatterns.spectra`. `scripts/test_seed_corpus.py` checks that every tracked subject's imports are the ones the merge writes.
 
 ## Files and regeneration
 
 `mutants.csv.gz` has one row per candidate and the stage that dropped it. Only the selected subjects are tracked under `subjects/`.
 
-To regenerate the corpus, generate the probe config, then run `scripts/seed_corpus.py --lang spectra --out <run dir>` and `scripts/probe_seeded.py --corpus <run dir> --config sweep_O_base.toml --budget 3600`. Write the tracked form with `scripts/seed_corpus.py --lang spectra --merge <run dirs> --probe <probe CSVs> --cap 5 --target 0 --trivial 0`, then rewrite each subject's import as "Imports" describes.
+To regenerate the corpus, generate the probe config, then run `scripts/seed_corpus.py --lang spectra --out <run dir>` and `scripts/probe_seeded.py --corpus <run dir> --config sweep_O_base.toml --budget 3600`. Write the tracked form with `scripts/seed_corpus.py --lang spectra --merge <run dirs> --probe <probe CSVs> --cap 5 --target 0 --trivial 0`.
 
 Five clusters is a narrow base for a corpus. The cap of 5 holds `ConvoyCar` and `SimpleVehicle`, with 42 and 58 headline subjects, to 5 each, so neither outweighs the other three clusters, which offer 2, 5 and 4.
