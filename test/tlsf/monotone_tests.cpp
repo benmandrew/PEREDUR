@@ -197,12 +197,12 @@ TEST(test_zero_probability_costs_no_draw) {
     const tlsf::Specification original =
         parse_main("INPUTS { a; } OUTPUTS { c; }\nGUARANTEE { G (a -> F c); }");
     Config off;
-    off.p_monotone = 0.0;
+    off.mutation.p_monotone = 0.0;
     std::size_t drawn = 0;
     for (std::size_t seed = 0; seed < 8; ++seed) {
         const auto counter = std::make_shared<std::size_t>(0);
         std::mt19937 engine(seed);
-        RandomSource source([engine, counter](std::size_t bound) mutable {
+        const RandomSource source([engine, counter](std::size_t bound) mutable {
             ++*counter;
             return static_cast<std::size_t>(
                 bounded_uniform(engine, static_cast<std::uint32_t>(bound)));
@@ -221,9 +221,9 @@ TEST(test_non_zero_probability_changes_offspring) {
     const tlsf::Specification original =
         parse_main("INPUTS { a; } OUTPUTS { c; }\nGUARANTEE { G (a -> F c); }");
     Config off;
-    off.p_monotone = 0.0;
+    off.mutation.p_monotone = 0.0;
     Config armed_cfg = off;
-    armed_cfg.p_monotone = 1.0;
+    armed_cfg.mutation.p_monotone = 1.0;
     expect_some_seed(
         40,
         [&](std::size_t seed) {

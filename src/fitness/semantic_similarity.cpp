@@ -13,6 +13,7 @@
 #include <variant>
 #include <vector>
 
+#include "config/fitness.hpp"
 #include "fitness/model_counter.hpp"
 #include "fitness/slot_mean.hpp"
 #include "fitness/syntactic_similarity.hpp"
@@ -129,7 +130,7 @@ Count cached_count_traces(const std::string& ltl, std::size_t n_total_atoms,
                             std::to_string(n_total_atoms) + "|" +
                             std::to_string(step_count);
     {
-        std::scoped_lock lock(cache_mutex);
+        const std::scoped_lock lock(cache_mutex);
         const auto found = cache.find(key);
         if (found != cache.end()) {
             CountTracesStats::n_hits++;
@@ -140,7 +141,7 @@ Count cached_count_traces(const std::string& ltl, std::size_t n_total_atoms,
     const TransferSystem system =
         build_transfer_system_from_ltl(ltl, n_total_atoms);
     const Count count = count_traces(system, step_count);
-    std::scoped_lock lock(cache_mutex);
+    const std::scoped_lock lock(cache_mutex);
     cache.emplace(key, count);
     return count;
 }
@@ -291,7 +292,7 @@ double semantic_similarity(const Specification& specification,
 
 double semantic_similarity(const Specification& specification,
                            const Specification& other_specification,
-                           const Config& cfg) {
+                           const ModelCountingConfig& cfg) {
     return semantic_similarity(specification, other_specification,
-                               cfg.default_model_counting_bound);
+                               cfg.default_bound);
 }

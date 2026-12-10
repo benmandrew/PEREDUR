@@ -1,0 +1,7 @@
+id: raw-cursor-escape
+valid:
+  - 'void f() { if (stdout_is_tty()) { std::cout << "\r\033[K"; } }'
+  - 'auto s = text.find_first_not_of(" \t\n\r");'
+invalid:
+  - 'void f() { std::cerr << "\r  pairs"; }'
+  - 'void f() { std::cout << "\033[2K"; }'

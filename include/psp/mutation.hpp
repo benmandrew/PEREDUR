@@ -11,12 +11,14 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "genetic/mutation.hpp"
 #include "genetic/random_source.hpp"
 #include "prop_formula.hpp"
 #include "psp/requirement.hpp"
 #include "psp/specification.hpp"
+
+struct Config;
 
 namespace psp {
 

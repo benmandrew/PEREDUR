@@ -32,7 +32,7 @@ cmake --build build                  # incremental
 
 ctest --preset debug [-R <regex>]
 
-cmake --build build --target lint    # cpplint + clang-tidy + cppcheck + gen_configs defaults
+cmake --build build --target lint    # cpplint + clang-tidy + cppcheck + ast-grep + gen_configs defaults
 cmake --build build --target format  # format-ci for a dry run
 ```
 
@@ -59,7 +59,7 @@ Tests use `expect`/`fail` from `test/test_support.hpp` and register themselves w
 
 ### Config and output
 
-- A new TOML key is one row in `k_config_keys` (`src/config/keys.hpp`), which drives the parser, the key spec and `config_json()`; a new enum type also needs its `EnumNames` array in `src/config/enum_names.hpp` and a `ConfigMember` alternative. Its row carries the schema description and template comment; regenerate `schemas/config-schema.json` and `example-config.toml` with `cmake --build build --target config-reference` (the `config_reference` test fails while they are stale). A key in `DEFAULTS` in `scripts/gen_configs.py` is spelt as the TOML key it mirrors, or is in `GEN_CONFIGS_EXEMPT` in `scripts/check_config_schema.py`.
+- A new TOML key is a field in its section's struct under `include/config/` (named as the key, less `_ms` on a `std::chrono` field) and one row in `k_config_keys` (`src/config/keys.hpp`), reached by `config_field<&Config::section, &SectionConfig::key>()`; the row drives the parser, the key spec and `config_json()`. A new enum type goes in `include/config/enums.hpp` and also needs its `EnumNames` array in `src/config/enum_names.hpp` and a `ConfigField` alternative in `ConfigMember`. Code that reads one section takes that section's struct, not `Config`, and a header that only passes a `Config` on forward-declares it. Its row carries the schema description and template comment; regenerate `schemas/config-schema.json` and `example-config.toml` with `cmake --build build --target config-reference` (the `config_reference` test fails while they are stale). A key in `DEFAULTS` in `scripts/gen_configs.py` is spelt as the TOML key it mirrors, or is in `GEN_CONFIGS_EXEMPT` in `scripts/check_config_schema.py`.
 - Moving a C++ default changes what every archived config means: record it under "Config vintage" in `docs/dev/config-and-provenance.md`. Removing a key retires the sweeps and runner profiles that emit it.
 - A new `--diagnostics` counter also joins `write_run_manifest` and bumps `k_schema_version`, with a line under "Run manifest schema versions".
 - A new `peredur` flag joins the table in `src/main.cpp`, or `find_unknown_arg` rejects it.

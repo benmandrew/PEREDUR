@@ -101,13 +101,13 @@ TEST(test_specification_crowding_keeps_the_unlike_members) {
                       outputs()),
     };
     Config cfg;
-    cfg.crowding = Crowding::Specification;
-    cfg.mutation_rate = 0.0;
-    cfg.crossover_rate = 0.0;
-    cfg.elitism_rate = 0.0;
+    cfg.genetic.crowding = Crowding::Specification;
+    cfg.genetic.mutation_rate = 0.0;
+    cfg.genetic.crossover_rate = 0.0;
+    cfg.genetic.elitism_rate = 0.0;
     const AggregateWeightedFitnessFunction fns = constant_fitness();
     const std::vector<ScoredSpecification> population =
-        score_population(cfg, specs, fns);
+        score_population(cfg.runtime, specs, fns);
     const RandomSource source = make_source({}, 0);
     const std::size_t sorts = SpecificationCrowdingStats::n_sorts;
     const std::size_t cuts = SpecificationCrowdingStats::n_cut_fronts;
@@ -202,8 +202,8 @@ Specification two_guarantees() {
 
 Config coverage_config() {
     Config cfg;
-    cfg.p_remove_guarantee = 0.0;
-    cfg.slot_coverage = true;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.mutation.slot_coverage = true;
     return cfg;
 }
 
@@ -237,7 +237,7 @@ TEST(test_slot_coverage_with_equal_weights_draws_uniformly) {
     const RandomSource with = make_source({7, 3, 1, 4}, 0);
     const RandomSource without = make_source({7, 3, 1, 4}, 0);
     Config off = coverage_config();
-    off.slot_coverage = false;
+    off.mutation.slot_coverage = false;
     const Specification lhs =
         mutate_specification(spec, with, coverage_config(), &parent);
     const Specification rhs = mutate_specification(spec, without, off);
@@ -279,7 +279,7 @@ namespace {
 TEST(test_spread_init_weakens_the_targets_round_robin) {
     const Specification original({assumption0()}, {guarantee0(), guarantee1()},
                                  inputs(), outputs());
-    Config cfg;
+    const Config cfg;
     const RandomSource source = make_random_source_from_seed(7);
     // Guarantee 1 refused: the targets are guarantee 1 then assumption 0.
     const std::vector<Specification> seeds =
@@ -375,9 +375,9 @@ TEST(test_flip_lineage_skips_an_unflipped_parent_and_an_unscored_child) {
 
 Config flip_config(bool sideways) {
     Config cfg;
-    cfg.p_remove_guarantee = 0.0;
-    cfg.flip_tabu = 3;
-    cfg.flip_sideways = sideways;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.mutation.flip_tabu = 3;
+    cfg.mutation.flip_sideways = sideways;
     return cfg;
 }
 
@@ -406,7 +406,7 @@ TEST(test_flip_tabu_falls_back_when_every_slot_is_tabu) {
     const Specification lhs =
         mutate_specification(spec, with, flip_config(false), &parent);
     Config off = flip_config(false);
-    off.flip_tabu = 0;
+    off.mutation.flip_tabu = 0;
     const Specification rhs = mutate_specification(spec, without, off, &parent);
     expect(FlipLineageStats::n_fallbacks == fallbacks + 1,
            "flip tabu: an all-tabu list is counted as a fallback");

@@ -42,31 +42,31 @@ SearchOutput<Specification> run_monolithic(
     });
     const std::vector<FilterFunctionT<Specification>> filters =
         get_filter_functions(original, global_sat_checker(),
-                             cfg.max_scoring_failure_rate,
-                             cfg.assumption_vacuity);
-    const std::vector<Specification> seed_population(cfg.population_size,
-                                                     original);
+                             cfg.runtime.max_scoring_failure_rate,
+                             cfg.filters.assumption_vacuity);
+    const std::vector<Specification> seed_population(
+        cfg.genetic.population_size, original);
     SearchResult<Specification> searched = run_generations(
-        cfg, score_population(cfg, seed_population, fitness), fitness, filters,
-        random_source, accumulator, budget, &original);
+        cfg, score_population(cfg.runtime, seed_population, fitness), fitness,
+        filters, random_source, accumulator, budget, &original);
     // On every run, as on FRETISH and PSP. The rule launches no process and
     // draws nothing, and its syntactic memo holds verdicts that are a function
     // of their key alone, so warming it moves no later decision.
     if (const std::optional<std::size_t> status_index =
-            status_objective_index(cfg)) {
+            status_objective_index(cfg.fitness)) {
         DemotionStats::final_front =
             final_front_gutting(searched.population, *status_index);
     }
     RepairTransform<Specification> climb;
-    if (cfg.climb_output) {
+    if (cfg.filters.climb_output) {
         // As on FRETISH and PSP: each climb result is accumulated like any
         // other gate-passing candidate.
         climb = [&cfg, &original, &accumulator, &budget,
                  accepts = climb_gate<Specification>(
                      cfg, status_objective_of(fitness))](
                     const std::vector<Specification>& repairs) {
-            std::vector<Specification> climbed =
-                climb_repairs(repairs, original, accepts, cfg.climb_orders);
+            std::vector<Specification> climbed = climb_repairs(
+                repairs, original, accepts, cfg.filters.climb_orders);
             const std::size_t generation = budget.generations() + 1;
             for (const Specification& spec : climbed) {
                 accumulator.insert(spec, generation);

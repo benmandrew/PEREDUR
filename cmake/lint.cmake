@@ -249,8 +249,31 @@ else()
     )
 endif()
 
+# --- project rules (ast-grep) ---
+
+# The rules in tools/ast-grep/rules/ match the "Rules that fail silently" in
+# CLAUDE.md that a syntax tree can show. `ast-grep test` runs each rule's
+# valid and invalid cases first, so a rule that stops matching fails here.
+peredur_find_program(AST_GREP_EXE NAMES ast-grep)
+if(AST_GREP_EXE)
+    add_custom_target(lint-ast-grep
+        COMMAND ${AST_GREP_EXE} test --skip-snapshot-tests
+        COMMAND ${AST_GREP_EXE} scan src include test bench tools fuzz
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Running ast-grep project rules"
+        VERBATIM
+    )
+else()
+    add_custom_target(lint-ast-grep
+        COMMAND ${CMAKE_COMMAND} -E echo "ast-grep was not found on PATH; lint runs inside nix develop"
+        COMMAND ${CMAKE_COMMAND} -E false
+        COMMENT "ast-grep not available"
+        VERBATIM
+    )
+endif()
+
 # --- aggregate ---
 
 add_custom_target(lint)
 add_dependencies(lint lint-cpplint lint-clang-tidy lint-cppcheck lint-config-schema
-                 lint-solver-entry)
+                 lint-solver-entry lint-ast-grep)

@@ -12,6 +12,7 @@
 #include <variant>
 #include <vector>
 
+#include "config.hpp"
 #include "fitness/status.hpp"
 #include "genetic/binary_kind.hpp"
 #include "genetic/diversity.hpp"
@@ -250,7 +251,7 @@ Timing weaken_within_timing(const timing::WithinTicks& within_ticks,
                    ? timing::within_ticks(grown_ticks(within_ticks.m_ticks * 2))
                    : timing::eventually();
     }
-    std::size_t index = random_source.next_index(3);
+    const std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
@@ -276,7 +277,7 @@ Timing strengthen_for_timing(const timing::ForTicks& for_ticks,
                    ? timing::for_ticks(grown_ticks(for_ticks.m_ticks * 2))
                    : timing::always();
     }
-    std::size_t index = random_source.next_index(3);
+    const std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
@@ -308,7 +309,7 @@ Timing strengthen_within_timing(const timing::WithinTicks& within_ticks,
                    ? timing::within_ticks((within_ticks.m_ticks + 1) / 2)
                    : timing::after_ticks(within_ticks.m_ticks - 1);
     }
-    std::size_t index = random_source.next_index(3);
+    const std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
@@ -612,15 +613,16 @@ Timing with_stop(const Timing& timing, Formula stop) {
     return timing::until(std::move(stop));
 }
 
-// The monotone arm, offered ahead of the general rewrite. cfg.p_monotone is
-// read before the RandomSource is touched, so at 0 the arm costs no draw and
-// the breeding stream is what it was before it existed. @p free_rewrite, where
-// given, is set when the rewrite is the general one, which has no direction.
+// The monotone arm, offered ahead of the general rewrite.
+// cfg.mutation.p_monotone is read before the RandomSource is touched, so at 0
+// the arm costs no draw and the breeding stream is what it was before it
+// existed. @p free_rewrite, where given, is set when the rewrite is the general
+// one, which has no direction.
 Formula rewrite_field(const Formula& field,
                       const std::vector<std::string>& atoms,
                       std::optional<MonotoneDirection> direction,
-                      const Config& cfg, const RandomSource& random_source,
-                      bool* free_rewrite) {
+                      const MutationConfig& cfg,
+                      const RandomSource& random_source, bool* free_rewrite) {
     if (cfg.p_monotone > 0.0 && direction.has_value() && !atoms.empty() &&
         random_source.next_real() < cfg.p_monotone) {
         return monotone_rewrite(field, *direction, atoms, random_source);
@@ -673,7 +675,7 @@ Timing mutate_timing_scaled(const Timing& timing, Direction direction,
                             StepScale scale) {
     assert(random_source);
     const bool strengthen = global_strengthen(direction, scope);
-    Timing moved =
+    const Timing moved =
         strengthen
             ? strengthen_timing(timing, timing_pool, random_source, scale)
             : weaken_timing(timing, timing_pool, random_source, scale);
@@ -701,8 +703,8 @@ namespace {
 // True when the timing arm moving @p requirement in @p direction moves it off
 // Always or Eventually. Such a move has no single edge to take instead, since
 // each extreme moves only into a donated timing, so under a step scale the
-// arm's rate is what scales. Every other timing keeps cfg.p_timing and scales
-// inside its tick-count step.
+// arm's rate is what scales. Every other timing keeps cfg.mutation.p_timing and
+// scales inside its tick-count step.
 bool moves_off_extreme(const Requirement& requirement, Direction direction) {
     return global_strengthen(direction, requirement.m_scope.m_kind)
                ? std::holds_alternative<timing::Eventually>(
@@ -717,14 +719,14 @@ Requirement mutate_requirement_tracked(
     const std::vector<std::string>& condition_atoms, Direction direction,
     const std::vector<Timing>& timing_pool,
     const std::vector<std::string>& mode_pool,
-    const RandomSource& random_source, const Config& cfg, bool* free_rewrite,
-    StepScale scale) {
+    const RandomSource& random_source, const MutationConfig& cfg,
+    bool* free_rewrite, StepScale scale) {
     Requirement mutated = requirement;
-    // Under cfg.p_monotone these two rewrites move along the implication order
-    // and are direction-agnostic otherwise, rewriting the propositional
-    // structure freely and relying on the population filters to discard
-    // candidates that moved the wrong way. The key defaults to 0, so that is
-    // still what a run does unless it is turned on.
+    // Under cfg.p_monotone these two rewrites move along the
+    // implication order and are direction-agnostic otherwise, rewriting the
+    // propositional structure freely and relying on the population filters to
+    // discard candidates that moved the wrong way. The key defaults to 0, so
+    // that is still what a run does unless it is turned on.
     if (random_source.next_real() < cfg.p_response) {
         mutated.m_response =
             rewrite_field(requirement.m_response, atoms,
@@ -791,7 +793,7 @@ Requirement mutate_requirement(const Requirement& requirement,
                                const std::vector<Timing>& timing_pool,
                                const std::vector<std::string>& mode_pool,
                                const RandomSource& random_source,
-                               const Config& cfg) {
+                               const MutationConfig& cfg) {
     return mutate_requirement_tracked(requirement, atoms, condition_atoms,
                                       direction, timing_pool, mode_pool,
                                       random_source, cfg, nullptr, StepScale{});
@@ -907,9 +909,9 @@ Specification add_assumption(const Specification& specification,
     if (random_source.next_bool()) {
         response = Formula::make_unary(Formula::Kind::Not, response);
     }
-    Formula condition =
-        add_assumption_condition(assumption_condition_pool(specification),
-                                 random_source, cfg.p_conditional_assumption);
+    Formula condition = add_assumption_condition(
+        assumption_condition_pool(specification), random_source,
+        cfg.mutation.p_conditional_assumption);
     if (condition == response) {
         condition = Formula::make_unary(Formula::Kind::Not, condition);
         condition.remove_double_negation();
@@ -942,8 +944,8 @@ psp::Specification add_assumption(const psp::Specification& specification,
     std::vector<std::string> pool = specification.m_in_atoms;
     pool.insert(pool.end(), specification.m_out_atoms.begin(),
                 specification.m_out_atoms.end());
-    Formula condition = add_assumption_condition(pool, random_source,
-                                                 cfg.p_conditional_assumption);
+    Formula condition = add_assumption_condition(
+        pool, random_source, cfg.mutation.p_conditional_assumption);
     if (condition == response) {
         condition = Formula::make_unary(Formula::Kind::Not, condition);
         condition.remove_double_negation();
@@ -1009,7 +1011,7 @@ std::optional<Spec> structural_action(const Spec& specification,
     // has an input, since the response of an added assumption must be one; a
     // spec without inputs spends no draw here and goes on to the rewrites.
     if (!specification.m_in_atoms.empty() &&
-        random_source.next_real() < cfg.p_add_assumption) {
+        random_source.next_real() < cfg.mutation.p_add_assumption) {
         return add_assumption(specification, random_source, cfg);
     }
     // The mirror action: delete a guarantee. Never the last live one, since a
@@ -1017,7 +1019,7 @@ std::optional<Spec> structural_action(const Spec& specification,
     // nothing and is no repair at all. The probability is read before the draw
     // so that a zero costs no draw at all, which is what lets a config set it
     // to 0 and reproduce a run from before the operator existed.
-    if (cfg.p_remove_guarantee > 0.0) {
+    if (cfg.mutation.p_remove_guarantee > 0.0) {
         const std::vector<std::size_t> removable =
             removable_guarantee_indices(specification);
         // The floor is on live guarantees, not removable ones: removing the
@@ -1026,8 +1028,8 @@ std::optional<Spec> structural_action(const Spec& specification,
         // against it is the same one either way.
         const double rate =
             scale.m_factor.has_value()
-                ? scaled_share(cfg.p_remove_guarantee, *scale.m_factor)
-                : cfg.p_remove_guarantee;
+                ? scaled_share(cfg.mutation.p_remove_guarantee, *scale.m_factor)
+                : cfg.mutation.p_remove_guarantee;
         if (!removable.empty() && count_live_guarantees(specification) > 1 &&
             random_source.next_real() < rate) {
             if (scale.m_factor.has_value()) {
@@ -1040,7 +1042,7 @@ std::optional<Spec> structural_action(const Spec& specification,
     return std::nullopt;
 }
 
-// Which way Config::direction_gated_mutation lets a mutation move the whole
+// Which way MutationConfig::direction_gated lets a mutation move the whole
 // specification, read from what breeding knows about the parent.
 enum class Gate : std::uint8_t {
     // No gate: the key is off, or there is no context or status.
@@ -1053,7 +1055,7 @@ enum class Gate : std::uint8_t {
 
 template <typename Spec>
 Gate gate_of(const Config& cfg, const ParentContextT<Spec>* parent) {
-    if (!cfg.direction_gated_mutation || parent == nullptr ||
+    if (!cfg.mutation.direction_gated || parent == nullptr ||
         !parent->status.has_value()) {
         return Gate::None;
     }
@@ -1075,7 +1077,7 @@ bool admitted_by_gate(Gate gate, const Spec& parent, const Spec& child) {
     return true;
 }
 
-// The step scale Config::step_scaling sets from @p parent's status:
+// The step scale MutationConfig::step_scaling sets from @p parent's status:
 // `1 + k * (1 - 2 * status)`, above 1 for a parent more than half way from
 // realizable and below it nearer. A parent without a status is unscaled. With
 // the key at 0 a mutation it would otherwise scale is tallied instead. Nothing
@@ -1085,17 +1087,17 @@ StepScale step_scale(const Config& cfg, const ParentContextT<Spec>* parent) {
     if (parent == nullptr || !parent->status.has_value()) {
         return {};
     }
-    if (cfg.step_scaling <= 0.0) {
+    if (cfg.mutation.step_scaling <= 0.0) {
         StepScalingStats::n_unscaled++;
         return {std::nullopt, true};
     }
     StepScalingStats::n_scaled++;
     const double status = std::clamp(*parent->status, 0.0, 1.0);
-    return {1.0 + (cfg.step_scaling * (1.0 - (2.0 * status))), false};
+    return {1.0 + (cfg.mutation.step_scaling * (1.0 - (2.0 * status))), false};
 }
 
 // A realizable parent's steps back towards its original, each marked where
-// Config::bisect_steps moved it to the midpoint of its timing chain.
+// MutationConfig::bisect_steps moved it to the midpoint of its timing chain.
 template <typename Spec>
 struct BackSteps {
     std::vector<typename OrderedLanguage<Spec>::Step> m_steps;
@@ -1139,7 +1141,7 @@ BackSteps<Spec> steps_back(const Spec& specification,
     back.m_steps =
         OrderedLanguage<Spec>::steps_towards(specification, *parent->original);
     back.m_bisected.assign(back.m_steps.size(), false);
-    if (cfg.bisect_steps) {
+    if (cfg.mutation.bisect_steps) {
         for (std::size_t i = 0; i < back.m_steps.size(); ++i) {
             back.m_bisected[i] = bisect_step(specification, back.m_steps[i]);
         }
@@ -1149,8 +1151,8 @@ BackSteps<Spec> steps_back(const Spec& specification,
 
 // A position among @p n_steps steps followed by @p slots, global slot
 // indices of @p specification: one next_index over them all, or under
-// Config::slot_coverage, where @p parent lends coverage counts and the slot
-// weights 1 / (1 + c) are unequal, one next_real over the weights instead.
+// MutationConfig::slot_coverage, where @p parent lends coverage counts and the
+// slot weights 1 / (1 + c) are unequal, one next_real over the weights instead.
 // The slot weights are scaled to sum to the number of slots, so the steps
 // keep their share of the draw and only the choice among the slots moves.
 template <typename Spec>
@@ -1195,14 +1197,14 @@ std::size_t draw_position(std::size_t n_steps,
     return total - 1;
 }
 
-// Under Config::flip_tabu without Config::flip_sideways, drops from @p slots
-// the slots @p parent's lineage holds tabu, unless that would leave none.
-// Draws nothing.
+// Under MutationConfig::flip_tabu without MutationConfig::flip_sideways, drops
+// from @p slots the slots @p parent's lineage holds tabu, unless that would
+// leave none. Draws nothing.
 template <typename Spec>
 void skip_flipped(const ParentContextT<Spec>* parent, const Config& cfg,
                   std::vector<std::size_t>* slots) {
-    if (cfg.flip_tabu == 0 || cfg.flip_sideways || parent == nullptr ||
-        parent->flipped_slots.empty()) {
+    if (cfg.mutation.flip_tabu == 0 || cfg.mutation.flip_sideways ||
+        parent == nullptr || parent->flipped_slots.empty()) {
         return;
     }
     std::vector<std::size_t> allowed;
@@ -1223,11 +1225,12 @@ void skip_flipped(const ParentContextT<Spec>* parent, const Config& cfg,
     *slots = std::move(allowed);
 }
 
-// True where Config::flip_sideways rewrites slot @p idx sideways.
+// True where MutationConfig::flip_sideways rewrites slot @p idx sideways.
 template <typename Spec>
 bool sideways_slot(const ParentContextT<Spec>* parent, const Config& cfg,
                    std::size_t idx) {
-    return cfg.flip_tabu > 0 && cfg.flip_sideways && parent != nullptr &&
+    return cfg.mutation.flip_tabu > 0 && cfg.mutation.flip_sideways &&
+           parent != nullptr &&
            std::binary_search(parent->flipped_slots.begin(),
                               parent->flipped_slots.end(), idx);
 }
@@ -1345,7 +1348,7 @@ Spec exchange(const Spec& specification, BackSteps<Spec>& back,
 template <typename Spec>
 std::vector<std::size_t> targeted_mutation_slots(
     const Spec& specification, const std::vector<std::size_t>& weakenable,
-    const ParentContextT<Spec>& parent, const Config& cfg) {
+    const ParentContextT<Spec>& parent, const MutationConfig& cfg) {
     using Language = OrderedLanguage<Spec>;
     using Req = typename Language::Requirement;
     if (!parent.status.has_value()) {
@@ -1392,10 +1395,10 @@ std::vector<std::size_t> targeted_mutation_slots(
 
 template std::vector<std::size_t> targeted_mutation_slots(
     const Specification&, const std::vector<std::size_t>&, const ParentContext&,
-    const Config&);
+    const MutationConfig&);
 template std::vector<std::size_t> targeted_mutation_slots(
     const psp::Specification&, const std::vector<std::size_t>&,
-    const ParentContextT<psp::Specification>&, const Config&);
+    const ParentContextT<psp::Specification>&, const MutationConfig&);
 
 namespace {
 
@@ -1405,11 +1408,11 @@ template <typename Spec>
 void narrow_by_blame(const Spec& specification,
                      const ParentContextT<Spec>* parent, const Config& cfg,
                      std::vector<std::size_t>* weakenable) {
-    if (!cfg.blame_targeted_slots || parent == nullptr) {
+    if (!cfg.mutation.blame_targeted_slots || parent == nullptr) {
         return;
     }
-    std::vector<std::size_t> targeted =
-        targeted_mutation_slots(specification, *weakenable, *parent, cfg);
+    std::vector<std::size_t> targeted = targeted_mutation_slots(
+        specification, *weakenable, *parent, cfg.mutation);
     if (targeted.empty()) {
         return;
     }
@@ -1461,7 +1464,7 @@ Spec mutate_specification_impl(const Spec& specification,
     // How a realizable parent strengthens; Towards for every other parent, so
     // the key is read only under the gate.
     const GateRealizable mode =
-        strengthening ? cfg.gate_realizable : GateRealizable::Towards;
+        strengthening ? cfg.mutation.gate_realizable : GateRealizable::Towards;
     // A realizable parent's strengthenings, each proved by classify_move and
     // moving one field, tombstone or appended assumption back towards the
     // original. Empty without the gate, and under Free, which takes none.
@@ -1623,4 +1626,27 @@ void DirectionGateStats::settle(
     std::optional<std::size_t> status_index) {
     const std::scoped_lock lock(g_step_pending_mutex);
     settle_steps(scored, status_index, g_psp_step_pending);
+}
+
+Requirement OrderedLanguage<Specification>::mutate_slot(
+    const Requirement& req, const Specification& spec,
+    const MutationPools& pools, Direction direction,
+    const RandomSource& random_source, const Config& cfg, bool* free_rewrite,
+    StepScale scale) {
+    // Trigger atoms come from the inputs alone where there are any (see
+    // mutate_specification).
+    const std::vector<std::string>& condition_atoms =
+        spec.m_in_atoms.empty() ? pools.atoms : spec.m_in_atoms;
+    return mutate_requirement_tracked(
+        req, pools.atoms, condition_atoms, direction, pools.timings,
+        spec.m_modes, random_source, cfg.mutation, free_rewrite, scale);
+}
+
+Config OrderedLanguage<Specification>::free_rewrite_rates(const Config& cfg) {
+    Config free = cfg;
+    free.mutation.p_timing = 0.0;
+    free.mutation.p_condition_type = 0.0;
+    free.mutation.p_scope = 0.0;
+    free.mutation.p_monotone = 0.0;
+    return free;
 }

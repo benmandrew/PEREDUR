@@ -109,105 +109,105 @@ std::string render_trace(const DrawTrace& trace) {
 Config golden_config() {
     Config cfg;
     // Re-pinned from Nsga2Truncate when that scheme was removed on 2026-10-30.
-    cfg.selection_scheme = SelectionScheme::Nsga2Apportion;
+    cfg.genetic.selection_scheme = SelectionScheme::Nsga2Apportion;
     // Pinned rather than left to the default, the same discipline
     // p_remove_guarantee follows below: this is the one Config field the
     // breeding path reads whose default has moved before, and a later move
     // must fail this suite rather than re-record itself silently.
-    cfg.elitism_rate = 0.1;
+    cfg.genetic.elitism_rate = 0.1;
     // Strictly between 0 and 1: probability_check short-circuits without
     // drawing at exactly 0.0 or 1.0, which would leave its own draws untested.
-    cfg.crossover_rate = 0.75;
-    cfg.mutation_rate = 0.75;
-    cfg.p_trigger = 0.5;
-    cfg.p_response = 0.5;
-    cfg.p_timing = 0.15;
-    cfg.p_add_assumption = 0.05;
+    cfg.genetic.crossover_rate = 0.75;
+    cfg.genetic.mutation_rate = 0.75;
+    cfg.mutation.p_trigger = 0.5;
+    cfg.mutation.p_response = 0.5;
+    cfg.mutation.p_timing = 0.15;
+    cfg.mutation.p_add_assumption = 0.05;
     // Pinned explicitly rather than left to the struct default, like every
     // other field here: the goldens below record the draw stream this operator
     // takes part in, so a later change to the default must fail this suite
     // rather than silently re-record it.
-    cfg.p_remove_guarantee = 0.05;
-    cfg.p_conditional_assumption = 0.25;
+    cfg.mutation.p_remove_guarantee = 0.05;
+    cfg.mutation.p_conditional_assumption = 0.25;
     // Pinned at 0 rather than their 0.15 default: at 0 each arm returns before
     // touching the RandomSource, which keeps the counts below equal to the ones
     // recorded before scopes existed.
-    cfg.p_condition_type = 0.0;
-    cfg.p_scope = 0.0;
+    cfg.mutation.p_condition_type = 0.0;
+    cfg.mutation.p_scope = 0.0;
     // The same, for the monotone arm and its 0.25 default: at 0 rewrite_field
     // returns to mutate_formula without drawing, so the goldens hold what they
     // held before the arm existed.
-    cfg.p_monotone = 0.0;
+    cfg.mutation.p_monotone = 0.0;
     // At its default: no golden specification carries a stop timing, so the
     // arm returns before the RandomSource at any value. Pinned so a golden that
     // gains one fails here rather than re-recording.
-    cfg.p_stop = 0.15;
+    cfg.mutation.p_stop = 0.15;
     // Off, against its default of on since 2026-12-08. The golden fitness has
     // no status objective, so the arm would leave every list alone even on;
     // pinned so that a golden gaining one fails here rather than re-recording.
-    cfg.blame_targeted_slots = false;
+    cfg.mutation.blame_targeted_slots = false;
     // On, its default; it is read only under blame_targeted_slots, which is
     // off above. Pinned so that flipping its default is a decision.
-    cfg.blame_realizable = true;
+    cfg.mutation.blame_realizable = true;
     // Off, its default: selection then runs no proof, so the goldens hold what
     // they held before the rule existed.
-    cfg.maximality_demotion = false;
+    cfg.genetic.maximality_demotion = false;
     // Objective, its default: the diversity keys draw nothing, and this one
     // changes only the order within a front. Pinned so that a move of the
     // default fails here rather than re-recording.
-    cfg.crowding = Crowding::Objective;
-    cfg.novelty = false;
-    cfg.novelty_tiebreak = false;
-    cfg.slot_coverage = false;
-    cfg.spread_init = false;
-    cfg.flip_tabu = 0;
-    cfg.flip_sideways = false;
+    cfg.genetic.crowding = Crowding::Objective;
+    cfg.genetic.novelty = false;
+    cfg.genetic.novelty_tiebreak = false;
+    cfg.mutation.slot_coverage = false;
+    cfg.genetic.spread_init = false;
+    cfg.mutation.flip_tabu = 0;
+    cfg.mutation.flip_sideways = false;
     // Off, its default, and inert while demotion is off.
-    cfg.maximality_removal = false;
+    cfg.genetic.maximality_removal = false;
     // At its default of 0 the order crossover returns before reading a verdict
     // or drawing. The golden fitness has no status objective, so no parent
     // here reads realizable at any value; pinned so that stays a decision.
-    cfg.p_order_crossover = 0.0;
+    cfg.genetic.p_order_crossover = 0.0;
     // Off, its default. The golden fitness has no status objective, so the
     // gate would stay shut even on; pinned so that a golden gaining one fails
     // here rather than re-recording.
-    cfg.direction_gated_mutation = false;
+    cfg.mutation.direction_gated = false;
     // Towards, the gate's behaviour before the key existed (the default is
     // Exchange). The gate is off above, so no golden reads it; pinned so that
     // a golden gaining a status objective fails here rather than re-recording.
-    cfg.gate_realizable = GateRealizable::Towards;
+    cfg.mutation.gate_realizable = GateRealizable::Towards;
     // Off, their defaults. At 0 the scale reads no status and the tick-count
     // steps draw as they did before it existed; bisection draws nothing even
     // on and acts only under the gate. Pinned so that a golden gaining a
     // status objective fails here rather than re-recording.
-    cfg.step_scaling = 0.0;
-    cfg.bisect_steps = false;
+    cfg.mutation.step_scaling = 0.0;
+    cfg.mutation.bisect_steps = false;
     // Off, its default. The stage draws nothing even on, and the golden
     // fitness has no status objective to record origins against; pinned so
     // that a golden gaining one fails here rather than re-recording.
-    cfg.parent_verdict_filter = false;
+    cfg.filters.parent_verdict = false;
     // At their defaults. Evolution here runs without filters, and neither key
     // draws: the order decides only the final implication filter, and the
     // assumption-vacuity row is a filter stage. Pinned so that moving either
     // default is a decision.
-    cfg.implication_order = ImplicationOrder::Pair;
-    cfg.assumption_vacuity = true;
-    cfg.parallel = 1;
+    cfg.filters.implication_order = ImplicationOrder::Pair;
+    cfg.filters.assumption_vacuity = true;
+    cfg.runtime.parallel = 1;
     // Off, though on is the default since 2026-12-05: the goldens were
     // recorded with execs, and a faster Spot call decides some
     // timeout-bounded queries an exec does not.
-    cfg.spot_server = false;
+    cfg.runtime.spot_server = false;
     // The PSP arms, at 0. A FRETISH golden never reaches them; pinned so that
     // a golden that does fails here rather than re-recording.
-    cfg.psp_p_pattern = 0.0;
-    cfg.psp_p_scope_kind = 0.0;
-    cfg.psp_p_count = 0.0;
-    cfg.psp_p_p = 0.0;
-    cfg.psp_p_s = 0.0;
-    cfg.psp_p_q = 0.0;
-    cfg.psp_p_r = 0.0;
-    cfg.psp_p_t = 0.0;
-    cfg.psp_p_z = 0.0;
+    cfg.psp.p_pattern = 0.0;
+    cfg.psp.p_scope_kind = 0.0;
+    cfg.psp.p_count = 0.0;
+    cfg.psp.p_p = 0.0;
+    cfg.psp.p_s = 0.0;
+    cfg.psp.p_q = 0.0;
+    cfg.psp.p_r = 0.0;
+    cfg.psp.p_t = 0.0;
+    cfg.psp.p_z = 0.0;
     return cfg;
 }
 
@@ -271,7 +271,7 @@ GoldenRun run_golden_evolution() {
     const RandomSource source = make_recording_source(k_seed, trace);
 
     std::vector<ScoredSpecification> population =
-        score_population(cfg, golden_population(), fns);
+        score_population(cfg.runtime, golden_population(), fns);
     for (std::size_t gen = 0; gen < k_generations; ++gen) {
         population = evolve_generation(cfg, population, k_target_size,
                                        k_elitism_size, fns, {}, source);
@@ -420,22 +420,22 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
         auto trace = std::make_shared<DrawTrace>();
         const RandomSource source = make_recording_source(k_seed, trace);
         mutate_requirement(req, atoms, atoms, Direction::Weaken, timings, modes,
-                           source, cfg);
+                           source, cfg.mutation);
         return trace->draws.size();
     };
 
     Config off;
-    off.p_response = 0.0;
-    off.p_trigger = 0.0;
-    off.p_timing = 0.0;
-    off.p_condition_type = 0.0;
-    off.p_scope = 0.0;
-    off.p_stop = 0.0;
-    off.p_monotone = 0.0;
+    off.mutation.p_response = 0.0;
+    off.mutation.p_trigger = 0.0;
+    off.mutation.p_timing = 0.0;
+    off.mutation.p_condition_type = 0.0;
+    off.mutation.p_scope = 0.0;
+    off.mutation.p_stop = 0.0;
+    off.mutation.p_monotone = 0.0;
     const std::size_t baseline = count_draws(off);
 
     Config condition_type_on = off;
-    condition_type_on.p_condition_type = 0.5;
+    condition_type_on.mutation.p_condition_type = 0.5;
     expect(count_draws(condition_type_on) == baseline + 1,
            "p_condition_type: the arm must cost exactly one draw when on and "
            "none at 0, got " +
@@ -443,7 +443,7 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
                std::to_string(baseline));
 
     Config scope_on = off;
-    scope_on.p_scope = 0.5;
+    scope_on.mutation.p_scope = 0.5;
     expect(count_draws(scope_on) == baseline + 1,
            "p_scope: the arm must cost exactly one draw when on and none at 0, "
            "got " +
@@ -453,7 +453,7 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
     // The stop arm is gated on the requirement holding a stop as well, so on
     // this one it costs nothing even when certain to fire.
     Config stop_on = off;
-    stop_on.p_stop = 1.0;
+    stop_on.mutation.p_stop = 1.0;
     expect(count_draws(stop_on) == baseline,
            "p_stop: the arm must cost no draw on a requirement without a stop, "
            "got " +
@@ -466,7 +466,7 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
         auto trace = std::make_shared<DrawTrace>();
         const RandomSource source = make_recording_source(k_seed, trace);
         mutate_requirement(stopped, atoms, atoms, Direction::Weaken, timings,
-                           modes, source, cfg);
+                           modes, source, cfg.mutation);
         return trace->draws.size();
     };
     expect(count_stop_draws(off) == baseline &&
@@ -484,14 +484,14 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
         auto trace = std::make_shared<DrawTrace>();
         const RandomSource source = make_recording_source(k_seed, trace);
         mutate_requirement(req, atoms, atoms, Direction::Weaken, timings, modes,
-                           source, cfg);
+                           source, cfg.mutation);
         return render_trace(*trace);
     };
 
     Config response_on = off;
-    response_on.p_response = 1.0;
+    response_on.mutation.p_response = 1.0;
     Config monotone_on = response_on;
-    monotone_on.p_monotone = 1.0;
+    monotone_on.mutation.p_monotone = 1.0;
     expect(render_draws(monotone_on) != render_draws(response_on),
            "p_monotone: turning the arm on must change the draw stream, or "
            "the zero-cost guard above is passing over a dead arm");
@@ -515,10 +515,10 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
         return render_trace(*trace);
     };
     Config breeding = golden_config();
-    breeding.crossover_rate = 1.0;
-    breeding.mutation_rate = 0.0;
+    breeding.genetic.crossover_rate = 1.0;
+    breeding.genetic.mutation_rate = 0.0;
     Config order_on = breeding;
-    order_on.p_order_crossover = 1.0;
+    order_on.genetic.p_order_crossover = 1.0;
     expect(render_breeding(breeding, k_status_realizable) ==
                render_breeding(order_on, k_status_unrealizable),
            "p_order_crossover: at 0, or on parents with no verdict, the arm "
@@ -562,7 +562,7 @@ TEST(test_slot_targeting_costs_no_draw_when_off) {
     };
 
     Config off = golden_config();
-    off.p_remove_guarantee = 0.0;
+    off.mutation.p_remove_guarantee = 0.0;
     const Outcome without = mutate(off, nullptr);
     const Outcome with = mutate(off, &parent);
     expect(with.trace == without.trace && with.mutated == without.mutated,
@@ -574,7 +574,7 @@ TEST(test_slot_targeting_costs_no_draw_when_off) {
                std::to_string(without.slot_bound));
 
     Config targeting_on = off;
-    targeting_on.blame_targeted_slots = true;
+    targeting_on.mutation.blame_targeted_slots = true;
     const std::size_t before = SlotTargetingStats::n_targeted.load();
     const Outcome targeted = mutate(targeting_on, &parent);
     expect(targeted.slot_bound == 2,
@@ -627,7 +627,7 @@ TEST(test_direction_gate_costs_no_draw_when_off) {
     }
 
     Config gate_on = off;
-    gate_on.direction_gated_mutation = true;
+    gate_on.mutation.direction_gated = true;
     const DrawTrace strengthened = mutate(gate_on, &realizable).first;
     // Without the gate the add-assumption arm's next_real opens the stream;
     // with it a realizable parent opens on the draw over steps and slots.
@@ -674,14 +674,14 @@ TEST(test_step_scaling_costs_no_draw_when_off) {
     };
 
     Config off = golden_config();
-    off.p_timing = 1.0;
-    off.bisect_steps = true;
+    off.mutation.p_timing = 1.0;
+    off.mutation.bisect_steps = true;
     Config gate_on = off;
-    gate_on.direction_gated_mutation = true;
+    gate_on.mutation.direction_gated = true;
     Config gate_unbisected = gate_on;
-    gate_unbisected.bisect_steps = false;
+    gate_unbisected.mutation.bisect_steps = false;
     Config scaled = off;
-    scaled.step_scaling = 1.0;
+    scaled.mutation.step_scaling = 1.0;
     constexpr std::size_t k_seeds = 64;
     const std::size_t scaled_before = StepScalingStats::n_scaled.load();
     bool scaled_moved = false;
@@ -735,8 +735,8 @@ TEST(test_demotion_run_is_pinned_with_removal_off) {
     constexpr std::uint64_t k_expected_hash = 14105344584807068880ULL;
 
     Config cfg = golden_config();
-    cfg.maximality_demotion = true;
-    cfg.maximality_removal = false;
+    cfg.genetic.maximality_demotion = true;
+    cfg.genetic.maximality_removal = false;
     const AggregateWeightedFitnessFunction fns(
         {{[](const Specification&) { return k_status_realizable; }, 1.0,
           "status"},
@@ -745,7 +745,7 @@ TEST(test_demotion_run_is_pinned_with_removal_off) {
     auto trace = std::make_shared<DrawTrace>();
     const RandomSource source = make_recording_source(k_seed, trace);
     std::vector<ScoredSpecification> population =
-        score_population(cfg, golden_population(), fns);
+        score_population(cfg.runtime, golden_population(), fns);
     for (std::size_t gen = 0; gen < k_generations; ++gen) {
         population = evolve_generation(cfg, population, k_target_size,
                                        k_elitism_size, fns, {}, source);
@@ -799,9 +799,9 @@ TEST(test_tlsf_slot_targeting_costs_no_draw) {
         };
 
     Config off = golden_config();
-    off.p_add_assumption = 0.0;
-    off.p_remove_guarantee = 0.0;
-    off.tlsf_p_assumption = 0.0;
+    off.mutation.p_add_assumption = 0.0;
+    off.mutation.p_remove_guarantee = 0.0;
+    off.tlsf.mutation.p_assumption = 0.0;
     const Outcome without = mutate(off, nullptr);
     const Outcome with = mutate(off, &parent);
     expect(with.draws == without.draws && with.mutated == without.mutated,
@@ -812,7 +812,7 @@ TEST(test_tlsf_slot_targeting_costs_no_draw) {
            "tlsf blame: off, the slot draw should index all three guarantees");
 
     Config targeting_on = off;
-    targeting_on.blame_targeted_slots = true;
+    targeting_on.mutation.blame_targeted_slots = true;
     const std::size_t before = SlotTargetingStats::n_targeted.load();
     const Outcome targeted = mutate(targeting_on, &parent);
     expect(targeted.draws.size() == without.draws.size(),

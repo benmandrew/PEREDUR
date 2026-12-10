@@ -194,7 +194,7 @@ TEST(test_every_submitted_task_runs) {
 TEST(test_foreground_tasks_run_before_queued_background_ones) {
     ThreadPool pool(1);
     std::promise<void> release;
-    std::shared_future<void> gate = release.get_future().share();
+    const std::shared_future<void> gate = release.get_future().share();
     pool.submit([gate] { gate.wait(); });
 
     std::mutex order_mutex;
@@ -245,7 +245,7 @@ TEST(test_idle_workers_counts_waiting_workers_less_queued_tasks) {
            "idle_workers: a pool with nothing to do should report every "
            "worker idle");
     std::promise<void> release;
-    std::shared_future<void> gate = release.get_future().share();
+    const std::shared_future<void> gate = release.get_future().share();
     std::vector<std::promise<void>> done(2);
     pool.submit([gate, &done] {
         gate.wait();

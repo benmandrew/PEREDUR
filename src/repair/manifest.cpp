@@ -145,7 +145,7 @@ nlohmann::json config_json(const Config& cfg) {
         nlohmann::json& slot = (*section)[entry.key];
         std::visit(
             [&](auto member) {
-                const auto& field = cfg.*member;
+                const auto& field = member.cref(cfg);
                 using Field = std::decay_t<decltype(field)>;
                 if constexpr (std::is_same_v<Field,
                                              std::chrono::milliseconds>) {

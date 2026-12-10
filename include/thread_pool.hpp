@@ -80,7 +80,7 @@ class ThreadPool {
                 TaskPriority priority = TaskPriority::Foreground) {
         const SolverMechanism mechanism = SolverCallScope::current();
         {
-            std::scoped_lock lock(m_mutex);
+            const std::scoped_lock lock(m_mutex);
             std::queue<Queued>& queue =
                 priority == TaskPriority::Foreground ? m_tasks : m_background;
             queue.push({std::move(task), mechanism});
@@ -130,10 +130,10 @@ class ThreadPool {
 /// the hardware concurrency, floored at 1.
 std::size_t available_parallelism();
 
-/// Sets how many workers global_thread_pool() starts, from Config::parallel.
-/// Zero means available_parallelism(), which is also what a caller that never
-/// sets it gets. Call once at startup: the pool is built on first use and never
-/// resized, so a later call has no effect.
+/// Sets how many workers global_thread_pool() starts, from
+/// RuntimeConfig::parallel. Zero means available_parallelism(), which is also
+/// what a caller that never sets it gets. Call once at startup: the pool is
+/// built on first use and never resized, so a later call has no effect.
 void set_thread_pool_size(std::size_t size);
 
 /// Returns the process-lifetime thread pool shared by all bounded-async

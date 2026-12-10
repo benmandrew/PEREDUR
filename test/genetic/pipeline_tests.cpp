@@ -34,7 +34,7 @@ std::vector<StageObservation> observe_generation(
     const Config cfg;
     const AggregateWeightedFitnessFunction fns = constant_fitness();
     const std::vector<ScoredSpecification> pop =
-        score_population(cfg, specs, fns);
+        score_population(cfg.runtime, specs, fns);
     std::vector<StageObservation> seen;
     evolve_generation(
         cfg, pop, k_target_size, elitism_size, fns, filters, make_source({}, 0),

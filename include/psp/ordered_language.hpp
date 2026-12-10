@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/mutation.hpp"
 #include "genetic/order_step.hpp"
 #include "genetic/ordered_language.hpp"
@@ -22,6 +21,8 @@
 #include "psp/requirement.hpp"
 #include "psp/specification.hpp"
 #include "runner/spot.hpp"
+
+struct Config;
 
 namespace psp {
 
@@ -200,12 +201,5 @@ struct OrderedLanguage<psp::Specification> {
 
     /// @p cfg with the pattern, scope and count arms and the monotone form
     /// off, leaving the free formula rewrites.
-    static Config free_rewrite_rates(const Config& cfg) {
-        Config free = cfg;
-        free.psp_p_pattern = 0.0;
-        free.psp_p_scope_kind = 0.0;
-        free.psp_p_count = 0.0;
-        free.p_monotone = 0.0;
-        return free;
-    }
+    static Config free_rewrite_rates(const Config& cfg);
 };

@@ -78,9 +78,9 @@ TEST(test_status_objective_index_matches_the_factory) {
         for (const double semantic : {0.0, 0.2}) {
             for (const double status : {0.0, 0.7}) {
                 Config cfg;
-                cfg.fitness_weight_syntactic = syntactic;
-                cfg.fitness_weight_semantic = semantic;
-                cfg.fitness_weight_status = status;
+                cfg.fitness.weight_syntactic = syntactic;
+                cfg.fitness.weight_semantic = semantic;
+                cfg.fitness.weight_status = status;
                 if (syntactic + semantic + status == 0.0) {
                     continue;
                 }
@@ -94,7 +94,7 @@ TEST(test_status_objective_index_matches_the_factory) {
                     }
                     ++position;
                 }
-                expect(status_objective_index(cfg) == expected,
+                expect(status_objective_index(cfg.fitness) == expected,
                        "status_objective_index: disagrees with the factory");
             }
         }
@@ -214,7 +214,7 @@ TEST(test_unproved_slot_takes_a_parent_on_a_coin) {
     const Specification rhs =
         spec({assumption0()},
              {make_req("a", "y", timing::after_ticks(2)), guarantee1()});
-    for (const std::size_t coin : {0, 1}) {
+    for (const std::size_t coin : {0U, 1U}) {
         const RandomSource source = make_source({coin}, 0);
         const OrderCrossoverOutcome outcome =
             join_crossover(lhs, rhs, 1, source);
@@ -275,9 +275,9 @@ std::vector<Scored<Specification>> realizable_population() {
 
 TEST(test_breed_joins_realizable_parents) {
     Config cfg;
-    cfg.crossover_rate = 1.0;
-    cfg.mutation_rate = 0.0;
-    cfg.p_order_crossover = 1.0;
+    cfg.genetic.crossover_rate = 1.0;
+    cfg.genetic.mutation_rate = 0.0;
+    cfg.genetic.p_order_crossover = 1.0;
     const std::size_t attempted_before =
         OrderCrossoverStats::n_attempted[static_cast<std::size_t>(
             OrderCrossoverKind::Join)];
@@ -304,11 +304,11 @@ TEST(test_breed_joins_realizable_parents) {
 // off, and the crossover-free run shows what mutation did.
 TEST(test_breed_leaves_a_mutant_to_the_graft) {
     Config cfg;
-    cfg.mutation_rate = 1.0;
-    cfg.crossover_rate = 1.0;
-    cfg.p_order_crossover = 1.0;
+    cfg.genetic.mutation_rate = 1.0;
+    cfg.genetic.crossover_rate = 1.0;
+    cfg.genetic.p_order_crossover = 1.0;
     Config mutate_only = cfg;
-    mutate_only.crossover_rate = 0.0;
+    mutate_only.genetic.crossover_rate = 0.0;
     const auto attempted = [] {
         return OrderCrossoverStats::n_attempted[static_cast<std::size_t>(
                                                     OrderCrossoverKind::Join)]

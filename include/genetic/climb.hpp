@@ -15,10 +15,11 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "fitness/function.hpp"
 #include "genetic/ordered_language.hpp"
 #include "requirement.hpp"
+
+struct Config;
 
 /// The climb's counters, for `--diagnostics` and `run.json`.
 struct ClimbStats {

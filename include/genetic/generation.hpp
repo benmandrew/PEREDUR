@@ -21,7 +21,6 @@
 #include <vector>
 
 #include "bounded_async.hpp"
-#include "config.hpp"
 #include "fitness/function.hpp"
 #include "genetic/crossover.hpp"
 #include "genetic/diversity.hpp"
@@ -34,6 +33,9 @@
 #include "runner/black.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/ordered_language.hpp"
+
+struct Config;
+struct RuntimeConfig;
 
 /// Whether a filter's rejects may be re-admitted to keep a generation alive.
 ///
@@ -148,7 +150,7 @@ struct NonDeduced {
 /// @param kind             Whether the fallback may re-admit this filter's
 ///                         rejects
 /// @param max_failure_rate Fraction of one call's input whose predicate may
-///                         throw (Config::max_scoring_failure_rate)
+///                         throw (RuntimeConfig::max_scoring_failure_rate)
 /// @return                 A filter that applies the predicate element-wise
 /// @throws std::runtime_error if more predicates threw than are tolerated
 template <typename Spec = Specification>
@@ -171,6 +173,11 @@ inline std::size_t tolerated_failures(double rate, std::size_t n) {
         n - 1, std::max<std::size_t>(
                    1, static_cast<std::size_t>(rate * static_cast<double>(n))));
 }
+
+/// tolerated_failures at @p cfg's max_scoring_failure_rate, the rule
+/// score_population holds a generation to. Out of line, so that this header
+/// needs RuntimeConfig only as a forward declaration.
+std::size_t tolerated_scoring_failures(const RuntimeConfig& cfg, std::size_t n);
 
 /// Candidates a per-generation filter rejected because its check threw (see
 /// make_predicate_filter), reported at the end of a run beside ScoringStats.
@@ -197,8 +204,8 @@ struct FilterErrorStats {
 
 /// An individual whose fitness scoring throws is dropped from the returned
 /// population rather than aborting the run (see
-/// Config::max_scoring_failure_rate). Every drop is tallied here so it is
-/// reported at the end of a run: a silent drop must never be mistaken for a
+/// RuntimeConfig::max_scoring_failure_rate). Every drop is tallied here so it
+/// is reported at the end of a run: a silent drop must never be mistaken for a
 /// clean sweep.
 struct ScoringStats {
     /// Distinct error messages are capped: a message names the offending
@@ -446,9 +453,9 @@ std::vector<PartAddress> part_addresses(
 ///
 /// An individual whose scoring throws is dropped: the returned population is
 /// shorter than @p population, in the same relative order. Above
-/// Config::max_scoring_failure_rate of the population the failure is taken to
-/// be systematic (a missing or broken external tool) rather than specific to
-/// one formula, and the run aborts instead of evolving noise.
+/// RuntimeConfig::max_scoring_failure_rate of the population the failure is
+/// taken to be systematic (a missing or broken external tool) rather than
+/// specific to one formula, and the run aborts instead of evolving noise.
 ///
 /// @param cfg               Algorithm configuration (max_scoring_failure_rate)
 /// @param population        The population to score
@@ -464,7 +471,7 @@ std::vector<PartAddress> part_addresses(
 ///                            population failed to score
 template <typename Spec, typename Fitness>
 std::vector<Scored<Spec>> score_population(
-    const Config& cfg, const std::vector<Spec>& population,
+    const RuntimeConfig& cfg, const std::vector<Spec>& population,
     const Fitness& fitness_function,
     const GenerationProgressCallback& on_progress = nullptr) {
     assert(!fitness_function.empty());
@@ -522,7 +529,7 @@ std::vector<Scored<Spec>> score_population(
         }));
 
     const std::size_t tolerated =
-        tolerated_failures(cfg.max_scoring_failure_rate, population.size());
+        tolerated_scoring_failures(cfg, population.size());
     if (errors.size() > tolerated) {
         throw std::runtime_error(
             "scoring failed for " + std::to_string(errors.size()) + " of " +
@@ -553,7 +560,7 @@ std::vector<Scored<Spec>> score_population(
 /// braced-init-list population (from which the Spec template parameter cannot
 /// be deduced); forwards to the generic template.
 inline std::vector<ScoredSpecification> score_population(
-    const Config& cfg, const std::vector<Specification>& population,
+    const RuntimeConfig& cfg, const std::vector<Specification>& population,
     const AggregateWeightedFitnessFunction& fitness_function,
     const GenerationProgressCallback& on_progress = nullptr) {
     return score_population<Specification, AggregateWeightedFitnessFunction>(
@@ -672,6 +679,18 @@ std::optional<std::size_t> status_objective_index(const Fitness& fitness) {
 void insert_parent_verdict_stage(
     std::vector<PipelineStage<Specification>>& filters);
 
+/// What evolve_generation reads from a Config itself, built out of line so
+/// that this header needs Config only as a forward declaration.
+struct GenerationSettings {
+    const RuntimeConfig* runtime = nullptr;
+    bool maximality_demotion = false;
+    bool parent_verdict = false;
+};
+
+/// The GenerationSettings of @p cfg, which must outlive them. Asserts that
+/// the crossover and mutation rates are probabilities.
+GenerationSettings generation_settings(const Config& cfg);
+
 /// Evolves a population for one generation:
 ///   1. Order the population best-first under @p cfg's selection scheme —
 ///      descending weighted fitness for WeightedAverage, the NSGA-II
@@ -738,15 +757,14 @@ std::vector<Scored<Spec>> evolve_generation(
     DiversityStateOf<Spec>* diversity = nullptr) {
     assert(random_source);
     assert(!fitness_functions.empty());
-    assert(cfg.crossover_rate >= 0.0 && cfg.crossover_rate <= 1.0);
-    assert(cfg.mutation_rate >= 0.0 && cfg.mutation_rate <= 1.0);
     assert(!population.empty());
+    const GenerationSettings settings = generation_settings(cfg);
 
     GenerationContext<Spec> ctx(
         cfg, population, target_size, elitism_size, random_source,
-        [&cfg, &fitness_functions,
+        [runtime = settings.runtime, &fitness_functions,
          &on_progress](const std::vector<Spec>& candidates) {
-            return score_population(cfg, candidates, fitness_functions,
+            return score_population(*runtime, candidates, fitness_functions,
                                     on_progress);
         },
         budget);
@@ -756,12 +774,12 @@ std::vector<Scored<Spec>> evolve_generation(
         diversity->begin_generation();
     }
     ctx.m_status_objective = fitness_functions.objective_index("status");
-    if (cfg.maximality_demotion) {
+    if (settings.maximality_demotion) {
         ctx.m_status_index = status_objective_index(fitness_functions);
     }
     std::vector<PipelineStage<Spec>> filters = filter_stages(filter_functions);
     if constexpr (std::is_same_v<Spec, Specification>) {
-        if (cfg.parent_verdict_filter) {
+        if (settings.parent_verdict) {
             insert_parent_verdict_stage(filters);
         }
     }

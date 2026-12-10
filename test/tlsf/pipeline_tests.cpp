@@ -56,13 +56,13 @@ TEST(test_run_repair_end_to_end) {
         write_text(dir / "spec.tlsf", k_unrealizable_arbiter);
 
     Config cfg;
-    cfg.generations = 2;
-    cfg.population_size = 20;
-    cfg.parallel = 1;
-    cfg.default_model_counting_bound = 3;
+    cfg.genetic.generations = 2;
+    cfg.genetic.population_size = 20;
+    cfg.runtime.parallel = 1;
+    cfg.model_counting.default_bound = 3;
 
     const RandomSource random_source = make_random_source_from_seed(1234);
-    SearchBudget budget(cfg, SearchBudget::Clock::now());
+    SearchBudget budget(cfg.genetic, SearchBudget::Clock::now());
     expect(tlsf::run_repair(input_path.string(), dir.string(), cfg,
                             random_source, budget)
                .has_value(),
@@ -73,7 +73,7 @@ TEST(test_run_repair_end_to_end) {
             entry.path().filename() == "spec.tlsf") {
             continue;
         }
-        std::ifstream repair(entry.path());
+        const std::ifstream repair(entry.path());
         std::ostringstream contents;
         contents << repair.rdbuf();
         const tlsf::Specification spec = tlsf::parse(contents.str());
@@ -87,7 +87,7 @@ TEST(test_run_repair_end_to_end) {
             (entry.path().stem().string() + ".fitness.json");
         expect(std::filesystem::exists(fitness_path),
                "pipeline: each repair has a .fitness.json sidecar");
-        std::ifstream fitness_stream(fitness_path);
+        const std::ifstream fitness_stream(fitness_path);
         std::ostringstream fitness_contents;
         fitness_contents << fitness_stream.rdbuf();
         const nlohmann::json record =

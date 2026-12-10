@@ -28,7 +28,7 @@ TEST(test_syntactic_self_similarity_is_one) {
 
 TEST(test_semantic_self_similarity_is_one) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const tlsf::Specification spec =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { G(r -> F g); }");
     bool found = false;
@@ -50,7 +50,7 @@ TEST(test_semantic_self_similarity_is_one) {
 // beside three unchanged slots scoring 1, so both similarities give 3/4.
 TEST(test_similarity_counts_an_added_assumption_as_a_slot) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const std::string guarantees =
         "GUARANTEE { G !(g1 && g2); G (r1 -> g1); G (r2 -> g2); }";
     const tlsf::Specification original =
@@ -95,7 +95,7 @@ double semantic_score(const tlsf::Specification& spec,
 // `a`, and `G (a & X !a)` has none, so the two scores differ.
 TEST(test_semantic_similarity_boxes_the_invariants) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const std::string atoms = "INPUTS { r; } OUTPUTS { a; } ";
     const auto score = [&](const std::string& section,
                            const std::string& original,
@@ -192,7 +192,7 @@ TEST(test_status_components_box_the_invariants) {
 // must therefore refuse the ASSERT part of the strict specification alone.
 TEST(test_status_mrs_walks_under_strict_semantics) {
     Config cfg;
-    cfg.status_grading = StatusGrading::Mrs;
+    cfg.fitness.status_grading = StatusGrading::Mrs;
     const std::string body =
         "INPUTS { r; } OUTPUTS { g; } REQUIRE { r; } ASSERT { X r; } "
         "GUARANTEE { G (g <-> r); }";
@@ -212,7 +212,7 @@ TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {
     // MRS walk screens the whole specification for satisfiability first, so
     // the pair never reaches the walk.
     Config cfg;
-    cfg.status_grading = StatusGrading::Mrs;
+    cfg.fitness.status_grading = StatusGrading::Mrs;
     const tlsf::Specification spec =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { g; !g; }");
     expect(tlsf_status(spec, cfg) == k_status_component_unsatisfiable,
@@ -226,7 +226,7 @@ TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {
 // conjuncts contradict.
 TEST(test_status_aurus_grades_by_which_side_survives) {
     Config cfg;
-    cfg.status_grading = StatusGrading::Aurus;
+    cfg.fitness.status_grading = StatusGrading::Aurus;
     const std::string atoms = "INPUTS { r; } OUTPUTS { g; } ";
     expect(tlsf_status(
                parse_main(atoms + "ASSUME { r; !r; } GUARANTEE { g; !g; }"),
@@ -260,7 +260,7 @@ TEST(test_status_aurus_does_not_penalise_an_ill_separated_spec) {
         "GUARANTEE { G (r -> g); }");
     expect(tlsf_status(spec, cfg) < k_status_realizable,
            "aurus: the MRS walk keeps an ill-separated spec below 1.0");
-    cfg.status_grading = StatusGrading::Aurus;
+    cfg.fitness.status_grading = StatusGrading::Aurus;
     expect(tlsf_status(spec, cfg) == k_status_realizable,
            "aurus: the AuRUS ladder scores an ill-separated but realizable "
            "spec 1.0");
@@ -268,7 +268,7 @@ TEST(test_status_aurus_does_not_penalise_an_ill_separated_spec) {
 
 TEST(test_aggregate_scores_in_unit_interval) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const tlsf::Specification spec =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { G(g <-> r); }");
     const auto fitness = tlsf_get_fitness_function(spec, cfg);

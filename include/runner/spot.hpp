@@ -75,7 +75,7 @@ class Ltl2tgbaAbandoned : public std::runtime_error {
 /// and raised as an error, so the offending individual is dropped rather than
 /// stalling the run on an unbounded deterministic-automaton blowup. Zero (the
 /// default) disables the timeout. Set once at startup from
-/// Config::ltl2tgba_timeout.
+/// RuntimeConfig::ltl2tgba_timeout.
 void set_ltl2tgba_timeout(std::chrono::milliseconds timeout);
 
 struct Ltl2tgbaStats {
@@ -365,14 +365,14 @@ class RealizabilityChecker {
     /// reported as undecided — ltlsynt has no internal timeout, and the genetic
     /// search occasionally generates synthesis queries that run for minutes.
     /// Zero (the default) disables the timeout. Set once at startup from
-    /// Config::ltlsynt_timeout.
+    /// RuntimeConfig::ltlsynt_timeout.
     static void set_timeout(std::chrono::milliseconds timeout);
 
     /// How long the first, decomposed ltlsynt attempt may run before the
     /// query is asked again with `--decompose=no` in the rest of the per-call
     /// timeout (process-global, like set_timeout). Zero (the default), or a
     /// budget at or above a non-zero timeout, makes one attempt. Set once at
-    /// startup from Config::ltlsynt_decompose_budget.
+    /// startup from RuntimeConfig::ltlsynt_decompose_budget.
     static void set_decompose_budget(std::chrono::milliseconds budget);
 
     /// Which engine decides queries: ltlsynt alone, the symbolic backend first
@@ -597,9 +597,9 @@ struct BudgetScreen {
 /// string when there is nothing to say.
 ///
 /// A specification whose own query exceeds @p budget does not lose the 0.1% of
-/// calls the budget was tuned to shed (see Config::ltlsynt_timeout): it loses
-/// all of them. Every candidate scores undecided, so the status objective is a
-/// constant that still costs a full budget per distinct candidate, and the
+/// calls the budget was tuned to shed (see RuntimeConfig::ltlsynt_timeout): it
+/// loses all of them. Every candidate scores undecided, so the status objective
+/// is a constant that still costs a full budget per distinct candidate, and the
 /// final gate rejects even a correct repair. The failure is invisible from
 /// outside -- the run completes, reports no repairs, and reads as a search that
 /// found nothing.

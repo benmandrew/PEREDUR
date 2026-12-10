@@ -250,7 +250,8 @@ TEST(test_stream_gives_the_climb_and_the_output) {
                          std::make_pair(lhs, rhs)) != stronger_than.end();
     };
     const Config cfg;
-    StreamingMaximalFilter<Specification> stream(cfg, std::move(rules), {});
+    StreamingMaximalFilter<Specification> stream(cfg.runtime, std::move(rules),
+                                                 {});
     const std::vector<Specification> accumulated = {lost_weak, held_strong,
                                                     lost_strong};
     for (const Specification& spec : accumulated) {
@@ -648,7 +649,7 @@ TEST(test_gate_reads_the_status_objective_it_is_given) {
         "  GUARANTEE { G (g0 <-> r0); }\n"
         "}\n");
     Config cfg;
-    cfg.status_grading = StatusGrading::Mrs;
+    cfg.fitness.status_grading = StatusGrading::Mrs;
     expect(passes_output_gate(spec, cfg),
            "gate: a realizable specification passes on its own status call");
     const FitnessFunctionT<tlsf::Specification> below_top =

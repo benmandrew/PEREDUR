@@ -134,7 +134,7 @@ TEST(test_orders_are_permutations_of_the_steps) {
         for (std::size_t i = 0; i < slot.size(); ++i) {
             std::size_t found = 0;
             for (const Step& other : ordered) {
-                found += other.m_result == slot[i].m_result ? 1 : 0;
+                found += other.m_result == slot[i].m_result ? 1U : 0U;
             }
             expect(found == 1, "climb: ordering keeps each step once");
             expect(ordered[i].m_result == again[i].m_result,
@@ -224,7 +224,7 @@ TEST(test_climbed_repair_is_maximal_over_its_steps) {
                                      ConditionType::Trigger),
                             never_grant()});
     Config cfg;
-    cfg.assumption_vacuity = false;
+    cfg.filters.assumption_vacuity = false;
     const ClimbPredicate gate = climb_gate(cfg, nullptr);
     expect(!passes_output_gate(original, cfg),
            "climb: the original fails the gate");
@@ -255,7 +255,7 @@ TEST(test_climb_restores_only_what_stays_realizable) {
         spec({}, {make_req("req", "grant", timing::within_ticks(5),
                            ConditionType::Trigger),
                   removed(never_grant())});
-    Config cfg;
+    const Config cfg;
     const std::vector<Specification> climbed =
         climb_repairs({start, start}, original, climb_gate(cfg, nullptr));
     expect(climbed.size() == 1,
@@ -276,7 +276,7 @@ TEST(test_extra_orders_give_distinct_results) {
         {never_request()}, {make_req("req", "grant", timing::within_ticks(3),
                                      ConditionType::Trigger),
                             removed(never_grant())});
-    Config cfg;
+    const Config cfg;
     const ClimbPredicate gate = climb_gate(cfg, nullptr);
     const std::vector<Specification> climbed =
         climb_repairs({start}, original, gate, 4);

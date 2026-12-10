@@ -1,0 +1,12 @@
+id: population-front-as-best
+language: cpp
+severity: warning
+message: Report best fitness as the population maximum, not its first member
+ignores:
+  - test/**
+rule:
+  any:
+    - kind: subscript_expression
+      regex: 'population\w*(\(\))?\s*\[\s*0\s*\]$'
+    - kind: call_expression
+      regex: 'population\w*(\(\))?\s*\.\s*front\s*\(\s*\)$'

@@ -43,23 +43,23 @@ using spot_internal::signature_of;
 namespace {
 
 // Per-call wall-clock budget for the ltlsynt exec, in milliseconds; 0 disables
-// the timeout. Set once at startup from Config::ltlsynt_timeout, read by every
-// worker, hence atomic. ltlsynt normally decides in milliseconds, but hard
-// synthesis queries the genetic search stumbles onto can run for minutes with
-// no upper bound, so an unbounded run stalls on the tail.
+// the timeout. Set once at startup from RuntimeConfig::ltlsynt_timeout, read by
+// every worker, hence atomic. ltlsynt normally decides in milliseconds, but
+// hard synthesis queries the genetic search stumbles onto can run for minutes
+// with no upper bound, so an unbounded run stalls on the tail.
 std::atomic<std::int64_t> g_ltlsynt_timeout_ms{0};
 
 // How long the decomposed attempt may run before the query is re-asked without
 // decomposition, in milliseconds; 0 makes one attempt. Set once at startup
-// from Config::ltlsynt_decompose_budget.
+// from RuntimeConfig::ltlsynt_decompose_budget.
 std::atomic<std::int64_t> g_ltlsynt_decompose_budget_ms{0};
 
 // Per-call wall-clock budget for the ltl2tgba counting exec, in milliseconds; 0
-// disables the timeout. Set once at startup from Config::ltl2tgba_timeout, read
-// by every scoring worker, hence atomic. Mirrors g_ltlsynt_timeout_ms: ltl2tgba
-// has no internal timeout and its -D determinization can run unbounded on the
-// deeply nested formulae the search builds, orphaning a multi-GB process when
-// the run is torn down.
+// disables the timeout. Set once at startup from
+// RuntimeConfig::ltl2tgba_timeout, read by every scoring worker, hence atomic.
+// Mirrors g_ltlsynt_timeout_ms: ltl2tgba has no internal timeout and its -D
+// determinization can run unbounded on the deeply nested formulae the search
+// builds, orphaning a multi-GB process when the run is torn down.
 std::atomic<std::int64_t> g_ltl2tgba_timeout_ms{0};
 
 // runtime.realizability_backend and runtime.symbolic_timeout_ms, set once at
@@ -407,7 +407,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
     static std::unordered_set<std::string> timed_out;
     static std::mutex cache_mutex;
     {
-        std::scoped_lock lock(cache_mutex);
+        const std::scoped_lock lock(cache_mutex);
         const auto found = cache.find(key);
         if (found != cache.end()) {
             Ltl2tgbaStats::n_cache_hits++;
@@ -441,7 +441,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         // result or stalling the run. execute_and_capture has already
         // SIGKILLed and reaped the child, so no process is left behind.
         {
-            std::scoped_lock lock(cache_mutex);
+            const std::scoped_lock lock(cache_mutex);
             record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
             timed_out.insert(key);
         }
@@ -453,7 +453,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         // it (rather than letting the throw drop the individual) keeps a
         // genuinely-true formula from counting against the run's
         // max_scoring_failure_rate tolerance.
-        std::scoped_lock lock(cache_mutex);
+        const std::scoped_lock lock(cache_mutex);
         record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
         Ltl2tgbaStats::n_tautology_substitutions++;
         cache.emplace(key, k_universal_hoa);
@@ -464,7 +464,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         // campaign's cgroup, and the kernel kills the child. That says no more
         // about the formula than a timeout does, so it is scored the same way.
         {
-            std::scoped_lock lock(cache_mutex);
+            const std::scoped_lock lock(cache_mutex);
             record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
             Ltl2tgbaStats::n_killed++;
             timed_out.insert(key);
@@ -480,7 +480,7 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
                                  std::to_string(result.m_exit_code) +
                                  " for formula: " + formula);
     }
-    std::scoped_lock lock(cache_mutex);
+    const std::scoped_lock lock(cache_mutex);
     record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
     cache.emplace(key, result.m_output);
     return result.m_output;
@@ -575,7 +575,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
         sides.m_assumption_requirements.size() == sides.m_assumptions.size();
     std::optional<ReuseQuery> reuse;
     {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         const auto found = m_cache.find(cache_key);
         if (found != m_cache.end()) {
             n_cache_hits++;
@@ -610,7 +610,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     const std::optional<bool> symbolic_verdict =
         decide_symbolically(inputs, outputs, sides);
     if (symbolic_verdict.has_value() && !g_symbolic_shadow.load()) {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         remember_verdict(cache_key, scope, have_sides, assumption_ids,
                          guarantee_ids, symbolic_verdict);
         return symbolic_verdict;
@@ -622,7 +622,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
                          outputs, sides);
             // Recorded exactly as an ltlsynt verdict is, so the subsumption
             // passes read a routed answer like any other.
-            std::scoped_lock lock(m_cache_mutex);
+            const std::scoped_lock lock(m_cache_mutex);
             n_satisfiability_routed++;
             remember_verdict(cache_key, scope, have_sides, assumption_ids,
                              guarantee_ids, satisfiable);
@@ -630,7 +630,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
         }
     }
     {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         if (fretish_sides && m_reuse_min_guarantees > 0 &&
             guarantee_ids.size() >= m_reuse_min_guarantees &&
             controller_reuse_available() && reuse_pays()) {
@@ -663,7 +663,7 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
         store_controller(*reuse, controller);
     }
     {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         record_exec<RealizabilityChecker>(result, SolverTool::Ltlsynt);
         count_exec_outcome(result, realizable);
         if (reasked) {
@@ -750,7 +750,7 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
         keys.push_back(symbolic::decline_key(conjunct));
     }
     {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         for (const std::string& key : keys) {
             if (m_symbolic_declined.count(key) != 0) {
                 SymbolicStats::n_cached_declines++;
@@ -760,7 +760,7 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
     }
     for (std::size_t idx = 0; idx < roles->size(); ++idx) {
         if (symbolic::screened_out((*roles)[idx])) {
-            std::scoped_lock lock(m_cache_mutex);
+            const std::scoped_lock lock(m_cache_mutex);
             SymbolicStats::n_screened++;
             m_symbolic_declined.insert(keys[idx]);
             return std::nullopt;
@@ -780,7 +780,7 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
     const symbolic::Outcome outcome =
         raised ? symbolic::Outcome{std::nullopt, false, std::nullopt, true}
                : symbolic::read_outcome(result, roles->size());
-    std::scoped_lock lock(m_cache_mutex);
+    const std::scoped_lock lock(m_cache_mutex);
     record_exec<SymbolicStats>(result, SolverTool::Symgame);
     SymbolicStats::n_runs++;
     SolverCallStats::record_call(SolverTool::Symgame);
@@ -825,7 +825,7 @@ void RealizabilityChecker::check_shadow(const std::optional<bool>& symbolic,
         return;
     }
     if (*symbolic == *engine) {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         SymbolicStats::n_shadow_agreements++;
         return;
     }

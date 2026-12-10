@@ -118,6 +118,8 @@
             llvm.clang-tools
             cppcheck
             cpplint
+            # lint-ast-grep: the project rules in tools/ast-grep/rules/
+            ast-grep
 
             # fuzz/ltl_equivalence_fuzzer (PEREDUR_FUZZ): -fsanitize=fuzzer
             # (libFuzzer) is a clang/compiler-rt feature with no GCC

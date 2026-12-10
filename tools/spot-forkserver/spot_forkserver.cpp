@@ -276,7 +276,7 @@ struct Descriptors {
     int argc = 0;
     if (size > 0) {
         char* cursor = g_arg_bytes.data();
-        char* const end = cursor + size;
+        const char* const end = cursor + size;
         while (cursor < end && std::cmp_less(argc, k_max_args)) {
             g_argv[static_cast<std::size_t>(argc)] = cursor;
             ++argc;
@@ -301,8 +301,9 @@ struct Descriptors {
         _exit(k_unserved_exit);
     }
     // exit, not _exit: it flushes stdio and runs the tool's static
-    // destructors, as the tool's own return from main would.
-    std::exit(tool(argc, g_argv.data()));
+    // destructors, as the tool's own return from main would. The child of
+    // this single-threaded server has one thread, so exit is safe here.
+    std::exit(tool(argc, g_argv.data()));  // NOLINT(concurrency-mt-unsafe)
 }
 
 // Waits until `child` exits, killing it on any byte from the server, which

@@ -118,7 +118,7 @@ namespace {
 SemanticTerms tlsf_semantic_similarity_terms(
     const tlsf::Specification& spec, const tlsf::Specification& original,
     const Config& cfg) {
-    const std::size_t bound = cfg.default_model_counting_bound;
+    const std::size_t bound = cfg.model_counting.default_bound;
     SemanticTerms terms;
     const auto spec_sections = tlsf::sections_of(spec);
     const auto original_sections = tlsf::sections_of(original);
@@ -208,7 +208,7 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
     }
     SatisfiabilityChecker& sat = global_sat_checker();
     RealizabilityChecker& real = global_real_checker();
-    if (cfg.status_grading == StatusGrading::Aurus) {
+    if (cfg.fitness.status_grading == StatusGrading::Aurus) {
         // Sides rather than section formulae, and no component tier.
         // assumption_ltl() and guarantee_ltl() are AuRUS's own environment and
         // system formulae -- INITIALLY & G REQUIRE & ASSUME against PRESET &
@@ -249,7 +249,7 @@ double tlsf_status(const tlsf::Specification& spec, const Config& cfg,
         },
         admission_order,
         "(" + spec.assumption_ltl() + ") & (" + spec.guarantee_ltl() + ")",
-        cfg.mrs_speculation_depth,
+        cfg.runtime.mrs_speculation_depth,
         refused_slots != nullptr ? &refused_parts : nullptr);
     if (refused_slots != nullptr) {
         // Several parts can come from one conjunct. The parts ascend, and so

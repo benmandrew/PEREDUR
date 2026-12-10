@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <optional>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "genetic/generation.hpp"
 #include "runner/black.hpp"
 #include "tlsf/specification.hpp"

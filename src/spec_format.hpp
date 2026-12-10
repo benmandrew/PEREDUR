@@ -8,8 +8,8 @@
 #include <system_error>
 #include <vector>
 
-#include "config.hpp"
 #include "config/enum_names.hpp"
+#include "config/enums.hpp"
 #include "driver_support.hpp"
 #include "filter/implication_check.hpp"
 #include "filter/vacuity.hpp"

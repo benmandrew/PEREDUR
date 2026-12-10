@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "bounded_async.hpp"
+#include "config.hpp"
 #include "filter/bloat.hpp"
 #include "filter/correctness.hpp"
 #include "filter/implication.hpp"
@@ -150,6 +151,20 @@ std::vector<FilterFunctionT<Spec>> get_filter_functions(
         }
     }
     return filters;
+}
+
+std::size_t tolerated_scoring_failures(const RuntimeConfig& cfg,
+                                       std::size_t n) {
+    return tolerated_failures(cfg.max_scoring_failure_rate, n);
+}
+
+GenerationSettings generation_settings(const Config& cfg) {
+    assert(cfg.genetic.crossover_rate >= 0.0 &&
+           cfg.genetic.crossover_rate <= 1.0);
+    assert(cfg.genetic.mutation_rate >= 0.0 &&
+           cfg.genetic.mutation_rate <= 1.0);
+    return {&cfg.runtime, cfg.genetic.maximality_demotion,
+            cfg.filters.parent_verdict};
 }
 
 void insert_parent_verdict_stage(

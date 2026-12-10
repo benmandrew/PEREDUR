@@ -9,6 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "config.hpp"
 #include "genetic/diversity.hpp"
 #include "repair_file.hpp"
 #include "serialisation.hpp"
@@ -39,8 +40,9 @@ std::vector<ScoredSpecification> spread_population(
         fitness_function.record_and_fitness(original_spec);
     (void)fitness;
     const std::vector<Specification> seeds = spread_initial_population(
-        original_spec, record.refused, cfg.population_size, cfg, random_source);
-    return score_population(cfg, seeds, fitness_function);
+        original_spec, record.refused, cfg.genetic.population_size, cfg,
+        random_source);
+    return score_population(cfg.runtime, seeds, fitness_function);
 }
 
 namespace {

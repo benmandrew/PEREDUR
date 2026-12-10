@@ -1,6 +1,6 @@
 // The refused guarantees the MRS walk reports, the fitness cache that carries
-// them to breeding, and the slot choice Config::blame_targeted_slots makes
-// from them.
+// them to breeding, and the slot choice MutationConfig::blame_targeted_slots
+// makes from them.
 
 #include <algorithm>
 #include <cstddef>
@@ -142,7 +142,7 @@ TEST(test_mrs_refused_slots_match_the_kept_set) {
 
 TEST(test_cache_hit_restores_the_refused_set) {
     Config cfg;
-    cfg.fitness_weight_semantic = 0.0;
+    cfg.fitness.weight_semantic = 0.0;
     const Specification spec = conflicting_spec();
     // A guarantee whose response can never hold scores 0 at the component
     // tier, before any walk on the serial path. The split path runs its walk
@@ -156,9 +156,9 @@ TEST(test_cache_hit_restores_the_refused_set) {
     const AggregateWeightedFitnessFunction split =
         get_fitness_function(spec, cfg);
     const std::vector<ScoredSpecification> fresh =
-        score_population(cfg, {spec, unsatisfiable}, split);
+        score_population(cfg.runtime, {spec, unsatisfiable}, split);
     const std::vector<ScoredSpecification> cached =
-        score_population(cfg, {spec, unsatisfiable}, split);
+        score_population(cfg.runtime, {spec, unsatisfiable}, split);
     expect(fresh.size() == 2 && cached.size() == 2,
            "cache hit: both candidates should score");
     expect(fresh[0].refused_guarantees == std::vector<std::size_t>{3},
@@ -218,7 +218,8 @@ TEST(test_targeted_slots_follow_the_parent_status) {
     unrealizable.status = 2.0 / 3.0;
     unrealizable.refused_guarantees = {1};
     expect(targeted_mutation_slots(fixture.candidate, weakenable, unrealizable,
-                                   cfg) == std::vector<std::size_t>{0, 1, 2, 4},
+                                   cfg.mutation) ==
+               std::vector<std::size_t>{0, 1, 2, 4},
            "targeted slots: an unrealizable parent should keep every "
            "assumption and the refused guarantee");
 
@@ -227,13 +228,14 @@ TEST(test_targeted_slots_follow_the_parent_status) {
     realizable.realizable = true;
     realizable.original = &fixture.original;
     expect(targeted_mutation_slots(fixture.candidate, weakenable, realizable,
-                                   cfg) == std::vector<std::size_t>{1, 2, 3},
+                                   cfg.mutation) ==
+               std::vector<std::size_t>{1, 2, 3},
            "targeted slots: a realizable parent should keep the slots that "
            "differ from the original, an appended assumption among them");
 
     expect(
         targeted_mutation_slots(fixture.candidate, {0, 2, 3, 5}, unrealizable,
-                                cfg) == std::vector<std::size_t>{0, 2},
+                                cfg.mutation) == std::vector<std::size_t>{0, 2},
         "targeted slots: a refused guarantee that is not weakenable should "
         "not be drawn");
 
@@ -244,12 +246,12 @@ TEST(test_targeted_slots_follow_the_parent_status) {
     ParentContext no_original = realizable;
     no_original.original = nullptr;
     for (const ParentContext& context : {unscored, ungraded, no_original}) {
-        expect(
-            targeted_mutation_slots(fixture.candidate, weakenable, context, cfg)
-                .empty(),
-            "targeted slots: a parent without a status, one the walk never "
-            "graded, or a realizable one "
-            "without an original should leave the list alone");
+        expect(targeted_mutation_slots(fixture.candidate, weakenable, context,
+                                       cfg.mutation)
+                   .empty(),
+               "targeted slots: a parent without a status, one the walk never "
+               "graded, or a realizable one "
+               "without an original should leave the list alone");
     }
 }
 
@@ -257,33 +259,33 @@ TEST(test_blame_realizable_gates_the_realizable_branch) {
     const SlotFixture fixture = slot_fixture();
     const std::vector<std::size_t> weakenable = {0, 1, 2, 3, 4, 5};
     Config narrowing;
-    narrowing.blame_realizable = true;
+    narrowing.mutation.blame_realizable = true;
     Config off;
-    off.blame_realizable = false;
+    off.mutation.blame_realizable = false;
 
     ParentContext realizable;
     realizable.status = k_status_realizable;
     realizable.realizable = true;
     realizable.original = &fixture.original;
-    expect(
-        targeted_mutation_slots(fixture.candidate, weakenable, realizable,
-                                narrowing) == std::vector<std::size_t>{1, 2, 3},
-        "blame_realizable: on, a realizable parent should keep the slots "
-        "that differ from the original");
-    expect(
-        targeted_mutation_slots(fixture.candidate, weakenable, realizable, off)
-            .empty(),
-        "blame_realizable: off, a realizable parent should keep every "
-        "live weakenable slot");
+    expect(targeted_mutation_slots(fixture.candidate, weakenable, realizable,
+                                   narrowing.mutation) ==
+               std::vector<std::size_t>{1, 2, 3},
+           "blame_realizable: on, a realizable parent should keep the slots "
+           "that differ from the original");
+    expect(targeted_mutation_slots(fixture.candidate, weakenable, realizable,
+                                   off.mutation)
+               .empty(),
+           "blame_realizable: off, a realizable parent should keep every "
+           "live weakenable slot");
 
     ParentContext unrealizable;
     unrealizable.status = 2.0 / 3.0;
     unrealizable.refused_guarantees = {1};
     const std::vector<std::size_t> expected = {0, 1, 2, 4};
     expect(targeted_mutation_slots(fixture.candidate, weakenable, unrealizable,
-                                   narrowing) == expected &&
+                                   narrowing.mutation) == expected &&
                targeted_mutation_slots(fixture.candidate, weakenable,
-                                       unrealizable, off) == expected,
+                                       unrealizable, off.mutation) == expected,
            "blame_realizable: an unrealizable parent's list should not "
            "depend on the key");
 }
@@ -291,9 +293,9 @@ TEST(test_blame_realizable_gates_the_realizable_branch) {
 TEST(test_mutation_draws_only_targeted_slots) {
     const SlotFixture fixture = slot_fixture();
     Config cfg;
-    cfg.blame_targeted_slots = true;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.blame_targeted_slots = true;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     ParentContext parent;
     parent.status = 2.0 / 3.0;
     parent.refused_guarantees = {2};

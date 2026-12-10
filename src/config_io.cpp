@@ -117,7 +117,7 @@ void read_key(const toml::table& section, const ConfigKey& entry, Config& cfg) {
     const std::string path = std::string(entry.section) + "." + entry.key;
     std::visit(
         [&](auto member) {
-            auto& field = cfg.*member;
+            auto& field = member.ref(cfg);
             using Field = std::remove_reference_t<decltype(field)>;
             if constexpr (std::is_same_v<Field, double>) {
                 if (auto val = node.value<double>()) {
@@ -283,8 +283,8 @@ void warn_unknown_keys(const toml::table& tbl, const KeySpec& spec,
 // typo into a run that ends only on its deadline. Checked against the final
 // values, either of which may have come from the TOML or from its default.
 void require_termination_budget(const Config& cfg) {
-    if (cfg.termination == TerminationMode::Individuals &&
-        cfg.max_individuals == 0) {
+    if (cfg.genetic.termination == TerminationMode::Individuals &&
+        cfg.genetic.max_individuals == 0) {
         throw std::runtime_error(
             "config: genetic.max_individuals must be at least 1 under "
             "genetic.termination = \"individuals\"");
@@ -295,7 +295,7 @@ void require_termination_budget(const Config& cfg) {
 // smaller than selection. Checked against the final values (either may come
 // from the TOML or fall back to its default).
 void require_elitism_below_selection(const Config& cfg) {
-    if (cfg.elitism_rate >= cfg.selection_rate) {
+    if (cfg.genetic.elitism_rate >= cfg.genetic.selection_rate) {
         throw std::runtime_error(
             "config: genetic.elitism_rate must be less than "
             "genetic.selection_rate");
@@ -306,7 +306,7 @@ void require_elitism_below_selection(const Config& cfg) {
 // reads, so on its own it would do nothing. Rejected rather than ignored, so a
 // sweep that sets it alone does not silently run the base search.
 void require_demotion_for_removal(const Config& cfg) {
-    if (cfg.maximality_removal && !cfg.maximality_demotion) {
+    if (cfg.genetic.maximality_removal && !cfg.genetic.maximality_demotion) {
         throw std::runtime_error(
             "config: genetic.maximality_removal requires "
             "genetic.maximality_demotion = true");
@@ -317,7 +317,7 @@ void require_demotion_for_removal(const Config& cfg) {
 // novelty objective also on, the count would both rank and break ties, which
 // is neither arm. Rejected rather than one silently winning.
 void require_one_novelty_mode(const Config& cfg) {
-    if (cfg.novelty && cfg.novelty_tiebreak) {
+    if (cfg.genetic.novelty && cfg.genetic.novelty_tiebreak) {
         throw std::runtime_error(
             "config: genetic.novelty and genetic.novelty_tiebreak cannot both "
             "be true");
@@ -333,18 +333,30 @@ Config apply_toml(const toml::table& tbl) {
         }
         // The cross-field checks run at fixed points in the read order, so
         // that of several errors in one config the same one is reported.
-        if (entry.member == ConfigMember{&Config::termination}) {
+        if (entry.member ==
+            ConfigMember{config_field<&Config::genetic,
+                                      &GeneticConfig::termination>()}) {
             require_termination_budget(cfg);
-        } else if (entry.member == ConfigMember{&Config::selection_scheme}) {
+        } else if (entry.member ==
+                   ConfigMember{
+                       config_field<&Config::genetic,
+                                    &GeneticConfig::selection_scheme>()}) {
             require_elitism_below_selection(cfg);
-        } else if (entry.member == ConfigMember{&Config::maximality_removal}) {
+        } else if (entry.member ==
+                   ConfigMember{
+                       config_field<&Config::genetic,
+                                    &GeneticConfig::maximality_removal>()}) {
             require_demotion_for_removal(cfg);
-        } else if (entry.member == ConfigMember{&Config::novelty_tiebreak}) {
+        } else if (entry.member ==
+                   ConfigMember{
+                       config_field<&Config::genetic,
+                                    &GeneticConfig::novelty_tiebreak>()}) {
             require_one_novelty_mode(cfg);
         }
     }
     if (const toml::table* runtime = find_section(tbl, "runtime")) {
-        cfg.spot_server_explicit = (*runtime)["spot_server"].is_boolean();
+        cfg.runtime.spot_server_explicit =
+            (*runtime)["spot_server"].is_boolean();
     }
     return cfg;
 }
@@ -377,7 +389,7 @@ Config config_from_toml_string(const std::string& content) {
     return apply_toml(tbl);
 }
 
-void apply_tool_timeouts(const Config& cfg) {
+void apply_tool_timeouts(const RuntimeConfig& cfg) {
     global_sat_checker().set_timeout(cfg.black_timeout);
     RealizabilityChecker::set_timeout(cfg.ltlsynt_timeout);
     RealizabilityChecker::set_decompose_budget(cfg.ltlsynt_decompose_budget);
