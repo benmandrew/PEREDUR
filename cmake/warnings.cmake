@@ -11,11 +11,14 @@ if(MSVC)
 else()
     set(PEREDUR_WARNING_FLAGS -Wall -Wextra -Wpedantic -Werror
         -Wconversion -Wsign-conversion -Wnon-virtual-dtor -Wold-style-cast
-        -Wcast-qual -Wformat=2 -Wimplicit-fallthrough -Wnull-dereference)
+        -Wcast-qual -Wformat=2 -Wimplicit-fallthrough)
     # GCC's -Wshadow also flags a scoped enumerator that shares a name with a
-    # type (RequirementField::Timing), which shadows nothing.
+    # type (RequirementField::Timing), which shadows nothing. GCC's
+    # -Wnull-dereference runs after inlining, so at -O3 GCC 13 reports false
+    # positives inside libstdc++ (vector::resize, streambuf) that move with
+    # every change to the inliner; Clang's checks the source as written.
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        list(APPEND PEREDUR_WARNING_FLAGS -Wshadow)
+        list(APPEND PEREDUR_WARNING_FLAGS -Wshadow -Wnull-dereference)
     endif()
     # Left out on GCC: -Wduplicated-branches, which under -fsanitize=undefined
     # hangs on long `<<` chains (GCC PR 82952); -Wlogical-op, which flags

@@ -83,7 +83,9 @@ struct DrawTrace {
 /// stream. test_recording_source_matches_production_stream guards that.
 RandomSource make_recording_source(std::size_t seed,
                                    const std::shared_ptr<DrawTrace>& trace) {
-    std::mt19937 rng(seed);
+    // The same cast as make_random_source_from_seed, which macOS's 32-bit
+    // result_type needs.
+    std::mt19937 rng(static_cast<std::uint32_t>(seed));
     auto generator = [rng, trace](std::size_t upper_bound) mutable {
         const auto value = static_cast<std::size_t>(
             bounded_uniform(rng, static_cast<std::uint32_t>(upper_bound)));

@@ -344,7 +344,10 @@ TEST(test_server_exits_on_end_of_input) {
         spawn_piped_child({path}, ParentDeathPolicy::SurviveParentThread,
                           ExecutableLookup::AbsolutePath);
     close(idle.m_write_fd);
-    const int idle_status = reap_within(idle.m_pid);
+    // Not const: macOS's WIFEXITED and WEXITSTATUS cast away const, which
+    // -Wcast-qual rejects.
+    // NOLINTNEXTLINE(misc-const-correctness)
+    int idle_status = reap_within(idle.m_pid);
     close(idle.m_read_fd);
     expect(idle_status >= 0 && WIFEXITED(idle_status) &&
                WEXITSTATUS(idle_status) == 0,
