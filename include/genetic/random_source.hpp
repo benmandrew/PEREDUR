@@ -124,7 +124,9 @@ inline std::uint32_t bounded_uniform(std::mt19937& rng, std::uint32_t bound) {
 }
 
 inline RandomSource make_random_source_from_seed(std::size_t seed) {
-    std::mt19937 rng(seed);
+    // mt19937 seeds with the value mod 2^32, so the cast is what Linux's
+    // 64-bit result_type already did; macOS's 32-bit one warns without it.
+    std::mt19937 rng(static_cast<std::uint32_t>(seed));
     auto generator = [rng](std::size_t upper_bound) mutable {
         // Every bound the search draws against is a population size, a
         // container index or the fixed 1e6 of next_real, so none approaches
