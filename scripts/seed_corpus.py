@@ -62,6 +62,7 @@ import csv
 import gzip
 import io
 import json
+import os
 import random
 import re
 import shutil
@@ -237,6 +238,38 @@ def spectra_blank(text: str) -> str:
     for m in re.finditer(r'"[^"\n]*"', "".join(out)):
         blank(m.start(), m.end())
     return "".join(out)
+
+
+def spectra_imports(text: str) -> list[tuple[int, int, str]]:
+    """Each ``import "path"`` of @p text outside a comment: the span of the
+    quoted path, quotes included, and the path."""
+    out = []
+    path = re.compile(r'\s*"([^"\n]*)"')
+    for m in re.finditer(r"\bimport\b", spectra_blank(text)):
+        q = path.match(text, m.end())
+        if q:
+            out.append((q.start(1) - 1, q.end(), q.group(1)))
+    return out
+
+
+def spectra_rehome_imports(path: Path, base: Path) -> None:
+    """Points each import of @p path at the file the same import of @p base
+    names. SYNTECH files import their pattern library by a path relative to
+    their own directory, which a copy elsewhere would break: the Spectra
+    tools resolve it, though PEREDUR's reader only checks its name."""
+    targets = [(base.parent / p).resolve()
+               for _, _, p in spectra_imports(base.read_text())]
+    for t in targets:
+        if not t.is_file():
+            raise FileNotFoundError(f"{base} imports {t}, which is missing")
+    text = path.read_text()
+    spans = spectra_imports(text)
+    if len(spans) != len(targets):
+        raise ValueError(f"{path} has {len(spans)} imports, its base "
+                         f"{base} {len(targets)}")
+    for (a, b, _), t in reversed(list(zip(spans, targets))):
+        text = text[:a] + f'"{os.path.relpath(t, path.parent)}"' + text[b:]
+    path.write_text(text)
 
 
 def spectra_constraints(text: str) -> list[tuple[bool, int, int]]:
@@ -554,6 +587,9 @@ def seed(args, lang: Lang, tasks: list[dict], tools: Tools,
         (d / "fixes").mkdir(parents=True, exist_ok=True)
         shutil.copy(mutant, d / f"spec.{lang.ext}")
         shutil.copy(base_path, d / "fixes" / f"base.{lang.ext}")
+        if lang.ext == "spectra":
+            for f in (d / "spec.spectra", d / "fixes" / "base.spectra"):
+                spectra_rehome_imports(f, base_path)
         meta = {k: row[k] for k in SEED_JSON}
         meta["base_path"] = str(base_path.relative_to(REPO))
         (d / "seed.json").write_text(json.dumps(meta, indent=2) + "\n")
@@ -578,6 +614,15 @@ def merge(args) -> int:
             rows += list(csv.DictReader(fh))
         for d in sorted((run_dir / "subjects").iterdir()):
             shutil.copytree(d, subjects / d.name)
+            if args.lang == "spectra":
+                # A run directory may have been written on another host, or
+                # moved: resolve each import afresh from the base in-tree.
+                base = REPO / json.loads(
+                    (d / "seed.json").read_text())["base_path"]
+                copy = subjects / d.name
+                for f in (copy / "spec.spectra",
+                          copy / "fixes" / "base.spectra"):
+                    spectra_rehome_imports(f, base)
     ids = [r["id"] for r in rows]
     if len(ids) != len(set(ids)):
         print("merge: the runs share candidates", file=sys.stderr)

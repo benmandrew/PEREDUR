@@ -6,6 +6,8 @@ and it exits non-zero on the first failure. It needs no build: the guarantee
 count and the singles work on the source text, and ``ltl`` is not run.
 """
 
+import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -95,6 +97,48 @@ def test_vendored_bases():
                       f"vendored: {single.name} of {name}")
 
 
+def test_rehome_imports():
+    # A copy's import names the base's library from the copy's directory,
+    # and an import inside a comment is left alone.
+    base = REPO / "examples" / "spectra-syntech" / "SYNTECH17" / \
+        "all_realizable" / "SimpleVehicle_VehicleSpec_21.spectra"
+    library = (REPO / "examples" / "spectra-syntech" / "SYNTECH17" /
+               "patterns" / "DwyerPatterns.spectra").resolve()
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "a" / "b" / "spec.spectra"
+        copy.parent.mkdir(parents=True)
+        copy.write_text("// import \"x.spectra\"\n" + base.read_text())
+        S.spectra_rehome_imports(copy, base)
+        text = copy.read_text()
+        check(text.startswith('// import "x.spectra"\n'), True,
+              "rehome: a commented import is kept")
+        paths = [p for _, _, p in S.spectra_imports(text)]
+        check(len(paths), 1, "rehome: one import")
+        check((copy.parent / paths[0]).resolve(), library,
+              "rehome: the import names the library")
+        before = text
+        S.spectra_rehome_imports(copy, base)
+        check(copy.read_text(), before, "rehome: a second pass is a no-op")
+
+
+def test_tracked_imports():
+    # Every tracked subject's imports resolve, and match what the merge
+    # would write.
+    root = REPO / "examples" / "spectra-seeded" / "subjects"
+    if not root.is_dir():
+        return
+    for d in sorted(root.iterdir()):
+        base = REPO / json.loads((d / "seed.json").read_text())["base_path"]
+        for f in (d / "spec.spectra", d / "fixes" / "base.spectra"):
+            want = [os.path.relpath((base.parent / p).resolve(), f.parent)
+                    for _, _, p in S.spectra_imports(base.read_text())]
+            got = [p for _, _, p in S.spectra_imports(f.read_text())]
+            check(got, want, f"tracked: {f.relative_to(root)}'s imports")
+            for p in got:
+                check((f.parent / p).is_file(), True,
+                      f"tracked: {f.relative_to(root)} imports {p}")
+
+
 def test_lang_row():
     lang = S.LANGS["spectra"]
     check((lang.ext, lang.per_base, lang.min_guarantees, lang.atom_prefix),
@@ -109,6 +153,8 @@ def main():
     test_ltl_sections()
     test_vendored_bases()
     test_lang_row()
+    test_rehome_imports()
+    test_tracked_imports()
     print("seed_corpus: all tests passed")
     return 0
 
