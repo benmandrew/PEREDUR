@@ -50,6 +50,7 @@ add_executable(peredur_tests
     solver_calls_tests.cpp
     thread_pool_tests.cpp
     tlsf/parser_tests.cpp
+    spectra/parser_tests.cpp
     tlsf/writer_tests.cpp
     tlsf/filter_tests.cpp
     tlsf/fitness_tests.cpp
@@ -177,6 +178,7 @@ set(peredur_test_suites
     config_io
     driver_support
     tlsf_parser
+    spectra_parser
     tlsf_writer
     tlsf_filter
     tlsf_fitness

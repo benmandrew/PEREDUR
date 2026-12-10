@@ -5,6 +5,9 @@
 //   1  tlsf::parse, basic-format TLSF
 //   2  psp::parse_specification, the `.psp` format
 //   3  parse_specification_json, the FRETISH specification format
+//   4  spectra::read, the `.spectra` format, whose output must also survive
+//      the TLSF writer and parser unchanged but for its locks, which TLSF
+//      has no syntax for
 //
 // A parser may reject its input only with the exception its header documents.
 // Anything else, a sanitizer report included, aborts. An input that parses must
@@ -31,6 +34,7 @@
 #include "psp/specification.hpp"
 #include "requirement.hpp"
 #include "serialisation.hpp"
+#include "spectra/reader.hpp"
 #include "tlsf/parser.hpp"
 #include "tlsf/specification.hpp"
 #include "tlsf/writer.hpp"
@@ -103,6 +107,36 @@ void psp_case(const std::string& text) {
     }
 }
 
+// The reader's output goes through the writer as a repair does, and must come
+// back as it went in, locks aside. This is where the reader and the TLSF
+// parser have to agree: on atom names, `X` chains and the constants.
+void spectra_case(const std::string& text) {
+    tlsf::Specification spec;
+    try {
+        spec = spectra::read(text, "fuzz").m_spec;
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    for (tlsf::Section* section :
+         {&spec.m_initially, &spec.m_preset, &spec.m_require, &spec.m_assume,
+          &spec.m_assert, &spec.m_guarantee}) {
+        for (tlsf::SectionEntry& entry : *section) {
+            entry.m_locked = false;
+        }
+    }
+    const std::string written = tlsf::write(spec);
+    try {
+        if (!(tlsf::parse(written) == spec)) {
+            fail("spectra-round-trip",
+                 "tlsf::parse(write(spectra::read(s))) != spectra::read(s)",
+                 text, written);
+        }
+    } catch (const std::invalid_argument& exc) {
+        fail("spectra-reread", "tlsf::parse rejects the reader's output", text,
+             written + "\n" + exc.what());
+    }
+}
+
 // parse_specification_json documents nlohmann::json::exception for a document
 // that validates but does not deserialise, and load_specification turns that
 // into a clean error, so it counts as a rejection here.
@@ -141,7 +175,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     const std::string text(reinterpret_cast<const char*>(data + 1), size - 1);
     return fuzz::run([&] {
-        switch (data[0] % 4) {
+        switch (data[0] % 5) {
             case 0:
                 formula_case(text);
                 break;
@@ -150,6 +184,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
                 break;
             case 2:
                 psp_case(text);
+                break;
+            case 4:
+                spectra_case(text);
                 break;
             default:
                 fretish_case(text);

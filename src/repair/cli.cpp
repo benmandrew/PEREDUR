@@ -93,7 +93,7 @@ std::optional<RepairInput> resolve_input_format(
     if (!format_arg.has_value()) {
         const std::filesystem::path extension =
             std::filesystem::path(input_path).extension();
-        if (extension == ".tlsf") {
+        if (extension == ".tlsf" || extension == ".spectra") {
             return RepairInput::Tlsf;
         }
         if (extension == ".psp") {

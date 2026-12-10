@@ -23,6 +23,7 @@
 #include "repair_steps.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
+#include "tlsf/document.hpp"
 #include "tlsf/filter.hpp"
 #include "tlsf/fitness.hpp"
 #include "tlsf/parser.hpp"
@@ -42,7 +43,7 @@ std::optional<std::vector<FilterRunStats>> run_repair(
     }
     Specification original;
     try {
-        original = parse(*text);
+        original = parse_document(*text, input_path);
     } catch (const std::invalid_argument& exc) {
         std::cerr << "parse error: " << exc.what() << "\n";
         return std::nullopt;

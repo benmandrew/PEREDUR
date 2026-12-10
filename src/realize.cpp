@@ -12,6 +12,7 @@
 #include "runner/atom_names.hpp"
 #include "runner/spot.hpp"
 #include "serialisation.hpp"
+#include "tlsf/document.hpp"
 #include "tlsf/specification.hpp"
 
 namespace {
@@ -95,7 +96,7 @@ std::optional<bool> check_psp_realizable(const std::string& path, bool multi) {
 // is an error rather than a verdict in either direction.
 std::optional<bool> realize_one(const std::string& path,
                                 RealizabilityChecker& checker, bool multi) {
-    if (std::filesystem::path(path).extension() == ".tlsf") {
+    if (tlsf::is_document(path)) {
         return check_tlsf_realizable(path, checker);
     }
     if (std::filesystem::path(path).extension() == ".psp") {

@@ -20,6 +20,7 @@
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
 #include "serialisation.hpp"
+#include "tlsf/document.hpp"
 #include "tlsf/filter.hpp"
 #include "tlsf/parser.hpp"
 #include "tlsf/specification.hpp"
@@ -113,7 +114,7 @@ struct SpecFormat<tlsf::Specification> {
     // Throws "<unreadable>: <path>" when @p path cannot be read.
     static tlsf::Specification load(const std::string& path,
                                     const char* unreadable) {
-        return tlsf::parse(read_file_or_throw(path, unreadable));
+        return tlsf::parse_document(read_file_or_throw(path, unreadable), path);
     }
 
     static bool same_alphabet(const tlsf::Specification& lhs,
@@ -194,19 +195,19 @@ inline bool selects_psp(const std::vector<std::string>& paths) {
     return selects_extension(paths, ".psp");
 }
 
-// Route by input format. A .tlsf extension on any path, or any .tlsf file in
-// any directory path, selects TLSF; otherwise FRETISH JSON. Mixing the formats
-// is not supported, and the FRETISH side then finds no .json files and says so.
+// Route by input format. A .tlsf or .spectra extension on any path, or any
+// such file in any directory path, selects TLSF; otherwise FRETISH JSON. Mixing
+// the formats is not supported, and the FRETISH side then finds no .json files
+// and says so.
 inline bool selects_tlsf(const std::vector<std::string>& paths) {
     return std::any_of(paths.begin(), paths.end(), [](const std::string& path) {
-        if (std::filesystem::path(path).extension() == ".tlsf") {
+        if (tlsf::is_document(path)) {
             return true;
         }
         std::error_code err_code;
         const std::filesystem::directory_iterator iter(path, err_code);
-        return std::any_of(std::filesystem::begin(iter),
-                           std::filesystem::end(iter), [](const auto& entry) {
-                               return entry.path().extension() == ".tlsf";
-                           });
+        return std::any_of(
+            std::filesystem::begin(iter), std::filesystem::end(iter),
+            [](const auto& entry) { return tlsf::is_document(entry.path()); });
     });
 }
