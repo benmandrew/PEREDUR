@@ -12,8 +12,9 @@
 // PSP specification (psp::seeded_edits): the candidates of the PSP seeded
 // corpus, which scripts/seed_corpus.py filters. With --tlsf-seeded it writes
 // faults of a realisable TLSF specification (tlsf::seeded_edits), alone or
-// composed, for scripts/seed_corpus.py. A .tlsf input is drawn from with
-// tlsf_mutate for the reversion probe.
+// composed, for scripts/seed_corpus.py, and --spectra-seeded does the same
+// for a Spectra file (spectra::seeded_edits), writing Spectra. A .tlsf input
+// is drawn from with tlsf_mutate for the reversion probe.
 
 #include <algorithm>
 #include <cassert>
@@ -27,6 +28,7 @@
 #include <optional>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -43,6 +45,8 @@
 #include "requirement.hpp"
 #include "serialisation.hpp"
 #include "spec_format.hpp"
+#include "spectra/reader.hpp"
+#include "spectra/seeding.hpp"
 #include "tlsf/mutation.hpp"
 #include "tlsf/seeding.hpp"
 #include "tlsf/specification.hpp"
@@ -60,8 +64,9 @@ void print_usage(const char* prog) {
         << "       " << prog
         << " <base.tlsf> --tlsf-seeded --out <dir> [--max N] [--edits K]\n"
         << "       [--seed S]\n"
-        << "       " << prog
-        << " <base.tlsf|base.psp> --tlsf-seeded|--psp-seeded --out <dir>\n"
+        << "       " << prog << " <base.spectra> --spectra-seeded --out <dir>\n"
+        << "       " << prog << " <base.tlsf|base.psp|base.spectra>\n"
+        << "       --tlsf-seeded|--psp-seeded|--spectra-seeded --out <dir>\n"
         << "       --edit-sizes K1,K2,... --max N [--seed S]\n"
         << "\n"
         << "Draws N chains of D mutations (defaults 20000 and 2) from the\n"
@@ -96,7 +101,13 @@ void print_usage(const char* prog) {
         << "             equally likely; with --edits K each candidate\n"
         << "             composes K faults on distinct conjuncts.\n"
         << "\n"
-        << "  --edit-sizes K1,K2,...  With --tlsf-seeded or --psp-seeded,\n"
+        << "  --spectra-seeded  Write every single-constraint fault of the\n"
+        << "             Spectra file (spectra::seeded_edits) as\n"
+        << "             <dir>/m<k>.spectra, and <dir>/index.tsv with the\n"
+        << "             --tlsf-seeded columns.\n"
+        << "\n"
+        << "  --edit-sizes K1,K2,...  With --tlsf-seeded, --psp-seeded or\n"
+        << "             --spectra-seeded,\n"
         << "             draw up to N distinct candidates (--max N) as the\n"
         << "             FRETISH sideways corpus does: each composes a size\n"
         << "             drawn uniformly from the list, and each step drops\n"
@@ -118,6 +129,7 @@ struct Options {
     std::optional<double> parent_status;
     bool psp_seeded = false;
     bool tlsf_seeded = false;
+    bool spectra_seeded = false;
     // --max: 0 writes every single fault.
     std::size_t max_candidates = 0;
     std::size_t edits = 1;
@@ -135,6 +147,8 @@ bool parse_seeded_option(int argc, const char* const* argv, int& index,
         opts.psp_seeded = true;
     } else if (arg == "--tlsf-seeded") {
         opts.tlsf_seeded = true;
+    } else if (arg == "--spectra-seeded") {
+        opts.spectra_seeded = true;
     } else if (arg == "--max" && has_value) {
         opts.max_candidates = std::stoul(argv[++index]);
     } else if (arg == "--edits" && has_value) {
@@ -149,6 +163,21 @@ bool parse_seeded_option(int argc, const char* const* argv, int& index,
         return false;
     }
     return true;
+}
+
+// Whether the options of a seeded run are complete. --spectra-seeded writes
+// every single fault, or draws with --edit-sizes; it takes no --edits or
+// --max alone.
+bool seeded_options_ok(const Options& opts) {
+    const bool sizes_ok =
+        opts.edit_sizes.empty() ||
+        (opts.max_candidates != 0 &&
+         std::none_of(opts.edit_sizes.begin(), opts.edit_sizes.end(),
+                      [](std::size_t size) { return size == 0; }));
+    const bool spectra_ok = !opts.spectra_seeded || !opts.edit_sizes.empty() ||
+                            (opts.edits == 1 && opts.max_candidates == 0);
+    return !opts.spec_path.empty() && !opts.out_dir.empty() &&
+           opts.edits != 0 && sizes_ok && spectra_ok;
 }
 
 // Parses argv into @p opts, false on an unknown flag, a missing value or a
@@ -178,14 +207,8 @@ bool parse_options(int argc, const char* const* argv, Options& opts) {
             return false;
         }
     }
-    if (opts.psp_seeded || opts.tlsf_seeded) {
-        const bool sizes_ok =
-            opts.edit_sizes.empty() ||
-            (opts.max_candidates != 0 &&
-             std::none_of(opts.edit_sizes.begin(), opts.edit_sizes.end(),
-                          [](std::size_t size) { return size == 0; }));
-        return !opts.spec_path.empty() && !opts.out_dir.empty() &&
-               opts.edits != 0 && sizes_ok;
+    if (opts.psp_seeded || opts.tlsf_seeded || opts.spectra_seeded) {
+        return seeded_options_ok(opts);
     }
     return !opts.spec_path.empty() && !opts.config_path.empty() &&
            !opts.out_dir.empty() && opts.depth != 0;
@@ -212,6 +235,26 @@ std::string serialise(const psp::Specification& spec) {
 
 std::string serialise(const tlsf::Specification& spec) {
     return tlsf::write(spec);
+}
+
+// A Spectra file, kept as its source text: a mutant is the base with its
+// edited constraints spliced in (spectra::apply_seeded_edit).
+struct SpectraSource {
+    std::string m_text;
+};
+
+std::string serialise(const SpectraSource& spec) { return spec.m_text; }
+
+// Reads a Spectra base, refusing one the reader cannot read.
+SpectraSource load_spectra(const std::string& path) {
+    std::ifstream input(path);
+    if (!input) {
+        throw std::runtime_error("cannot read " + path);
+    }
+    std::stringstream text;
+    text << input.rdbuf();
+    spectra::read(text.str(), std::filesystem::path(path).stem().string());
+    return {text.str()};
 }
 
 Specification mutate(const Specification& spec,
@@ -426,6 +469,36 @@ std::size_t write_tlsf_seeded(const Options& opts) {
     return candidates.size();
 }
 
+std::string slot_name(const spectra::SeededEdit& edit) {
+    return std::string(edit.m_drop ? "asm[" : "gar[") +
+           std::to_string(edit.m_slot) + "]";
+}
+
+std::string edit_after(const spectra::SeededEdit& edit) {
+    return edit.m_drop ? std::string("(dropped)") : edit.m_after;
+}
+
+// Writes each fault of spectra::seeded_edits as <dir>/m<k>.spectra, with
+// index.tsv.
+std::size_t write_spectra_seeded(const Options& opts) {
+    const SpectraSource base = load_spectra(opts.spec_path);
+    const std::vector<spectra::SeededEdit> faults =
+        spectra::seeded_edits(base.m_text);
+    std::filesystem::create_directories(opts.out_dir);
+    std::ofstream index_out(std::filesystem::path(opts.out_dir) / "index.tsv");
+    index_out << "file\tslots\tedits\trule\tbefore\tafter\n";
+    for (std::size_t k = 0; k < faults.size(); ++k) {
+        const spectra::SeededEdit& edit = faults[k];
+        const std::string name = "m" + std::to_string(k) + ".spectra";
+        std::ofstream out(std::filesystem::path(opts.out_dir) / name);
+        out << spectra::apply_seeded_edit(base.m_text, edit);
+        index_out << name << "\t" << slot_name(edit) << "\t" << edit.m_edit
+                  << "\t" << tlsf::seed_relation_name(edit.m_relation) << "\t"
+                  << edit.m_before << "\t" << edit_after(edit) << "\n";
+    }
+    return faults.size();
+}
+
 // The per-language pieces of the sideways draw below.
 bool is_drop(const tlsf::SeededEdit& edit) { return edit.m_drop; }
 
@@ -458,6 +531,20 @@ bool is_stronger(const psp::SeededEdit& edit) {
     return edit.m_relation == psp::SeedRelation::Stronger;
 }
 
+std::string edit_before(const SpectraSource& /*spec*/,
+                        const spectra::SeededEdit& edit) {
+    return edit.m_before;
+}
+
+bool is_stronger(const spectra::SeededEdit& edit) {
+    return edit.m_relation == tlsf::SeedRelation::Stronger;
+}
+
+SpectraSource apply_fault(const SpectraSource& spec,
+                          const spectra::SeededEdit& edit) {
+    return {spectra::apply_seeded_edit(spec.m_text, edit)};
+}
+
 tlsf::Specification apply_fault(const tlsf::Specification& spec,
                                 const tlsf::SeededEdit& edit) {
     return tlsf::apply_seeded_edit(spec, edit);
@@ -484,6 +571,11 @@ struct EditOf<tlsf::Specification> {
 template <>
 struct EditOf<psp::Specification> {
     using type = psp::SeededEdit;
+};
+
+template <>
+struct EditOf<SpectraSource> {
+    using type = spectra::SeededEdit;
 };
 
 // The faults of each slot of the base drawn so far, kept for the run: every
@@ -564,6 +656,52 @@ std::optional<psp::SeededEdit> pick_fault(
             entry->second = psp::guarantee_edits(spec, slot);
         }
         const std::vector<psp::SeededEdit>& faults =
+            at_base ? base_faults.at(slot) : fresh;
+        if (faults.empty()) {
+            slots.erase(slots.begin() + static_cast<std::ptrdiff_t>(drawn));
+            continue;
+        }
+        std::map<std::string, std::vector<std::size_t>> by_class;
+        for (std::size_t k = 0; k < faults.size(); ++k) {
+            by_class[faults[k].m_edit].push_back(k);
+        }
+        auto klass = by_class.begin();
+        std::advance(klass, random_source.next_index(by_class.size()));
+        const std::size_t pick =
+            klass->second[random_source.next_index(klass->second.size())];
+        return faults[pick];
+    }
+    return std::nullopt;
+}
+
+// The Spectra draw, with the same odds, built slot by slot as the PSP one
+// is: a guarantee drawn uniformly, one without a fault discarded until one
+// has some, then a fault class uniformly and a fault of it uniformly.
+std::optional<spectra::SeededEdit> pick_fault(
+    const SpectraSource& spec, bool at_base,
+    BaseFaults<SpectraSource>& base_faults, const RandomSource& random_source) {
+    const std::vector<spectra::SeededEdit> drops =
+        spectra::assumption_drops(spec.m_text);
+    if (!drops.empty()) {
+        const double odds = random_source.next_real();
+        if (odds < k_drop_assumption_odds) {
+            return drops[random_source.next_index(drops.size())];
+        }
+    }
+    std::vector<std::size_t> slots(spectra::guarantee_count(spec.m_text));
+    for (std::size_t slot = 0; slot < slots.size(); ++slot) {
+        slots[slot] = slot;
+    }
+    while (!slots.empty()) {
+        const std::size_t drawn = random_source.next_index(slots.size());
+        const std::size_t slot = slots[drawn];
+        std::vector<spectra::SeededEdit> fresh;
+        if (!at_base) {
+            fresh = spectra::guarantee_edits(spec.m_text, slot);
+        } else if (auto [entry, added] = base_faults.try_emplace(slot); added) {
+            entry->second = spectra::guarantee_edits(spec.m_text, slot);
+        }
+        const std::vector<spectra::SeededEdit>& faults =
             at_base ? base_faults.at(slot) : fresh;
         if (faults.empty()) {
             slots.erase(slots.begin() + static_cast<std::ptrdiff_t>(drawn));
@@ -682,6 +820,17 @@ int main(int argc, const char* const argv[]) {
         return 1;
     }
     try {
+        if (!opts.edit_sizes.empty() && opts.spectra_seeded) {
+            const std::size_t written =
+                write_sideways(opts, load_spectra(opts.spec_path), ".spectra");
+            std::cout << written << " seeded candidates\n";
+            return 0;
+        }
+        if (opts.spectra_seeded) {
+            const std::size_t written = write_spectra_seeded(opts);
+            std::cout << written << " seeded faults\n";
+            return 0;
+        }
         if (!opts.edit_sizes.empty()) {
             const std::size_t written =
                 opts.tlsf_seeded

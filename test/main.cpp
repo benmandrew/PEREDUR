@@ -81,6 +81,7 @@ const std::vector<Suite>& suites() {
         suite_named("solver_calls"),
         suite_named("tlsf_parser"),
         suite_named("spectra_parser"),
+        suite_named("spectra_seeding"),
         suite_named("tlsf_writer"),
         suite_named("tlsf_filter"),
         suite_named("tlsf_fitness"),

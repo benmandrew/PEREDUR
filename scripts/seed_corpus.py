@@ -1,25 +1,32 @@
 #!/usr/bin/env python3
-"""Seed unrealisable TLSF or PSP mutants from realisable bases.
+"""Seed unrealisable TLSF, PSP or Spectra mutants from realisable bases.
 
 The corpora follow the FRETISH sideways corpus
 (``experiments/2026-11-13-seeded-corpus``: ``seed.py --sideways``,
 ``probe.py`` and ``choose.py``). Each mutant O is a base B with 2 to 4 faults
 composed by ``sample-mutants --edit-sizes``: each step drops an assumption
 with odds 0.1, or else edits a guarantee slot drawn uniformly, and edits can
-stack on one slot. The faults are ``tlsf::seeded_edits`` for ``--lang tlsf``
-and ``psp::seeded_edits`` for ``--lang psp``. The filters run cheapest first:
+stack on one slot. The faults are ``tlsf::seeded_edits`` for ``--lang tlsf``,
+``psp::seeded_edits`` for ``--lang psp`` and ``spectra::seeded_edits`` for
+``--lang spectra``, whose mutants stay GR(1) ``.spectra`` files so that the
+GR(1) repair tools can read them. The filters run cheapest first:
 ``compare`` finds O strictly stronger than B or incomparable with it under the
 pair order (``--order pair``, the ``filters.implication_order`` default); O is
 unrealisable; every live guarantee-side conjunct of O is realisable alone
 under O's assumptions, so the conflict needs two or more; and the conjunction
 of O's sections or requirements is satisfiable. B is then O's known repair.
+For Spectra a guarantee is a ``gar`` constraint, not a TLSF conjunct of the
+lowering: a single keeps one ``gar`` and every ``asm``, monitor and define,
+so the entries the reader locks survive, and the conjunction is of the
+sections ``ltl`` lowers O to.
 
 The bases are the lines of ``--bases``, by default ``bases.tsv`` in the
-corpus (``examples/tlsf-seeded``; PSP has no tracked corpus, so
-``--lang psp`` needs ``--bases``): id, path, cluster and source. A cluster is a
-system, whose bases are not independent. A base is seeded when it has
-``--min-guarantees`` (TLSF 2, PSP 3, as in the FRETISH corpus) to 20 live
-guarantee-side conjuncts, and gets
+corpus (``examples/tlsf-seeded``; PSP and Spectra have no tracked corpus, so
+``--lang psp`` and ``--lang spectra`` need ``--bases``): id, path, cluster and
+source. A cluster is a system, whose bases are not independent. A base is
+seeded when it has ``--min-guarantees`` (TLSF 2, PSP 3 as in the FRETISH
+corpus, Spectra 2) to 20 live guarantee-side conjuncts (``gar`` constraints
+for Spectra), and gets
 ``--per-base`` candidates, each drawn with a seed derived from ``--seed`` and
 its id.
 
@@ -199,6 +206,99 @@ def psp_guarantees(path: Path, tools: Tools, timeout: int,
     return len(psp_live(json.loads(path.read_text())))
 
 
+# --- Spectra ----------------------------------------------------------------
+
+GAR = re.compile(r"\b(?:asm|assumption|gar|guarantee)\b[^;]*;")
+
+
+def spectra_blank(text: str) -> str:
+    """@p text with its comments and strings blanked to spaces, line breaks
+    kept, so that offsets still index @p text. The comments are those
+    ``src/spectra/parser.cpp`` removes, in its order: ``/* */``, then ``//``
+    and ``--`` to the end of the line."""
+    out = list(text)
+
+    def blank(start: int, end: int) -> None:
+        for k in range(start, end):
+            if out[k] != "\n":
+                out[k] = " "
+
+    pos = 0
+    while (start := text.find("/*", pos)) != -1:
+        end = text.find("*/", start + 2)
+        if end == -1:
+            break
+        blank(start, end + 2)
+        pos = end + 2
+    for marker in ("//", "--"):
+        line = "".join(out)
+        for m in re.finditer(re.escape(marker) + r"[^\n]*", line):
+            blank(m.start(), m.end())
+    for m in re.finditer(r'"[^"\n]*"', "".join(out)):
+        blank(m.start(), m.end())
+    return "".join(out)
+
+
+def spectra_constraints(text: str) -> list[tuple[bool, int, int]]:
+    """Each ``asm`` or ``gar`` constraint of @p text: whether it is a
+    guarantee, and its span from the keyword to the closing ``;``."""
+    return [(m.group(0).split(None, 1)[0].startswith("g"), m.start(), m.end())
+            for m in GAR.finditer(spectra_blank(text))]
+
+
+def spectra_with_guarantee(text: str, keep: int) -> str:
+    """@p text with every ``gar`` dropped but the @p keep-th."""
+    gars = [(a, b) for g, a, b in spectra_constraints(text) if g]
+    out, pos = [], 0
+    for j, (a, b) in enumerate(gars):
+        if j != keep:
+            out.append(text[pos:a])
+            pos = b
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def spectra_singles(mutant: Path, work: Path) -> list[Path]:
+    text = mutant.read_text()
+    paths = []
+    for j in range(sum(g for g, _, _ in spectra_constraints(text))):
+        p = work / f"single{j}.spectra"
+        p.write_text(spectra_with_guarantee(text, j))
+        paths.append(p)
+    return paths
+
+
+def ltl_sections(out: str) -> dict[str, list[str]]:
+    """The conjuncts of each section, as ``ltl`` prints a TLSF or Spectra
+    file."""
+    secs: dict[str, list[str]] = {s: [] for s in SECTIONS}
+    section = None
+    for ln in out.splitlines():
+        if ln.startswith("    ") and section in secs:
+            secs[section].append(ln.strip())
+        elif ln.startswith("  "):
+            section = ln.strip().rstrip(":")
+    return secs
+
+
+def spectra_conjunction(mutant: Path, tools: Tools, timeout: int,
+                        pin: list[str]) -> str | bool:
+    """The conjunction of the sections ``ltl`` lowers @p mutant to; True
+    when it has none, False when ``ltl`` fails."""
+    out = run([tools.driver("ltl"), mutant], timeout, pin=pin)
+    if out is None or out.returncode != 0:
+        return False
+    secs = ltl_sections(out.stdout)
+    parts = [f"G({f})" if s in ("REQUIRE", "ASSERT") else f"({f})"
+             for s in SECTIONS for f in secs[s]]
+    return " & ".join(parts) if parts else True
+
+
+def spectra_guarantees(path: Path, tools: Tools, timeout: int,
+                       pin: list[str]) -> int | None:
+    return sum(g for g, _, _ in spectra_constraints(path.read_text()))
+
+
 # --- The languages -----------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -219,6 +319,7 @@ class Lang:
 # per_base: about as many candidates as the FRETISH corpus's 1,680 (112 bases
 # at 15) when the corpora were first built, with 109 TLSF bases in range and 22
 # PSP. The TLSF corpus kept 15 when its SYNTCOMP 2026 bases raised it to 236.
+# Spectra takes TLSF's 15.
 LANGS = {
     "tlsf": Lang(ext="tlsf", seed=20261204, per_base=15, min_guarantees=2,
                  singles=tlsf_singles, conjunction=tlsf_conjunction,
@@ -226,6 +327,10 @@ LANGS = {
     "psp": Lang(ext="psp", seed=20261120, per_base=75, min_guarantees=3,
                 singles=psp_singles, conjunction=psp_conjunction,
                 guarantees=psp_guarantees, atom_prefix="iap_"),
+    "spectra": Lang(ext="spectra", seed=20261210, per_base=15,
+                    min_guarantees=2, singles=spectra_singles,
+                    conjunction=spectra_conjunction,
+                    guarantees=spectra_guarantees, atom_prefix=""),
 }
 
 
@@ -527,7 +632,7 @@ def main() -> int:
     ap.add_argument("--lang", choices=sorted(LANGS), required=True)
     ap.add_argument("--bases", type=Path, default=None,
                     help="default: examples/tlsf-seeded/bases.tsv; "
-                         "required with --lang psp")
+                         "required with --lang psp and --lang spectra")
     ap.add_argument("--out", type=Path, default=None,
                     help="default: examples/<lang>-seeded")
     ap.add_argument("--bin", type=Path, default=REPO / "build-release",
@@ -537,9 +642,10 @@ def main() -> int:
                     help="faults composed into a candidate, one size drawn "
                          "uniformly per candidate")
     ap.add_argument("--per-base", type=int, default=None,
-                    help="candidates drawn per base (TLSF 15, PSP 75)")
+                    help="candidates drawn per base (TLSF 15, PSP 75, "
+                         "Spectra 15)")
     ap.add_argument("--min-guarantees", type=int, default=None,
-                    help="default: TLSF 2, PSP 3")
+                    help="default: TLSF 2, PSP 3, Spectra 2")
     ap.add_argument("--max-guarantees", type=int, default=20)
     ap.add_argument("--cap", type=int, default=40,
                     help="headline subjects per cluster")
@@ -548,7 +654,8 @@ def main() -> int:
     ap.add_argument("--trivial", type=int, default=10,
                     help="trivially reverted subjects kept as controls")
     ap.add_argument("--seed", type=int, default=None,
-                    help="default: TLSF 20261204, PSP 20261120")
+                    help="default: TLSF 20261204, PSP 20261120, "
+                         "Spectra 20261210")
     ap.add_argument("--jobs", type=int, default=2,
                     help="concurrent tool runs, each pinned to one CPU")
     ap.add_argument("--timeout", type=int, default=300,
@@ -567,8 +674,9 @@ def main() -> int:
 
     lang = LANGS[args.lang]
     args.out = args.out or REPO / "examples" / f"{args.lang}-seeded"
-    if args.bases is None and args.lang == "psp":
-        ap.error("--lang psp needs --bases: no PSP corpus is tracked")
+    if args.bases is None and args.lang != "tlsf":
+        ap.error(f"--lang {args.lang} needs --bases: no such corpus is "
+                 "tracked")
     args.bases = args.bases or \
         REPO / "examples" / f"{args.lang}-seeded" / "bases.tsv"
     args.work = args.work or REPO / f"build-{args.lang}-seeded"

@@ -27,12 +27,28 @@ enum class TokKind : std::uint8_t { Num, Id, Str, Op, End };
 struct Token {
     TokKind m_kind = TokKind::End;
     std::string m_text;
+    // The token's place in the source, comments counted: [m_begin, m_end).
+    std::size_t m_begin = 0;
+    std::size_t m_end = 0;
+};
+
+// Text with its comments removed, with the source offset of each character
+// kept, so that a token can name its place in the source.
+struct Stripped {
+    std::string m_text;
+    std::vector<std::size_t> m_origin;
+
+    void keep(char chr, std::size_t origin) {
+        m_text.push_back(chr);
+        m_origin.push_back(origin);
+    }
 };
 
 // `/* */` comments, keeping their line breaks, as the Python importer does.
-std::string strip_block_comments(const std::string& text) {
-    std::string out;
-    out.reserve(text.size());
+Stripped strip_block_comments(const std::string& text) {
+    Stripped out;
+    out.m_text.reserve(text.size());
+    out.m_origin.reserve(text.size());
     std::size_t pos = 0;
     while (pos < text.size()) {
         if (text.compare(pos, 2, "/*") == 0) {
@@ -41,45 +57,48 @@ std::string strip_block_comments(const std::string& text) {
                 end == std::string::npos ? text.size() : end + 2;
             for (std::size_t i = pos; i < stop; ++i) {
                 if (text[i] == '\n') {
-                    out.push_back('\n');
+                    out.keep('\n', i);
                 }
             }
             if (end == std::string::npos) {
                 // As the regex leaves an unterminated `/*` in place.
-                out.append(text, pos, std::string::npos);
+                for (std::size_t i = pos; i < text.size(); ++i) {
+                    out.keep(text[i], i);
+                }
                 break;
             }
             pos = stop;
             continue;
         }
-        out.push_back(text[pos]);
+        out.keep(text[pos], pos);
         ++pos;
     }
     return out;
 }
 
 // `//` and `--` comments, removed in that order, keeping line breaks.
-std::string strip_line_comments(std::string out) {
-    std::string line_free;
-    line_free.reserve(out.size());
+Stripped strip_line_comments(Stripped out) {
     for (const char* marker : {"//", "--"}) {
-        line_free.clear();
+        Stripped line_free;
+        line_free.m_text.reserve(out.m_text.size());
+        line_free.m_origin.reserve(out.m_text.size());
         std::size_t index = 0;
-        while (index < out.size()) {
-            if (out.compare(index, 2, marker) == 0) {
-                const std::size_t newline = out.find('\n', index);
-                index = newline == std::string::npos ? out.size() : newline;
+        while (index < out.m_text.size()) {
+            if (out.m_text.compare(index, 2, marker) == 0) {
+                const std::size_t newline = out.m_text.find('\n', index);
+                index =
+                    newline == std::string::npos ? out.m_text.size() : newline;
                 continue;
             }
-            line_free.push_back(out[index]);
+            line_free.keep(out.m_text[index], out.m_origin[index]);
             ++index;
         }
-        out.swap(line_free);
+        out = std::move(line_free);
     }
     return out;
 }
 
-std::string strip_comments(const std::string& text) {
+Stripped strip_comments(const std::string& text) {
     return strip_line_comments(strip_block_comments(text));
 }
 
@@ -159,7 +178,8 @@ bool lex_operator(const std::string& text, std::size_t& pos,
 }
 
 std::vector<Token> tokenize(const std::string& source) {
-    const std::string text = strip_comments(source);
+    const Stripped stripped = strip_comments(source);
+    const std::string& text = stripped.m_text;
     std::vector<Token> tokens;
     std::size_t pos = 0;
     while (true) {
@@ -167,7 +187,10 @@ std::vector<Token> tokenize(const std::string& source) {
         if (pos >= text.size()) {
             break;
         }
+        const std::size_t start = pos;
         if (lex_word(text, pos, tokens) || lex_operator(text, pos, tokens)) {
+            tokens.back().m_begin = stripped.m_origin[start];
+            tokens.back().m_end = stripped.m_origin[pos - 1] + 1;
             continue;
         }
         constexpr std::size_t k_context = 20;
@@ -659,11 +682,14 @@ bool Parser::behaviour(File& out, const std::string& keyword) {
                keyword == "gar" || keyword == "guarantee") {
         Constraint constraint;
         constraint.m_assumption = keyword == "asm" || keyword == "assumption";
+        constraint.m_begin = m_toks[m_pos - 1].m_begin;
         if (at_label()) {
             constraint.m_name = take();
             take(":");
         }
+        constraint.m_body_begin = peek().m_begin;
         constraint.m_body = constraint_body();
+        constraint.m_end = m_toks[m_pos - 1].m_end;
         out.m_constraints.push_back(std::move(constraint));
     } else {
         return false;
