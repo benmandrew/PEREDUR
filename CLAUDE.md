@@ -32,7 +32,7 @@ cmake --build build                  # incremental
 
 ctest --preset debug [-R <regex>]
 
-cmake --build build --target lint    # cpplint + clang-tidy + cppcheck + gen_configs defaults
+cmake --build build --target lint    # cpplint + clang-tidy + cppcheck + ast-grep + gen_configs defaults
 cmake --build build --target format  # format-ci for a dry run
 ```
 

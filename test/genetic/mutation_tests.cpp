@@ -245,7 +245,7 @@ TEST(test_timing_weaken_always_takes_donated_timings) {
             "weaken: always should only take for-ticks, immediately or "
             "next-timepoint from the donor pool");
     }
-    for (std::size_t ticks : seen_for_ticks) {
+    for (const std::size_t ticks : seen_for_ticks) {
         expect(ticks == 7 || ticks == 2,
                "weaken: a donated tick count must come from the pool");
     }
@@ -314,7 +314,7 @@ TEST(test_timing_strengthen_eventually_takes_donated_timings) {
             "strengthen: eventually should only take for-ticks, immediately or "
             "next-timepoint from the donor pool");
     }
-    for (std::size_t ticks : seen_for_ticks) {
+    for (const std::size_t ticks : seen_for_ticks) {
         expect(ticks == 7 || ticks == 2,
                "strengthen: a donated tick count must come from the pool");
     }
@@ -353,7 +353,7 @@ TEST(test_timing_strengthen_within_one_tick_becomes_qualitative) {
 // `after n-1` and `always` contradict it rather than strengthen it. It has no
 // strengthening and must be returned unchanged.
 TEST(test_timing_strengthen_after_ticks_is_unchanged) {
-    for (std::size_t ticks : {std::size_t{1}, std::size_t{5}}) {
+    for (const std::size_t ticks : {std::size_t{1}, std::size_t{5}}) {
         for (std::size_t draw = 0; draw < 6; ++draw) {
             const Timing mutated =
                 mutate_timing(timing::after_ticks(ticks), Direction::Strengthen,

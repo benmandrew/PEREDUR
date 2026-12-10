@@ -158,7 +158,8 @@ jobs:
             # as a changed-file lint it would lint nothing at all, the list
             # being empty.
             if changed .clang-tidy .clang-format .cpplint.cfg \
-                       .cppcheck_suppressions.txt | grep -q .; then
+                       .cppcheck_suppressions.txt sgconfig.yml \
+                       tools/ast-grep | grep -q .; then
               echo "A linter configuration moved; running a full sweep."
               full=true
               files=""

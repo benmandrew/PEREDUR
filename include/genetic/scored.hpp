@@ -19,7 +19,7 @@
 /// breeding reads to aim mutation (see ParentContext).
 template <typename Spec>
 struct Scored {
-    Spec specification;
+    Spec specification{};
     double fitness = 0.0;
     std::vector<double> objectives;
     std::size_t rank = 0;

@@ -673,10 +673,14 @@ TEST_IN("driver_peredur", test_peredur_survives_a_killed_ltlf2dfa) {
     const std::filesystem::path out = dir.path() / "out";
     std::filesystem::create_directories(out);
 
+    // No other thread reads the environment here.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     setenv("PEREDUR_SPOT_BIN_DIR", bin.c_str(), 1);
     const DriverRun run =
         run_driver("peredur", {"--input", input, "--output-dir", out.string(),
                                "--config", config, "--seed", "5"});
+    // No other thread reads the environment here.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     unsetenv("PEREDUR_SPOT_BIN_DIR");
     expect(run.m_exit_code == 0,
            "peredur: a run whose ltlf2dfa is killed exits zero");

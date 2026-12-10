@@ -84,7 +84,7 @@ TEST(test_interned_names_survive_registry_growth) {
         sites.push_back(
             &profile::site_interned("test/growth-" + std::to_string(i)));
     }
-    for (int i = 0; i < k_count; ++i) {
+    for (std::size_t i = 0; i < sites.size(); ++i) {
         const std::string expected = "test/growth-" + std::to_string(i);
         expect(std::string(sites[i]->m_name) == expected,
                "an interned site name is still readable after the registry "
@@ -209,9 +209,13 @@ TEST(test_an_interned_site_name_survives_the_exit_report) {
     // The parent latched PEREDUR_PROFILE as unset when the first scope above
     // ran, so setting it here reaches the child and cannot turn profiling on
     // in this process -- which would have it write over the file being read.
+    // No other thread reads the environment here.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     setenv("PEREDUR_PROFILE", report.c_str(), 1);
     const ProcessResult child = execute_and_capture(
         {this_executable(), "profile"}, std::chrono::seconds(300));
+    // No other thread reads the environment here.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     unsetenv("PEREDUR_PROFILE");
     expect(child.m_exit_code == 0,
            "profile: the child test run should pass, or the report below says "

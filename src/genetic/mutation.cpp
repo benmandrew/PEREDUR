@@ -250,7 +250,7 @@ Timing weaken_within_timing(const timing::WithinTicks& within_ticks,
                    ? timing::within_ticks(grown_ticks(within_ticks.m_ticks * 2))
                    : timing::eventually();
     }
-    std::size_t index = random_source.next_index(3);
+    const std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
@@ -276,7 +276,7 @@ Timing strengthen_for_timing(const timing::ForTicks& for_ticks,
                    ? timing::for_ticks(grown_ticks(for_ticks.m_ticks * 2))
                    : timing::always();
     }
-    std::size_t index = random_source.next_index(3);
+    const std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
@@ -308,7 +308,7 @@ Timing strengthen_within_timing(const timing::WithinTicks& within_ticks,
                    ? timing::within_ticks((within_ticks.m_ticks + 1) / 2)
                    : timing::after_ticks(within_ticks.m_ticks - 1);
     }
-    std::size_t index = random_source.next_index(3);
+    const std::size_t index = random_source.next_index(3);
     scale.tally(index != 0);
     switch (index) {
         case 0:
@@ -673,7 +673,7 @@ Timing mutate_timing_scaled(const Timing& timing, Direction direction,
                             StepScale scale) {
     assert(random_source);
     const bool strengthen = global_strengthen(direction, scope);
-    Timing moved =
+    const Timing moved =
         strengthen
             ? strengthen_timing(timing, timing_pool, random_source, scale)
             : weaken_timing(timing, timing_pool, random_source, scale);

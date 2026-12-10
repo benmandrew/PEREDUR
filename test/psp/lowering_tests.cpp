@@ -64,8 +64,8 @@ std::vector<bool> equivalences(
 }
 
 bool accepts(const std::string& formula, const std::string& word) {
-    const ProcessResult result = execute_and_capture(
-        {ltlfilt_path(), "-f", formula, "--accept-word=" + word},
+    const ProcessResult result = execute_and_capture_with_input(
+        {ltlfilt_path(), "-F", "-", "--accept-word=" + word}, formula + "\n",
         std::chrono::milliseconds{60'000});
     expect(result.m_exit_code == 0 || result.m_exit_code == 1,
            "psp: ltlfilt --accept-word failed: " + result.m_output);

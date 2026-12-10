@@ -80,7 +80,7 @@ class ThreadPool {
                 TaskPriority priority = TaskPriority::Foreground) {
         const SolverMechanism mechanism = SolverCallScope::current();
         {
-            std::scoped_lock lock(m_mutex);
+            const std::scoped_lock lock(m_mutex);
             std::queue<Queued>& queue =
                 priority == TaskPriority::Foreground ? m_tasks : m_background;
             queue.push({std::move(task), mechanism});

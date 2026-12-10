@@ -41,6 +41,7 @@ class RandomSource {
     RandomSource& operator=(const RandomSource&) = delete;
     RandomSource(RandomSource&&) = default;
     RandomSource& operator=(RandomSource&&) = default;
+    ~RandomSource() = default;
 
     /// Returns a pseudo-random index in [0, upper_bound).
     [[nodiscard]] std::size_t next_index(std::size_t upper_bound) const {
@@ -102,7 +103,7 @@ inline std::uint32_t bounded_uniform(std::mt19937& rng, std::uint32_t bound) {
     // the high half of draw*1 is 0 and the rejection test cannot fire -- so it
     // costs a word and returns 0, which is what makes this a drop-in.
     assert(bound != 0);
-    std::uint32_t draw = rng();
+    auto draw = static_cast<std::uint32_t>(rng());
     std::uint64_t wide = static_cast<std::uint64_t>(draw) * bound;
     auto low = static_cast<std::uint32_t>(wide);
     if (low < bound) {
@@ -114,7 +115,7 @@ inline std::uint32_t bounded_uniform(std::mt19937& rng, std::uint32_t bound) {
         const std::uint32_t threshold =
             ((std::numeric_limits<std::uint32_t>::max() - bound) + 1) % bound;
         while (low < threshold) {
-            draw = rng();
+            draw = static_cast<std::uint32_t>(rng());
             wide = static_cast<std::uint64_t>(draw) * bound;
             low = static_cast<std::uint32_t>(wide);
         }

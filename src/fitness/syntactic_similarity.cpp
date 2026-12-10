@@ -453,15 +453,17 @@ double syntactic_similarity(const Requirement& requirement,
         }
         return 0.0;
     }
-    double condition_similarity = requirement.m_condition.syntactic_similarity(
-        other_requirement.m_condition);
-    double response_similarity = requirement.m_response.syntactic_similarity(
-        other_requirement.m_response);
-    double timing_similarity =
+    const double condition_similarity =
+        requirement.m_condition.syntactic_similarity(
+            other_requirement.m_condition);
+    const double response_similarity =
+        requirement.m_response.syntactic_similarity(
+            other_requirement.m_response);
+    const double timing_similarity =
         keyword_term(requirement, other_requirement, KeywordField::Timing);
-    double scope_similarity =
+    const double scope_similarity =
         keyword_term(requirement, other_requirement, KeywordField::Scope);
-    double condition_type_similarity = keyword_term(
+    const double condition_type_similarity = keyword_term(
         requirement, other_requirement, KeywordField::ConditionType);
     return (condition_similarity + response_similarity + timing_similarity +
             scope_similarity + condition_type_similarity) /

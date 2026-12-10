@@ -85,10 +85,12 @@ bool counting_succeeds(const std::string& formula) {
 }
 
 // Clears the variable however the test leaves, expect() throwing past the
-// end of a case that fails.
+// end of a case that fails. Tests set the environment between child runs,
+// while no other thread reads it, so the unsafe calls are suppressed.
 class ScopedEnvVar {
    public:
     explicit ScopedEnvVar(const char* name) : m_name(name) {}
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     ~ScopedEnvVar() { unsetenv(m_name); }
 
     ScopedEnvVar(const ScopedEnvVar&) = delete;
@@ -96,7 +98,9 @@ class ScopedEnvVar {
     ScopedEnvVar(ScopedEnvVar&&) = delete;
     ScopedEnvVar& operator=(ScopedEnvVar&&) = delete;
 
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     void set(const char* value) const { setenv(m_name, value, 1); }
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     void clear() const { unsetenv(m_name); }
 
    private:
@@ -683,7 +687,7 @@ TEST(test_tautology_print_error_is_recognised) {
 
 TEST(test_realizable_eventually) {
     RealizabilityChecker checker;
-    Requirement req =
+    const Requirement req =
         make_req("p", "q", timing::eventually(), "G((p) -> (F(q)))");
     expect(realizable(checker, Specification({}, {req}, {"p"}, {"q"})),
            "spot-runner: G(p -> Fq) should be realisable");
@@ -691,7 +695,7 @@ TEST(test_realizable_eventually) {
 
 TEST(test_realizable_immediately) {
     RealizabilityChecker checker;
-    Requirement req =
+    const Requirement req =
         make_req("p", "q", timing::immediately(), "G((p) -> (q))");
     expect(realizable(checker, Specification({}, {req}, {"p"}, {"q"})),
            "spot-runner: G(p -> q) should be realisable");
@@ -699,8 +703,8 @@ TEST(test_realizable_immediately) {
 
 TEST(test_unrealizable_immediately) {
     RealizabilityChecker checker;
-    Requirement req = make_req("true", "false", timing::immediately(),
-                               "G((true) -> (false))");
+    const Requirement req = make_req("true", "false", timing::immediately(),
+                                     "G((true) -> (false))");
     expect(!realizable(checker, Specification({}, {req}, {}, {})),
            "spot-runner: G(true -> false) should be unrealisable");
 }
@@ -751,7 +755,7 @@ TEST(test_decompose_reask_keeps_verdicts) {
 
 TEST(test_realizable_next_timepoint) {
     RealizabilityChecker checker;
-    Requirement req =
+    const Requirement req =
         make_req("p", "q", timing::next_timepoint(), "G((p) -> (X(q)))");
     expect(realizable(checker, Specification({}, {req}, {"p"}, {"q"})),
            "spot-runner: G(p -> Xq) should be realisable");
@@ -759,7 +763,7 @@ TEST(test_realizable_next_timepoint) {
 
 TEST(test_realizable_within_ticks) {
     RealizabilityChecker checker;
-    Requirement req =
+    const Requirement req =
         make_req("p", "q", timing::within_ticks(2), "G((p) -> ((q) | X(q)))");
     expect(realizable(checker, Specification({}, {req}, {"p"}, {"q"})),
            "spot-runner: G(p -> q | Xq) should be realisable");
@@ -767,7 +771,7 @@ TEST(test_realizable_within_ticks) {
 
 TEST(test_realizable_for_ticks) {
     RealizabilityChecker checker;
-    Requirement req =
+    const Requirement req =
         make_req("p", "q", timing::for_ticks(2), "G((p) -> ((q) & X(q)))");
     expect(realizable(checker, Specification({}, {req}, {"p"}, {"q"})),
            "spot-runner: G(p -> q & Xq) should be realisable");
@@ -776,10 +780,10 @@ TEST(test_realizable_for_ticks) {
 TEST(test_realizable_with_assumption) {
     RealizabilityChecker checker;
     // Assumption: p persists once set (environment constraint)
-    Requirement assumption =
+    const Requirement assumption =
         make_req("p", "p", timing::next_timepoint(), "G((p) -> (X(p)))");
     // Guarantee: when p holds, q must hold
-    Requirement guarantee =
+    const Requirement guarantee =
         make_req("p", "q", timing::immediately(), "G((p) -> (q))");
     expect(realizable(checker,
                       Specification({assumption}, {guarantee}, {"p"}, {"q"})),
@@ -789,9 +793,9 @@ TEST(test_realizable_with_assumption) {
 TEST(test_assumption_enables_joint_realizability) {
     RealizabilityChecker checker;
     // These two guarantees are jointly unrealizable on their own
-    Requirement guarantee1 =
+    const Requirement guarantee1 =
         make_req("a", "b", timing::next_timepoint(), "G((a) -> (X(b)))");
-    Requirement guarantee2 =
+    const Requirement guarantee2 =
         make_req("a", "!b", timing::next_timepoint(), "G((a) -> (X(!b)))");
     expect(!realizable(checker, Specification({}, {guarantee1, guarantee2},
                                               {"a"}, {"b"})),
@@ -799,7 +803,7 @@ TEST(test_assumption_enables_joint_realizability) {
            "assumption");
     // Assumption G(!a): environment never sets a — makes both guarantees
     // vacuously true
-    Requirement assum =
+    const Requirement assum =
         make_req("true", "!a", timing::immediately(), "G((true) -> (!a))");
     expect(realizable(checker, Specification({assum}, {guarantee1, guarantee2},
                                              {"a"}, {"b"})),
@@ -809,10 +813,10 @@ TEST(test_assumption_enables_joint_realizability) {
 TEST(test_individually_realizable_but_jointly_unrealizable) {
     RealizabilityChecker checker;
     // Req1: G(a -> X b)
-    Requirement req1 =
+    const Requirement req1 =
         make_req("a", "b", timing::next_timepoint(), "G((a) -> (X(b)))");
     // Req2: G(a -> X !b)
-    Requirement req2 =
+    const Requirement req2 =
         make_req("a", "!b", timing::next_timepoint(), "G((a) -> (X(!b)))");
 
     // Each is realizable alone
@@ -1022,7 +1026,7 @@ TEST(test_decided_index_matches_a_full_scan) {
     std::size_t n_subsumed = 0;
     std::size_t n_near = 0;
     for (int query = 0; query < 400; ++query) {
-        std::vector<int> assumptions = random_ids();
+        const std::vector<int> assumptions = random_ids();
         std::vector<int> guarantees = random_ids();
         if (query % 4 == 0) {
             // An id no entry holds, past every row.

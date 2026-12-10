@@ -1,0 +1,18 @@
+id: raw-cursor-escape
+language: cpp
+severity: warning
+message: Cursor movement goes through stdout_is_tty()
+note: Most runs are redirected to run.log, where escapes and carriage returns are noise.
+ignores:
+  - include/status_line.hpp
+  - src/status_line.cpp
+rule:
+  kind: string_literal
+  regex: '^"\\r|\\(033|x1[bB]|e)\['
+  not:
+    inside:
+      kind: if_statement
+      has:
+        field: condition
+        regex: '\bstd(out|err)_is_tty\b'
+      stopBy: end

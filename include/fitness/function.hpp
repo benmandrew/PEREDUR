@@ -195,7 +195,7 @@ class AggregateWeightedFitnessFunctionT {
     /// black or ltlsynt, which would serialise the whole scoring pool.
     ObjectiveRecord objectives_cached(const Spec& spec) const {
         {
-            std::scoped_lock lock(*m_cache_mutex);
+            const std::scoped_lock lock(*m_cache_mutex);
             const auto cache_iter = m_cache.find(spec);
             if (cache_iter != m_cache.end()) {
                 FitnessCacheStats::n_hits++;
@@ -216,7 +216,7 @@ class AggregateWeightedFitnessFunctionT {
                 refused.clear();
             }
         }
-        std::scoped_lock lock(*m_cache_mutex);
+        const std::scoped_lock lock(*m_cache_mutex);
         return m_cache.emplace(spec, std::move(record)).first->second;
     }
 

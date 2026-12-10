@@ -1,0 +1,7 @@
+id: random-draw
+language: cpp
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '\bnext_(index|bool|real)$'

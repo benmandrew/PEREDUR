@@ -239,7 +239,7 @@ TEST(psp_seeded_edits_survive_a_deep_field) {
     run_on_small_stack(std::size_t{256} * 1024, [&spec] {
         std::size_t flips = 0;
         for (const SeededEdit& edit : psp::guarantee_edits(spec, 0)) {
-            flips += edit.m_edit == "flip-literal" ? 1 : 0;
+            flips += edit.m_edit == "flip-literal" ? 1U : 0U;
         }
         expect(flips == 2, "one flip-literal per atom occurrence");
     });

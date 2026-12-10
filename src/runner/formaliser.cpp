@@ -150,7 +150,7 @@ RequirementFormaliser::RequirementFormaliser(std::vector<std::string> command)
 std::string RequirementFormaliser::formalise(
     const std::string& requirement_text) {
     {
-        std::scoped_lock lock(m_cache_mutex);
+        const std::scoped_lock lock(m_cache_mutex);
         const auto found = m_cache.find(requirement_text);
         if (found != m_cache.end()) {
             n_cache_hits++;
@@ -161,13 +161,13 @@ std::string RequirementFormaliser::formalise(
     const auto start = std::chrono::steady_clock::now();
     std::string ltl;
     {
-        std::scoped_lock lock(m_proc_mutex);
+        const std::scoped_lock lock(m_proc_mutex);
         ltl = m_proc.request(requirement_text);
     }
     const double elapsed =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
             .count();
-    std::scoped_lock lock(m_cache_mutex);
+    const std::scoped_lock lock(m_cache_mutex);
     total_time_s += elapsed;
     m_cache.emplace(requirement_text, ltl);
     return ltl;

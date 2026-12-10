@@ -85,8 +85,8 @@ std::string tuple_of(SectionKind from, SectionKind dest, SectionWrap wrap) {
 std::vector<std::string> lean_tuples(const std::string& file_name,
                                      const std::string& def,
                                      const std::string& marker) {
-    std::ifstream file(std::string(PEREDUR_SOURCE_DIR) + "/proofs/Tlsf/" +
-                       file_name);
+    const std::ifstream file(std::string(PEREDUR_SOURCE_DIR) + "/proofs/Tlsf/" +
+                             file_name);
     expect(file.good(), "proofs/Tlsf/" + file_name + " is readable");
     std::stringstream buffer;
     buffer << file.rdbuf();

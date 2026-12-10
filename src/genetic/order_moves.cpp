@@ -521,11 +521,11 @@ class StepCollector {
              {MonotoneDirection::Strengthen, MonotoneDirection::Weaken}) {
             for (const Formula& candidate :
                  formula_site_candidates(from, towards, direction, implies)) {
-                Requirement stepped(condition ? candidate : current.m_condition,
-                                    condition ? current.m_response : candidate,
-                                    current.m_timing, current.m_condition_type,
-                                    current.m_weakenable, current.m_removed,
-                                    current.m_scope);
+                const Requirement stepped(
+                    condition ? candidate : current.m_condition,
+                    condition ? current.m_response : candidate,
+                    current.m_timing, current.m_condition_type,
+                    current.m_weakenable, current.m_removed, current.m_scope);
                 if (stepped.m_ltl == current.m_ltl ||
                     stepped.m_ltl == target.m_ltl ||
                     !seen.insert(stepped.m_ltl).second) {

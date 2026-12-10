@@ -202,7 +202,7 @@ TEST(test_zero_probability_costs_no_draw) {
     for (std::size_t seed = 0; seed < 8; ++seed) {
         const auto counter = std::make_shared<std::size_t>(0);
         std::mt19937 engine(seed);
-        RandomSource source([engine, counter](std::size_t bound) mutable {
+        const RandomSource source([engine, counter](std::size_t bound) mutable {
             ++*counter;
             return static_cast<std::size_t>(
                 bounded_uniform(engine, static_cast<std::uint32_t>(bound)));

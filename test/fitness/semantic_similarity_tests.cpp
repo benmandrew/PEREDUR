@@ -158,7 +158,7 @@ TEST(test_semantic_similarity_bounded_timing_vs_eventually_in_range) {
     const Requirement eventually{Formula("true"), Formula("lift_off"),
                                  timing::eventually(), ConditionType::Trigger};
     // Spans both sides of the horizon (6): 3-5 are below it, 6-10 at or above.
-    for (const std::size_t step_count : {3, 4, 5, 6, 7, 10}) {
+    for (const std::size_t step_count : {3U, 4U, 5U, 6U, 7U, 10U}) {
         const double score =
             semantic_similarity(within5, eventually, step_count);
         expect(score >= 0.0 && score <= 1.0,

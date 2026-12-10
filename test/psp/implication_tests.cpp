@@ -154,7 +154,7 @@ TEST(psp_pattern_order_extends_to_larger_counts) {
         psp::pattern::Absence{}, psp::pattern::Universality{},
         psp::pattern::Existence{}, psp::pattern::Precedence{},
         psp::pattern::Response{}};
-    for (const std::size_t count : {5, 7}) {
+    for (const std::size_t count : {5U, 7U}) {
         patterns.emplace_back(psp::pattern::BoundedResponse{count});
         patterns.emplace_back(psp::pattern::BoundedInvariance{count});
         patterns.emplace_back(psp::pattern::BoundedExistence{count});
