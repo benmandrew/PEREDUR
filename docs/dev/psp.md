@@ -231,7 +231,7 @@ Five specifications under `examples/psp-*`, each unrealisable with a known repai
 
 ### SYNTECH17
 
-The SYNTECH imports are no longer PSP. `scripts/import_spectra.py` writes them as TLSF under the strict GR(1) semantics, to `examples/tlsf-syntech/`; that directory's README and the importer's docstring describe them.
+The SYNTECH specifications are no longer PSP. PEREDUR reads their Spectra files directly as TLSF under the strict GR(1) semantics (`docs/dev/spectra.md`), and they are vendored under `examples/spectra-syntech/`.
 
 ### Seeded corpus
 
@@ -261,5 +261,5 @@ What is not proved:
 - Temporal formulas in P, S, Q, R, T and Z. The fields are propositional, and a SYNTECH17 pattern call that uses `next` becomes a fixed entry.
 - Weakening a fixed entry, and comparing two fixed entries other than by identical lowering.
 - `mucs` on a `.psp` input.
-- The Spectra constructs the importer refuses (`SINCE`, `TRIGGERED`, `ONCE`, `HISTORICALLY`, counters, `trig`, `regexp`, local patterns and other library patterns), and SYNTECH17 specifications that `ltlsynt` does not decide in 300 s.
+- The Spectra constructs the reader refuses ("Refused constructs" in `docs/dev/spectra.md`).
 - Steps that move two fields at once (see "Implication rule").

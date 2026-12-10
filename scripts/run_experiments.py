@@ -315,11 +315,36 @@ TLSF_SEEDED_DIR = EXAMPLES_DIR / "tlsf-seeded"
 TLSF_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
     TLSF_SEEDED_DIR, prefix="ts-", ext="tlsf")
 
+# The SYNTECH specifications (examples/spectra-syntech, vendored from
+# spectra-specs), read natively from .spectra. They serve only to compare the
+# GR(1) repair tools with PEREDUR, so only the unrealisable ones are subjects:
+# each row of manifest.csv there whose folder label and `realize` verdict are
+# both "unrealizable". Names carry the prefix "st-". None has an ideal.
+SYNTECH_DIR = EXAMPLES_DIR / "spectra-syntech"
+
+
+def _syntech_specs() -> dict[str, dict[str, Path]]:
+    manifest = SYNTECH_DIR / "manifest.csv"
+    if not manifest.is_file():
+        return {}
+    with manifest.open(newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    return {
+        f"st-{Path(row['file']).stem}": {
+            "input": SYNTECH_DIR / row["file"],
+            "ideals_dir": SYNTECH_DIR / "fixes" / Path(row["file"]).stem}
+        for row in rows
+        if row["label"] == "unrealizable" and row["verdict"] == "unrealizable"
+    }
+
+
+SYNTECH_SPECS: dict[str, dict[str, Path]] = _syntech_specs()
+
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
-                                     **TLSF_SEEDED_SPECS}
+                                     **TLSF_SEEDED_SPECS, **SYNTECH_SPECS}
 
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and

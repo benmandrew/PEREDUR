@@ -1,5 +1,5 @@
 // Reads a Spectra file into the six TLSF sections under the strict GR(1)
-// semantics. Ported from scripts/import_spectra.py (#358); docs/dev/spectra.md
+// semantics. Ported from the Python importer of #358; docs/dev/spectra.md
 // gives the mapping and its justification.
 
 #include "spectra/reader.hpp"
