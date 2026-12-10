@@ -11,6 +11,16 @@ set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
 set(BENCHMARK_DOWNLOAD_DEPENDENCIES OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googlebenchmark)
 
+# benchmark.h uses __COUNTER__ in an #if, which Clang 22 reports as a C2y
+# extension. The library builds with -pedantic-errors and our bench sources
+# with -Werror, so both fail; PUBLIC reaches both. A dependency's warnings
+# are not ours to fix.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wno-c2y-extensions PEREDUR_HAVE_WNO_C2Y_EXTENSIONS)
+if(PEREDUR_HAVE_WNO_C2Y_EXTENSIONS)
+    target_compile_options(benchmark PUBLIC -Wno-c2y-extensions)
+endif()
+
 add_executable(peredur_bench
     bench_copy.cpp
     bench_formula.cpp
