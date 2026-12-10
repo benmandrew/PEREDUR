@@ -201,7 +201,7 @@ TEST(test_zero_probability_costs_no_draw) {
     std::size_t drawn = 0;
     for (std::size_t seed = 0; seed < 8; ++seed) {
         const auto counter = std::make_shared<std::size_t>(0);
-        std::mt19937 engine(seed);
+        std::mt19937 engine(static_cast<std::uint32_t>(seed));
         const RandomSource source([engine, counter](std::size_t bound) mutable {
             ++*counter;
             return static_cast<std::size_t>(
