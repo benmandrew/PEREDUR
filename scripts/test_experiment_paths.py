@@ -249,6 +249,20 @@ for name, prof in P.items():
             f"{name}: missing input for spec {s}"
         assert s in prof["timeout_caps"], f"{name}: no timeout cap for {s}"
 
+# Every SYNTECH subject is a vendored .spectra file the manifest finds
+# unrealisable, as its folder says, under a name no other table uses.
+assert R.SYNTECH_SPECS, "SYNTECH: no subject read from manifest.csv"
+for s, spec in R.SYNTECH_SPECS.items():
+    assert s.startswith("st-"), f"SYNTECH: {s} lacks the st- prefix"
+    assert spec["input"].suffix == ".spectra" and spec["input"].is_file(), \
+        f"SYNTECH: missing input for {s}"
+    assert "unrealizable" in spec["input"].parent.name, \
+        f"SYNTECH: {s} is not in an unrealisable folder"
+check(len(R.SPECS), sum(len(t) for t in (
+    R.FRETISH_SPECS, R.SEEDED_SPECS, R.SIDEWAYS_SPECS, R.TLSF_SPECS,
+    R.SYNTCOMP_UNREAL_SPECS, R.SYNTCOMP_FRET_SPECS, R.PSP_SPECS,
+    R.TLSF_SEEDED_SPECS, R.SYNTECH_SPECS)), "no subject name clashes")
+
 
 # ── Commit provenance ────────────────────────────────────────────────────────
 

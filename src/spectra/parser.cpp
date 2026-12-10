@@ -1,6 +1,7 @@
 // Lexer and recursive-descent parser for the subset of Spectra that SYNTECH
-// uses, ported from scripts/import_spectra.py (#358). Precedence, lowest
-// first, follows Spectra's grammar: -> (right associative), <->, | and xor,
+// uses, ported from the Python importer of #358, since removed. Precedence,
+// lowest first, follows Spectra's grammar: -> (right associative), <->, | and
+// xor,
 // &, relations, mod, + -, * /, the binary past operators, then the unary
 // operators. A quantifier `forall x in T. e` takes the whole expression after
 // its dot.
