@@ -43,23 +43,23 @@ using spot_internal::signature_of;
 namespace {
 
 // Per-call wall-clock budget for the ltlsynt exec, in milliseconds; 0 disables
-// the timeout. Set once at startup from Config::ltlsynt_timeout, read by every
-// worker, hence atomic. ltlsynt normally decides in milliseconds, but hard
-// synthesis queries the genetic search stumbles onto can run for minutes with
-// no upper bound, so an unbounded run stalls on the tail.
+// the timeout. Set once at startup from RuntimeConfig::ltlsynt_timeout, read by
+// every worker, hence atomic. ltlsynt normally decides in milliseconds, but
+// hard synthesis queries the genetic search stumbles onto can run for minutes
+// with no upper bound, so an unbounded run stalls on the tail.
 std::atomic<std::int64_t> g_ltlsynt_timeout_ms{0};
 
 // How long the decomposed attempt may run before the query is re-asked without
 // decomposition, in milliseconds; 0 makes one attempt. Set once at startup
-// from Config::ltlsynt_decompose_budget.
+// from RuntimeConfig::ltlsynt_decompose_budget.
 std::atomic<std::int64_t> g_ltlsynt_decompose_budget_ms{0};
 
 // Per-call wall-clock budget for the ltl2tgba counting exec, in milliseconds; 0
-// disables the timeout. Set once at startup from Config::ltl2tgba_timeout, read
-// by every scoring worker, hence atomic. Mirrors g_ltlsynt_timeout_ms: ltl2tgba
-// has no internal timeout and its -D determinization can run unbounded on the
-// deeply nested formulae the search builds, orphaning a multi-GB process when
-// the run is torn down.
+// disables the timeout. Set once at startup from
+// RuntimeConfig::ltl2tgba_timeout, read by every scoring worker, hence atomic.
+// Mirrors g_ltlsynt_timeout_ms: ltl2tgba has no internal timeout and its -D
+// determinization can run unbounded on the deeply nested formulae the search
+// builds, orphaning a multi-GB process when the run is torn down.
 std::atomic<std::int64_t> g_ltl2tgba_timeout_ms{0};
 
 // runtime.realizability_backend and runtime.symbolic_timeout_ms, set once at

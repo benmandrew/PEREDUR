@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-#include "config.hpp"
+struct Config;
 
 // The three top-level repair runs PEREDUR dispatches to, each returning the
 // process exit status.

@@ -165,17 +165,17 @@ struct PspScorers {
                                         const Specification& original,
                                         const Config& cfg) {
         return semantic_similarity_terms(spec, original,
-                                         cfg.default_model_counting_bound);
+                                         cfg.model_counting.default_bound);
     }
 
     static double status(const Specification& spec, const Config& cfg,
                          const std::vector<std::size_t>& slot_order,
                          ComponentCheck component_check,
                          std::vector<std::size_t>* refused) {
-        return specification_status(spec, global_sat_checker(),
-                                    global_real_checker(), cfg.status_grading,
-                                    slot_order, component_check,
-                                    cfg.mrs_speculation_depth, refused);
+        return specification_status(
+            spec, global_sat_checker(), global_real_checker(),
+            cfg.fitness.status_grading, slot_order, component_check,
+            cfg.runtime.mrs_speculation_depth, refused);
     }
 
     static std::vector<std::string> status_components(

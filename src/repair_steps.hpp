@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+struct Config;
 
 // Screens @p original before anything is built from it, printing what it
 // finds on stderr. False, after a `fatal:` line naming @p input_path, when an

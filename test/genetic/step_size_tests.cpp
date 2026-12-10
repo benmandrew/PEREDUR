@@ -1,6 +1,6 @@
-// Distance-dependent step size: Config::step_scaling scales the share of large
-// moves by the parent's status, and Config::bisect_steps moves a realizable
-// parent's timing step to the midpoint of its chain.
+// Distance-dependent step size: MutationConfig::step_scaling scales the share
+// of large moves by the parent's status, and MutationConfig::bisect_steps moves
+// a realizable parent's timing step to the midpoint of its chain.
 
 #include <array>
 #include <cstddef>
@@ -25,16 +25,16 @@ constexpr std::size_t k_seeds = 200;
 // Only the timing arm fires, at every mutation, under full scaling.
 Config timing_only_config() {
     Config cfg;
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_timing = 1.0;
-    cfg.p_stop = 0.0;
-    cfg.p_condition_type = 0.0;
-    cfg.p_scope = 0.0;
-    cfg.p_monotone = 0.0;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
-    cfg.step_scaling = 1.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_timing = 1.0;
+    cfg.mutation.p_stop = 0.0;
+    cfg.mutation.p_condition_type = 0.0;
+    cfg.mutation.p_scope = 0.0;
+    cfg.mutation.p_monotone = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.mutation.step_scaling = 1.0;
     return cfg;
 }
 
@@ -116,7 +116,7 @@ TEST(test_removal_rate_follows_the_distance) {
                               make_req("a", "y", timing::eventually())},
                              inputs(), outputs());
     Config cfg = timing_only_config();
-    cfg.p_remove_guarantee = 0.5;
+    cfg.mutation.p_remove_guarantee = 0.5;
     std::size_t far_removed = 0;
     std::size_t near_removed = 0;
     for (std::size_t seed = 0; seed < k_seeds; ++seed) {
@@ -150,7 +150,7 @@ TEST(test_move_off_always_follows_the_distance) {
                               make_req("b", "y", timing::within_ticks(3))},
                              inputs(), outputs());
     Config cfg = timing_only_config();
-    cfg.p_timing = 0.5;
+    cfg.mutation.p_timing = 0.5;
     expect(timings_taken(spec, 0, cfg, context_at(1.0)).empty(),
            "near realizable, Always should never move");
     const std::vector<Timing> far =
@@ -172,15 +172,15 @@ TEST(test_bisected_step_lands_on_the_midpoint) {
     ParentContext context = context_at(1.0);
     context.original = &original;
     Config cfg;
-    cfg.direction_gated_mutation = true;
+    cfg.mutation.direction_gated = true;
     // Bisection acts on the Towards branch's steps.
-    cfg.gate_realizable = GateRealizable::Towards;
+    cfg.mutation.gate_realizable = GateRealizable::Towards;
 
     expect(all_equal_to(timings_taken(spec, 1, cfg, context),
                         {timing::within_ticks(2)}),
            "without bisection the step should go to the original's timing");
 
-    cfg.bisect_steps = true;
+    cfg.mutation.bisect_steps = true;
     const std::size_t before = DirectionGateStats::n_bisected.load();
     const std::vector<Timing> bisected = timings_taken(spec, 1, cfg, context);
     expect(
@@ -209,7 +209,7 @@ TEST(test_unscaled_moves_are_tallied_at_zero) {
                               make_req("b", "y", timing::within_ticks(4))},
                              inputs(), outputs());
     Config off = timing_only_config();
-    off.step_scaling = 0.0;
+    off.mutation.step_scaling = 0.0;
     const ParentContext context = context_at(0.0);
     ParentContext unscored = context;
     unscored.status.reset();

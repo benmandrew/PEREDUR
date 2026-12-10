@@ -17,12 +17,13 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/ordered_language.hpp"
 #include "genetic/random_source.hpp"
 #include "genetic/scored.hpp"
 #include "hash_combine.hpp"
 #include "requirement.hpp"
+
+struct Config;
 
 /// The share of slots in which @p lhs and @p rhs hold different requirements:
 /// a Hamming distance over the slots, in [0, 1].

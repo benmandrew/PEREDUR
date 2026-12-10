@@ -16,10 +16,12 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "profile.hpp"
 #include "requirement.hpp"
 #include "solver_calls.hpp"
+
+struct Config;
 
 /// Default weight for WeightedFitnessFunction when not explicitly specified.
 inline constexpr double k_default_fitness_weight = 1.0;

@@ -48,8 +48,9 @@ namespace {
 // top tier is reached.
 double gate_status(const Specification& spec, const Config& cfg) {
     return specification_status(
-        spec, global_sat_checker(), global_real_checker(), cfg.status_grading,
-        {}, ComponentCheck::Included, cfg.mrs_speculation_depth);
+        spec, global_sat_checker(), global_real_checker(),
+        cfg.fitness.status_grading, {}, ComponentCheck::Included,
+        cfg.runtime.mrs_speculation_depth);
 }
 
 double gate_status(const tlsf::Specification& spec, const Config& cfg) {
@@ -58,8 +59,9 @@ double gate_status(const tlsf::Specification& spec, const Config& cfg) {
 
 double gate_status(const psp::Specification& spec, const Config& cfg) {
     return psp::specification_status(
-        spec, global_sat_checker(), global_real_checker(), cfg.status_grading,
-        {}, ComponentCheck::Included, cfg.mrs_speculation_depth, nullptr);
+        spec, global_sat_checker(), global_real_checker(),
+        cfg.fitness.status_grading, {}, ComponentCheck::Included,
+        cfg.runtime.mrs_speculation_depth, nullptr);
 }
 
 // The correctness checks, built once. Their predicates capture the global
@@ -93,7 +95,8 @@ template <typename Spec>
 bool passes_output_gate(const Spec& spec, const Config& cfg,
                         const FitnessFunctionT<Spec>& status) {
     return (status ? status(spec) : gate_status(spec, cfg)) == 1.0 &&
-           !first_failing_check(spec, gate_checks<Spec>(cfg.assumption_vacuity))
+           !first_failing_check(
+                spec, gate_checks<Spec>(cfg.filters.assumption_vacuity))
                 .has_value();
 }
 
@@ -154,7 +157,7 @@ template <typename Spec>
 MaximalStreamRules<Spec> maximal_rules(const Spec& original,
                                        const Config& cfg) {
     MaximalStreamRules<Spec> rules;
-    rules.implies = [order = cfg.implication_order](
+    rules.implies = [order = cfg.filters.implication_order](
                         const Spec& lhs, const Spec& rhs,
                         SatisfiabilityChecker& checker) {
         return implication_verdict(lhs, rhs, checker, order).value_or(false);
@@ -162,11 +165,11 @@ MaximalStreamRules<Spec> maximal_rules(const Spec& original,
     rules.similarity = syntactic_similarity_key(original, cfg);
     // On the background queue with the stream's own checks, so its black
     // calls never hold up the search's regions.
-    rules.fingerprints =
-        [order = cfg.implication_order](const std::vector<Spec>& specs) {
-            return fingerprint::prefilter::fingerprints_of(
-                specs, order, TaskPriority::Background);
-        };
+    rules.fingerprints = [order = cfg.filters.implication_order](
+                             const std::vector<Spec>& specs) {
+        return fingerprint::prefilter::fingerprints_of(
+            specs, order, TaskPriority::Background);
+    };
     return rules;
 }
 
@@ -175,13 +178,13 @@ MaximalStreamRules<Spec> maximal_rules(const Spec& original,
 template <typename Spec>
 std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
     const Spec& original, const Config& cfg, const std::string& output_dir) {
-    if (!implication_streams(cfg)) {
+    if (!implication_streams(cfg.filters)) {
         return nullptr;
     }
     // The coordinator takes the tag in force when it starts.
     const SolverCallScope scope(SolverMechanism::ImplicationStream);
     return std::make_unique<StreamingMaximalFilter<Spec>>(
-        cfg, maximal_rules(original, cfg),
+        cfg.runtime, maximal_rules(original, cfg),
         (std::filesystem::path(output_dir) /
          AccumulatedRepairWriter::k_subdirectory / "maximal.tsv")
             .string());
@@ -193,13 +196,13 @@ std::unique_ptr<StreamingMaximalFilter<Spec>> make_maximal_stream(
 template <typename Spec>
 MaximalScreen<Spec> make_maximal_screen(const Spec& original,
                                         const Config& cfg) {
-    if (!cfg.run_implication_filter) {
+    if (!cfg.filters.run_implication) {
         return {};
     }
-    return [cfg, rules = maximal_rules(original, cfg)](
+    return [runtime = cfg.runtime, rules = maximal_rules(original, cfg)](
                const std::vector<Spec>& specs) {
         const SolverCallScope scope(SolverMechanism::ImplicationFilter);
-        StreamingMaximalFilter<Spec> filter(cfg, rules, {},
+        StreamingMaximalFilter<Spec> filter(runtime, rules, {},
                                             MaximalStreamStats::Keep);
         for (const Spec& spec : specs) {
             filter.push(spec, {});

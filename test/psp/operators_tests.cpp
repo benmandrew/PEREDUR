@@ -81,15 +81,15 @@ RandomSource counting_source(std::size_t& n_draws) {
 
 Config psp_arms_off() {
     Config cfg;
-    cfg.psp_p_pattern = 0.0;
-    cfg.psp_p_scope_kind = 0.0;
-    cfg.psp_p_count = 0.0;
-    cfg.psp_p_p = 0.0;
-    cfg.psp_p_s = 0.0;
-    cfg.psp_p_q = 0.0;
-    cfg.psp_p_r = 0.0;
-    cfg.psp_p_t = 0.0;
-    cfg.psp_p_z = 0.0;
+    cfg.psp.p_pattern = 0.0;
+    cfg.psp.p_scope_kind = 0.0;
+    cfg.psp.p_count = 0.0;
+    cfg.psp.p_p = 0.0;
+    cfg.psp.p_s = 0.0;
+    cfg.psp.p_q = 0.0;
+    cfg.psp.p_r = 0.0;
+    cfg.psp.p_t = 0.0;
+    cfg.psp.p_z = 0.0;
     return cfg;
 }
 
@@ -234,7 +234,7 @@ TEST(psp_mutator_count_arm_weakens_by_count) {
     const Specification spec = arbiter();
     const psp::MutationPoolData pools = psp::mutation_pool_data(spec);
     Config cfg = psp_arms_off();
-    cfg.psp_p_count = 1.0;
+    cfg.psp.p_count = 1.0;
     for (std::size_t seed = 0; seed < 8; ++seed) {
         const RandomSource source = make_random_source_from_seed(seed);
         const Requirement out =
@@ -255,7 +255,7 @@ TEST(psp_mutator_count_arm_moves_min_duration_down_to_weaken) {
     const Specification spec({}, {req}, {"req"}, {"grant"});
     const psp::MutationPoolData pools = psp::mutation_pool_data(spec);
     Config cfg = psp_arms_off();
-    cfg.psp_p_count = 1.0;
+    cfg.psp.p_count = 1.0;
     for (std::size_t seed = 0; seed < 8; ++seed) {
         const Requirement weaker = psp::mutate_requirement(
             req, pools, Direction::Weaken, make_random_source_from_seed(seed),
@@ -285,8 +285,8 @@ TEST(psp_mutator_donates_the_fields_a_move_newly_reads) {
         {"req", "start", "stop"}, {"grant"});
     const psp::MutationPoolData pools = psp::mutation_pool_data(spec);
     Config cfg = psp_arms_off();
-    cfg.psp_p_pattern = 1.0;
-    cfg.psp_p_scope_kind = 1.0;
+    cfg.psp.p_pattern = 1.0;
+    cfg.psp.p_scope_kind = 1.0;
     std::size_t n_changed = 0;
     for (std::size_t seed = 0; seed < 16; ++seed) {
         const RandomSource source = make_random_source_from_seed(seed);
@@ -317,8 +317,8 @@ TEST(psp_mutator_monotone_rewrite_follows_polarity) {
     const Specification spec = arbiter();
     const psp::MutationPoolData pools = psp::mutation_pool_data(spec);
     Config cfg = psp_arms_off();
-    cfg.psp_p_s = 1.0;
-    cfg.p_monotone = 1.0;
+    cfg.psp.p_s = 1.0;
+    cfg.mutation.p_monotone = 1.0;
     std::size_t n_moved = 0;
     for (std::size_t seed = 0; seed < 16; ++seed) {
         const RandomSource source = make_random_source_from_seed(seed);
@@ -406,9 +406,9 @@ TEST(psp_gutted_repair_is_flagged_not_refused) {
 // same seed must give the same offspring.
 std::vector<Specification> short_run(std::size_t seed) {
     Config cfg;
-    cfg.p_add_assumption = 0.2;
-    cfg.p_remove_guarantee = 0.2;
-    cfg.p_monotone = 0.5;
+    cfg.mutation.p_add_assumption = 0.2;
+    cfg.mutation.p_remove_guarantee = 0.2;
+    cfg.mutation.p_monotone = 0.5;
     const RandomSource source = make_random_source_from_seed(seed);
     std::vector<Specification> pop{arbiter()};
     for (std::size_t generation = 0; generation < 6; ++generation) {

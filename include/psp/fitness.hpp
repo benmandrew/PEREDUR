@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "fitness/function.hpp"
 #include "fitness/semantic_similarity.hpp"
 #include "fitness/status.hpp"
@@ -18,6 +18,8 @@
 #include "psp/specification.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
+
+struct Config;
 
 namespace psp {
 

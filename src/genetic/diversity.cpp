@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "config.hpp"
 #include "filter/implication_check.hpp"
 #include "fitness/status.hpp"
 #include "genetic/mutation.hpp"
@@ -241,7 +242,7 @@ std::optional<Specification> weaken_slot(const Specification& original,
         original.m_in_atoms.empty() ? atoms : original.m_in_atoms;
     const std::vector<Timing> timing_pool = collect_timing_pool(original);
     Config directed = cfg;
-    directed.p_monotone = 1.0;
+    directed.mutation.p_monotone = 1.0;
     // Weakening the specification strengthens an assumption.
     const Direction direction =
         is_assumption ? Direction::Strengthen : Direction::Weaken;
@@ -252,7 +253,7 @@ std::optional<Specification> weaken_slot(const Specification& original,
             is_assumption ? assumptions : guarantees;
         side[local] = mutate_requirement(
             side[local], atoms, condition_atoms, direction, timing_pool,
-            original.m_modes, random_source, directed);
+            original.m_modes, random_source, directed.mutation);
         Specification candidate(std::move(assumptions), std::move(guarantees),
                                 original.m_in_atoms, original.m_out_atoms,
                                 original.m_modes);

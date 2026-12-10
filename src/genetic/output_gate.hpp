@@ -20,8 +20,8 @@
 #include "genetic/pipeline.hpp"
 #include "genetic/scored.hpp"
 
-// True if @p spec counts as a repair: its status on cfg.status_grading is the
-// top tier and it passes every correctness-table row.
+// True if @p spec counts as a repair: its status on cfg.fitness.status_grading
+// is the top tier and it passes every correctness-table row.
 //
 // @p status, where given, grades the status in place of the gate's own call.
 // It is the run's status objective, which under MRS grading walks the parts in
@@ -82,7 +82,7 @@ using MaximalScreen =
     std::function<std::vector<Spec>(const std::vector<Spec>&)>;
 
 // The final filters' implication screen, or empty where
-// cfg.run_implication_filter is off. Each call sweeps its input afresh, with
+// cfg.filters.run_implication is off. Each call sweeps its input afresh, with
 // the stream's rules and checker settings, and adds its work to
 // ImplicationFilterStats rather than resetting them.
 template <typename Spec>
@@ -116,7 +116,8 @@ struct SearchResult {
 template <typename Spec>
 struct SearchOutput {
     // The repairs to write, scored and ordered best-first under
-    // cfg.selection_scheme, which is the order repair_N numbers them in.
+    // cfg.genetic.selection_scheme, which is the order repair_N numbers them
+    // in.
     std::vector<Scored<Spec>> repairs;
     // Distinct gate-passing specifications the run found: the accumulated
     // ones, the final population's and the climb's. A statistic only; the

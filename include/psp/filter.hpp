@@ -6,7 +6,7 @@
 
 #include <optional>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "psp/specification.hpp"
 #include "runner/black.hpp"
 

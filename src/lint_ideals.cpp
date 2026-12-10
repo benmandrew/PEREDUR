@@ -39,6 +39,7 @@
 #include <string>
 #include <vector>
 
+#include "config/filters.hpp"
 #include "driver_support.hpp"
 #include "filter/implication_relation.hpp"
 #include "filter/well_separation.hpp"
@@ -370,7 +371,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     std::vector<std::string> dirs;
-    ImplicationOrder order = Config{}.implication_order;
+    ImplicationOrder order = FilterConfig{}.implication_order;
     for (int i = 1; i < argc; ++i) {
         if (argv[i] == nullptr) {
             continue;

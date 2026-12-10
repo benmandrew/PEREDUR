@@ -15,6 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "config/filters.hpp"
 #include "driver_support.hpp"
 #include "filter/implication_relation.hpp"
 #include "psp/specification.hpp"
@@ -30,7 +31,7 @@ namespace {
 struct Args {
     std::string repairs_dir;
     std::string ideals_dir;
-    ImplicationOrder order{Config{}.implication_order};
+    ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
 

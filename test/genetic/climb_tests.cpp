@@ -224,7 +224,7 @@ TEST(test_climbed_repair_is_maximal_over_its_steps) {
                                      ConditionType::Trigger),
                             never_grant()});
     Config cfg;
-    cfg.assumption_vacuity = false;
+    cfg.filters.assumption_vacuity = false;
     const ClimbPredicate gate = climb_gate(cfg, nullptr);
     expect(!passes_output_gate(original, cfg),
            "climb: the original fails the gate");

@@ -56,9 +56,10 @@ TEST(test_semantic_similarity_default_overload_matches_explicit_step_count) {
     const Config cfg;
     const Specification spec({}, {requirement}, {"P"}, {"Q"});
     const Specification other_spec({}, {other_requirement}, {"P"}, {"Q"});
-    const double with_default = semantic_similarity(spec, other_spec, cfg);
+    const double with_default =
+        semantic_similarity(spec, other_spec, cfg.model_counting);
     const double with_explicit = semantic_pair_similarity(
-        requirement, other_requirement, cfg.default_model_counting_bound);
+        requirement, other_requirement, cfg.model_counting.default_bound);
     expect(std::fabs(with_default - with_explicit) < 1e-12,
            "semantic-similarity: Config overload should use the config's bound "
            "and metric");
@@ -180,7 +181,7 @@ TEST(test_semantic_similarity_deep_ticks_at_default_bound_in_range) {
     const Requirement eventually{Formula("true"), Formula("lift_off"),
                                  timing::eventually(), ConditionType::Trigger};
     const double score = semantic_similarity(
-        within10, eventually, Config{}.default_model_counting_bound);
+        within10, eventually, Config{}.model_counting.default_bound);
     expect(score >= 0.0 && score <= 1.0,
            "semantic-similarity: a WithinTicks(10) mutant scored against "
            "Eventually at the default bound must stay in [0, 1]");
@@ -285,9 +286,9 @@ TEST(test_semantic_similarity_propequiv_responses_score_equal) {
         Formula("true"), Formula("!(takeoff_roll) & (lift_off)"),
         timing::within_ticks(7), ConditionType::Trigger};
     const double score2 = semantic_similarity(
-        repair2_req2, original_req2, Config{}.default_model_counting_bound);
+        repair2_req2, original_req2, Config{}.model_counting.default_bound);
     const double score13 = semantic_similarity(
-        repair13_req2, original_req2, Config{}.default_model_counting_bound);
+        repair13_req2, original_req2, Config{}.model_counting.default_bound);
     expect(std::fabs(score2 - score13) < 1e-12,
            "semantic-similarity: propositionally-equivalent responses must "
            "score identically against the same original (got " +
@@ -547,7 +548,7 @@ TEST(test_shared_counting_timeout_does_not_abort_scoring) {
     {
         const ScopedLtl2tgbaTimeout timeout(std::chrono::milliseconds(1));
         try {
-            scored = score_population(cfg, population, fitness);
+            scored = score_population(cfg.runtime, population, fitness);
         } catch (const std::runtime_error&) {
             aborted = true;
         }

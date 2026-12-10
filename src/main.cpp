@@ -59,10 +59,10 @@ int main(int argc, const char* const argv[]) {
             return 1;
         }
     }
-    cfg.report_cpu_timing = has_flag(argc, argv, "--cpu-report");
-    cfg.report_diagnostics = has_flag(argc, argv, "--diagnostics");
-    cfg.report_repair_summary = has_flag(argc, argv, "--repair-summary");
-    start_solvers(cfg);
+    cfg.report.cpu_timing = has_flag(argc, argv, "--cpu-report");
+    cfg.report.diagnostics = has_flag(argc, argv, "--diagnostics");
+    cfg.report.repair_summary = has_flag(argc, argv, "--repair-summary");
+    start_solvers(cfg.runtime);
 
     const std::optional<std::string> input_path =
         parse_string_arg(argc, argv, "--input");

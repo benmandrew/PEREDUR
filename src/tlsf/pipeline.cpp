@@ -77,8 +77,8 @@ std::optional<std::vector<FilterRunStats>> run_repair(
                                  output_dir, budget, stream.get());
     internal::write_survivors(output.repairs, fitness, output_dir);
     print_repair_summary(output.n_realizable, output.repairs.size(),
-                         cfg.run_implication_filter, output_dir);
-    if (cfg.report_repair_summary) {
+                         cfg.filters.run_implication, output_dir);
+    if (cfg.report.repair_summary) {
         internal::print_repair_changes(original, output.repairs);
     }
     return std::move(output.filter_stats);

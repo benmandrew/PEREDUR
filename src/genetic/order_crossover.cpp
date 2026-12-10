@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "config/fitness.hpp"
 #include "filter/implication_check.hpp"
 #include "fitness/status.hpp"
 #include "genetic/order_moves.hpp"
@@ -94,15 +95,15 @@ std::optional<OrderCrossoverKind> order_crossover_kind(ParentVerdict first,
                                               : OrderCrossoverKind::Meet;
 }
 
-std::optional<std::size_t> status_objective_index(const Config& cfg) {
-    if (cfg.fitness_weight_status <= 0.0) {
+std::optional<std::size_t> status_objective_index(const FitnessConfig& cfg) {
+    if (cfg.weight_status <= 0.0) {
         return std::nullopt;
     }
     std::size_t index = 0;
-    if (cfg.fitness_weight_syntactic > 0.0) {
+    if (cfg.weight_syntactic > 0.0) {
         ++index;
     }
-    if (cfg.fitness_weight_semantic > 0.0) {
+    if (cfg.weight_semantic > 0.0) {
         ++index;
     }
     return index;

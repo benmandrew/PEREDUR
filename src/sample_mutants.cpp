@@ -31,6 +31,7 @@
 #include <utility>
 #include <vector>
 
+#include "config.hpp"
 #include "config_io.hpp"
 #include "driver_support.hpp"
 #include "genetic/mutation.hpp"

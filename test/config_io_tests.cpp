@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "config/keys.hpp"
 #include "config_io.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
@@ -69,33 +70,33 @@ black_timeout_ms = 500
 parallel         = 4
 )";
     const Config cfg = config_from_toml_string(toml);
-    expect(cfg.generations == 5,
+    expect(cfg.genetic.generations == 5,
            "config_io: generations should be parsed from TOML");
-    expect(cfg.population_size == 100,
+    expect(cfg.genetic.population_size == 100,
            "config_io: population_size should be parsed from TOML");
-    expect(cfg.crossover_rate == 0.2,
+    expect(cfg.genetic.crossover_rate == 0.2,
            "config_io: crossover_rate should be parsed from TOML");
-    expect(cfg.mutation_rate == 0.8,
+    expect(cfg.genetic.mutation_rate == 0.8,
            "config_io: mutation_rate should be parsed from TOML");
-    expect(cfg.fitness_weight_syntactic == 0.3,
+    expect(cfg.fitness.weight_syntactic == 0.3,
            "config_io: fitness weight_syntactic should be parsed from TOML");
-    expect(cfg.fitness_weight_semantic == 0.4,
+    expect(cfg.fitness.weight_semantic == 0.4,
            "config_io: fitness weight_semantic should be parsed from TOML");
-    expect(cfg.fitness_weight_status == 0.6,
+    expect(cfg.fitness.weight_status == 0.6,
            "config_io: fitness weight_status should be parsed from TOML");
-    expect(cfg.p_trigger == 0.3,
+    expect(cfg.mutation.p_trigger == 0.3,
            "config_io: mutation p_trigger should be parsed from TOML");
-    expect(cfg.p_response == 0.7,
+    expect(cfg.mutation.p_response == 0.7,
            "config_io: mutation p_response should be parsed from TOML");
-    expect(cfg.p_timing == 0.1,
+    expect(cfg.mutation.p_timing == 0.1,
            "config_io: mutation p_timing should be parsed from TOML");
-    expect(cfg.default_model_counting_bound == 10,
+    expect(cfg.model_counting.default_bound == 10,
            "config_io: model_counting.default_bound should be parsed");
-    expect(!cfg.run_implication_filter,
+    expect(!cfg.filters.run_implication,
            "config_io: filters run_implication should be false");
-    expect(cfg.black_timeout == std::chrono::milliseconds{500},
+    expect(cfg.runtime.black_timeout == std::chrono::milliseconds{500},
            "config_io: runtime black_timeout_ms should be parsed from TOML");
-    expect(cfg.parallel == 4,
+    expect(cfg.runtime.parallel == 4,
            "config_io: runtime parallel should be parsed from TOML");
 }
 
@@ -106,11 +107,11 @@ generations = 5
 )";
     const Config cfg = config_from_toml_string(toml);
     const Config defaults;
-    expect(cfg.generations == 5,
+    expect(cfg.genetic.generations == 5,
            "config_io: partial TOML should override only specified fields");
-    expect(cfg.population_size == defaults.population_size,
+    expect(cfg.genetic.population_size == defaults.genetic.population_size,
            "config_io: unspecified population_size should remain default");
-    expect(cfg.crossover_rate == defaults.crossover_rate,
+    expect(cfg.genetic.crossover_rate == defaults.genetic.crossover_rate,
            "config_io: unspecified crossover_rate should remain default");
 }
 
@@ -135,7 +136,7 @@ TEST(test_config_io_out_of_range_probability_throws) {
 TEST(test_config_io_elitism_rate_parsed) {
     const Config cfg = config_from_toml_string(
         "[genetic]\nselection_rate = 0.6\nelitism_rate = 0.2\n");
-    expect(cfg.elitism_rate == 0.2,
+    expect(cfg.genetic.elitism_rate == 0.2,
            "config_io: genetic.elitism_rate should be parsed from TOML");
 }
 
@@ -150,11 +151,11 @@ TEST(test_config_io_elitism_not_less_than_selection_throws) {
 }
 
 TEST(test_config_io_maximality_removal_parsed_with_demotion) {
-    expect(!Config{}.maximality_removal,
+    expect(!Config{}.genetic.maximality_removal,
            "config_io: maximality_removal should default to off");
     const Config cfg = config_from_toml_string(
         "[genetic]\nmaximality_demotion = true\nmaximality_removal = true\n");
-    expect(cfg.maximality_demotion && cfg.maximality_removal,
+    expect(cfg.genetic.maximality_demotion && cfg.genetic.maximality_removal,
            "config_io: maximality_removal should be parsed from TOML");
 }
 
@@ -171,26 +172,29 @@ TEST(test_config_io_maximality_removal_without_demotion_throws) {
 // The default asks for the server quietly, so that a build without one falls
 // back to execs without a warning; only a config that sets the key warns.
 TEST(test_config_io_spot_server_defaults_on_and_records_an_explicit_key) {
-    expect(Config{}.spot_server && !Config{}.spot_server_explicit,
-           "config_io: spot_server should default to on, unset by the user");
+    expect(
+        Config{}.runtime.spot_server && !Config{}.runtime.spot_server_explicit,
+        "config_io: spot_server should default to on, unset by the user");
     const Config omitted = config_from_toml_string("[runtime]\nparallel = 2\n");
-    expect(omitted.spot_server && !omitted.spot_server_explicit,
+    expect(omitted.runtime.spot_server && !omitted.runtime.spot_server_explicit,
            "config_io: a config without spot_server keeps the quiet default");
     const Config explicit_on =
         config_from_toml_string("[runtime]\nspot_server = true\n");
-    expect(explicit_on.spot_server && explicit_on.spot_server_explicit,
+    expect(explicit_on.runtime.spot_server &&
+               explicit_on.runtime.spot_server_explicit,
            "config_io: spot_server = true should be recorded as explicit");
     const Config explicit_off =
         config_from_toml_string("[runtime]\nspot_server = false\n");
-    expect(!explicit_off.spot_server && explicit_off.spot_server_explicit,
+    expect(!explicit_off.runtime.spot_server &&
+               explicit_off.runtime.spot_server_explicit,
            "config_io: spot_server = false should be parsed from TOML");
 }
 
 TEST(test_config_io_novelty_with_novelty_tiebreak_throws) {
-    expect(!Config{}.novelty_tiebreak,
+    expect(!Config{}.genetic.novelty_tiebreak,
            "config_io: novelty_tiebreak should default to off");
     expect(config_from_toml_string("[genetic]\nnovelty_tiebreak = true\n")
-               .novelty_tiebreak,
+               .genetic.novelty_tiebreak,
            "config_io: novelty_tiebreak should be parsed from TOML");
     expect_throws(
         [&] {
@@ -208,7 +212,7 @@ template <typename Enum>
 struct EnumKey {
     std::string m_section;
     std::string m_key;
-    Enum Config::* m_member = nullptr;
+    ConfigField<Enum> m_member{};
     Enum m_default{};
     std::vector<std::pair<std::string, Enum>> m_spellings;
     std::string m_unknown;
@@ -222,15 +226,16 @@ void expect_enum_key(const EnumKey<Enum>& key) {
         return "[" + key.m_section + "]\n" + key.m_key + " = \"" + spelling +
                "\"\n";
     };
-    expect(Config{}.*key.m_member == key.m_default,
+    expect(key.m_member.cref(Config{}) == key.m_default,
            name + " should default to the pinned value");
-    expect(config_from_toml_string("").*key.m_member == key.m_default,
+    expect(key.m_member.cref(config_from_toml_string("")) == key.m_default,
            name + " should keep its default when the file omits it");
     for (const auto& [spelling, value] : key.m_spellings) {
         std::string label = name;
         label.append(" = \"").append(spelling).append("\" should parse");
-        expect(config_from_toml_string(toml(spelling)).*key.m_member == value,
-               label);
+        expect(
+            key.m_member.cref(config_from_toml_string(toml(spelling))) == value,
+            label);
     }
     expect_throws([&] { config_from_toml_string(toml(key.m_unknown)); },
                   name + " = \"" + key.m_unknown + "\" should be rejected",
@@ -249,7 +254,7 @@ TEST(test_config_io_enum_keys) {
     expect_enum_key<SelectionScheme>(
         {"genetic",
          "selection_scheme",
-         &Config::selection_scheme,
+         config_field<&Config::genetic, &GeneticConfig::selection_scheme>(),
          SelectionScheme::Nsga2Apportion,
          {{"weighted", SelectionScheme::WeightedAverage},
           {"nsga2-apportion", SelectionScheme::Nsga2Apportion},
@@ -263,40 +268,41 @@ TEST(test_config_io_enum_keys) {
     expect_enum_key<StatusGrading>(
         {"fitness",
          "status_grading",
-         &Config::status_grading,
+         config_field<&Config::fitness, &FitnessConfig::status_grading>(),
          StatusGrading::Mrs,
          {{"mrs", StatusGrading::Mrs}, {"aurus", StatusGrading::Aurus}},
          "greedy",
          false});
-    expect_enum_key<MrsAdmissionOrder>({"fitness",
-                                        "mrs_admission_order",
-                                        &Config::mrs_admission_order,
-                                        MrsAdmissionOrder::Degree,
-                                        {{"spec", MrsAdmissionOrder::Spec},
-                                         {"degree", MrsAdmissionOrder::Degree}},
-                                        "rotate",
-                                        false});
-    expect_enum_key<GateRealizable>({"mutation",
-                                     "gate_realizable",
-                                     &Config::gate_realizable,
-                                     GateRealizable::Exchange,
-                                     {{"towards", GateRealizable::Towards},
-                                      {"free", GateRealizable::Free},
-                                      {"exchange", GateRealizable::Exchange}},
-                                     "away",
-                                     false});
+    expect_enum_key<MrsAdmissionOrder>(
+        {"fitness",
+         "mrs_admission_order",
+         config_field<&Config::fitness, &FitnessConfig::mrs_admission_order>(),
+         MrsAdmissionOrder::Degree,
+         {{"spec", MrsAdmissionOrder::Spec},
+          {"degree", MrsAdmissionOrder::Degree}},
+         "rotate",
+         false});
+    expect_enum_key<GateRealizable>(
+        {"mutation",
+         "gate_realizable",
+         config_field<&Config::mutation, &MutationConfig::gate_realizable>(),
+         GateRealizable::Exchange,
+         {{"towards", GateRealizable::Towards},
+          {"free", GateRealizable::Free},
+          {"exchange", GateRealizable::Exchange}},
+         "away",
+         false});
 }
 
 // Re-added on 2026-11-19 after its retirement on 2026-11-18. At 1, its
 // default, the climb runs once per repair in slot order, as it did while the
 // key was retired.
 TEST(test_config_io_climb_orders) {
-    expect(config_from_toml_string("").climb_orders == 1,
+    expect(config_from_toml_string("").filters.climb_orders == 1,
            "config_io: climb_orders should default to 1");
-    expect(
-        config_from_toml_string("[filters]\nclimb_orders = 4\n").climb_orders ==
-            4,
-        "config_io: climb_orders should parse");
+    expect(config_from_toml_string("[filters]\nclimb_orders = 4\n")
+                   .filters.climb_orders == 4,
+           "config_io: climb_orders should parse");
     expect_throws(
         [&] { config_from_toml_string("[filters]\nclimb_orders = 0\n"); },
         "config_io: climb_orders = 0 should throw");
@@ -307,20 +313,21 @@ TEST(test_config_io_climb_orders) {
 // the defaults have to keep reproducing it.
 TEST(test_config_io_termination_defaults_to_generations) {
     const Config cfg = config_from_toml_string("");
-    expect(cfg.termination == TerminationMode::Generations,
+    expect(cfg.genetic.termination == TerminationMode::Generations,
            "config_io: termination should default to Generations");
-    expect(cfg.max_individuals == 0,
+    expect(cfg.genetic.max_individuals == 0,
            "config_io: max_individuals should default to 0");
-    expect(cfg.max_wall_s == 0, "config_io: max_wall_s should default to 0");
+    expect(cfg.genetic.max_wall_s == 0,
+           "config_io: max_wall_s should default to 0");
 }
 
 TEST(test_config_io_termination_individuals_parsed) {
     const Config cfg = config_from_toml_string(
         "[genetic]\ntermination = \"individuals\"\nmax_individuals = 1000\n");
-    expect(cfg.termination == TerminationMode::Individuals,
+    expect(cfg.genetic.termination == TerminationMode::Individuals,
            "config_io: termination = \"individuals\" should parse as "
            "Individuals");
-    expect(cfg.max_individuals == 1000,
+    expect(cfg.genetic.max_individuals == 1000,
            "config_io: max_individuals should parse");
 }
 
@@ -353,12 +360,12 @@ TEST(test_config_io_negative_budgets_throw) {
 TEST(test_config_io_max_wall_s_parsed_under_either_mode) {
     const Config generations =
         config_from_toml_string("[genetic]\nmax_wall_s = 7200\n");
-    expect(generations.max_wall_s == 7200,
+    expect(generations.genetic.max_wall_s == 7200,
            "config_io: max_wall_s should parse under the Generations mode");
     const Config individuals = config_from_toml_string(
         "[genetic]\ntermination = \"individuals\"\nmax_individuals = 1000\n"
         "max_wall_s = 7200\n");
-    expect(individuals.max_wall_s == 7200,
+    expect(individuals.genetic.max_wall_s == 7200,
            "config_io: max_wall_s should parse under the Individuals mode");
 }
 
@@ -407,9 +414,9 @@ TEST(test_config_io_selection_scheme_removed_truncate_rejected) {
 TEST(test_config_io_empty_string_gives_defaults) {
     const Config cfg = config_from_toml_string("");
     const Config defaults;
-    expect(cfg.generations == defaults.generations,
+    expect(cfg.genetic.generations == defaults.genetic.generations,
            "config_io: empty TOML should give default generations");
-    expect(cfg.population_size == defaults.population_size,
+    expect(cfg.genetic.population_size == defaults.genetic.population_size,
            "config_io: empty TOML should give default population_size");
 }
 
@@ -666,7 +673,7 @@ TEST(test_config_io_unknown_key_still_applies_known_ones) {
     std::string warnings;
     const Config cfg = config_capturing_warnings(
         "[genetic]\ngenerations = 5\nnonsense = 1\n", warnings);
-    expect(cfg.generations == 5,
+    expect(cfg.genetic.generations == 5,
            "config_io: an unknown key should not stop known keys applying");
 }
 

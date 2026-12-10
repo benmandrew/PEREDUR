@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <string>
 
-#include "config.hpp"
+struct Config;
 
 /// Parses @p path as a TOML configuration file and returns a Config with
 /// overridden values. Fields absent from the file take their defaults from

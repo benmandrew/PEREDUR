@@ -13,6 +13,7 @@
 #include <variant>
 #include <vector>
 
+#include "config/fitness.hpp"
 #include "fitness/model_counter.hpp"
 #include "fitness/slot_mean.hpp"
 #include "fitness/syntactic_similarity.hpp"
@@ -291,7 +292,7 @@ double semantic_similarity(const Specification& specification,
 
 double semantic_similarity(const Specification& specification,
                            const Specification& other_specification,
-                           const Config& cfg) {
+                           const ModelCountingConfig& cfg) {
     return semantic_similarity(specification, other_specification,
-                               cfg.default_model_counting_bound);
+                               cfg.default_bound);
 }

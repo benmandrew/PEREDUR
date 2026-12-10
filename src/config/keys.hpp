@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -24,22 +26,69 @@ enum class KeyCheck : std::uint8_t {
 // breeding mechanisms, which TLSF's OrderedLanguage does not provide.
 enum class KeyReader : std::uint8_t { Both, Fretish, Tlsf, Psp, Ordered };
 
+// One field of Config, reached through its section struct. A pointer to
+// member cannot name a field of a member, so a key holds the two accessors
+// instead. Two Fields are equal when they reach the same field.
+template <typename T>
+struct ConfigField {
+    using value_type = T;
+    T& (*ref)(Config&);
+    const T& (*cref)(const Config&);
+
+    friend constexpr bool operator==(ConfigField lhs, ConfigField rhs) {
+        return lhs.ref == rhs.ref;
+    }
+};
+
+namespace config_detail {
+
+// `obj.*First.*Rest...`, as an lvalue of the right constness.
+template <auto First, auto... Rest, typename Object>
+constexpr auto& follow(Object& obj) {
+    auto& next = obj.*First;
+    if constexpr (sizeof...(Rest) == 0) {
+        return next;
+    } else {
+        return follow<Rest...>(next);
+    }
+}
+
+template <auto... Path>
+struct Accessor {
+    using Value = std::remove_reference_t<decltype(follow<Path...>(
+        std::declval<Config&>()))>;
+    static Value& ref(Config& cfg) { return follow<Path...>(cfg); }
+    static const Value& cref(const Config& cfg) { return follow<Path...>(cfg); }
+};
+
+}  // namespace config_detail
+
+// The field at `cfg.*Path...`, as in
+// config_field<&Config::mutation, &MutationConfig::p_monotone>().
+template <auto... Path>
+constexpr auto config_field() {
+    using Access = config_detail::Accessor<Path...>;
+    return ConfigField<typename Access::Value>{&Access::ref, &Access::cref};
+}
+
 using ConfigMember =
-    std::variant<double Config::*, std::size_t Config::*, bool Config::*,
-                 std::chrono::milliseconds Config::*, SelectionScheme Config::*,
-                 TerminationMode Config::*, StatusGrading Config::*,
-                 MrsAdmissionOrder Config::*, GateRealizable Config::*,
-                 Crowding Config::*, RealizabilityBackend Config::*,
-                 ImplicationOrder Config::*>;
+    std::variant<ConfigField<double>, ConfigField<std::size_t>,
+                 ConfigField<bool>, ConfigField<std::chrono::milliseconds>,
+                 ConfigField<SelectionScheme>, ConfigField<TerminationMode>,
+                 ConfigField<StatusGrading>, ConfigField<MrsAdmissionOrder>,
+                 ConfigField<GateRealizable>, ConfigField<Crowding>,
+                 ConfigField<RealizabilityBackend>,
+                 ConfigField<ImplicationOrder>>;
 
 struct ConfigKey {
-    const char* section;  // dotted, as in "tlsf.mutation"
-    const char* key;
+    const char* section = nullptr;  // dotted, as in "tlsf.mutation"
+    const char* key = nullptr;
     ConfigMember member;
-    KeyCheck check;
-    KeyReader reader;
-    const char* description;  // for schemas/config-schema.json
-    const char* note;         // comment lines above it in example-config.toml
+    KeyCheck check = KeyCheck::None;
+    KeyReader reader = KeyReader::Both;
+    const char* description = nullptr;  // for schemas/config-schema.json
+    // The comment lines above it in example-config.toml.
+    const char* note = nullptr;
 };
 
 // Every TOML key, which the parser reads (src/config_io.cpp), declares to its
@@ -48,15 +97,19 @@ struct ConfigKey {
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
 inline constexpr std::array<ConfigKey, 75> k_config_keys{{
-    {"genetic", "generations", &Config::generations, KeyCheck::Positive,
-     KeyReader::Both, "Number of evolution rounds.", ""},
-    {"genetic", "population_size", &Config::population_size, KeyCheck::Positive,
-     KeyReader::Both, "Candidates per generation.", ""},
-    {"genetic", "selection_rate", &Config::selection_rate,
+    {"genetic", "generations",
+     config_field<&Config::genetic, &GeneticConfig::generations>(),
+     KeyCheck::Positive, KeyReader::Both, "Number of evolution rounds.", ""},
+    {"genetic", "population_size",
+     config_field<&Config::genetic, &GeneticConfig::population_size>(),
+     KeyCheck::Positive, KeyReader::Both, "Candidates per generation.", ""},
+    {"genetic", "selection_rate",
+     config_field<&Config::genetic, &GeneticConfig::selection_rate>(),
      KeyCheck::Probability, KeyReader::Both,
      "Fraction of population selected as parents each generation.", ""},
-    {"genetic", "elitism_rate", &Config::elitism_rate, KeyCheck::Probability,
-     KeyReader::Both,
+    {"genetic", "elitism_rate",
+     config_field<&Config::genetic, &GeneticConfig::elitism_rate>(),
+     KeyCheck::Probability, KeyReader::Both,
      "Fraction of the population carried over verbatim each generation, "
      "bypassing crossover, mutation, and filters. Must be less than "
      "selection_rate. Redundant on paper under either NSGA-II scheme, whose "
@@ -67,10 +120,12 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "Redundant on paper under NSGA-II, and kept at 0.1 for wall time\n"
      "alone: the 2026-08-23 monotone campaign puts 0 at 4.0% more wall\n"
      "time and level on yield and quality -- see docs/configuration.rst.\n"},
-    {"genetic", "crossover_rate", &Config::crossover_rate,
+    {"genetic", "crossover_rate",
+     config_field<&Config::genetic, &GeneticConfig::crossover_rate>(),
      KeyCheck::Probability, KeyReader::Both,
      "Probability of crossover between parents.", ""},
-    {"genetic", "p_order_crossover", &Config::p_order_crossover,
+    {"genetic", "p_order_crossover",
+     config_field<&Config::genetic, &GeneticConfig::p_order_crossover>(),
      KeyCheck::Probability, KeyReader::Fretish,
      "FRETISH only: of the crossovers on an offspring mutation left "
      "unchanged whose parents both carry a realizability verdict, the fraction "
@@ -82,10 +137,13 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "along the implication "
      "order\n"
      "instead of grafting subformulae. 0 draws nothing.\n"},
-    {"genetic", "mutation_rate", &Config::mutation_rate, KeyCheck::Probability,
-     KeyReader::Both, "Probability of mutating an offspring.",
+    {"genetic", "mutation_rate",
+     config_field<&Config::genetic, &GeneticConfig::mutation_rate>(),
+     KeyCheck::Probability, KeyReader::Both,
+     "Probability of mutating an offspring.",
      "per offspring, unlike the per-requirement rates in [mutation]\n"},
-    {"genetic", "max_individuals", &Config::max_individuals,
+    {"genetic", "max_individuals",
+     config_field<&Config::genetic, &GeneticConfig::max_individuals>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Offspring budget for the whole run under termination = 'individuals'; "
      "ignored under 'generations'. An offspring counts only when it differs "
@@ -94,8 +152,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "Offspring budget under termination = \"individuals\"; ignored otherwise, "
      "and\n"
      "rejected at 0 there rather than read as unlimited.\n"},
-    {"genetic", "max_wall_s", &Config::max_wall_s, KeyCheck::NonNegative,
-     KeyReader::Both,
+    {"genetic", "max_wall_s",
+     config_field<&Config::genetic, &GeneticConfig::max_wall_s>(),
+     KeyCheck::NonNegative, KeyReader::Both,
      "Wall-clock deadline for the whole run in seconds; 0 is no deadline. "
      "Independent of termination and honoured under both. The search stops at "
      "the first generation boundary or bred offspring past the deadline and "
@@ -112,8 +171,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "writes\n"
      "run.json and its repairs, where one killed by the harness writes "
      "neither.\n"},
-    {"genetic", "termination", &Config::termination, KeyCheck::None,
-     KeyReader::Both,
+    {"genetic", "termination",
+     config_field<&Config::genetic, &GeneticConfig::termination>(),
+     KeyCheck::None, KeyReader::Both,
      "Which budget ends the search. 'generations' is PEREDUR's own: the "
      "[genetic] generations rounds, whatever they cost. 'individuals' is "
      "AuRUS's, for a head-to-head where both tools get the same number of "
@@ -134,8 +194,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "that differs from its parent and checked between offspring rather than "
      "at a\n"
      "generation boundary. generations still bounds the run under either.\n"},
-    {"genetic", "selection_scheme", &Config::selection_scheme, KeyCheck::None,
-     KeyReader::Both,
+    {"genetic", "selection_scheme",
+     config_field<&Config::genetic, &GeneticConfig::selection_scheme>(),
+     KeyCheck::None, KeyReader::Both,
      "Selection scheme: 'nsga2-apportion' (default) ranks the (mu + lambda) "
      "pool by Pareto non-domination and crowding distance over the individual "
      "fitness components, deduplicating the pool first and apportioning the "
@@ -161,7 +222,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "stays at 0.1.\n"
      "\"nsga2-truncate\", the default until 2026-08-14, was removed on "
      "2026-10-30.\n"},
-    {"genetic", "maximality_demotion", &Config::maximality_demotion,
+    {"genetic", "maximality_demotion",
+     config_field<&Config::genetic, &GeneticConfig::maximality_demotion>(),
      KeyCheck::None, KeyReader::Both,
      "Under nsga2-apportion, move a realizable candidate of the (mu + lambda) "
      "pool one front down when another realizable candidate is proved "
@@ -172,7 +234,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "run.json, which FRETISH and PSP count on every run.",
      "Under nsga2-apportion: demote a realizable candidate one front\n"
      "when another realizable one is proved strictly stronger.\n"},
-    {"genetic", "crowding", &Config::crowding, KeyCheck::None,
+    {"genetic", "crowding",
+     config_field<&Config::genetic, &GeneticConfig::crowding>(), KeyCheck::None,
      KeyReader::Fretish,
      "Under nsga2-apportion, how the members of one front are spread. "
      "\"objective\" is the crowding distance in objective space. "
@@ -185,7 +248,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "or\n"
      "\"specification\" (farthest-point by slot Hamming distance). "
      "\"objective\" by default.\n"},
-    {"genetic", "novelty", &Config::novelty, KeyCheck::None, KeyReader::Both,
+    {"genetic", "novelty",
+     config_field<&Config::genetic, &GeneticConfig::novelty>(), KeyCheck::None,
+     KeyReader::Both,
      "Under nsga2-apportion, rank by one more minimised objective: the number "
      "of repairs accumulated so far that the implication rule proves imply a "
      "realizable candidate, so a repair below one already found ranks lower. "
@@ -194,8 +259,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "and draws nothing.",
      "Under nsga2-apportion: minimise the number of accumulated repairs\n"
      "that rule-imply a realizable candidate. Off by default.\n"},
-    {"genetic", "novelty_tiebreak", &Config::novelty_tiebreak, KeyCheck::None,
-     KeyReader::Both,
+    {"genetic", "novelty_tiebreak",
+     config_field<&Config::genetic, &GeneticConfig::novelty_tiebreak>(),
+     KeyCheck::None, KeyReader::Both,
      "Under nsga2-apportion, order the members of each non-domination front "
      "by the novelty count first (fewer accumulated repairs that the "
      "implication rule proves imply a realizable candidate ranks better) and "
@@ -203,8 +269,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "unchanged. Cannot be combined with genetic.novelty. Draws nothing.",
      "Under nsga2-apportion: order each front by the novelty count,\n"
      "then by crowding. Not with novelty. Off by default.\n"},
-    {"genetic", "spread_init", &Config::spread_init, KeyCheck::None,
-     KeyReader::Fretish,
+    {"genetic", "spread_init",
+     config_field<&Config::genetic, &GeneticConfig::spread_init>(),
+     KeyCheck::None, KeyReader::Fretish,
      "Seed the first generation with the original plus one-step weakenings "
      "of it, spread round-robin over the guarantees the original's MRS walk "
      "refused (every live weakenable guarantee where it refused none) and its "
@@ -215,7 +282,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "original\n"
      "spread over its refused guarantees and its assumptions. Off by "
      "default.\n"},
-    {"genetic", "maximality_removal", &Config::maximality_removal,
+    {"genetic", "maximality_removal",
+     config_field<&Config::genetic, &GeneticConfig::maximality_removal>(),
      KeyCheck::None, KeyReader::Both,
      "With maximality_demotion on, remove a candidate the rule flags from the "
      "(mu + lambda) pool at survivor selection instead of moving it one front "
@@ -225,7 +293,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "With maximality_demotion: remove the flagged candidate at survivor "
      "selection\n"
      "instead of demoting it. Requires maximality_demotion.\n"},
-    {"fitness", "weight_syntactic", &Config::fitness_weight_syntactic,
+    {"fitness", "weight_syntactic",
+     config_field<&Config::fitness, &FitnessConfig::weight_syntactic>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Syntactic similarity component weight. The defaults match AuRUS's "
      "Settings.java: 0.1 syntactic, 0.2 semantic (its lost and won models at "
@@ -233,14 +302,17 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "AuRUS's weights (Settings.java): its lost- and won-model terms, 0.1 "
      "each, are\n"
      "the one semantic term here.\n"},
-    {"fitness", "weight_semantic", &Config::fitness_weight_semantic,
+    {"fitness", "weight_semantic",
+     config_field<&Config::fitness, &FitnessConfig::weight_semantic>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Semantic similarity (model counting) component weight.", ""},
-    {"fitness", "weight_status", &Config::fitness_weight_status,
+    {"fitness", "weight_status",
+     config_field<&Config::fitness, &FitnessConfig::weight_status>(),
      KeyCheck::NonNegative, KeyReader::Both, "Realizability status weight.",
      ""},
-    {"fitness", "status_grading", &Config::status_grading, KeyCheck::None,
-     KeyReader::Both,
+    {"fitness", "status_grading",
+     config_field<&Config::fitness, &FitnessConfig::status_grading>(),
+     KeyCheck::None, KeyReader::Both,
      "How the status objective grades below realizability: 'mrs' (default) "
      "scores 0 for an unsatisfiable component or specification, and otherwise "
      "the greedy maximal-realizable-subset fraction, admitting guarantee-side "
@@ -261,7 +333,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "defeating its own assumptions -- it is there to be ablated against, not "
      "used.\n"
      "or \"aurus\"\n"},
-    {"fitness", "mrs_admission_order", &Config::mrs_admission_order,
+    {"fitness", "mrs_admission_order",
+     config_field<&Config::fitness, &FitnessConfig::mrs_admission_order>(),
      KeyCheck::None, KeyReader::Both,
      "Which order the MRS walk admits guarantee-side parts in, read only under "
      "status_grading = 'mrs'. 'spec' is the specification's own index order. "
@@ -279,17 +352,22 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "before the\n"
      "search starts; \"spec\" is the specification's own index order.\n"
      "or \"spec\"\n"},
-    {"mutation", "p_trigger", &Config::p_trigger, KeyCheck::Probability,
-     KeyReader::Fretish, "Per-requirement probability of mutating the trigger.",
+    {"mutation", "p_trigger",
+     config_field<&Config::mutation, &MutationConfig::p_trigger>(),
+     KeyCheck::Probability, KeyReader::Fretish,
+     "Per-requirement probability of mutating the trigger.",
      "Per-requirement probabilities of rewriting each part of a FRETISH "
      "requirement.\n"},
-    {"mutation", "p_response", &Config::p_response, KeyCheck::Probability,
-     KeyReader::Fretish,
+    {"mutation", "p_response",
+     config_field<&Config::mutation, &MutationConfig::p_response>(),
+     KeyCheck::Probability, KeyReader::Fretish,
      "Per-requirement probability of mutating the response.", ""},
-    {"mutation", "p_timing", &Config::p_timing, KeyCheck::Probability,
-     KeyReader::Fretish, "Per-requirement probability of mutating the timing.",
-     ""},
-    {"mutation", "p_condition_type", &Config::p_condition_type,
+    {"mutation", "p_timing",
+     config_field<&Config::mutation, &MutationConfig::p_timing>(),
+     KeyCheck::Probability, KeyReader::Fretish,
+     "Per-requirement probability of mutating the timing.", ""},
+    {"mutation", "p_condition_type",
+     config_field<&Config::mutation, &MutationConfig::p_condition_type>(),
      KeyCheck::Probability, KeyReader::Fretish,
      "FRETISH only: per-requirement probability of moving the condition type "
      "along its implication order (Continual strengthens, Trigger weakens).",
@@ -298,21 +376,24 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "mode to have anywhere to go. Set either to 0 to reproduce a run from "
      "before\n"
      "2026-09-11, when both defaulted off.\n"},
-    {"mutation", "p_scope", &Config::p_scope, KeyCheck::Probability,
-     KeyReader::Fretish,
+    {"mutation", "p_scope",
+     config_field<&Config::mutation, &MutationConfig::p_scope>(),
+     KeyCheck::Probability, KeyReader::Fretish,
      "FRETISH only: per-requirement probability of moving the scope along its "
      "implication order. Needs a declared mode to reach any non-Global scope.",
      ""},
-    {"mutation", "p_stop", &Config::p_stop, KeyCheck::Probability,
-     KeyReader::Fretish,
+    {"mutation", "p_stop",
+     config_field<&Config::mutation, &MutationConfig::p_stop>(),
+     KeyCheck::Probability, KeyReader::Fretish,
      "FRETISH only: per-requirement probability of rewriting the stop "
      "condition of an until or before timing. Draws nothing on a requirement "
      "without one.",
      "FRETISH only: rewrites the stop condition of an `until` or `before` "
      "timing,\n"
      "and draws nothing on a requirement without one.\n"},
-    {"mutation", "p_monotone", &Config::p_monotone, KeyCheck::Probability,
-     KeyReader::Both,
+    {"mutation", "p_monotone",
+     config_field<&Config::mutation, &MutationConfig::p_monotone>(),
+     KeyCheck::Probability, KeyReader::Both,
      "Both modes: probability that a rewrite takes the monotone form, whose "
      "result is comparable to what it replaces under implication. On the "
      "FRETISH path it is offered inside the condition and response rewrites "
@@ -325,7 +406,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "FRETISH path it is offered inside the condition and response rewrites, "
      "on the\n"
      "TLSF path ahead of the temporal and propositional ones.\n"},
-    {"mutation", "p_add_assumption", &Config::p_add_assumption,
+    {"mutation", "p_add_assumption",
+     config_field<&Config::mutation, &MutationConfig::p_add_assumption>(),
      KeyCheck::Probability, KeyReader::Both,
      "Both modes: probability a mutation appends a new environment assumption "
      "(fairness over an input) instead of rewriting an existing "
@@ -335,7 +417,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "assumption, and the fraction of those guarded by a random input atom "
      "rather\n"
      "than by `true`.\n"},
-    {"mutation", "p_remove_guarantee", &Config::p_remove_guarantee,
+    {"mutation", "p_remove_guarantee",
+     config_field<&Config::mutation, &MutationConfig::p_remove_guarantee>(),
      KeyCheck::Probability, KeyReader::Both,
      "Both modes: probability a mutation deletes one guarantee instead of "
      "rewriting a requirement/formula. The mirror of p_add_assumption; never "
@@ -346,12 +429,15 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "Some repairs are unreachable without it. Set to 0 to reproduce a run "
      "from\n"
      "before the operator existed.\n"},
-    {"mutation", "p_conditional_assumption", &Config::p_conditional_assumption,
+    {"mutation", "p_conditional_assumption",
+     config_field<&Config::mutation,
+                  &MutationConfig::p_conditional_assumption>(),
      KeyCheck::Probability, KeyReader::Both,
      "Of the appended assumptions, the fraction guarded by a random input atom "
      "rather than by 'true'.",
      ""},
-    {"mutation", "blame_targeted_slots", &Config::blame_targeted_slots,
+    {"mutation", "blame_targeted_slots",
+     config_field<&Config::mutation, &MutationConfig::blame_targeted_slots>(),
      KeyCheck::None, KeyReader::Ordered,
      "Draw a rewrite's slot from where the parent's status points. An "
      "unrealizable parent draws from the guarantees its MRS walk refused plus "
@@ -363,8 +449,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "assumptions) when the parent is unrealizable, or at the slots that "
      "differ\n"
      "from the original when it is realizable. On by default.\n"},
-    {"mutation", "blame_realizable", &Config::blame_realizable, KeyCheck::None,
-     KeyReader::Ordered,
+    {"mutation", "blame_realizable",
+     config_field<&Config::mutation, &MutationConfig::blame_realizable>(),
+     KeyCheck::None, KeyReader::Ordered,
      "Under blame_targeted_slots: whether a realizable parent's slot is drawn "
      "from the slots that differ from the original. False "
      "leaves a realizable parent every live weakenable slot, while an "
@@ -373,7 +460,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "slots that differ from the original. Set to false to narrow only "
      "an\n"
      "unrealizable parent. On by default.\n"},
-    {"mutation", "direction_gated", &Config::direction_gated_mutation,
+    {"mutation", "direction_gated",
+     config_field<&Config::mutation, &MutationConfig::direction_gated>(),
      KeyCheck::None, KeyReader::Ordered,
      "FRETISH and PSP only: aim a mutation's direction by the parent's status "
      "where "
@@ -387,8 +475,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "towards the original, and return the parent when a free rewrite moves "
      "the\n"
      "forbidden way. Off by default.\n"},
-    {"mutation", "gate_realizable", &Config::gate_realizable, KeyCheck::None,
-     KeyReader::Ordered,
+    {"mutation", "gate_realizable",
+     config_field<&Config::mutation, &MutationConfig::gate_realizable>(),
+     KeyCheck::None, KeyReader::Ordered,
      "FRETISH and PSP only, under direction_gated: how a realizable parent "
      "strengthens. \"towards\" steps back towards the original and rewrites "
      "freely otherwise. \"free\" takes no step towards the original and "
@@ -401,8 +490,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "\"towards\" the original, \"free\" in any direction, or "
      "\"exchange\" (one step back\n"
      "and one weakening of an untouched slot). \"exchange\" by default.\n"},
-    {"mutation", "slot_coverage", &Config::slot_coverage, KeyCheck::None,
-     KeyReader::Fretish,
+    {"mutation", "slot_coverage",
+     config_field<&Config::mutation, &MutationConfig::slot_coverage>(),
+     KeyCheck::None, KeyReader::Fretish,
      "FRETISH only: weight the slot a rewrite draws, including within the "
      "blame-targeted list and the exchange gate's weakening, by 1 / (1 + c), "
      "where c counts the repairs accumulated so far whose same slot differs "
@@ -411,8 +501,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "FRETISH only: favour slots the accumulated repairs have not edited when "
      "drawing\n"
      "a rewrite's slot. Off by default.\n"},
-    {"mutation", "flip_tabu", &Config::flip_tabu, KeyCheck::None,
-     KeyReader::Fretish,
+    {"mutation", "flip_tabu",
+     config_field<&Config::mutation, &MutationConfig::flip_tabu>(),
+     KeyCheck::None, KeyReader::Fretish,
      "FRETISH only: generations a slot stays tabu for a lineage that has "
      "flipped realizability on it both ways, a weakening to realizable and a "
      "strengthening to unrealizable in either order. Each individual carries "
@@ -422,8 +513,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "FRETISH only: generations a slot is tabu for a lineage that flipped "
      "realizability\n"
      "on it both ways. 0 (off) by default.\n"},
-    {"mutation", "flip_sideways", &Config::flip_sideways, KeyCheck::None,
-     KeyReader::Fretish,
+    {"mutation", "flip_sideways",
+     config_field<&Config::mutation, &MutationConfig::flip_sideways>(),
+     KeyCheck::None, KeyReader::Fretish,
      "FRETISH only, under flip_tabu above 0: in place of skipping a flipped "
      "slot, rewrite it with the direction-free moves alone and keep the "
      "result only where the implication rule finds it incomparable with the "
@@ -431,8 +523,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "FRETISH only, under flip_tabu: rewrite a flipped slot sideways instead "
      "of\n"
      "skipping it. Off by default.\n"},
-    {"mutation", "step_scaling", &Config::step_scaling, KeyCheck::Probability,
-     KeyReader::Ordered,
+    {"mutation", "step_scaling",
+     config_field<&Config::mutation, &MutationConfig::step_scaling>(),
+     KeyCheck::Probability, KeyReader::Ordered,
      "FRETISH and PSP only: how far the parent's status scales the choice "
      "between a "
      "large move and a single edge. Each large move's probability (removing a "
@@ -444,21 +537,26 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "and\n"
      "fewer from one near it, scaled by the parent's status. Off (0) by "
      "default.\n"},
-    {"mutation", "bisect_steps", &Config::bisect_steps, KeyCheck::None,
-     KeyReader::Ordered,
+    {"mutation", "bisect_steps",
+     config_field<&Config::mutation, &MutationConfig::bisect_steps>(),
+     KeyCheck::None, KeyReader::Ordered,
      "FRETISH and PSP only, under direction_gated: a realizable parent's "
      "timing step "
      "on a within or for chain moves to the chain's midpoint rather than to "
      "the original's value. Costs no draw.",
      ""},
-    {"model_counting", "default_bound", &Config::default_model_counting_bound,
+    {"model_counting", "default_bound",
+     config_field<&Config::model_counting,
+                  &ModelCountingConfig::default_bound>(),
      KeyCheck::Positive, KeyReader::Both,
      "Trace-length bound k for bounded model counting.", ""},
-    {"filters", "run_implication", &Config::run_implication_filter,
+    {"filters", "run_implication",
+     config_field<&Config::filters, &FilterConfig::run_implication>(),
      KeyCheck::None, KeyReader::Both,
      "Enable final implication maximality filter.", ""},
-    {"filters", "implication_order", &Config::implication_order, KeyCheck::None,
-     KeyReader::Both,
+    {"filters", "implication_order",
+     config_field<&Config::filters, &FilterConfig::implication_order>(),
+     KeyCheck::None, KeyReader::Both,
      "What one specification implying another means for the final "
      "implication filter. 'pair' (default) asks the two sides apart: the "
      "destination's assumptions imply the source's, and the source's "
@@ -471,7 +569,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "\"implication\": one query, (A -> G) -> (A' -> G'). Pair keeps at least "
      "as\n"
      "many repairs. Pair has been the default since 2026-12-04.\n"},
-    {"filters", "assumption_vacuity", &Config::assumption_vacuity,
+    {"filters", "assumption_vacuity",
+     config_field<&Config::filters, &FilterConfig::assumption_vacuity>(),
      KeyCheck::None, KeyReader::Both,
      "Drop each candidate with a guarantee that holds on every trace its own "
      "assumptions admit (A & !g unsatisfiable), per generation and at the "
@@ -481,8 +580,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "Launches no query for a candidate without live assumptions.",
      "Drop candidates whose guarantee the assumptions alone make true. On by\n"
      "default.\n"},
-    {"filters", "climb_output", &Config::climb_output, KeyCheck::None,
-     KeyReader::Both,
+    {"filters", "climb_output",
+     config_field<&Config::filters, &FilterConfig::climb_output>(),
+     KeyCheck::None, KeyReader::Both,
      "Strengthen each repair that passes the output gate towards the "
      "original before deduplication and the implication filter. A step is a "
      "one-field move towards the original that is proved a strengthening by "
@@ -492,14 +592,16 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "The lattice climb at the output: each gated repair is strengthened "
      "towards\n"
      "the original one proved step at a time, while it stays a repair.\n"},
-    {"filters", "climb_orders", &Config::climb_orders, KeyCheck::Positive,
-     KeyReader::Both,
+    {"filters", "climb_orders",
+     config_field<&Config::filters, &FilterConfig::climb_orders>(),
+     KeyCheck::Positive, KeyReader::Both,
      "Climbs per repair under climb_output. The first tries its steps in slot "
      "order and each later one under a fixed pseudo-random step priority of "
      "its own; every distinct result goes on to the final filters. Draws no "
      "random number. Read only when climb_output is true.",
      ""},
-    {"filters", "climb_formula_sites", &Config::climb_formula_sites,
+    {"filters", "climb_formula_sites",
+     config_field<&Config::filters, &FilterConfig::climb_formula_sites>(),
      KeyCheck::None, KeyReader::Ordered,
      "Under climb_output, a round in which no step passes goes on to finer "
      "steps on the formula fields (FRETISH condition and response, PSP P to "
@@ -510,7 +612,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "whole-field target. Draws no random number. Read only when "
      "climb_output is true.",
      ""},
-    {"filters", "parent_verdict", &Config::parent_verdict_filter,
+    {"filters", "parent_verdict",
+     config_field<&Config::filters, &FilterConfig::parent_verdict>(),
      KeyCheck::None, KeyReader::Fretish,
      "FRETISH only: after deduplication, drop each offspring proved stronger "
      "than a parent that an unrealizable query already asked proves "
@@ -519,7 +622,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "a parent\n"
      "an unrealizable query already asked proves unrealizable. Off by "
      "default.\n"},
-    {"runtime", "black_timeout_ms", &Config::black_timeout,
+    {"runtime", "black_timeout_ms",
+     config_field<&Config::runtime, &RuntimeConfig::black_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Timeout per black SAT query in milliseconds.",
      "Per-call wall-clock budgets in ms; 0 disables one. Ganak takes none:\n"
@@ -528,7 +632,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "legitimately hard one rather than a blowup. The rest are bounded because "
      "an\n"
      "unbounded call can stall a whole run.\n"},
-    {"runtime", "ltlsynt_timeout_ms", &Config::ltlsynt_timeout,
+    {"runtime", "ltlsynt_timeout_ms",
+     config_field<&Config::runtime, &RuntimeConfig::ltlsynt_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Per-call ltlsynt realizability timeout in milliseconds. Default 10000; 0 "
      "is no timeout. A call exceeding it is killed and reported as undecided, "
@@ -543,7 +648,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "that position.",
      ""},
     {"runtime", "ltlsynt_decompose_budget_ms",
-     &Config::ltlsynt_decompose_budget, KeyCheck::NonNegative, KeyReader::Both,
+     config_field<&Config::runtime, &RuntimeConfig::ltlsynt_decompose_budget>(),
+     KeyCheck::NonNegative, KeyReader::Both,
      "How long, in milliseconds, a realizability query's first ltlsynt "
      "attempt, with SPOT's default decomposition, may run before it is killed "
      "and the query is asked again with --decompose=no in what is left of "
@@ -554,7 +660,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "wins alone.",
      "Milliseconds before a query is re-asked without decomposition.\n"
      "0 asks once.\n"},
-    {"runtime", "ltl2tgba_timeout_ms", &Config::ltl2tgba_timeout,
+    {"runtime", "ltl2tgba_timeout_ms",
+     config_field<&Config::runtime, &RuntimeConfig::ltl2tgba_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Per-call ltl2tgba automaton-construction timeout in milliseconds. "
      "Default 60000; 0 is no timeout. Looser than the ltlsynt budget because a "
@@ -562,21 +669,24 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "scores its requirement pair 0, as unknown, and the individual stays in "
      "the run.",
      ""},
-    {"runtime", "ltlfilt_timeout_ms", &Config::ltlfilt_timeout,
+    {"runtime", "ltlfilt_timeout_ms",
+     config_field<&Config::runtime, &RuntimeConfig::ltlfilt_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Per-call ltlfilt simplification timeout in milliseconds. Default 10000; "
      "0 is no timeout. An abandoned call returns the formula unsimplified "
      "rather than failing.",
      ""},
-    {"runtime", "parallel", &Config::parallel, KeyCheck::Positive,
-     KeyReader::Both,
+    {"runtime", "parallel",
+     config_field<&Config::runtime, &RuntimeConfig::parallel>(),
+     KeyCheck::Positive, KeyReader::Both,
      "Thread pool size. Omit to use the hardware concurrency, narrowed by the "
      "CPU affinity mask and the cgroup CPU quota.",
      "Thread pool size; the default is the hardware concurrency narrowed by\n"
      "the CPU affinity mask and the cgroup CPU quota, so this key has no "
      "fixed\n"
      "default to pin and stays commented out.\n"},
-    {"runtime", "mrs_speculation_depth", &Config::mrs_speculation_depth,
+    {"runtime", "mrs_speculation_depth",
+     config_field<&Config::runtime, &RuntimeConfig::mrs_speculation_depth>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "How many steps ahead the MRS walk queries both outcomes of the steps it "
      "has not yet settled, on pool workers that would otherwise sit idle; read "
@@ -589,8 +699,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "workers.\n"
      "Scores are unchanged at any value; 0 turns it off.\n"},
     {"runtime", "controller_reuse_min_guarantees",
-     &Config::controller_reuse_min_guarantees, KeyCheck::NonNegative,
-     KeyReader::Both,
+     config_field<&Config::runtime,
+                  &RuntimeConfig::controller_reuse_min_guarantees>(),
+     KeyCheck::NonNegative, KeyReader::Both,
      "The fewest guarantees a FRETISH realizability query needs before the "
      "controllers ltlsynt emitted for earlier queries are tried on it ahead of "
      "a new exec; 0 turns the store off. Only a controller's pass is "
@@ -600,8 +711,9 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "Guarantees a query needs before stored controllers are tried on it.\n"
      "0 turns the store off.\n"},
     {"runtime", "controller_reuse_min_screen_ms",
-     &Config::controller_reuse_min_screen, KeyCheck::NonNegative,
-     KeyReader::Both,
+     config_field<&Config::runtime,
+                  &RuntimeConfig::controller_reuse_min_screen>(),
+     KeyCheck::NonNegative, KeyReader::Both,
      "How long, in milliseconds, the input specification's own realizability "
      "query must take at the startup budget screen for the stored controllers "
      "to be tried; 0 tries them whatever it took. Default 40. A try costs "
@@ -614,15 +726,17 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "not tried.\n"
      "0 always tries them.\n"},
     {"runtime", "mrs_lookahead_kill_grace_ms",
-     &Config::mrs_lookahead_kill_grace, KeyCheck::NonNegative, KeyReader::Both,
+     config_field<&Config::runtime, &RuntimeConfig::mrs_lookahead_kill_grace>(),
+     KeyCheck::NonNegative, KeyReader::Both,
      "How long, in milliseconds, a lookahead query of the MRS walk may keep "
      "running once the walk has settled its branch the other way, before its "
      "exec is killed; 0 kills at once. Read only when mrs_speculation_depth "
      "is above 0. A killed query records no verdict.",
      "How long an abandoned MRS lookahead query may run before it is "
      "killed.\n"},
-    {"runtime", "spot_server", &Config::spot_server, KeyCheck::None,
-     KeyReader::Both,
+    {"runtime", "spot_server",
+     config_field<&Config::runtime, &RuntimeConfig::spot_server>(),
+     KeyCheck::None, KeyReader::Both,
      "Run ltlsynt, ltlfilt, ltl2tgba and autfilt through spot-forkserver, "
      "which forks one child of the tool's own code per call, in place of an "
      "exec each. Answers are the tools' own; each call skips 4-5 ms of "
@@ -633,7 +747,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "explicitly.",
      "Spot tool calls through spot-forkserver instead of an exec each.\n"
      "Same answers, 4-5 ms less start-up a call.\n"},
-    {"runtime", "realizability_backend", &Config::realizability_backend,
+    {"runtime", "realizability_backend",
+     config_field<&Config::runtime, &RuntimeConfig::realizability_backend>(),
      KeyCheck::None, KeyReader::Both,
      "Which engine decides realizability queries. 'ltlsynt' (the default) "
      "sends every query to ltlsynt. 'symbolic' first tries a symbolic safety "
@@ -643,13 +758,15 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "differently.",
      "'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it\n"
      "declines) or 'shadow' (both, ending the run if they disagree).\n"},
-    {"runtime", "symbolic_timeout_ms", &Config::symbolic_timeout,
+    {"runtime", "symbolic_timeout_ms",
+     config_field<&Config::runtime, &RuntimeConfig::symbolic_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Per-call wall-clock budget for the symbolic backend in milliseconds; 0 "
      "is no timeout. A query that overruns it is asked of ltlsynt with "
      "ltlsynt's own budget.",
      ""},
-    {"runtime", "max_scoring_failure_rate", &Config::max_scoring_failure_rate,
+    {"runtime", "max_scoring_failure_rate",
+     config_field<&Config::runtime, &RuntimeConfig::max_scoring_failure_rate>(),
      KeyCheck::Probability, KeyReader::Both,
      "Fraction of a generation whose fitness scoring, or whose check in any "
      "one "
@@ -659,19 +776,25 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "timeout now scores the pair as unknown instead.",
      "0.15, not 0.05: set while an ltl2tgba timeout still dropped its "
      "individual.\n"},
-    {"tlsf.mutation", "p_assumption", &Config::tlsf_p_assumption,
+    {"tlsf.mutation", "p_assumption",
+     config_field<&Config::tlsf, &TlsfConfig::mutation,
+                  &TlsfMutationConfig::p_assumption>(),
      KeyCheck::Probability, KeyReader::Tlsf,
      "Probability of mutating an assumption-side section "
      "(INITIALLY/REQUIRE/ASSUME); the guarantee side (PRESET/ASSERT/GUARANTEE) "
      "takes the complement.",
      ""},
-    {"tlsf.mutation", "p_temporal", &Config::tlsf_p_temporal,
+    {"tlsf.mutation", "p_temporal",
+     config_field<&Config::tlsf, &TlsfConfig::mutation,
+                  &TlsfMutationConfig::p_temporal>(),
      KeyCheck::Probability, KeyReader::Tlsf,
      "Probability that a chosen section formula is rewritten by the "
      "temporal-structure mutation (may insert/drop/swap X/F/G/U/R/W) rather "
      "than the skeleton-preserving propositional rewrite.",
      ""},
-    {"tlsf.mutation", "p_clone_assumption", &Config::tlsf_p_clone_assumption,
+    {"tlsf.mutation", "p_clone_assumption",
+     config_field<&Config::tlsf, &TlsfConfig::mutation,
+                  &TlsfMutationConfig::p_clone_assumption>(),
      KeyCheck::Probability, KeyReader::Tlsf,
      "Of the assumptions p_add_assumption appends, the fraction that copy an "
      "existing live ASSUME conjunct rather than build one from the template; "
@@ -682,8 +805,8 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "an existing one instead of building from the template, which emits at "
      "most\n"
      "seven nodes where the assumption-shaped ideals run to thirty.\n"},
-    {"psp", "p_pattern", &Config::psp_p_pattern, KeyCheck::Probability,
-     KeyReader::Psp,
+    {"psp", "p_pattern", config_field<&Config::psp, &PspConfig::p_pattern>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of moving a PSP pattern one covering edge "
      "along the pattern order of its scope's class.",
      "Per-requirement probabilities of the PSP arms. Pattern, scope and count "
@@ -691,29 +814,36 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "along their orders; P, S, Q and R are rewritten along their polarity "
      "under\n"
      "[mutation] p_monotone. An arm at 0 costs no draw.\n"},
-    {"psp", "p_scope_kind", &Config::psp_p_scope_kind, KeyCheck::Probability,
-     KeyReader::Psp,
+    {"psp", "p_scope_kind",
+     config_field<&Config::psp, &PspConfig::p_scope_kind>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of moving a PSP scope one covering edge "
      "along the scope order of its pattern's cell.",
      ""},
-    {"psp", "p_count", &Config::psp_p_count, KeyCheck::Probability,
-     KeyReader::Psp,
+    {"psp", "p_count", config_field<&Config::psp, &PspConfig::p_count>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of halving or doubling the count of a "
      "bounded PSP pattern, or moving it to a donated count. Draws nothing on "
      "a pattern without one.",
      ""},
-    {"psp", "p_p", &Config::psp_p_p, KeyCheck::Probability, KeyReader::Psp,
+    {"psp", "p_p", config_field<&Config::psp, &PspConfig::p_p>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting P.", ""},
-    {"psp", "p_s", &Config::psp_p_s, KeyCheck::Probability, KeyReader::Psp,
+    {"psp", "p_s", config_field<&Config::psp, &PspConfig::p_s>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting S.", ""},
-    {"psp", "p_q", &Config::psp_p_q, KeyCheck::Probability, KeyReader::Psp,
+    {"psp", "p_q", config_field<&Config::psp, &PspConfig::p_q>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting Q, the scope's opening.", ""},
-    {"psp", "p_r", &Config::psp_p_r, KeyCheck::Probability, KeyReader::Psp,
+    {"psp", "p_r", config_field<&Config::psp, &PspConfig::p_r>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting R, the scope's closing.", ""},
-    {"psp", "p_t", &Config::psp_p_t, KeyCheck::Probability, KeyReader::Psp,
+    {"psp", "p_t", config_field<&Config::psp, &PspConfig::p_t>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting T, a chain's second element.",
      ""},
-    {"psp", "p_z", &Config::psp_p_z, KeyCheck::Probability, KeyReader::Psp,
+    {"psp", "p_z", config_field<&Config::psp, &PspConfig::p_z>(),
+     KeyCheck::Probability, KeyReader::Psp,
      "Per-requirement probability of rewriting Z, the constrained chain's "
      "forbidden proposition.",
      ""},
