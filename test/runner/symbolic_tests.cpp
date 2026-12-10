@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -131,10 +131,11 @@ std::vector<std::filesystem::path> corpus(const std::string& file_name) {
 }
 
 tlsf::Specification read_tlsf(const std::filesystem::path& path) {
-    std::ifstream stream(path);
-    const std::string text((std::istreambuf_iterator<char>(stream)),
-                           std::istreambuf_iterator<char>());
-    return tlsf::parse(text);
+    // istreambuf_iterator trips GCC 13's -Wnull-dereference at -O3.
+    const std::ifstream stream(path);
+    std::ostringstream text;
+    text << stream.rdbuf();
+    return tlsf::parse(text.str());
 }
 
 // Moore lowers as Mealy does once its inputs are delayed, roles_of reading
