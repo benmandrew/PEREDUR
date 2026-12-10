@@ -466,7 +466,7 @@ TEST(test_streaming_matches_batch_filter) {
 
     const TempDir dir("streaming_maximal_tests");
     const Config cfg;
-    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(),
+    StreamingMaximalFilter<Specification> stream(cfg.runtime, fretish_rules(),
                                                  listing(dir));
     for (std::size_t idx = 0; idx < specs.size(); ++idx) {
         stream.push(specs[idx], "r" + std::to_string(idx) + ".json");
@@ -495,7 +495,8 @@ TEST(test_streaming_snapshot_keeps_the_filter_open) {
     const Specification strong = make_spec({g_req("a"), g_req("b")});
     const Specification other = make_spec({g_req("c")});
     const Config cfg;
-    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(), {});
+    StreamingMaximalFilter<Specification> stream(cfg.runtime, fretish_rules(),
+                                                 {});
     stream.push(weak, {});
     stream.push(other, {});
     const std::vector<Specification> first = stream.snapshot();
@@ -518,7 +519,7 @@ TEST(test_streaming_snapshot_writes_its_own_listing) {
     const Specification other = make_spec({g_req("c")});
     const TempDir dir("streaming_preclimb_tests");
     const Config cfg;
-    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(),
+    StreamingMaximalFilter<Specification> stream(cfg.runtime, fretish_rules(),
                                                  listing(dir));
     stream.push(weak, "w.json");
     stream.push(other, "o.json");
@@ -537,7 +538,8 @@ TEST(test_streaming_snapshot_writes_its_own_listing) {
 TEST(test_streaming_charges_its_cpu_time) {
     ImplicationFilterStats::n_stream_cpu_ns.store(1);
     const Config cfg;
-    StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(), {});
+    StreamingMaximalFilter<Specification> stream(cfg.runtime, fretish_rules(),
+                                                 {});
     expect(ImplicationFilterStats::n_stream_cpu_ns.load() == 0,
            "streaming_maximal: a new stream should zero its CPU time");
     stream.push(make_spec({g_req("a")}), {});
@@ -546,7 +548,8 @@ TEST(test_streaming_charges_its_cpu_time) {
     expect(ImplicationFilterStats::n_stream_cpu_ns.load() > 0,
            "streaming_maximal: a merged batch should charge CPU time");
 
-    const StreamingMaximalFilter<Specification> idle(cfg, fretish_rules(), {});
+    const StreamingMaximalFilter<Specification> idle(cfg.runtime,
+                                                     fretish_rules(), {});
     expect(ImplicationFilterStats::n_stream_cpu_ns.load() == 0,
            "streaming_maximal: a stream given nothing should charge nothing");
 }
@@ -560,7 +563,8 @@ TEST(test_streaming_rethrows_a_failed_check) {
         throw std::runtime_error("check failed");
     };
     const Config cfg;
-    StreamingMaximalFilter<Specification> stream(cfg, std::move(rules), {});
+    StreamingMaximalFilter<Specification> stream(cfg.runtime, std::move(rules),
+                                                 {});
     stream.push(make_spec({g_req("a")}), {});
     stream.push(make_spec({f_req("a")}), {});
     expect_throws<std::runtime_error>(
@@ -572,7 +576,8 @@ TEST(test_streaming_rethrows_a_failed_check) {
 TEST(test_streaming_destroyed_unfinished) {
     const Config cfg;
     {
-        StreamingMaximalFilter<Specification> stream(cfg, fretish_rules(), {});
+        StreamingMaximalFilter<Specification> stream(cfg.runtime,
+                                                     fretish_rules(), {});
         stream.push(make_spec({g_req("a")}), {});
         stream.push(make_spec({f_req("a")}), {});
     }

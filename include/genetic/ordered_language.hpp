@@ -14,7 +14,6 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
 #include "filter/implication_check.hpp"
 #include "fitness/syntactic_similarity.hpp"
 #include "genetic/mutation.hpp"
@@ -23,6 +22,8 @@
 #include "genetic/random_source.hpp"
 #include "requirement.hpp"
 #include "runner/spot.hpp"
+
+struct Config;
 
 /// The operations a language lends the order-directed mechanisms, as static
 /// members of a specialisation for its specification type @p Spec. A
@@ -227,25 +228,10 @@ struct OrderedLanguage<Specification> {
                                    Direction direction,
                                    const RandomSource& random_source,
                                    const Config& cfg, bool* free_rewrite,
-                                   StepScale scale) {
-        // Trigger atoms come from the inputs alone where there are any (see
-        // mutate_specification).
-        const std::vector<std::string>& condition_atoms =
-            spec.m_in_atoms.empty() ? pools.atoms : spec.m_in_atoms;
-        return mutate_requirement_tracked(
-            req, pools.atoms, condition_atoms, direction, pools.timings,
-            spec.m_modes, random_source, cfg, free_rewrite, scale);
-    }
+                                   StepScale scale);
 
     /// @p cfg with every arm that moves along an order off, leaving the free
     /// rewrites. An arm at 0 that still draws its `next_real` draws it, so a
     /// rewrite keeps the shape of its stream.
-    static Config free_rewrite_rates(const Config& cfg) {
-        Config free = cfg;
-        free.p_timing = 0.0;
-        free.p_condition_type = 0.0;
-        free.p_scope = 0.0;
-        free.p_monotone = 0.0;
-        return free;
-    }
+    static Config free_rewrite_rates(const Config& cfg);
 };

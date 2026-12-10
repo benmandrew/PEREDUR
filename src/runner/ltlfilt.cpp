@@ -25,9 +25,9 @@
 namespace {
 
 // Per-call wall-clock budget for the ltlfilt exec, in milliseconds; 0 disables
-// it. Set once at startup from Config::ltlfilt_timeout, read by every worker,
-// hence atomic. The initial value mirrors that config default, for the callers
-// that never load a config (the tests and the mucs/ltl tools).
+// it. Set once at startup from RuntimeConfig::ltlfilt_timeout, read by every
+// worker, hence atomic. The initial value mirrors that config default, for the
+// callers that never load a config (the tests and the mucs/ltl tools).
 //
 // Unlike the ltlsynt and ltl2tgba budgets this defaults to a real value rather
 // than to "off": ltlfilt's passes can blow up on the deep nested-X

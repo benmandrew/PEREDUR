@@ -9,10 +9,12 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "fitness/function.hpp"
 #include "fitness/status.hpp"
 #include "tlsf/specification.hpp"
+
+struct Config;
 
 /// Positional per-section syntactic similarity of @p spec against @p original.
 /// For each of the six sections, formula i of @p spec is paired with formula i
@@ -24,8 +26,8 @@ double tlsf_syntactic_similarity(const tlsf::Specification& spec,
                                  const tlsf::Specification& original,
                                  const Config& cfg);
 
-/// Realizability status of @p spec on the scale Config::status_grading picks
-/// from `fitness/status.hpp`. Under StatusGrading::Mrs, the default:
+/// Realizability status of @p spec on the scale FitnessConfig::status_grading
+/// picks from `fitness/status.hpp`. Under StatusGrading::Mrs, the default:
 ///   0.0 — some section formula, or the whole specification, is unsatisfiable
 ///   k/n — the greedy walk keeps k of the n guarantee parts realizable
 ///   1.0 — every part is kept, so the lowering is realizable
@@ -70,7 +72,7 @@ std::vector<std::string> tlsf_status_components(
     const tlsf::Specification& spec);
 
 /// Builds the weighted aggregate of the three TLSF fitness components, gated on
-/// the same `cfg.fitness_weight_*` fields the FRETISH factory uses. Components
+/// the same `cfg.fitness.weight_*` fields the FRETISH factory uses. Components
 /// with a non-positive weight are omitted.
 ///
 /// The semantic component is positional per section, like
@@ -78,7 +80,7 @@ std::vector<std::string> tlsf_status_components(
 /// either side (Eq. 8 of the paper). An identical pair scores 1, and a conjunct
 /// present or deleted on one side only scores 0. Each other pair contributes
 /// the harmonic mean of its two bounded-model-counting containment ratios at
-/// bound `cfg.default_model_counting_bound`. A REQUIRE or ASSERT pair counts
+/// bound `cfg.model_counting.default_bound`. A REQUIRE or ASSERT pair counts
 /// `G psi` for both entries, as the lowering states them, and the syntactic
 /// component compares them the same way. The score is in [0, 1].
 AggregateWeightedFitnessFunctionT<tlsf::Specification>

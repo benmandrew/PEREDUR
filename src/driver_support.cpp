@@ -137,7 +137,7 @@ std::optional<std::string> find_unknown_arg(
     return std::nullopt;
 }
 
-void start_solvers(const Config& cfg) {
+void start_solvers(const RuntimeConfig& cfg) {
     apply_tool_timeouts(cfg);
     if (cfg.parallel > 0) {
         set_thread_pool_size(cfg.parallel);
@@ -146,12 +146,12 @@ void start_solvers(const Config& cfg) {
 
 Config offline_config(const OfflineSolvers& solvers) {
     Config cfg;
-    cfg.black_timeout = solvers.black_timeout;
-    cfg.ltlsynt_timeout = solvers.ltlsynt_timeout;
+    cfg.runtime.black_timeout = solvers.black_timeout;
+    cfg.runtime.ltlsynt_timeout = solvers.ltlsynt_timeout;
     if (solvers.ltlsynt_timeout.count() == 0) {
-        cfg.ltlsynt_decompose_budget = std::chrono::milliseconds{0};
+        cfg.runtime.ltlsynt_decompose_budget = std::chrono::milliseconds{0};
     }
-    cfg.ltl2tgba_timeout = std::chrono::milliseconds{60'000};
+    cfg.runtime.ltl2tgba_timeout = std::chrono::milliseconds{60'000};
     // ltlfilt's default is 10 s, and config.hpp justifies it by "an abandoned
     // call costs only a missed simplification, never an individual". That
     // premise fails here. It bounds the `--remove-wm` rewrite
@@ -162,11 +162,11 @@ Config offline_config(const OfflineSolvers& solvers) {
     // queries needed up to 145 s under the `--simplify` pass this path once
     // ran. A pair can cost minutes, which is affordable offline and would not
     // be inside a run.
-    cfg.ltlfilt_timeout = std::chrono::milliseconds{300'000};
-    cfg.spot_server = solvers.spot_server;
-    cfg.controller_reuse_min_guarantees =
+    cfg.runtime.ltlfilt_timeout = std::chrono::milliseconds{300'000};
+    cfg.runtime.spot_server = solvers.spot_server;
+    cfg.runtime.controller_reuse_min_guarantees =
         solvers.controller_reuse_min_guarantees;
-    cfg.parallel = solvers.parallel;
+    cfg.runtime.parallel = solvers.parallel;
     return cfg;
 }
 
@@ -225,7 +225,7 @@ std::string solver_flags_usage(SolverFlags flags) {
 }
 
 SatisfiabilityChecker& start_offline_solvers(const OfflineSolvers& solvers) {
-    start_solvers(offline_config(solvers));
+    start_solvers(offline_config(solvers).runtime);
     SatisfiabilityChecker& checker = global_sat_checker();
     if (solvers.whole_spec_queries) {
         // Measured over maximal's own queries, whole-spec implications of

@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 
 // The one spelling of each enumerator, shared by the TOML parser (string to
 // enum) and the run manifest (enum to string), so the two cannot drift and a

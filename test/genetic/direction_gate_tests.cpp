@@ -1,4 +1,4 @@
-// The status-gated mutation direction (Config::direction_gated_mutation): an
+// The status-gated mutation direction (MutationConfig::direction_gated): an
 // unrealizable parent never yields a child proved stronger, and a realizable
 // one never a child proved weaker.
 
@@ -49,18 +49,18 @@ Specification weakened_spec() {
 // arm on so that the directed moves are exercised beside the free ones.
 Config gated_config() {
     Config cfg;
-    cfg.direction_gated_mutation = true;
+    cfg.mutation.direction_gated = true;
     // The tests below describe the Towards branch; the other modes have
     // their own tests at the end of the file.
-    cfg.gate_realizable = GateRealizable::Towards;
-    cfg.p_response = 0.5;
-    cfg.p_trigger = 0.5;
-    cfg.p_timing = 0.3;
-    cfg.p_condition_type = 0.15;
-    cfg.p_scope = 0.15;
-    cfg.p_monotone = 0.25;
-    cfg.p_add_assumption = 0.2;
-    cfg.p_remove_guarantee = 0.2;
+    cfg.mutation.gate_realizable = GateRealizable::Towards;
+    cfg.mutation.p_response = 0.5;
+    cfg.mutation.p_trigger = 0.5;
+    cfg.mutation.p_timing = 0.3;
+    cfg.mutation.p_condition_type = 0.15;
+    cfg.mutation.p_scope = 0.15;
+    cfg.mutation.p_monotone = 0.25;
+    cfg.mutation.p_add_assumption = 0.2;
+    cfg.mutation.p_remove_guarantee = 0.2;
     return cfg;
 }
 
@@ -107,7 +107,7 @@ TEST(test_unrealizable_parent_never_yields_a_proved_strengthening) {
     const Specification original = original_spec();
     const ParentContext context = context_for(false, &original);
     Config ungated = gated_config();
-    ungated.direction_gated_mutation = false;
+    ungated.mutation.direction_gated = false;
     expect(tally(original, ungated, &context).n_stronger > 0,
            "without the gate some free rewrite should strengthen, or the "
            "check below passes over nothing");
@@ -142,9 +142,9 @@ TEST(test_realizable_steps_stay_below_the_original) {
     const Specification original = original_spec();
     const ParentContext context = context_for(true, &original);
     Config cfg = gated_config();
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_stop = 0.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_stop = 0.0;
     for (std::size_t seed = 0; seed < k_seeds; ++seed) {
         const RandomSource source = make_random_source_from_seed(seed);
         const Specification child =
@@ -204,13 +204,13 @@ TEST(test_step_offspring_are_settled_by_their_score) {
 // the timing and each mode's moves are easy to read off.
 Config timing_only(GateRealizable mode) {
     Config cfg = gated_config();
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_stop = 0.0;
-    cfg.p_condition_type = 0.0;
-    cfg.p_scope = 0.0;
-    cfg.p_timing = 1.0;
-    cfg.gate_realizable = mode;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_stop = 0.0;
+    cfg.mutation.p_condition_type = 0.0;
+    cfg.mutation.p_scope = 0.0;
+    cfg.mutation.p_timing = 1.0;
+    cfg.mutation.gate_realizable = mode;
     return cfg;
 }
 

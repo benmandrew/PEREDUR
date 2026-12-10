@@ -11,11 +11,13 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/random_source.hpp"
 #include "genetic/scored.hpp"
 #include "prop_formula.hpp"
 #include "requirement.hpp"
+
+struct Config;
+struct MutationConfig;
 
 namespace psp {
 struct Specification;
@@ -114,15 +116,15 @@ Requirement mutate_requirement(const Requirement& requirement,
                                const std::vector<Timing>& timing_pool,
                                const std::vector<std::string>& mode_pool,
                                const RandomSource& random_source,
-                               const Config& cfg);
+                               const MutationConfig& cfg);
 
 struct SlotCoverage;
 
 /// What breeding knows about the parent an offspring descends from, handed to
 /// mutate_specification so that it can aim its move. Built per offspring by
 /// breed_offspring from the parent's Scored entry. TLSF builds one only under
-/// Config::blame_targeted_slots, and tlsf_mutate reads its status, refused set
-/// and original alone.
+/// MutationConfig::blame_targeted_slots, and tlsf_mutate reads its status,
+/// refused set and original alone.
 ///
 /// Breeding mutates before it crosses over, so the offspring mutation sees is
 /// still a copy of this parent.
@@ -140,21 +142,22 @@ struct ParentContextT {
     /// Borrowed for the generation, never copied; null when the caller has
     /// none to give.
     const Spec* original = nullptr;
-    /// Under Config::slot_coverage, how many accumulated repairs edited each
-    /// slot of the original (diversity.hpp); null otherwise, which leaves the
-    /// slot draw unweighted. Borrowed for the generation.
+    /// Under MutationConfig::slot_coverage, how many accumulated repairs edited
+    /// each slot of the original (diversity.hpp); null otherwise, which leaves
+    /// the slot draw unweighted. Borrowed for the generation.
     const SlotCoverage* coverage = nullptr;
-    /// Under Config::flip_tabu, the global slots (assumptions first, then
-    /// guarantees) the parent's lineage holds tabu, ascending. Under
-    /// Config::flip_sideways they are rewritten sideways instead of skipped.
+    /// Under MutationConfig::flip_tabu, the global slots (assumptions first,
+    /// then guarantees) the parent's lineage holds tabu, ascending. Under
+    /// MutationConfig::flip_sideways they are rewritten sideways instead of
+    /// skipped.
     std::vector<std::size_t> flipped_slots;
 };
 
 /// The FRETISH parent context.
 using ParentContext = ParentContextT<Specification>;
 
-/// What Config::flip_tabu and Config::flip_sideways did over a run. Reported
-/// under `--diagnostics` and in run.json.
+/// What MutationConfig::flip_tabu and MutationConfig::flip_sideways did over a
+/// run. Reported under `--diagnostics` and in run.json.
 struct FlipLineageStats {
     /// Realizability flips recorded against a slot of a lineage: an offspring
     /// whose realizability differs from its parent's, once per slot it edited.
@@ -165,14 +168,14 @@ struct FlipLineageStats {
     inline static std::atomic<std::size_t> n_skipped{0};
     /// Slot draws whose every slot was tabu, so the full list was kept.
     inline static std::atomic<std::size_t> n_fallbacks{0};
-    /// Rewrites of a flipped slot under Config::flip_sideways.
+    /// Rewrites of a flipped slot under MutationConfig::flip_sideways.
     inline static std::atomic<std::size_t> n_sideways{0};
     /// Of those, the results kept as incomparable with the parent.
     inline static std::atomic<std::size_t> n_sideways_kept{0};
 };
 
-/// What Config::slot_coverage did over a run. Reported under `--diagnostics`
-/// and in run.json.
+/// What MutationConfig::slot_coverage did over a run. Reported under
+/// `--diagnostics` and in run.json.
 struct SlotCoverageStats {
     /// Slot draws made with coverage counts at hand.
     inline static std::atomic<std::size_t> n_draws{0};
@@ -182,7 +185,8 @@ struct SlotCoverageStats {
 };
 
 /// How often mutate_specification or tlsf_mutate drew its slot from a
-/// targeted list under Config::blame_targeted_slots, over a run. Reported under
+/// targeted list under MutationConfig::blame_targeted_slots, over a run.
+/// Reported under
 /// `--diagnostics` and in run.json.
 struct SlotTargetingStats {
     /// Rewrites whose slot was drawn from a list narrower than every live
@@ -203,7 +207,7 @@ struct MutationStats {
     inline static std::atomic<std::size_t> n_slot_draws{0};
 };
 
-/// What Config::direction_gated_mutation did over a run. Reported under
+/// What MutationConfig::direction_gated did over a run. Reported under
 /// `--diagnostics` and in run.json.
 struct DirectionGateStats {
     /// Free rewrites proved to move the forbidden way, each returned as the
@@ -212,8 +216,8 @@ struct DirectionGateStats {
     inline static std::atomic<std::size_t> n_forbidden{0};
     /// Mutations of a realizable parent that took a step from steps_towards.
     inline static std::atomic<std::size_t> n_steps{0};
-    /// Of those steps, the timing steps Config::bisect_steps moved to the
-    /// midpoint of their chain.
+    /// Of those steps, the timing steps MutationConfig::bisect_steps moved to
+    /// the midpoint of their chain.
     inline static std::atomic<std::size_t> n_bisected{0};
     /// Of those steps, the offspring that scored realizable in the generation
     /// that bred them, as OrderCrossoverStats::n_realizable counts its own.
@@ -234,8 +238,8 @@ struct DirectionGateStats {
                        std::optional<std::size_t> status_index);
 };
 
-/// What Config::step_scaling did over a run. Reported under `--diagnostics`
-/// and in run.json.
+/// What MutationConfig::step_scaling did over a run. Reported under
+/// `--diagnostics` and in run.json.
 struct StepScalingStats {
     /// Mutations run under a step scale: the key on and the parent carrying a
     /// status.
@@ -257,9 +261,9 @@ struct StepScalingStats {
     inline static std::atomic<std::size_t> n_unscaled_small{0};
 };
 
-/// The factor Config::step_scaling multiplies each large move's probability by,
-/// or nothing where the key is off or the parent gave no status. Nothing keeps
-/// every arm on the draws it took before the key existed.
+/// The factor MutationConfig::step_scaling multiplies each large move's
+/// probability by, or nothing where the key is off or the parent gave no
+/// status. Nothing keeps every arm on the draws it took before the key existed.
 ///
 /// An unscaled mutation that a scale would have applied to, had the key been
 /// above 0, is marked tallied: its large moves and single edges are counted
@@ -296,13 +300,14 @@ Requirement mutate_requirement_tracked(
     const std::vector<std::string>& condition_atoms, Direction direction,
     const std::vector<Timing>& timing_pool,
     const std::vector<std::string>& mode_pool,
-    const RandomSource& random_source, const Config& cfg, bool* free_rewrite,
-    StepScale scale);
+    const RandomSource& random_source, const MutationConfig& cfg,
+    bool* free_rewrite, StepScale scale);
 
-/// The slots Config::blame_targeted_slots narrows a rewrite to, as global
-/// indices (assumptions first, then guarantees) drawn from @p weakenable, in
-/// its order. Empty means no narrowing: no context, no status, a realizable
-/// parent with Config::blame_realizable off, or a list that would be empty.
+/// The slots MutationConfig::blame_targeted_slots narrows a rewrite to, as
+/// global indices (assumptions first, then guarantees) drawn from @p
+/// weakenable, in its order. Empty means no narrowing: no context, no status, a
+/// realizable parent with MutationConfig::blame_realizable off, or a list that
+/// would be empty.
 ///
 /// An unrealizable parent keeps the refused guarantees and every assumption,
 /// since a guarantee outside every unrealizable core cannot make the
@@ -315,22 +320,22 @@ Requirement mutate_requirement_tracked(
 /// @param weakenable    Its live weakenable slots, as mutate_specification
 ///                      collects them
 /// @param parent        What breeding knows about the parent
-/// @param cfg           Read for Config::blame_realizable alone
+/// @param cfg           Read for MutationConfig::blame_realizable alone
 template <typename Spec>
 std::vector<std::size_t> targeted_mutation_slots(
     const Spec& specification, const std::vector<std::size_t>& weakenable,
-    const ParentContextT<Spec>& parent, const Config& cfg);
+    const ParentContextT<Spec>& parent, const MutationConfig& cfg);
 
 /// Mutates a specification by picking one requirement at random and replacing
 /// it with a mutated version. The pool of atom names is taken from the
 /// specification's in_atoms and out_atoms, on both sides.
 ///
-/// Under Config::blame_targeted_slots the requirement is drawn from
+/// Under MutationConfig::blame_targeted_slots the requirement is drawn from
 /// targeted_mutation_slots where that is not empty. The draw is the same single
 /// `next_index` over a shorter list, so the arm adds no draw, though it changes
 /// which slot the draw lands on.
 ///
-/// Under Config::direction_gated_mutation, and only where @p parent carries a
+/// Under MutationConfig::direction_gated, and only where @p parent carries a
 /// status, the move follows the parent's status. An
 /// unrealizable parent moves as without the gate. A realizable one skips the
 /// two structural actions without drawing for them and computes
@@ -340,17 +345,17 @@ std::vector<std::size_t> targeted_mutation_slots(
 /// classify_move: proved stronger than an unrealizable parent or weaker than a
 /// realizable one, the parent is returned; incomparable, it is kept. Off, or
 /// without a status, the draw stream
-/// is the one before the gate existed. Under Config::bisect_steps a timing
-/// step on a `within n` or `for n` chain moves to the chain's midpoint instead
-/// of the original's value, at no cost in draws.
+/// is the one before the gate existed. Under MutationConfig::bisect_steps a
+/// timing step on a `within n` or `for n` chain moves to the chain's midpoint
+/// instead of the original's value, at no cost in draws.
 ///
-/// Under Config::step_scaling, where @p parent carries a status, each large
-/// move's probability is multiplied by `1 + step_scaling * (1 - 2 * status)`,
-/// capped at 1: removing a guarantee, moving a timing off Always or Eventually
-/// (the timing arm's rate scales, since neither has a single edge to take
-/// instead), and the jumps of a tick-count step (halving or doubling a count,
-/// or leaving the chain), which then share one `next_real` with the single
-/// edge. At a factor of 1 every share is the unscaled one, though the
+/// Under MutationConfig::step_scaling, where @p parent carries a status, each
+/// large move's probability is multiplied by `1 + step_scaling * (1 - 2 *
+/// status)`, capped at 1: removing a guarantee, moving a timing off Always or
+/// Eventually (the timing arm's rate scales, since neither has a single edge to
+/// take instead), and the jumps of a tick-count step (halving or doubling a
+/// count, or leaving the chain), which then share one `next_real` with the
+/// single edge. At a factor of 1 every share is the unscaled one, though the
 /// tick-count steps draw differently. At 0 the key costs no draw.
 ///
 /// @param specification The specification to mutate (must be non-empty)

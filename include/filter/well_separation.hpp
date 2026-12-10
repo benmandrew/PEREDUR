@@ -56,10 +56,10 @@ struct WellSeparationStats {
 /// produced no verdict, the same as one killed at its budget, so it is caught,
 /// counted in `WellSeparationStats::n_errors`, and dropped by the same
 /// `value_or` fallback. Letting it propagate instead would end the run, because
-/// filters run outside the scoring pool's `Config::max_scoring_failure_rate`
-/// tolerance -- and the throw is reachable in practice, since SPOT 2.15.1's
-/// `ltlsynt` aborts with "Too many acceptance sets used" on specifications the
-/// search reaches on its own.
+/// filters run outside the scoring pool's
+/// `RuntimeConfig::max_scoring_failure_rate` tolerance -- and the throw is
+/// reachable in practice, since SPOT 2.15.1's `ltlsynt` aborts with "Too many
+/// acceptance sets used" on specifications the search reaches on its own.
 ///
 /// @param specification The specification to test
 /// @param checker       Realizability checker for the ltlsynt query;

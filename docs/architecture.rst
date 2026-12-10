@@ -14,7 +14,7 @@ Algorithm flow
 
 3. **Seed** a *random number generator* (RNG) from ``--seed`` or ``std::random_device``, and register crash metadata so a signal handler can record the seed in the crash log.
 
-4. **Evolve** for ``Config::generations`` rounds, each round running the generation pipeline described below.
+4. **Evolve** for ``GeneticConfig::generations`` rounds, each round running the generation pipeline described below.
 
 5. **Collect** the realisable survivors from the final population, re-checked with ``black`` + ``ltlsynt``.
 
@@ -61,7 +61,7 @@ Breeding is a single stage by design. Crossover and mutation interleave per offs
 Selection
 ---------
 
-``stage_select`` follows ``Config::selection_scheme``. The default, ``Nsga2Apportion``, ranks candidates by non-dominated sorting and crowding distance over the individual objectives (``include/genetic/nsga2.hpp``), pools parents with offspring, deduplicates the pool and apportions the slots over the distinct survivors. ``WeightedAverage`` ranks by the aggregate scalar instead; it converges prematurely on the FRETISH corpus, and on TLSF it trades repair quality for yield — see :doc:`configuration`.
+``stage_select`` follows ``GeneticConfig::selection_scheme``. The default, ``Nsga2Apportion``, ranks candidates by non-dominated sorting and crowding distance over the individual objectives (``include/genetic/nsga2.hpp``), pools parents with offspring, deduplicates the pool and apportions the slots over the distinct survivors. ``WeightedAverage`` ranks by the aggregate scalar instead; it converges prematurely on the FRETISH corpus, and on TLSF it trades repair quality for yield — see :doc:`configuration`.
 
 Every scheme carries both the per-objective vector and the weighted scalar on each ``Scored<Spec>``, so outputs stay comparable across runs. :doc:`configuration` gives the measured differences between the three.
 

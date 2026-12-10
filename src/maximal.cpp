@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "config/filters.hpp"
 #include "driver_support.hpp"
 #include "filter/implication.hpp"
 #include "filter/implication_relation.hpp"
@@ -49,7 +50,7 @@ namespace {
 
 struct Args {
     std::vector<std::string> paths;
-    ImplicationOrder order{Config{}.implication_order};
+    ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
 

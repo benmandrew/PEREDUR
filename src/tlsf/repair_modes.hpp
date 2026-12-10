@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "filter/streaming_maximal.hpp"
 #include "fitness/function.hpp"
 #include "genetic/output_gate.hpp"
@@ -14,6 +13,8 @@
 #include "genetic/random_source.hpp"
 #include "genetic/scored.hpp"
 #include "tlsf/specification.hpp"
+
+struct Config;
 
 namespace tlsf::internal {
 

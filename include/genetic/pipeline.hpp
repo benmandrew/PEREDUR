@@ -22,11 +22,13 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/demotion.hpp"
 #include "genetic/order_moves.hpp"
 #include "genetic/random_source.hpp"
 #include "genetic/scored.hpp"
+
+struct Config;
+struct GeneticConfig;
 
 template <typename Spec>
 class BasicDiversityState;
@@ -49,9 +51,7 @@ enum class PopulationView : std::uint8_t { Scored, Unscored };
 
 /// True for the selection schemes that rank by the NSGA-II crowded-comparison
 /// order rather than the blended fitness scalar.
-inline bool uses_nsga2_ranking(const Config& cfg) {
-    return cfg.selection_scheme == SelectionScheme::Nsga2Apportion;
-}
+bool uses_nsga2_ranking(const GeneticConfig& cfg);
 
 /// What ended a run, reported as `stopped_by` in the run manifest so a survival
 /// analysis can tell a completed run from a censored one without inferring it
@@ -68,12 +68,7 @@ class SearchBudget {
    public:
     using Clock = std::chrono::steady_clock;
 
-    SearchBudget(const Config& cfg, Clock::time_point start)
-        : m_max_individuals(cfg.termination == TerminationMode::Individuals
-                                ? cfg.max_individuals
-                                : 0),
-          m_max_wall_s(cfg.max_wall_s),
-          m_start(start) {}
+    SearchBudget(const GeneticConfig& cfg, Clock::time_point start);
 
     /// True when this budget can end a run at all. Breeding skips both the
     /// parent comparison and the clock read when it cannot, so a run under the
@@ -166,7 +161,7 @@ struct OffspringOrigin {
 };
 
 /// What the parent-verdict stage did over a run
-/// (Config::parent_verdict_filter). Reported under `--diagnostics` and in
+/// (FilterConfig::parent_verdict). Reported under `--diagnostics` and in
 /// run.json.
 struct ParentVerdictStats {
     /// Offspring dropped as proved strengthenings of a parent the memo shows
@@ -268,16 +263,17 @@ std::size_t draw_partner(std::size_t first, std::size_t top_n,
 /// FRETISH and PSP mutation are handed a ParentContext built from the parent's
 /// Scored entry, @p status_objective naming the status in its objective vector
 /// and @p original lent to it unchanged; TLSF mutation is handed one under
-/// Config::blame_targeted_slots. Building it draws nothing.
+/// MutationConfig::blame_targeted_slots. Building it draws nothing.
 ///
 /// Where @p origins is given, each FRETISH offspring's OffspringOrigin is
 /// appended to it, in the order of the returned offspring. Classifying draws
 /// nothing either.
 ///
 /// @p diversity, where given on the FRETISH path, lends the diversity keys'
-/// run state to mutation: the slot coverage under Config::slot_coverage, and
-/// under Config::flip_tabu each parent's flipped slots, with each mutated
-/// offspring held for its lineage until the generation is scored.
+/// run state to mutation: the slot coverage under
+/// MutationConfig::slot_coverage, and under MutationConfig::flip_tabu each
+/// parent's flipped slots, with each mutated offspring held for its lineage
+/// until the generation is scored.
 template <typename Spec>
 std::vector<Spec> breed_offspring(
     const Config& cfg, const std::vector<Scored<Spec>>& sorted_pop,

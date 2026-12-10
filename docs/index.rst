@@ -19,6 +19,15 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
 
    api/bounded_async
    api/config
+   api/config/enums
+   api/config/filters
+   api/config/fitness
+   api/config/genetic
+   api/config/mutation
+   api/config/psp
+   api/config/report
+   api/config/runtime
+   api/config/tlsf
    api/config_io
    api/formula_key
    api/hash_combine

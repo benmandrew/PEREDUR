@@ -7,9 +7,11 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+#include "config/runtime.hpp"
 #include "runner/black.hpp"
 #include "tlsf/specification.hpp"
+
+struct Config;
 
 // Argument handling shared by the CLI drivers (peredur, compare, realize, ltl
 // and mucs). Each driver still owns its own usage text and its own flags; only
@@ -61,7 +63,7 @@ std::optional<tlsf::Specification> load_tlsf_or_report(const std::string& path);
 // any of them: scripts/check_solver_entry.py fails the lint target otherwise.
 // Drivers that set these one at a time drifted apart, and realize and mucs ran
 // ltlsynt with no limit and no re-ask until 2026-12-05.
-void start_solvers(const Config& cfg);
+void start_solvers(const RuntimeConfig& cfg);
 
 // Solver settings for a driver that reads no config. These drivers query
 // specifications a search or a person has already stretched, and run rarely,
@@ -78,11 +80,11 @@ struct OfflineSolvers {
     // attempt would have finished; that is realize's behaviour before
     // 2026-12-05.
     std::chrono::milliseconds ltlsynt_timeout{60'000};
-    bool spot_server = Config{}.spot_server;
+    bool spot_server = RuntimeConfig{}.spot_server;
     // 0 turns the controller store off. It pays only across many queries on
     // one family, so a driver asking one query turns it off.
     std::size_t controller_reuse_min_guarantees =
-        Config{}.controller_reuse_min_guarantees;
+        RuntimeConfig{}.controller_reuse_min_guarantees;
     // Worker threads; 0 keeps the pool sized by the CPU affinity.
     std::size_t parallel = 0;
 };

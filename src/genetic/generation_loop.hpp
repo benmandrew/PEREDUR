@@ -37,9 +37,9 @@ struct GenerationSizes {
 inline GenerationSizes generation_sizes(const Config& cfg,
                                         std::size_t population_size) {
     const auto size = static_cast<double>(population_size);
-    return {std::max(std::size_t{1},
-                     static_cast<std::size_t>(size * cfg.selection_rate)),
-            static_cast<std::size_t>(size * cfg.elitism_rate)};
+    return {std::max(std::size_t{1}, static_cast<std::size_t>(
+                                         size * cfg.genetic.selection_rate)),
+            static_cast<std::size_t>(size * cfg.genetic.elitism_rate)};
 }
 
 namespace generation_loop_detail {
@@ -58,8 +58,9 @@ inline double seconds_since(std::chrono::steady_clock::time_point start) {
 
 }  // namespace generation_loop_detail
 
-// Runs up to cfg.generations generations from @p population, stopping early
-// once @p budget is spent. Every generation's gate-passing candidates go to
+// Runs up to cfg.genetic.generations generations from @p population, stopping
+// early once @p budget is spent. Every generation's gate-passing candidates go
+// to
 // @p accumulator. @p original, where given, is lent to breeding.
 template <typename Spec>
 SearchResult<Spec> run_generations(
@@ -99,16 +100,17 @@ SearchResult<Spec> run_generations(
     const std::size_t col_best = status.add("best");
     const std::size_t col_real = status.add("real");
 
-    // Sized on cfg.population_size, the seed population's size. Which
+    // Sized on cfg.genetic.population_size, the seed population's size. Which
     // candidates count as "best" is not truncation on the weighted scalar:
-    // order_population applies cfg.selection_scheme.
-    const GenerationSizes sizes = generation_sizes(cfg, cfg.population_size);
-    const std::string total_str = std::to_string(cfg.generations);
+    // order_population applies cfg.genetic.selection_scheme.
+    const GenerationSizes sizes =
+        generation_sizes(cfg, cfg.genetic.population_size);
+    const std::string total_str = std::to_string(cfg.genetic.generations);
     const FitnessFunctionT<Spec> gate_status = status_objective_of(fitness);
     // Read by the diversity keys alone, and inert with each of them off.
     DiversityStateOf<Spec> diversity_state(&accumulator.specifications());
     DiversityStateOf<Spec>* diversity = &diversity_state;
-    for (std::size_t gen = 1; gen <= cfg.generations; ++gen) {
+    for (std::size_t gen = 1; gen <= cfg.genetic.generations; ++gen) {
         // Checked before the generation as well as between offspring, matching
         // checkTermination() at the head of AuRUS's evolve(count) loop. Without
         // it a spent budget still pays for a generation of filtering, scoring

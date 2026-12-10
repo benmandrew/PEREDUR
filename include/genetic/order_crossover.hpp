@@ -12,11 +12,12 @@
 #include <optional>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/random_source.hpp"
 #include "genetic/scored.hpp"
 #include "requirement.hpp"
 #include "runner/spot.hpp"
+
+struct FitnessConfig;
 
 /// What is proved, without a solver, about a parent's realizability.
 enum class ParentVerdict : std::uint8_t { Realizable, Unrealizable, Unknown };
@@ -39,7 +40,7 @@ std::optional<OrderCrossoverKind> order_crossover_kind(ParentVerdict first,
 /// under @p cfg, or nothing where the run registers none. Mirrors the
 /// registration order of make_fitness_function (src/fitness/factory.hpp):
 /// syntactic, then semantic, then status, each only at a positive weight.
-std::optional<std::size_t> status_objective_index(const Config& cfg);
+std::optional<std::size_t> status_objective_index(const FitnessConfig& cfg);
 
 /// The verdict on @p parent.
 ///

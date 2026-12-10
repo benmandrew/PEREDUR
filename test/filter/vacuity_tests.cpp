@@ -257,8 +257,8 @@ TEST(test_chain_always_carries_the_vacuity_stage) {
     const Specification vacuous = with_guarantees({conditional("req", "true")});
 
     const std::vector<FilterFunction> filters = get_filter_functions(
-        original, checker, Config{}.max_scoring_failure_rate,
-        Config{}.assumption_vacuity);
+        original, checker, Config{}.runtime.max_scoring_failure_rate,
+        Config{}.filters.assumption_vacuity);
     expect(chain_has_vacuity_stage(filters),
            "vacuity: the chain always carries a vacuity stage");
     expect(filter_population({original, vacuous}, filters).size() == 1,
@@ -310,9 +310,9 @@ TEST(test_assumption_vacuity_stage_follows_the_key) {
                                 {conditional("req", "grant")}, {"req"},
                                 {"grant"});
     const std::vector<FilterFunction> with = get_filter_functions(
-        original, checker, Config{}.max_scoring_failure_rate, true);
+        original, checker, Config{}.runtime.max_scoring_failure_rate, true);
     const std::vector<FilterFunction> without = get_filter_functions(
-        original, checker, Config{}.max_scoring_failure_rate, false);
+        original, checker, Config{}.runtime.max_scoring_failure_rate, false);
     expect(filter_population({original, emptied}, with).size() == 1,
            "assumption vacuity: the chain should drop the emptied guarantee");
     expect(filter_population({original, emptied}, without).size() == 2,

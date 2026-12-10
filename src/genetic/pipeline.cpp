@@ -37,10 +37,21 @@
 #include "tlsf/ordered_language.hpp"
 #include "tlsf/specification.hpp"
 
+bool uses_nsga2_ranking(const GeneticConfig& cfg) {
+    return cfg.selection_scheme == SelectionScheme::Nsga2Apportion;
+}
+
+SearchBudget::SearchBudget(const GeneticConfig& cfg, Clock::time_point start)
+    : m_max_individuals(cfg.termination == TerminationMode::Individuals
+                            ? cfg.max_individuals
+                            : 0),
+      m_max_wall_s(cfg.max_wall_s),
+      m_start(start) {}
+
 template <typename Spec>
 void order_population(const Config& cfg,
                       std::vector<Scored<Spec>>& population) {
-    if (uses_nsga2_ranking(cfg)) {
+    if (uses_nsga2_ranking(cfg.genetic)) {
         nsga2_sort(population);
         return;
     }
@@ -98,7 +109,7 @@ ParentContextT<Spec> parent_context(const Scored<Spec>& parent,
     context.refused_guarantees = parent.refused_guarantees;
     context.original = original;
     context.coverage = coverage;
-    if (cfg.flip_tabu > 0 && diversity != nullptr) {
+    if (cfg.mutation.flip_tabu > 0 && diversity != nullptr) {
         context.flipped_slots = diversity->flipped_slots(parent.specification);
     }
     return context;
@@ -132,11 +143,12 @@ inline std::optional<OrderCrossoverKind> order_crossover_arm(
     const Config& cfg, const std::vector<Scored<Specification>>& sorted_pop,
     std::size_t first, std::size_t partner, const RandomSource& random_source,
     Specification& offspring) {
-    if (cfg.p_order_crossover <= 0.0 ||
+    if (cfg.genetic.p_order_crossover <= 0.0 ||
         !(offspring == sorted_pop[first].specification)) {
         return std::nullopt;
     }
-    const std::optional<std::size_t> status_index = status_objective_index(cfg);
+    const std::optional<std::size_t> status_index =
+        status_objective_index(cfg.fitness);
     const ParentVerdict first_verdict =
         parent_verdict(sorted_pop[first], status_index, global_real_checker());
     if (first_verdict == ParentVerdict::Unknown) {
@@ -146,7 +158,7 @@ inline std::optional<OrderCrossoverKind> order_crossover_arm(
         first_verdict, parent_verdict(sorted_pop[partner], status_index,
                                       global_real_checker()));
     if (!kind.has_value() ||
-        !probability_check(cfg.p_order_crossover, random_source)) {
+        !probability_check(cfg.genetic.p_order_crossover, random_source)) {
         return std::nullopt;
     }
     std::size_t n_original_assumptions =
@@ -251,7 +263,7 @@ inline void cross_offspring(BreedSlot<psp::Specification>& slot,
 // under that key, and without the coverage and flip lineage it never reads.
 inline void mutate_offspring(BreedSlot<tlsf::Specification>& slot,
                              tlsf::Specification& offspring) {
-    if (!slot.cfg.blame_targeted_slots) {
+    if (!slot.cfg.mutation.blame_targeted_slots) {
         offspring = tlsf_mutate(offspring, slot.random_source, slot.cfg);
         return;
     }
@@ -282,8 +294,9 @@ inline void push_offspring(BreedSlot<Specification>& slot,
     const Scored<Specification>& parent = slot.sorted_pop[slot.index];
     // The lineage reads the edit before simplification, which would
     // otherwise show slots the mutation never touched.
-    const bool lineage = slot.cfg.flip_tabu > 0 && slot.diversity != nullptr &&
-                         !slot.crossed && slot.status_objective.has_value() &&
+    const bool lineage = slot.cfg.mutation.flip_tabu > 0 &&
+                         slot.diversity != nullptr && !slot.crossed &&
+                         slot.status_objective.has_value() &&
                          !(offspring == parent.specification);
     std::optional<Specification> edited;
     if (lineage) {
@@ -329,7 +342,8 @@ std::vector<Spec> breed_offspring(const Config& cfg,
     // asks for it.
     const SlotCoverage* coverage = nullptr;
     if constexpr (std::is_same_v<Spec, Specification>) {
-        if (cfg.slot_coverage && diversity != nullptr && original != nullptr) {
+        if (cfg.mutation.slot_coverage && diversity != nullptr &&
+            original != nullptr) {
             coverage = &diversity->slot_coverage(*original);
         }
     }
@@ -346,11 +360,12 @@ std::vector<Spec> breed_offspring(const Config& cfg,
         BreedSlot<Spec> slot(cfg, sorted_pop, i, random_source, original,
                              status_objective, coverage, diversity, origins);
         Spec offspring = sorted_pop[i].specification;
-        if (probability_check(cfg.mutation_rate, random_source)) {
+        if (probability_check(cfg.genetic.mutation_rate, random_source)) {
             mutate_offspring(slot, offspring);
         }
         // A lone parent has no partner, so its slot is never crossed.
-        if (top_n > 1 && probability_check(cfg.crossover_rate, random_source)) {
+        if (top_n > 1 &&
+            probability_check(cfg.genetic.crossover_rate, random_source)) {
             slot.crossed = true;
             const std::size_t partner = draw_partner(i, top_n, random_source);
             cross_offspring(slot, partner, offspring);
@@ -376,7 +391,8 @@ namespace pipeline_detail {
 template <typename Spec>
 std::vector<bool> demotion_flags(const GenerationContext<Spec>& ctx,
                                  const std::vector<Scored<Spec>>& population) {
-    if (ctx.m_cfg.maximality_demotion && ctx.m_status_index.has_value()) {
+    if (ctx.m_cfg.genetic.maximality_demotion &&
+        ctx.m_status_index.has_value()) {
         return proved_weaker_realizable(population, *ctx.m_status_index);
     }
     return {};
@@ -395,7 +411,7 @@ Nsga2Options selection_options(
     [[maybe_unused]] const std::vector<Scored<Spec>>& population) {
     Nsga2Options options;
     if constexpr (std::is_same_v<Spec, Specification>) {
-        if (ctx.m_cfg.crowding == Crowding::Specification) {
+        if (ctx.m_cfg.genetic.crowding == Crowding::Specification) {
             SpecificationCrowdingStats::n_sorts++;
             options.distance = [&population](std::size_t lhs, std::size_t rhs) {
                 SpecificationCrowdingStats::n_distances++;
@@ -404,11 +420,11 @@ Nsga2Options selection_options(
             };
         }
     }
-    if (ctx.m_cfg.novelty && ctx.m_diversity != nullptr) {
+    if (ctx.m_cfg.genetic.novelty && ctx.m_diversity != nullptr) {
         options.extra_objective = novelty_objective(
             *ctx.m_diversity, population, ctx.m_status_objective);
     }
-    if (ctx.m_cfg.novelty_tiebreak && ctx.m_diversity != nullptr) {
+    if (ctx.m_cfg.genetic.novelty_tiebreak && ctx.m_diversity != nullptr) {
         NoveltyTiebreakStats::n_sorts++;
         NoveltyTiebreakStats::n_evaluations += population.size();
         // novelty_objective is minus the count, so higher is better as the
@@ -424,14 +440,14 @@ void stage_order_parents(GenerationContext<Spec>& ctx) {
     const SolverCallScope scope(SolverMechanism::Selection);
     // Parents are selected from the whole population, unfiltered: the filters
     // screen only the offspring bred below.
-    if (ctx.m_cfg.selection_scheme == SelectionScheme::Random) {
+    if (ctx.m_cfg.genetic.selection_scheme == SelectionScheme::Random) {
         // Breeding reads the parents in order and the elites off the front,
         // so a shuffle makes both a uniform draw over the population.
         generation_detail::shuffle_population(ctx.m_scored,
                                               ctx.m_random_source);
         return;
     }
-    if (uses_nsga2_ranking(ctx.m_cfg)) {
+    if (uses_nsga2_ranking(ctx.m_cfg.genetic)) {
         // The rule is applied again here, or a candidate demoted at the last
         // selection would breed and stand as an elite from its old front.
         // Under maximality_removal it demotes here all the same: the
@@ -458,7 +474,7 @@ void stage_breed(GenerationContext<Spec>& ctx) {
     ctx.m_scored.clear();
     ctx.m_origins.clear();
     const bool record_origins =
-        std::is_same_v<Spec, Specification> && ctx.m_cfg.parent_verdict_filter;
+        std::is_same_v<Spec, Specification> && ctx.m_cfg.filters.parent_verdict;
     ctx.m_candidates = generation_detail::breed_offspring(
         ctx.m_cfg, ctx.m_sorted_parents, ctx.m_offspring_n, ctx.m_top_n,
         ctx.m_random_source, ctx.m_budget, ctx.m_original,
@@ -565,15 +581,16 @@ void stage_score(GenerationContext<Spec>& ctx) {
     ctx.m_view = PopulationView::Scored;
     if constexpr (!std::is_same_v<Spec, tlsf::Specification>) {
         DirectionGateStats::settle(ctx.m_scored,
-                                   status_objective_index(ctx.m_cfg));
+                                   status_objective_index(ctx.m_cfg.fitness));
     }
     if constexpr (std::is_same_v<Spec, Specification>) {
         OrderCrossoverStats::settle(ctx.m_scored,
-                                    status_objective_index(ctx.m_cfg));
-        if (ctx.m_cfg.flip_tabu > 0 && ctx.m_diversity != nullptr &&
+                                    status_objective_index(ctx.m_cfg.fitness));
+        if (ctx.m_cfg.mutation.flip_tabu > 0 && ctx.m_diversity != nullptr &&
             ctx.m_status_objective.has_value()) {
-            ctx.m_diversity->settle_offspring(
-                ctx.m_scored, *ctx.m_status_objective, ctx.m_cfg.flip_tabu);
+            ctx.m_diversity->settle_offspring(ctx.m_scored,
+                                              *ctx.m_status_objective,
+                                              ctx.m_cfg.mutation.flip_tabu);
         }
     }
 }
@@ -581,7 +598,7 @@ void stage_score(GenerationContext<Spec>& ctx) {
 template <typename Spec>
 void stage_select(GenerationContext<Spec>& ctx) {
     const SolverCallScope scope(SolverMechanism::Selection);
-    if (ctx.m_cfg.selection_scheme == SelectionScheme::Random) {
+    if (ctx.m_cfg.genetic.selection_scheme == SelectionScheme::Random) {
         // The same (mu + lambda) pool as below, cut by a uniform shuffle in
         // place of the crowded-comparison order, so no objective decides who
         // survives. A short pool is padded by cycling, which favours nobody.
@@ -598,7 +615,7 @@ void stage_select(GenerationContext<Spec>& ctx) {
         ctx.m_scored = std::move(pool);
         return;
     }
-    if (!uses_nsga2_ranking(ctx.m_cfg)) {
+    if (!uses_nsga2_ranking(ctx.m_cfg.genetic)) {
         order_population(ctx.m_cfg, ctx.m_scored);
         return;
     }
@@ -620,7 +637,7 @@ void stage_select(GenerationContext<Spec>& ctx) {
     // the rank-0 front.
     pool = generation_detail::dedup_by_specification(std::move(pool));
     std::vector<bool> demoted = demotion_flags(ctx, pool);
-    if (ctx.m_cfg.maximality_removal) {
+    if (ctx.m_cfg.genetic.maximality_removal) {
         generation_detail::remove_flagged(pool, demoted);
     } else {
         DemotionStats::n_demoted += static_cast<std::size_t>(
@@ -643,7 +660,7 @@ void stage_select(GenerationContext<Spec>& ctx) {
     if (pool.size() > ctx.m_target_size) {
         SurvivorSelectionStats::n_truncated++;
         if (std::is_same_v<Spec, Specification> &&
-            ctx.m_cfg.crowding == Crowding::Specification &&
+            ctx.m_cfg.genetic.crowding == Crowding::Specification &&
             ctx.m_target_size > 0 &&
             pool[ctx.m_target_size - 1].rank == pool[ctx.m_target_size].rank) {
             SpecificationCrowdingStats::n_cut_fronts++;

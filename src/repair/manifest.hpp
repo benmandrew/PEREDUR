@@ -10,8 +10,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "config.hpp"
 #include "genetic/pipeline.hpp"
+
+struct Config;
 
 struct ConfigKey;
 

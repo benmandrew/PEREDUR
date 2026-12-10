@@ -460,8 +460,8 @@ TEST(test_remove_guarantee_tombstones_in_place) {
          Requirement(Formula("c"), Formula("d"), timing::immediately())},
         {"a", "c"}, {"b", "d"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(result.m_guarantees.size() == spec.m_guarantees.size(),
@@ -491,8 +491,8 @@ TEST(test_remove_guarantee_never_merges_two_tombstones) {
     expect(spec.m_guarantees.size() == 3,
            "remove-guarantee: a live copy of a tombstone is its own slot");
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(result.m_guarantees.size() == 3,
@@ -511,8 +511,8 @@ TEST(test_remove_guarantee_keeps_the_last_live_one) {
         {}, {Requirement(Formula("a"), Formula("b"), timing::immediately())},
         {"a"}, {"b"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(count_live(result.m_guarantees) == 1,
@@ -530,8 +530,8 @@ TEST(test_remove_guarantee_may_take_the_only_weakenable_one) {
          Requirement(Formula("c"), Formula("d"), timing::immediately())},
         {"a", "c"}, {"b", "d"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(
@@ -548,8 +548,8 @@ TEST(test_remove_guarantee_never_deletes_a_locked_guarantee) {
                      ConditionType::Continual, /*weakenable=*/false)},
         {"a", "c"}, {"b", "d"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(count_live(result.m_guarantees) == 2,
@@ -568,8 +568,8 @@ TEST(test_remove_guarantee_disabled_by_zero_probability) {
          Requirement(Formula("c"), Formula("d"), timing::immediately())},
         {"a", "c"}, {"b", "d"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(count_live(result.m_guarantees) == 2,
@@ -583,8 +583,9 @@ TEST(test_mutation_all_locked_is_noop) {
                      ConditionType::Continual, false)},
         {"a"}, {"b"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;  // isolate the requirement-rewrite path
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_add_assumption =
+        0.0;  // isolate the requirement-rewrite path
+    cfg.mutation.p_remove_guarantee = 0.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(result == spec,
@@ -602,11 +603,12 @@ TEST(test_mutation_skips_non_weakenable_requirement) {
                            ConditionType::Continual, true);
     const Specification spec({}, {locked, weak}, {"a", "c"}, {"b", "d"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;  // isolate the requirement-rewrite path
-    cfg.p_remove_guarantee = 0.0;
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_timing = 1.0;
+    cfg.mutation.p_add_assumption =
+        0.0;  // isolate the requirement-rewrite path
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_timing = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(result.m_guarantees.size() == 2,
@@ -631,11 +633,11 @@ TEST(test_assumption_and_guarantee_timings_move_opposite_ways) {
                           timing::within_ticks(4), ConditionType::Continual,
                           true);
     Config cfg;
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_timing = 1.0;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_timing = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     std::size_t n_assumption_moves = 0;
     std::size_t n_guarantee_moves = 0;
     for (std::size_t seed = 0; seed < 200; ++seed) {
@@ -694,11 +696,11 @@ TEST(test_eventually_assumption_escapes_using_a_guarantee_tick_count) {
                                 ConditionType::Continual, false);
     const Specification spec({assumption}, {guarantee}, {"a"}, {"b"});
     Config cfg;
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_timing = 1.0;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_timing = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     expect_some_seed(
         200,
         [&](std::size_t seed) {
@@ -730,11 +732,11 @@ TEST(test_eventually_assumption_stays_put_without_a_donor) {
                                 ConditionType::Continual, false);
     const Specification spec({assumption}, {guarantee}, {"a"}, {"b"});
     Config cfg;
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_timing = 1.0;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_timing = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     for (std::size_t seed = 0; seed < 100; ++seed) {
         const Timing mutated =
             mutate_specification(spec, make_random_source_from_seed(seed), cfg)
@@ -754,9 +756,9 @@ TEST(test_condition_mutation_never_introduces_output_atom) {
                            ConditionType::Trigger, true);
     const Specification spec({}, {guar}, {"a", "c"}, {"B", "D"});
     Config cfg;
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 1.0;
-    cfg.p_timing = 0.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 1.0;
+    cfg.mutation.p_timing = 0.0;
     for (std::size_t seed = 0; seed < 200; ++seed) {
         const Specification result =
             mutate_specification(spec, make_random_source_from_seed(seed), cfg);
@@ -782,7 +784,7 @@ TEST(test_add_assumption_appends_environment_assumption) {
                      ConditionType::Trigger, true)},
         {"a", "c"}, {"B"});
     Config cfg;
-    cfg.p_add_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(result.m_assumptions.size() == 1,
@@ -812,8 +814,8 @@ TEST(test_add_assumption_condition_varies_over_inputs_and_true) {
                      ConditionType::Trigger, true)},
         {"a", "c"}, {"B"});
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.p_conditional_assumption = 0.5;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 0.5;
     std::vector<std::string> seen_conditions;
     for (std::size_t seed = 0; seed < 200; ++seed) {
         const Specification result =
@@ -850,8 +852,8 @@ TEST(test_add_assumption_can_reference_output) {
                      ConditionType::Trigger, true)},
         {"a", "c"}, {"B", "D"});
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.p_conditional_assumption = 0.5;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 0.5;
     expect_some_seed(
         200,
         [&](std::size_t seed) {
@@ -877,11 +879,11 @@ TEST(test_assumption_rewrite_can_reference_output) {
                      ConditionType::Trigger, /*weakenable=*/false)},
         {"a", "c"}, {"B", "D"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
-    cfg.p_response = 1.0;
-    cfg.p_trigger = 1.0;
-    cfg.p_timing = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.mutation.p_response = 1.0;
+    cfg.mutation.p_trigger = 1.0;
+    cfg.mutation.p_timing = 0.0;
     expect_some_seed(
         200,
         [&](std::size_t seed) {
@@ -908,8 +910,8 @@ TEST(test_add_assumption_response_is_always_input) {
                      ConditionType::Trigger, true)},
         {"a", "c"}, {"B", "D"});
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.p_conditional_assumption = 0.5;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 0.5;
     for (std::size_t seed = 0; seed < 300; ++seed) {
         const Specification result =
             mutate_specification(spec, make_random_source_from_seed(seed), cfg);
@@ -933,8 +935,8 @@ TEST(test_add_assumption_never_tautological) {
                      ConditionType::Trigger, true)},
         {"a"}, {"B"});
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.p_conditional_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 1.0;
     bool saw_flip_partner = false;
     for (std::size_t seed = 0; seed < 300; ++seed) {
         const Specification result =
@@ -961,8 +963,8 @@ TEST(test_add_assumption_needs_an_input) {
                      ConditionType::Trigger, true)},
         {}, {"B", "D"});
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     for (std::size_t seed = 0; seed < 50; ++seed) {
         const Specification result =
             mutate_specification(spec, make_random_source_from_seed(seed), cfg);
@@ -976,8 +978,8 @@ TEST(test_add_assumption_disabled_by_zero_probability) {
         {}, {Requirement(Formula("a"), Formula("b"), timing::immediately())},
         {"a"}, {"b"});
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     const Specification result =
         mutate_specification(spec, make_source({}, 0), cfg);
     expect(result.m_assumptions.empty(),
@@ -1068,9 +1070,9 @@ TEST(test_mutation_never_touches_a_fixed_requirement) {
                std::holds_alternative<timing::Eventually>(pool.at(0)),
            "mutation: a fixed requirement's timing joins no timing pool");
     Config cfg;
-    cfg.p_remove_guarantee = 1.0;
-    cfg.p_condition_type = 1.0;
-    cfg.p_scope = 1.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
+    cfg.mutation.p_condition_type = 1.0;
+    cfg.mutation.p_scope = 1.0;
     for (std::size_t seed = 0; seed < 64; ++seed) {
         std::vector<std::size_t> draws;
         std::size_t state = seed + 1;

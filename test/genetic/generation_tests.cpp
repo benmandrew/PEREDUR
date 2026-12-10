@@ -57,7 +57,7 @@ TEST(test_score_population_single_function) {
     const AggregateWeightedFitnessFunction fns =
         AggregateWeightedFitnessFunction(
             {{[](const Specification&) { return 0.5; }, 1.0, ""}});
-    const auto scored = score_population(Config{}, pop, fns);
+    const auto scored = score_population(RuntimeConfig{}, pop, fns);
     expect(scored.size() == 2,
            "score_population: should score every specification");
     expect(scored[0].fitness == 0.5,
@@ -73,7 +73,7 @@ TEST(test_score_population_weighted_aggregation) {
         AggregateWeightedFitnessFunction(
             {{[](const Specification&) { return 0.0; }, 1.0, ""},
              {[](const Specification&) { return 1.0; }, 3.0, ""}});
-    const auto scored = score_population(Config{}, pop, fns);
+    const auto scored = score_population(RuntimeConfig{}, pop, fns);
     expect(scored.size() == 1,
            "score_population: should produce one entry for a single-element "
            "population");
@@ -88,7 +88,7 @@ TEST(test_score_population_equal_weights_give_average) {
         AggregateWeightedFitnessFunction(
             {{[](const Specification&) { return 0.2; }, 1.0, ""},
              {[](const Specification&) { return 0.8; }, 1.0, ""}});
-    const auto scored = score_population(Config{}, pop, fns);
+    const auto scored = score_population(RuntimeConfig{}, pop, fns);
     expect(scored[0].fitness == 0.5,
            "score_population: equal weights should give arithmetic average");
 }
@@ -109,7 +109,7 @@ TEST(test_score_population_drops_failing_individual) {
                                                return 0.5;
                                            },
                                            1.0, ""}});
-    const auto scored = score_population(Config{}, pop, fns);
+    const auto scored = score_population(RuntimeConfig{}, pop, fns);
     expect(scored.size() == 2,
            "score_population: should drop the individual that threw");
     expect(first_condition(scored[0].specification) == "p" &&
@@ -129,7 +129,7 @@ TEST(test_score_population_circuit_breaker_trips) {
                                            },
                                            1.0, ""}});
     expect_throws<std::runtime_error>(
-        [&] { score_population(Config{}, pop, fns); },
+        [&] { score_population(RuntimeConfig{}, pop, fns); },
         "score_population: should abort when the whole generation fails");
 }
 
@@ -311,7 +311,7 @@ TEST(test_evolve_generation_produces_target_size) {
             {{[](const Specification&) { return 0.5; }, 1.0, ""}});
 
     const std::vector<ScoredSpecification> pop = score_population(
-        Config{},
+        RuntimeConfig{},
         {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")}, fns);
     const auto next_gen =
         evolve_generation(Config{}, pop, 2, 0, fns, {}, make_source({}, 0));
@@ -325,7 +325,7 @@ TEST(test_evolve_generation_pads_up_to_target_size) {
         AggregateWeightedFitnessFunction(
             {{[](const Specification&) { return 0.5; }, 1.0, ""}});
     const std::vector<ScoredSpecification> pop = score_population(
-        Config{}, {make_spec("p", "q"), make_spec("r", "s")}, fns);
+        RuntimeConfig{}, {make_spec("p", "q"), make_spec("r", "s")}, fns);
     const auto next_gen =
         evolve_generation(Config{}, pop, 5, 0, fns, {}, make_source({}, 0));
     expect(next_gen.size() == 5,
@@ -341,12 +341,12 @@ TEST(test_evolve_generation_selects_parents_before_offspring_filtering) {
     // offspring to refill a generation, so it never reaches the duplication
     // below.
     Config cfg;
-    cfg.selection_scheme = SelectionScheme::WeightedAverage;
+    cfg.genetic.selection_scheme = SelectionScheme::WeightedAverage;
     const AggregateWeightedFitnessFunction fns =
         AggregateWeightedFitnessFunction(
             {{[](const Specification&) { return 0.5; }, 1.0, ""}});
-    const std::vector<ScoredSpecification> pop =
-        score_population(cfg, {make_spec("p", "q"), make_spec("r", "s")}, fns);
+    const std::vector<ScoredSpecification> pop = score_population(
+        cfg.runtime, {make_spec("p", "q"), make_spec("r", "s")}, fns);
     const std::vector<FilterFunction> filters = {
         [](const std::vector<Specification>& candidates) {
             if (candidates.empty()) {
@@ -386,12 +386,12 @@ TEST(test_evolve_generation_elitism_preserves_best_through_filter) {
     // alive at elitism_rate = 0 -- which is exactly why that is its natural
     // setting.
     Config cfg;
-    cfg.selection_scheme = SelectionScheme::WeightedAverage;
-    cfg.crossover_rate = 0.0;
-    cfg.mutation_rate = 0.0;
+    cfg.genetic.selection_scheme = SelectionScheme::WeightedAverage;
+    cfg.genetic.crossover_rate = 0.0;
+    cfg.genetic.mutation_rate = 0.0;
     const std::vector<ScoredSpecification> pop = score_population(
-        cfg, {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")},
-        fns);
+        cfg.runtime,
+        {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")}, fns);
     // Drop every offspring whose condition is "p": the elite's own offspring is
     // removed, so only elitism can keep a "p" specification alive.
     const std::vector<FilterFunction> filters = {
@@ -457,7 +457,7 @@ AggregateWeightedFitnessFunction two_objective_fns() {
 
 Config nsga2_apportion_config() {
     Config cfg;
-    cfg.selection_scheme = SelectionScheme::Nsga2Apportion;
+    cfg.genetic.selection_scheme = SelectionScheme::Nsga2Apportion;
     return cfg;
 }
 
@@ -465,8 +465,8 @@ TEST(test_evolve_generation_nsga2_apportion_trims_to_target_size) {
     const Config cfg = nsga2_apportion_config();
     const AggregateWeightedFitnessFunction fns = two_objective_fns();
     const std::vector<ScoredSpecification> pop = score_population(
-        cfg, {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")},
-        fns);
+        cfg.runtime,
+        {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")}, fns);
     const auto next_gen =
         evolve_generation(cfg, pop, 2, 0, fns, {}, make_source({}, 0));
     expect(next_gen.size() == 2,
@@ -476,12 +476,12 @@ TEST(test_evolve_generation_nsga2_apportion_trims_to_target_size) {
 
 TEST(test_evolve_generation_nsga2_apportion_preserves_front_no_elitism) {
     Config cfg = nsga2_apportion_config();
-    cfg.crossover_rate = 0.0;
-    cfg.mutation_rate = 0.0;
+    cfg.genetic.crossover_rate = 0.0;
+    cfg.genetic.mutation_rate = 0.0;
     const AggregateWeightedFitnessFunction fns = two_objective_fns();
     const std::vector<ScoredSpecification> pop = score_population(
-        cfg, {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")},
-        fns);
+        cfg.runtime,
+        {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")}, fns);
     // Remove every "p" offspring: only NSGA-II's (mu+lambda) pooling, which
     // retains the original parent, can keep the Pareto-optimal "p" alive with
     // elitism_size = 0.
@@ -660,7 +660,7 @@ TEST(test_evolve_generation_nsga2_apportion_produces_target_size) {
     // Every parent is the same specification, so the pool deduplicates well
     // below target_size and the replication branch is the one under test.
     const std::vector<ScoredSpecification> pop =
-        score_population(cfg,
+        score_population(cfg.runtime,
                          {make_spec("p", "q"), make_spec("p", "q"),
                           make_spec("p", "q"), make_spec("p", "q")},
                          fns);
@@ -683,8 +683,8 @@ TEST(test_evolve_generation_nsga2_apportion_retains_distinct_candidates) {
         make_spec("r", "s"), make_spec("t", "u")};
     const Config apportioning = nsga2_apportion_config();
     const auto apportioned_next = evolve_generation(
-        apportioning, score_population(apportioning, specs, fns), 4, 0, fns, {},
-        make_source({1, 2, 3}, 0));
+        apportioning, score_population(apportioning.runtime, specs, fns), 4, 0,
+        fns, {}, make_source({1, 2, 3}, 0));
     expect(distinct_specifications(apportioned_next) >= 3,
            "evolve_generation/nsga2-apportion: deduplicating before truncation "
            "should keep at least the three distinct parents when duplicates "
@@ -695,8 +695,8 @@ TEST(test_evolve_generation_nsga2_apportion_is_deterministic) {
     const Config cfg = nsga2_apportion_config();
     const AggregateWeightedFitnessFunction fns = two_objective_fns();
     const std::vector<ScoredSpecification> pop = score_population(
-        cfg, {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")},
-        fns);
+        cfg.runtime,
+        {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")}, fns);
     const auto first =
         evolve_generation(cfg, pop, 4, 0, fns, {}, make_source({1, 2, 3}, 0));
     const auto second =
@@ -729,9 +729,9 @@ struct DemotionCase {
 
     [[nodiscard]] std::vector<ScoredSpecification> next(
         const Config& cfg) const {
-        return evolve_generation(cfg,
-                                 score_population(cfg, {tight, loose}, fns), 2,
-                                 0, fns, {}, make_source({}, 0));
+        return evolve_generation(
+            cfg, score_population(cfg.runtime, {tight, loose}, fns), 2, 0, fns,
+            {}, make_source({}, 0));
     }
 
     [[nodiscard]] static std::size_t rank_of(
@@ -749,20 +749,20 @@ struct DemotionCase {
 
 Config demotion_config(bool demote, bool remove = false) {
     Config cfg = nsga2_apportion_config();
-    cfg.crossover_rate = 0.0;
-    cfg.mutation_rate = 0.0;
-    cfg.maximality_demotion = demote;
-    cfg.maximality_removal = remove;
+    cfg.genetic.crossover_rate = 0.0;
+    cfg.genetic.mutation_rate = 0.0;
+    cfg.genetic.maximality_demotion = demote;
+    cfg.genetic.maximality_removal = remove;
     return cfg;
 }
 
 TEST(test_maximality_demotion_is_off_by_default) {
-    expect(!Config{}.maximality_demotion,
+    expect(!Config{}.genetic.maximality_demotion,
            "maximality demotion: the key defaults to off");
     const DemotionCase demotion;
     const std::size_t before = DemotionStats::n_demoted;
     const std::vector<ScoredSpecification> next =
-        demotion.next(demotion_config(Config{}.maximality_demotion));
+        demotion.next(demotion_config(Config{}.genetic.maximality_demotion));
     expect(DemotionCase::rank_of(next, demotion.loose) == 0,
            "maximality demotion: off, the looser candidate stays on front 0");
     expect(DemotionStats::n_demoted == before,
@@ -786,7 +786,7 @@ TEST(test_maximality_demotion_moves_the_weaker_candidate_down) {
 }
 
 TEST(test_maximality_removal_drops_the_weaker_candidate) {
-    expect(!Config{}.maximality_removal,
+    expect(!Config{}.genetic.maximality_removal,
            "maximality removal: the key defaults to off");
     const DemotionCase demotion;
     const std::size_t demoted_before = DemotionStats::n_demoted;
@@ -814,8 +814,8 @@ TEST(test_maximality_removal_drops_the_weaker_candidate) {
 TEST(test_maximality_removal_falls_back_when_every_candidate_is_flagged) {
     const DemotionCase demotion;
     const Config cfg = demotion_config(true, true);
-    std::vector<ScoredSpecification> pool =
-        score_population(cfg, {demotion.tight, demotion.loose}, demotion.fns);
+    std::vector<ScoredSpecification> pool = score_population(
+        cfg.runtime, {demotion.tight, demotion.loose}, demotion.fns);
     std::vector<bool> flags = {true, true};
     const std::size_t removed = DemotionStats::n_removed;
     const std::size_t demoted = DemotionStats::n_demoted;
@@ -920,13 +920,13 @@ AggregateWeightedFitnessFunction ranked_fns(bool reversed) {
 std::vector<std::string> survivors_under(SelectionScheme scheme,
                                          bool reversed) {
     Config cfg;
-    cfg.selection_scheme = scheme;
-    cfg.crossover_rate = 0.0;
-    cfg.mutation_rate = 0.0;
+    cfg.genetic.selection_scheme = scheme;
+    cfg.genetic.crossover_rate = 0.0;
+    cfg.genetic.mutation_rate = 0.0;
     const AggregateWeightedFitnessFunction fns = ranked_fns(reversed);
     const std::vector<ScoredSpecification> pop = score_population(
-        cfg, {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")},
-        fns);
+        cfg.runtime,
+        {make_spec("p", "q"), make_spec("r", "s"), make_spec("t", "u")}, fns);
     const auto next_gen =
         evolve_generation(cfg, pop, 2, 0, fns, {}, make_source({1, 2}, 0));
     std::vector<std::string> names;

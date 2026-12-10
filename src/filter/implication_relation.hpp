@@ -18,7 +18,7 @@
 #include <vector>
 
 #include "bounded_async.hpp"
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "filter/antichain.hpp"
 #include "filter/implication.hpp"
 #include "fingerprint/prefilter.hpp"

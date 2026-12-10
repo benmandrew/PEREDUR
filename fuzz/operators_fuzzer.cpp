@@ -180,35 +180,35 @@ double probability(ByteConsumer& bytes) {
 
 Config operator_config(ByteConsumer& bytes) {
     Config cfg;
-    cfg.p_trigger = probability(bytes);
-    cfg.p_response = probability(bytes);
-    cfg.p_timing = probability(bytes);
-    cfg.p_condition_type = probability(bytes);
-    cfg.p_scope = probability(bytes);
-    cfg.p_stop = probability(bytes);
-    cfg.p_monotone = probability(bytes);
-    cfg.p_add_assumption = probability(bytes);
-    cfg.p_remove_guarantee = probability(bytes);
-    cfg.p_conditional_assumption = probability(bytes);
-    cfg.tlsf_p_assumption = probability(bytes);
-    cfg.tlsf_p_temporal = probability(bytes);
-    cfg.tlsf_p_clone_assumption = probability(bytes);
-    cfg.psp_p_pattern = probability(bytes);
-    cfg.psp_p_scope_kind = probability(bytes);
-    cfg.psp_p_count = probability(bytes);
-    cfg.psp_p_p = probability(bytes);
-    cfg.psp_p_s = probability(bytes);
-    cfg.psp_p_q = probability(bytes);
-    cfg.psp_p_r = probability(bytes);
-    cfg.psp_p_t = probability(bytes);
-    cfg.psp_p_z = probability(bytes);
-    cfg.direction_gated_mutation = bytes.next(2) == 0;
-    cfg.gate_realizable = static_cast<GateRealizable>(bytes.next(3));
-    cfg.bisect_steps = bytes.next(2) == 0;
-    cfg.blame_targeted_slots = bytes.next(2) == 0;
-    cfg.blame_realizable = bytes.next(2) == 0;
+    cfg.mutation.p_trigger = probability(bytes);
+    cfg.mutation.p_response = probability(bytes);
+    cfg.mutation.p_timing = probability(bytes);
+    cfg.mutation.p_condition_type = probability(bytes);
+    cfg.mutation.p_scope = probability(bytes);
+    cfg.mutation.p_stop = probability(bytes);
+    cfg.mutation.p_monotone = probability(bytes);
+    cfg.mutation.p_add_assumption = probability(bytes);
+    cfg.mutation.p_remove_guarantee = probability(bytes);
+    cfg.mutation.p_conditional_assumption = probability(bytes);
+    cfg.tlsf.mutation.p_assumption = probability(bytes);
+    cfg.tlsf.mutation.p_temporal = probability(bytes);
+    cfg.tlsf.mutation.p_clone_assumption = probability(bytes);
+    cfg.psp.p_pattern = probability(bytes);
+    cfg.psp.p_scope_kind = probability(bytes);
+    cfg.psp.p_count = probability(bytes);
+    cfg.psp.p_p = probability(bytes);
+    cfg.psp.p_s = probability(bytes);
+    cfg.psp.p_q = probability(bytes);
+    cfg.psp.p_r = probability(bytes);
+    cfg.psp.p_t = probability(bytes);
+    cfg.psp.p_z = probability(bytes);
+    cfg.mutation.direction_gated = bytes.next(2) == 0;
+    cfg.mutation.gate_realizable = static_cast<GateRealizable>(bytes.next(3));
+    cfg.mutation.bisect_steps = bytes.next(2) == 0;
+    cfg.mutation.blame_targeted_slots = bytes.next(2) == 0;
+    cfg.mutation.blame_realizable = bytes.next(2) == 0;
     static constexpr std::array<double, 3> k_scales = {0.0, 0.5, 1.0};
-    cfg.step_scaling = k_scales[bytes.next(k_scales.size())];
+    cfg.mutation.step_scaling = k_scales[bytes.next(k_scales.size())];
     return cfg;
 }
 
@@ -545,9 +545,9 @@ void fret_requirement_case(ByteConsumer& bytes, const Draws& base) {
     draws.snapshot = bytes;
     const RandomSource rng = draws.make();
     bool free_rewrite = false;
-    const Requirement out =
-        mutate_requirement_tracked(req, k_all_atoms, k_inputs, direction, pool,
-                                   modes, rng, cfg, &free_rewrite, scale);
+    const Requirement out = mutate_requirement_tracked(
+        req, k_all_atoms, k_inputs, direction, pool, modes, rng, cfg.mutation,
+        &free_rewrite, scale);
     const std::string context =
         "  direction: " +
         std::string(direction == Direction::Weaken ? "weaken" : "strengthen") +
@@ -645,7 +645,7 @@ void fret_case(ByteConsumer& bytes, const Draws& base) {
                          base_context + fret_describe("other", run.other));
 
     const Specification& current = run.lineage.back();
-    const bool gate_up = context.has_value() && cfg.direction_gated_mutation &&
+    const bool gate_up = context.has_value() && cfg.mutation.direction_gated &&
                          context->realizable;
     const std::string child_context = base_context +
                                       fret_describe("parent", current) +
@@ -661,7 +661,7 @@ void fret_case(ByteConsumer& bytes, const Draws& base) {
 
     // A realizable parent under Towards takes only proved steps and sorted
     // free rewrites, neither of which the rule reads as weaker.
-    if (gate_up && cfg.gate_realizable == GateRealizable::Towards &&
+    if (gate_up && cfg.mutation.gate_realizable == GateRealizable::Towards &&
         classify_move(current, run.child) == MoveOrder::Weaker) {
         fail("fret-gate-weakened", "the gate let a realizable parent weaken",
              child_context);
@@ -967,7 +967,7 @@ void psp_case(ByteConsumer& bytes, const Draws& base) {
                         base_context + psp_describe("other", run.other));
 
     const psp::Specification& current = run.lineage.back();
-    const bool gate_up = context.has_value() && cfg.direction_gated_mutation &&
+    const bool gate_up = context.has_value() && cfg.mutation.direction_gated &&
                          context->realizable;
     const std::string child_context = base_context +
                                       psp_describe("parent", current) +
@@ -981,7 +981,7 @@ void psp_case(ByteConsumer& bytes, const Draws& base) {
     psp_check_offspring(current, run.crossed, Operator::Crossover, false,
                         n_original, crossed_context);
 
-    if (gate_up && cfg.gate_realizable == GateRealizable::Towards &&
+    if (gate_up && cfg.mutation.gate_realizable == GateRealizable::Towards &&
         psp::classify_move(current, run.child) == MoveOrder::Weaker) {
         fail("psp-gate-weakened", "the gate let a realizable parent weaken",
              child_context);

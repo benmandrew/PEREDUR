@@ -1,4 +1,4 @@
-// The parent-verdict stage (Config::parent_verdict_filter): the origins
+// The parent-verdict stage (FilterConfig::parent_verdict): the origins
 // breeding records, the memo lookup that proves a parent unrealizable without
 // a query, and the stage that drops proved strengthenings of such a parent.
 
@@ -115,8 +115,8 @@ TEST(test_stage_keeps_everything_without_a_decided_false_verdict) {
 // is the parent's index with the classification of what it bred.
 TEST(test_breeding_records_origins_without_moving_the_stream) {
     Config cfg;
-    cfg.crossover_rate = 0.5;
-    cfg.mutation_rate = 1.0;
+    cfg.genetic.crossover_rate = 0.5;
+    cfg.genetic.mutation_rate = 1.0;
     std::vector<ScoredSpecification> pop;
     const std::vector<Specification> specs = distinct_specs();
     pop.reserve(specs.size());
@@ -157,7 +157,7 @@ TEST(test_breeding_records_origins_without_moving_the_stream) {
 std::vector<std::string> stage_names(const Config& cfg) {
     const AggregateWeightedFitnessFunction fns = constant_fitness();
     const std::vector<ScoredSpecification> pop =
-        score_population(cfg, distinct_specs(), fns);
+        score_population(cfg.runtime, distinct_specs(), fns);
     std::vector<std::string> seen;
     evolve_generation(
         cfg, pop, 4, 1, fns, {make_dedup_filter<Specification>()},
@@ -172,7 +172,7 @@ TEST(test_stage_runs_after_dedup_only_when_on) {
     expect(
         std::find(off.begin(), off.end(), k_parent_verdict_stage) == off.end(),
         "off, the stage should not be in the pipeline");
-    cfg.parent_verdict_filter = true;
+    cfg.filters.parent_verdict = true;
     const std::vector<std::string> with_stage = stage_names(cfg);
     const auto dedup = std::find(with_stage.begin(), with_stage.end(), "dedup");
     expect(dedup != with_stage.end() && dedup + 1 != with_stage.end() &&
