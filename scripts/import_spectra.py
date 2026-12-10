@@ -1,32 +1,45 @@
 #!/usr/bin/env python3
-"""Convert Spectra specifications (SYNTECH17) into PEREDUR PSP and FRETISH
-specifications.
+"""Convert Spectra specifications (SYNTECH) into PEREDUR TLSF specifications
+under the strict GR(1) semantics.
 
 The input is a checkout of SpectraSynthesizer/spectra-specs. The importer reads
 `SYNTECH17/all_realizable` and `SYNTECH17/all_unrealizable` (or the folders
-given with `--folder`), and for each `.spectra` file builds an intermediate
-specification: the atoms, and each assumption and guarantee as a PSP pattern
-or a fixed raw-LTL entry. `--check` lowers each one to LTL and asks ltlsynt
+given with `--folder`, narrowed with `--only`), and for each `.spectra` file
+builds an intermediate specification: the atoms, and each constraint as LTL in
+the TLSF section that its side and kind give it. `--tlsf-dir` writes it as
+`<name>.tlsf` with `SEMANTICS: Mealy,Strict`, as `examples/amba/spec.tlsf` is
+written. `--check` lowers that file with PEREDUR's `ltl` and asks ltlsynt
 whether it is realisable, so that the verdict can be compared with the folder
 the file came from. The checkout is data: nothing in it is executed, and its
 commit is read from `.git` without running git.
 
     python3 -I scripts/import_spectra.py CHECKOUT --check \\
-        --manifest examples/psp-syntech/manifest.csv \\
-        --psp-dir examples/psp-syntech/specs \\
-        --fretish-dir examples/fretish-syntech/specs
+        --ltl build-release/ltl \\
+        --manifest examples/tlsf-syntech/manifest.csv \\
+        --tlsf-dir examples/tlsf-syntech/specs
 
-`--psp-dir` writes `<name>.psp`, and `--fretish-dir` writes
-`<name>/spec.json`, the layout of the FRETISH subjects under `examples/`,
-which leaves room for a `fixes/` directory beside each. Both are written from
-one intermediate specification, so they share every atom name and every
-fixed entry. `fretish_requirement` maps each PSP entry to FRETISH: the three
-globally and after-until shapes have an exact FRETISH sentence, and
-existence between Q and R, which has none, becomes a fixed entry and stops
-being weakenable. The manifest's `fretish_*` columns count the weakenable
-slots left in FRETISH.
+Spectra decides GR(1) realisability. Its assumptions and guarantees are
+initial, safety and justice constraints, and the system must keep its safety
+guarantees for as long as the environment has kept its safety assumptions,
+not merely when the environment keeps them for ever. TLSF's strict semantics
+says the same: `θe -> (θs & (ψs W !ψe) & ((G ψe & φe) -> φs))`. The sections
+are:
 
-The subset of Spectra read is what SYNTECH17 uses:
+| Spectra | assumption | guarantee |
+|---|---|---|
+| initial (`ini`, or no operator) | INITIALLY | PRESET |
+| safety (`G`, `alw`), without the outer G | REQUIRE | ASSERT |
+| justice (`GF`, `alwEv`), as `G F phi` | ASSUME | GUARANTEE |
+| pattern call, as its LTL | ASSUME | GUARANTEE |
+
+A pattern goes in ASSUME or GUARANTEE whole. Spectra unrolls a pattern into
+auxiliary variables with their own safety and justice constraints, so the two
+safety patterns below are checked a little differently: a violation of
+`pHolds_afterQuntilR` or `pBecomesTrue_betweenQandR` in a GUARANTEE does not
+lose the game before the environment breaks a REQUIRE, as Spectra's unrolled
+ASSERT would.
+
+The subset of Spectra read is what SYNTECH uses:
 
 - `env`, `sys` and `aux` variables of type boolean, an enumeration, a bounded
   integer `Int(a..b)` or a `type` alias of one, with array dimensions. `env`
@@ -34,23 +47,50 @@ The subset of Spectra read is what SYNTECH17 uses:
 - `define`s, which may be Boolean or integer valued, and `predicate`s. Both are
   expanded by name, so `next(m)` inside a predicate reads the argument's
   variable one step on.
-- `asm`/`assumption` and `gar`/`guarantee`, each optionally named, as an
-  initial constraint (no operator, or `ini`), a safety constraint (`G`, `alw`)
-  or a justice constraint (`GF`, `alwEv`). A safety or justice constraint whose
-  body reads the current state only (no `next`, no `PREV`) is lifted to the
-  PSP pattern it equals (`lift_constraint`): `G phi` to universality globally
-  with S = phi, and `G F phi` to response globally with P = true and S = phi.
-  Both are weakenable. Every other constraint becomes a fixed entry: the
-  initial constraint at time 0, the safety one under `G`, the justice one under
-  `G F`.
+- `asm`/`assumption` and `gar`/`guarantee`, each optionally named, mapped by
+  the table above.
 - `monitor`s: Spectra reads a monitor as neither an assumption nor a guarantee
   but as a value its constraints fix uniquely (user guide, 2021). The monitor
-  is an output and its constraints become fixed guarantees, which is exact when
-  they fix the value and leave the system no choice.
+  is an output, and its initial constraints go in PRESET and its safety ones
+  in ASSERT, which is exact when they fix the value and leave the system no
+  choice. Under the strict semantics the system cannot falsify an assumption
+  that reads a monitor by breaking the monitor's constraints, since it must
+  keep ASSERT for as long as the environment keeps REQUIRE.
 - `next(e)` and the past operator `PREV(e)` (also `Y`). A constraint holding
-  PREV is shifted one step: `G phi` becomes `phi@0 & G(phi@1)`, where `phi@t`
-  reads every variable `t` steps on and `PREV` at time 0 is false (Spectra's
-  initial value of a PREV auxiliary).
+  PREV is shifted one step: `G phi` becomes `phi@0` in the initial section and
+  `phi@1` in the safety one, where `phi@t` reads every variable `t` steps on
+  and `PREV` at time 0 is false (Spectra's initial value of a PREV
+  auxiliary). A define is expanded with the same shift, wherever it is used.
+  The user guide (2021) defines `PREV phi` as "phi was true in the previous
+  state" and says nothing of the first state, which has none; it notes that a
+  violation of `alw (PREV(speed=0) -> speed=1)` "is only detected one step
+  later", that is, on the transition into the state. A safety *assumption*
+  drops `phi@0` (every `phi@t` before the shift) when it reads a system
+  variable, and keeps `phi@1` in REQUIRE. The guide lets an initial
+  assumption read environment variables only, so the system's first move
+  cannot falsify an assumption in Spectra, and Spectra was found to skip that
+  instance. Kept in INITIALLY, with `PREV` false at time 0, it would let the
+  system win at once by falsifying it. A guarantee keeps `phi@0` in PRESET.
+  The guide holds a safety guarantee in the initial state too, over any
+  variable, and the instance can only make the system's task harder, never
+  easier; no probe has shown Spectra skipping it.
+  A safety assumption whose shifted form would read a system variable after
+  the current step is not shifted. Shifted, a system move that breaks it
+  would break REQUIRE one step early and so release the ASSERT entries that
+  govern that very move, which Spectra still checks. Each `PREV(e)` in it
+  reads a fresh input `p_prev<k>`, defined like a SINCE atom by INITIALLY
+  `!p` and REQUIRE `X p <-> e`, and the step-0 instance that reads a system
+  variable stays exempt through the input for `PREV(true)`.
+- The past operators `a SINCE b` (also `S`), `a TRIGGERED b` (`T`),
+  `ONCE b` (`O`) and `HISTORICALLY a` (`H`) over the current state. Each
+  `a SINCE b` gets a fresh input `p_since<k>` that reads as `PREV(a SINCE b)`,
+  defined by two assumptions: INITIALLY `!p` and REQUIRE
+  `X p <-> (b | (a & p))`. The operator itself is then `b | (a & p)`, which
+  reads the current state only. At time 0 it is b, as the Spectra user guide
+  defines it. ONCE, HISTORICALLY and TRIGGERED reduce to SINCE
+  (`Lowering.past`). The atom is an input, so the environment must keep its
+  definition to keep REQUIRE, and always can, since the next value depends on
+  the current state alone.
 - Arithmetic (`+ - * / mod`) and comparisons over bounded integers, evaluated
   by cases over the operands' values; a value outside a domain equals nothing,
   as in Spectra.
@@ -62,76 +102,71 @@ The subset of Spectra read is what SYNTECH17 uses:
   that LTL (checked with `autfilt --equivalent-to` when this importer was
   written):
 
-  | Spectra call | PSP | LTL |
-  |---|---|---|
-  | `pRespondsToS(p, s)` | response, globally, P=p, S=s | `G(p -> F s)` |
-  | `pHolds_afterQuntilR(p, q, r)` | universality, after Q until R, S=p | `G((q & !r) -> (p W r))` |
-  | `pBecomesTrue_betweenQandR(p, q, r)` | existence, between Q and R, S=p | `G((q & !r & F r) -> (!r U (p & !r)))` |
+  | Spectra call | LTL |
+  |---|---|
+  | `pRespondsToS(p, s)` | `G(p -> F s)` |
+  | `pHolds_afterQuntilR(p, q, r)` | `G((q & !r) -> (p W r))` |
+  | `pBecomesTrue_betweenQandR(p, q, r)` | `G((q & !r & F r) -> (!r U (p & !r)))` |
 
-  The name `pRespondsToS` reads backwards: s responds to p. Dwyer's single
-  proposition is PSP's S in universality and existence, so `p` of the last two
-  calls goes in S. The between monitor's doc comment gives the LTL
-  `G((q & !r) -> (!r W (p & !r)))`, which is equivalent to the between row.
-  A pattern call whose arguments use `next` is lowered to a fixed entry, since
-  PSP's P, S, Q and R are propositional.
+  The name `pRespondsToS` reads backwards: s responds to p. The between
+  monitor's doc comment gives the LTL `G((q & !r) -> (!r W (p & !r)))`, which
+  is equivalent to the row above.
+- One local `pattern` declaration, `respondsTo(trigger, response)`, which
+  SYNTECH15 and forklift files declare with an auxiliary variable. It is
+  recognised by its body, up to renaming (`pattern_shape`), and its calls are
+  read as `pRespondsToS(trigger, response)` (`local_patterns` gives the
+  argument).
 
-Unsupported, and the specification is excluded with the reason: `SINCE`,
-`TRIGGERED`, `ONCE`, `HISTORICALLY`, `counter`, `trig`, `regexp`, local
-`pattern` declarations, any other library pattern, `PREV` inside a pattern
-argument, and any import other than the Dwyer library.
+Unsupported, and the specification is excluded with the reason: `counter`,
+`trig`, `regexp`, any other local `pattern` declaration, any other library
+pattern, `PREV` inside a pattern argument, a past operator over `next` or
+`PREV`, and any import other than the Dwyer library.
 
 Enumerations and bounded integers are bit-blasted with a log encoding, the
 code of a value being its index in the domain. When the domain size is not a
-power of two, a fixed non-weakenable entry `G(<valid codes>)` restricts the
-code: an assumption for an `env` variable and a guarantee otherwise. Atom
-names are the variable's name in snake_case behind a prefix for its kind
-(`e_` env, `s_` sys, `a_` aux, `m_` monitor), with `__i<k>` for array cell k
-and `__b<j>` for code bit j. Every name is lowercase and starts with one of
-those prefixes, so it passes the atom screen (`src/runner/atom_names.hpp`).
+power of two, a REQUIRE entry (for an `env` variable) or an ASSERT entry
+(otherwise) restricts the code to the valid ones. Atom names are the
+variable's name in snake_case behind a prefix for its kind (`e_` env, `s_`
+sys, `a_` aux, `m_` monitor), with `__i<k>` for array cell k and `__b<j>` for
+code bit j; a SINCE atom is `p_since<k>` and a PREV atom `p_prev<k>`.
+Every name is lowercase and starts with one of those prefixes, so it passes
+the atom screen (`src/runner/atom_names.hpp`) and no two kinds share a name.
 
-Patterns are weakenable; fixed entries never are. Domain and monitor entries
-stay fixed, so are never lifted.
+An entry that is valid on its own is dropped (`drop_valid`), and the
+manifest's `dropped_valid` column names each one (its section and Spectra
+name, or `#` and its position in the section). SYNTECH17 holds such
+tautologies, for example SimpleVehicle's `G(forwarding -> senseMotor=DRIVE)`
+where `forwarding` already says `senseMotor=DRIVE`. A valid guarantee makes
+PEREDUR's vacuity filter discard every candidate that keeps it, so a run could
+score only its input. A valid assumption constrains nothing. Dropping either
+leaves the specification equivalent. Validity is decided by
+`ltlfilt --equivalent-to=1` (`--ltlfilt`), on a Boolean abstraction where the
+formula reads only the current and next states, with a 300 s limit; an
+undecided entry is kept.
 
-An assumption or guarantee that is valid on its own is dropped
-(`drop_valid`), and the manifest's `dropped_valid` column names each one
-(`asm:` or `gar:` and its Spectra name, or `#` and its position on that side).
-SYNTECH17 holds such tautologies, for example SimpleVehicle's
-`G(forwarding -> senseMotor=DRIVE)` where `forwarding` already says
-`senseMotor=DRIVE`. A valid guarantee makes PEREDUR's vacuity filter discard
-every candidate that keeps it, so a run could score only its input. A valid
-assumption constrains nothing. Dropping either leaves the specification
-equivalent, so an earlier verdict still holds (`--reuse-verdicts`). Validity
-is decided by `ltlfilt --equivalent-to=1` (`--ltlfilt`), on a Boolean
-abstraction where the formula reads only the current and next states, with a
-300 s limit; an undecided entry is kept.
-
-The validation lowers a
-specification to `(A1 & ... & An) -> (G1 & ... & Gm)` and calls
-`ltlsynt --realizability --decompose=no` with every input and output named.
-`--decompose=no` avoids the Spot 2.15.1 bug (Spot issue #651) that answers
-UNREALIZABLE for some realisable specifications with a `G F` assumption.
-Spectra decides GR(1) under its own semantics, and the LTL implication can
-differ from it in edge cases (the system may violate a guarantee once the
-environment can no longer meet an assumption), so a specification whose
-verdict differs from its folder is excluded, as is one that times out.
-On SYNTECH17 at aa9ddb4, 6 differ. Four unrealisable ones come out
-realisable, and each has an assumption that reads a monitor
-(`monitor_in_assumptions` in the manifest): the system can break the
-monitor's guarantees and so falsify the assumption. One realisable
-Elevator comes out unrealisable: its monitor constraints contradict each
-other between floors, which this lowering reads as a guarantee the system
-must keep and Spectra evidently does not. The sixth, an unrealisable
-SimpleVehicle, comes out realisable for a reason not found.
+`--check` runs PEREDUR's `ltl` (`--ltl`) on the written TLSF and passes its
+combined LTL to `ltlsynt --realizability --decompose=no` with every input and
+output named. `--decompose=no` avoids the Spot 2.15.1 bug (Spot issue #651)
+that answers UNREALIZABLE for some realisable specifications with a `G F`
+assumption. A specification whose verdict differs from its folder is
+excluded, as is one that times out. The manifest's `tlsf_sha256` names the
+document a verdict was decided on, and `--reuse-verdicts` reuses a verdict
+only for the same document. A specification with no verdict, because it was
+not checked, is `unchecked`. `--tlsf-dir` writes only the `imported` ones,
+whose verdict agrees with Spectra.
 """
 
 import argparse
+import collections
 import concurrent.futures
 import csv
+import hashlib
 import json
 import math
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -142,7 +177,6 @@ PATTERNS = {
     "pHolds_afterQuntilR": ("universality", "afteruntil", ("s", "q", "r")),
     "pBecomesTrue_betweenQandR": ("existence", "between", ("s", "q", "r")),
 }
-EVENT_SCOPES = {"before", "after", "between", "afteruntil"}
 LIBRARY_PATTERN_NAME = re.compile(r"^(pattern\d+|notP_globally|notP_beforeR|"
                                   r"pBecomesTrue_betweenQandR|"
                                   r"pHolds_afterQuntilR|pRespondsToS)$")
@@ -151,11 +185,22 @@ CONSTRAINT_KINDS = {"G": "safety", "alw": "safety", "always": "safety",
                     "GF": "justice", "alwEv": "justice",
                     "alwaysEventually": "justice", "ini": "ini",
                     "initially": "ini"}
-UNSUPPORTED_KEYWORDS = {"counter", "trig", "regexp", "pattern"}
-PAST_UNSUPPORTED = {"SINCE": "SINCE", "S": "SINCE", "TRIGGERED": "TRIGGERED",
-                    "T": "TRIGGERED"}
-PAST_UNARY_UNSUPPORTED = {"ONCE": "ONCE", "O": "ONCE",
-                          "HISTORICALLY": "HISTORICALLY", "H": "HISTORICALLY"}
+UNSUPPORTED_KEYWORDS = {"counter", "trig", "regexp"}
+PAST_BINARY = {"SINCE": "SINCE", "S": "SINCE", "TRIGGERED": "TRIGGERED",
+               "T": "TRIGGERED"}
+PAST_UNARY = {"ONCE": "ONCE", "O": "ONCE", "HISTORICALLY": "HISTORICALLY",
+              "H": "HISTORICALLY"}
+# The one local pattern read, declared verbatim by 14 SYNTECH15 files and
+# three forklift files. A local pattern is recognised by its body, up to the
+# names of its parameters and variable (`pattern_shape`), not by its name.
+RESPONDS_TO_TEXT = """
+pattern respondsTo(trigger, response) {
+  var boolean responded;
+  responded;
+  G (next(responded) iff (response or responded and !trigger));
+  GF (responded);
+}
+"""
 MAX_PREV_DEPTH = 4
 
 
@@ -202,7 +247,7 @@ def tokenize(text):
 # Expression nodes are tuples: ("num", n), ("bool", b), ("id", name),
 # ("index", base, idx), ("call", name, args), ("not", e), ("neg", e),
 # ("next", e), ("prev", e), ("bin", op, a, b), and ("past", op, ...) for
-# the past operators that are not lowered.
+# SINCE, TRIGGERED, ONCE and HISTORICALLY.
 
 
 class Parser:
@@ -293,8 +338,8 @@ class Parser:
 
     def past_binary(self):
         left = self.unary()
-        while self.peek()[1] in PAST_UNSUPPORTED and self.peek()[0] == "id":
-            op = PAST_UNSUPPORTED[self.take()]
+        while self.peek()[1] in PAST_BINARY and self.peek()[0] == "id":
+            op = PAST_BINARY[self.take()]
             left = ("past", op, left, self.unary())
         return left
 
@@ -306,8 +351,8 @@ class Parser:
         if self.at("PREV") or self.at("Y"):
             self.take()
             return ("prev", self.unary())
-        if self.peek()[1] in PAST_UNARY_UNSUPPORTED:
-            return ("past", PAST_UNARY_UNSUPPORTED[self.take()], self.unary())
+        if self.peek()[1] in PAST_UNARY:
+            return ("past", PAST_UNARY[self.take()], self.unary())
         return self.primary()
 
     def primary(self):
@@ -383,7 +428,7 @@ def parse(text):
     p = Parser(tokenize(text))
     out = {"imports": [], "types": {}, "vars": [], "defines": {},
            "predicates": {}, "monitors": [], "constraints": [],
-           "dropped": []}
+           "patterns": {}, "dropped": []}
 
     def constraint_body():
         kind_tok = p.peek()[1]
@@ -451,6 +496,25 @@ def parse(text):
             while not p.accept("}"):
                 cons.append(constraint_body())
             out["monitors"].append((name, typ, cons))
+        elif kw == "pattern":
+            name = p.take(kind="id")
+            p.take("(")
+            params = []
+            while not p.at(")"):
+                params.append(p.take(kind="id"))
+                p.accept(",")
+            p.take(")")
+            p.take("{")
+            pvars, cons = [], []
+            while not p.accept("}"):
+                if p.accept("var"):
+                    typ = p.type_expr()
+                    pvars.append((p.take(kind="id"), typ))
+                    p.take(";")
+                else:
+                    cons.append(constraint_body())
+            out["patterns"][name] = (tuple(params), tuple(pvars),
+                                     tuple(cons))
         elif kw == "weight":
             if p.peek()[0] == "id" and p.at(":", 1):
                 p.i += 2
@@ -472,6 +536,44 @@ def parse(text):
             raise Unsupported(kw)
         else:
             raise SpectraError(f"unexpected {kw!r} at the top level")
+    return out
+
+
+def pattern_shape(decl):
+    """A local pattern's declaration with its parameters and variables
+    renamed by position, so that two declarations with the same body up to
+    those names compare equal."""
+    params, pvars, cons = decl
+    names = {n: ("param", i) for i, n in enumerate(params)}
+    names.update({n: ("var", j) for j, (n, _) in enumerate(pvars)})
+
+    def walk(node):
+        if not isinstance(node, tuple):
+            return node
+        if node and node[0] == "id" and node[1] in names:
+            return ("id", names[node[1]])
+        return tuple(walk(x) for x in node)
+    return (len(params), tuple(t for _, t in pvars),
+            tuple((kind, walk(e)) for kind, e in cons))
+
+
+RESPONDS_TO_SHAPE = pattern_shape(
+    parse(RESPONDS_TO_TEXT)["patterns"]["respondsTo"])
+
+
+def local_patterns(parsed):
+    """Each local pattern as the library pattern it equals. `respondsTo`'s
+    body equals `G(trigger -> F response)`: `responded` starts true, falls on
+    a trigger without a response, and rises on a response, so it holds
+    infinitely often exactly when every trigger is answered then or later
+    (checked with Spot when this importer was written: the body's automaton,
+    with `responded` projected away by `autfilt --remove-ap`, is equivalent
+    to the response row). Any other local pattern is unsupported."""
+    out = {}
+    for name, decl in parsed["patterns"].items():
+        if pattern_shape(decl) != RESPONDS_TO_SHAPE:
+            raise Unsupported(f"local pattern {name}")
+        out[name] = PATTERNS["pRespondsToS"]
     return out
 
 
@@ -579,6 +681,23 @@ class Formulas:
         else:
             out = any(self.is_temporal(b, memo) for b in node[1:])
         memo[a] = out
+        return out
+
+    def timed_atoms(self, a):
+        """The (atom, step) pairs that the formula reads."""
+        out, seen, todo = set(), set(), [a]
+        while todo:
+            b = todo.pop()
+            if b in seen:
+                continue
+            seen.add(b)
+            node = self.nodes[b]
+            if node[0] == "ap":
+                out.add((node[1], node[2]))
+            elif node[0] in ("and", "or"):
+                todo.extend(node[1])
+            elif node[0] in ("not", "iff", "imp"):
+                todo.extend(node[1:])
         return out
 
     def atoms(self, a, out=None, memo=None):
@@ -695,6 +814,14 @@ class Lowering:
         self.prev_underflow = False
         self.define_cache = {}
         self.expanding = set()
+        self.local_patterns = local_patterns(parsed)
+        # (a, b) at time 0 -> the atom of `Y(a SINCE b)`, in creation order.
+        self.since_atoms = {}
+        # With prev_atoms_mode set, PREV(e) reads a fresh input defined as
+        # PREV(e) (`prev_atom`) instead of shifting the constraint; e at
+        # time 0 -> the atom, in creation order.
+        self.prev_atoms_mode = False
+        self.prev_atoms = {}
         decls = list(parsed["vars"]) + [("monitor", n, t)
                                         for n, t, _ in parsed["monitors"]]
         seen_atoms = {}
@@ -770,33 +897,112 @@ class Lowering:
         if op == "next":
             return self.eval(node[1], k + 1, env)
         if op == "prev":
+            if self.prev_atoms_mode:
+                v0 = self.boolean(self.eval(node[1], 0, env))
+                return self.f.ap(self.prev_atom(v0), k)
             if k == 0:
                 self.prev_underflow = True
                 return self.f.F
             return self.boolean(self.eval(node[1], k - 1, env))
         if op == "past":
-            raise Unsupported(node[1])
+            return self.past(node, k, env)
         if op == "bin":
             return self.binary(node[1], self.eval(node[2], k, env),
                                self.eval(node[3], k, env))
         raise SpectraError(f"cannot evaluate {op}")
+
+    def past(self, node, k, env):
+        """SINCE, TRIGGERED, ONCE and HISTORICALLY at time k. `a SINCE b`
+        holds when b holds now, or held at some past state and a has held at
+        every state after it up to now (Spectra user guide); at time 0 it is
+        b. With y a fresh atom for `PREV(a SINCE b)`, false at time 0 and
+        `G(X y <-> (b | (a & y)))`, it is `b | (a & y)`, which reads the
+        current state only. The others reduce to it: `ONCE b` is
+        `true SINCE b`, `HISTORICALLY a` is `!ONCE !a`, and `a TRIGGERED b`
+        is `!(!a SINCE !b)`, as in NuSMV."""
+        f = self.f
+        op = node[1]
+        left, right = (node[2], node[3]) if len(node) == 4 else (None,
+                                                                   node[2])
+        negate = op in ("TRIGGERED", "HISTORICALLY")
+
+        def operand(e, t):
+            if e is None:
+                return f.T
+            v = self.boolean(self.eval(e, t, env))
+            return f.neg(v) if negate else v
+
+        def a(t):
+            return operand(left, t)
+
+        def b(t):
+            return operand(right, t)
+
+        saved, self.prev_underflow = self.prev_underflow, False
+        a0, b0 = a(0), b(0)
+        if self.prev_underflow or f.is_temporal(a0) or f.is_temporal(b0):
+            raise Unsupported(f"{op} over next or PREV")
+        self.prev_underflow = saved
+        name = self.since_atoms.setdefault(
+            (a0, b0), f"p_since{len(self.since_atoms)}")
+        out = f.disj([b(k), f.conj([a(k), f.ap(name, k)])])
+        return f.neg(out) if negate else out
+
+    def prev_atom(self, v0):
+        """The input that reads as `PREV(e)`, for e at time 0 given as v0:
+        false at time 0, then e's previous value."""
+        if self.f.is_temporal(v0):
+            raise Unsupported("PREV over next")
+        return self.prev_atoms.setdefault(
+            v0, f"p_prev{len(self.prev_atoms)}")
+
+    def system_atoms(self):
+        """The atoms of every variable the system controls."""
+        return {atom for var in self.vars.values() if var.kind != "env"
+                for atoms, _ in var.cells.values() for atom in atoms}
+
+    def since_definitions(self):
+        """The assumptions that define each SINCE atom, as (atom, class,
+        LTL): INITIALLY `!p` and REQUIRE `X p <-> (b | (a & p))`. The atom
+        is an input, so the environment must keep it true to the past to
+        meet the assumptions, and always can, since its next value depends
+        on the current state alone. As an output read by an assumption, the
+        system could break its definition to falsify that assumption."""
+        f = self.f
+        out = []
+        for v0, name in self.prev_atoms.items():
+            out.append((name, "initial", f"!{name}"))
+            out.append((name, "safety", f"X({name})" if v0 == f.T
+                        else f"X({name}) <-> ({f.show(v0)})"))
+        for (a0, b0), name in self.since_atoms.items():
+            y = f.ap(name)
+            out.append((name, "initial", f"!{name}"))
+            out.append((name, "safety", f"X({name}) <-> "
+                        f"({f.show(f.disj([b0, f.conj([a0, y])]))})"))
+        return out
 
     def lookup(self, name, k, env):
         if name in env:
             arg, arg_env = env[name]
             return self.eval(arg, k, arg_env)
         if name in self.defines:
-            key = (name, k)
+            # The cache keeps whether the value read PREV at time 0, so that
+            # a define reused from it still marks the underflow.
+            key = (name, k, self.prev_atoms_mode)
             if key not in self.define_cache:
                 if name in self.expanding:
                     raise SpectraError(f"define {name} is recursive")
                 self.expanding.add(name)
+                saved, self.prev_underflow = self.prev_underflow, False
                 try:
-                    self.define_cache[key] = self.eval(self.defines[name], k,
-                                                       {})
+                    value = self.eval(self.defines[name], k, {})
+                    self.define_cache[key] = (value, self.prev_underflow)
                 finally:
                     self.expanding.discard(name)
-            return self.define_cache[key]
+                    self.prev_underflow = saved
+            value, underflow = self.define_cache[key]
+            self.prev_underflow = self.prev_underflow or underflow
+            return value
         if name in self.vars:
             var = self.vars[name]
             if var.dims:
@@ -806,9 +1012,13 @@ class Lowering:
             return self.cell_value(var, (), k)
         if name in self.enum_values:
             return EnumLit(name)
-        if name in PATTERNS or LIBRARY_PATTERN_NAME.match(name):
+        if self.is_pattern(name):
             raise SpectraError(f"pattern {name} inside an expression")
         raise SpectraError(f"unknown name {name}")
+
+    def is_pattern(self, name):
+        return name in PATTERNS or name in self.local_patterns or \
+            bool(LIBRARY_PATTERN_NAME.match(name))
 
     def index(self, node, k, env):
         base = self.eval(node[1], k, env)
@@ -822,7 +1032,7 @@ class Lowering:
     def call(self, node, k, env):
         name, args = node[1], node[2]
         if name not in self.predicates:
-            if name in PATTERNS or LIBRARY_PATTERN_NAME.match(name):
+            if self.is_pattern(name):
                 raise SpectraError(f"pattern {name} inside an expression")
             raise SpectraError(f"unknown predicate {name}")
         params, body = self.predicates[name]
@@ -1066,28 +1276,43 @@ def int_op(op, x, y):
 # ---------------------------------------------------------------- import
 
 
-def pattern_ltl(pattern, fields, scope=None):
-    """The LTL, in Spot syntax, of one of the three library patterns or of
-    universality globally (a lifted safety constraint)."""
+def pattern_ltl(pattern, fields, scope):
+    """The LTL, in Spot syntax, of one of the three library patterns."""
     g = {k: f"({v})" for k, v in fields.items()}
     if pattern == "response":
         return f"G({g['p']} -> F{g['s']})"
-    if pattern == "universality" and scope == "globally":
-        return f"G{g['s']}"
-    if pattern == "universality":
+    if pattern == "universality" and scope == "afteruntil":
         return f"G(({g['q']} & !{g['r']}) -> ({g['s']} W {g['r']}))"
-    if pattern == "existence":
+    if pattern == "existence" and scope == "between":
         return (f"G(({g['q']} & !{g['r']} & F{g['r']}) -> "
                 f"(!{g['r']} U ({g['s']} & !{g['r']})))")
     raise ValueError(pattern)
 
 
-def lower_constraint(low, kind, expr):
-    """The LTL of an initial, safety or justice constraint, with PREV
-    shifted away."""
+# (side, class) -> TLSF section. A safety entry is written without its
+# outer G, as the section reads it at every step.
+SECTIONS = {("assumption", "initial"): "initially",
+            ("assumption", "safety"): "require",
+            ("assumption", "liveness"): "assume",
+            ("guarantee", "initial"): "preset",
+            ("guarantee", "safety"): "assert",
+            ("guarantee", "liveness"): "guarantee"}
+SECTION_ORDER = ("initially", "preset", "require", "assume", "assert",
+                 "guarantee")
+
+
+def lower_constraint(low, kind, expr, side="guarantee"):
+    """An initial, safety or justice constraint as a list of (class, LTL)
+    parts, with PREV shifted away. A safety constraint `G phi` holding PREV
+    becomes the initial parts `phi@t` for t below the PREV depth and the
+    safety part `phi@depth`. Of a safety assumption, an initial part that
+    reads a system variable is dropped, as the module docstring explains.
+    A safety assumption whose shifted part would read a system variable
+    after the current step is not shifted (`unshifted_assumption`)."""
     f = low.f
     if kind == "ini":
-        return f.show(low.boolean(low.eval(expr, 0, {})))
+        body = low.boolean(low.eval(expr, 0, {}))
+        return [] if body == f.T else [("initial", f.show(body))]
     for depth in range(MAX_PREV_DEPTH + 1):
         low.prev_underflow = False
         body = low.boolean(low.eval(expr, depth, {}))
@@ -1096,17 +1321,50 @@ def lower_constraint(low, kind, expr):
     else:
         raise Unsupported(f"PREV nested deeper than {MAX_PREV_DEPTH}")
     if kind == "justice":
-        return f"G(F({f.show(body)}))" if body != f.T else "true"
+        return [] if body == f.T else [("liveness", f"G(F({f.show(body)}))")]
     prefix = [low.boolean(low.eval(expr, t, {})) for t in range(depth)]
-    parts = [f.show(p) for p in prefix if p != f.T]
+    if side == "assumption":
+        system = low.system_atoms()
+        if depth and any(atom in system and step > 0
+                         for atom, step in f.timed_atoms(body)):
+            return unshifted_assumption(low, expr, prefix, system)
+        prefix = [p for p in prefix if not f.atoms(p) & system]
+    parts = [("initial", f.show(p)) for p in prefix if p != f.T]
     if body != f.T:
-        parts.append(f"G({f.show(body)})")
-    return " & ".join(f"({p})" for p in parts) if len(parts) > 1 else \
-        (parts[0] if parts else "true")
+        parts.append(("safety", f.show(body)))
+    return parts
+
+
+def unshifted_assumption(low, expr, prefix, system):
+    """A safety assumption holding PREV, as one REQUIRE part with each PREV
+    read from a fresh input (`Lowering.prev_atom`). Shifted, the part would
+    read a system variable one step on, so a system move that breaks it
+    would release ASSERT one step early: on the move into that state,
+    which Spectra still checks. A step t below the PREV depth whose
+    instance `phi@t` reads a system variable is still exempt, as when
+    shifted, through the inputs for PREV^j(true), which mark step j on."""
+    f = low.f
+    low.prev_atoms_mode = True
+    try:
+        body = low.boolean(low.eval(expr, 0, {}))
+
+        def from_step(j):
+            v = f.T
+            for _ in range(j):
+                v = f.ap(low.prev_atom(v))
+            return v
+        exempt = [f.conj([from_step(t), f.neg(from_step(t + 1))])
+                  for t, p in enumerate(prefix) if f.atoms(p) & system]
+    finally:
+        low.prev_atoms_mode = False
+    body = f.disj([body] + exempt)
+    return [] if body == f.T else [("safety", f.show(body))]
 
 
 def import_spec(text, source="", commit=""):
-    """The intermediate specification for one Spectra file."""
+    """The intermediate specification for one Spectra file: its atoms and
+    the entries of each TLSF section (`SECTIONS`), each entry an LTL string
+    with the Spectra name and kind it came from."""
     parsed = parse(text)
     for imp in parsed["imports"]:
         if not imp.endswith("DwyerPatterns.spectra"):
@@ -1114,245 +1372,147 @@ def import_spec(text, source="", commit=""):
     low = Lowering(parsed)
     f = low.f
     spec = {"source": source, "commit": commit, "in_atoms": [],
-            "out_atoms": [], "assumptions": [], "guarantees": []}
+            "out_atoms": []}
+    spec.update({name: [] for name in SECTION_ORDER})
+
+    def add(side, cls, ltl, name, kind):
+        spec[SECTIONS[(side, cls)]].append(
+            {"ltl": ltl, "name": name, "kind": kind})
+
     for var in low.vars.values():
         side = "in_atoms" if var.kind == "env" else "out_atoms"
         for atoms, _ in var.cells.values():
             spec[side].extend(atoms)
         dom = low.domain_constraint(var)
         if dom is not None:
-            entry = {"fixed": f"G({f.show(dom)})", "name": f"domain:{var.name}",
-                     "kind": "domain", "weakenable": False}
-            spec["assumptions" if var.kind == "env" else "guarantees"] \
-                .append(entry)
+            add("assumption" if var.kind == "env" else "guarantee", "safety",
+                f.show(dom), f"domain:{var.name}", "domain")
     for name, _, cons in parsed["monitors"]:
         for kind, expr in cons:
             if kind == "justice":
                 raise SpectraError(f"justice in monitor {name}")
-            spec["guarantees"].append({
-                "fixed": lower_constraint(low, kind, expr),
-                "name": f"monitor:{name}", "kind": "monitor",
-                "weakenable": False})
+            for cls, ltl in lower_constraint(low, kind, expr, "guarantee"):
+                add("guarantee", cls, ltl, f"monitor:{name}", "monitor")
     for side, name, kind, expr in parsed["constraints"]:
-        target = spec["assumptions" if side == "assumption" else "guarantees"]
         # `G p(...)` occurs on pattern calls in SYNTECH17 and Spectra
         # accepts it; G of a G-formula is the formula itself.
         if kind in ("ini", "safety") and expr[0] == "call" and \
-                (expr[1] in PATTERNS or LIBRARY_PATTERN_NAME.match(expr[1])):
-            target.append(import_pattern(low, name, expr))
+                low.is_pattern(expr[1]):
+            add(side, "liveness", import_pattern(low, expr), name,
+                f"pattern:{expr[1]}")
             continue
-        lifted = lift_constraint(low, name, kind, expr)
-        if lifted is not None:
-            target.append(lifted)
-            continue
-        ltl = lower_constraint(low, kind, expr)
-        if ltl == "true":
-            continue
-        target.append({"fixed": ltl, "name": name, "kind": kind,
-                       "weakenable": False})
+        for cls, ltl in lower_constraint(low, kind, expr, side):
+            add(side, cls, ltl, name, kind)
+    for atom, cls, ltl in low.since_definitions():
+        add("assumption", cls, ltl, f"past:{atom}", "past")
+    spec["in_atoms"].extend(low.prev_atoms.values())
+    spec["in_atoms"].extend(low.since_atoms.values())
     return spec
 
 
-def lift_constraint(low, name, kind, expr):
-    """A safety or justice constraint over the current state only, as the PSP
-    pattern it equals: `G phi` is universality globally (S = phi) and `G F phi`
-    is response globally (P = true, S = phi). None for anything else: an
-    initial constraint, a body that reads `next` or `PREV`, or a constant
-    body."""
-    if kind not in ("safety", "justice"):
-        return None
-    f = low.f
-    low.prev_underflow = False
-    body = low.boolean(low.eval(expr, 0, {}))
-    if low.prev_underflow or f.is_temporal(body) or body in (f.T, f.F):
-        return None
-    if kind == "safety":
-        entry = {"pattern": "universality", "scope": "globally",
-                 "s": f.show(body)}
-    else:
-        entry = {"pattern": "response", "scope": "globally", "p": "true",
-                 "s": f.show(body)}
-    entry.update({"name": name, "kind": f"lifted-{kind}", "weakenable": True})
-    return entry
-
-
-def import_pattern(low, name, expr):
+def import_pattern(low, expr):
+    """The LTL of a pattern call, read as the library pattern it names or,
+    for a local pattern, the one its body equals."""
     call, args = expr[1], expr[2]
-    if call not in PATTERNS:
+    shape = low.local_patterns.get(call, PATTERNS.get(call))
+    if shape is None:
         raise Unsupported(f"library pattern {call}")
-    pattern, scope, fields = PATTERNS[call]
+    pattern, scope, fields = shape
     if len(args) != len(fields):
         raise SpectraError(f"{call} takes {len(fields)} arguments")
-    f = low.f
     values = {}
     low.prev_underflow = False
-    temporal = False
     for field, arg in zip(fields, args):
         v = low.boolean(low.eval(arg, 0, {}))
         if low.prev_underflow:
             raise Unsupported("PREV inside a pattern argument")
-        temporal = temporal or f.is_temporal(v)
-        values[field] = f.show(v)
-    if temporal:
-        return {"fixed": pattern_ltl(pattern, values), "name": name,
-                "kind": "pattern-temporal-argument", "source_pattern": call,
-                "weakenable": False}
-    entry = {"pattern": pattern, "scope": scope}
-    entry.update(values)
-    entry.update({"name": name, "weakenable": True})
-    return entry
+        values[field] = low.f.show(v)
+    return pattern_ltl(pattern, values, scope)
 
 
-def entry_ltl(entry):
-    if "fixed" in entry:
-        return entry["fixed"]
-    return pattern_ltl(entry["pattern"],
-                       {k: entry[k] for k in "psqr" if k in entry},
-                       entry["scope"])
+def conj(parts):
+    return " & ".join(f"({p})" for p in parts)
 
 
-def spec_ltl(spec):
-    """The specification as one LTL formula: assumptions imply guarantees."""
-    g = " & ".join(f"({entry_ltl(e)})" for e in spec["guarantees"]) or "true"
-    if not spec["assumptions"]:
-        return g
-    a = " & ".join(f"({entry_ltl(e)})" for e in spec["assumptions"])
-    return f"({a}) -> ({g})"
+def strict_ltl(spec):
+    """The specification as one LTL formula under TLSF's strict semantics,
+    as PEREDUR lowers a `Mealy,Strict` file (`to_ltl_formula` in
+    src/tlsf/specification.cpp): `θe -> (θs & (ψs W !ψe) &
+    ((G ψe & φe) -> φs))`, an absent section dropping out. `--check` asks
+    PEREDUR's `ltl` instead; this copy serves the tests."""
+    ltl = {name: [e["ltl"] for e in spec[name]] for name in SECTION_ORDER}
+    antecedent = ([f"G({conj(ltl['require'])})"] if ltl["require"] else []) \
+        + ltl["assume"]
+    body = list(ltl["preset"])
+    if ltl["assert"]:
+        guard = f"!({conj(ltl['require'])})" if ltl["require"] else "false"
+        body.append(f"({conj(ltl['assert'])}) W ({guard})")
+    if ltl["guarantee"]:
+        consequent = conj(ltl["guarantee"])
+        body.append(f"({conj(antecedent)}) -> ({consequent})"
+                    if antecedent else consequent)
+    out = conj(body) if body else "true"
+    return f"({conj(ltl['initially'])}) -> ({out})" if ltl["initially"] \
+        else out
 
 
-def to_psp(spec):
-    """The `.psp` document (schemas/psp-specification.schema.json)."""
-    def req(e):
-        if "fixed" in e:
-            return {"fixed": e["fixed"]}
-        out = {"pattern": e["pattern"], "scope": e["scope"]}
-        out.update({k: e[k] for k in "psqr" if k in e})
-        if not e.get("weakenable", True):
-            out["weakenable"] = False
-        return out
-    return {"assumptions": [req(e) for e in spec["assumptions"]],
-            "guarantees": [req(e) for e in spec["guarantees"]],
-            "in_atoms": spec["in_atoms"], "out_atoms": spec["out_atoms"]}
+def to_tlsf(spec, title):
+    """The TLSF document, in the layout of PEREDUR's writer
+    (src/tlsf/writer.cpp): an INFO block with `Mealy,Strict`, the signal
+    lists, then each non-empty section in its order, with `&&` and `||` for
+    the Boolean connectives."""
+    def expr(ltl):
+        return ltl.replace(" & ", " && ").replace(" | ", " || ")
+    out = ["INFO {", f'  TITLE:       "{title}"',
+           f'  DESCRIPTION: "{spec["source"]} at spectra-specs '
+           f'{spec["commit"][:7]}, imported by scripts/import_spectra.py"',
+           "  SEMANTICS:   Mealy,Strict", "  TARGET:      Mealy", "}", "",
+           "MAIN {"]
+    for name, atoms in (("INPUTS", spec["in_atoms"]),
+                        ("OUTPUTS", spec["out_atoms"])):
+        out.append(f"  {name} {{")
+        out.extend(f"    {a};" for a in atoms)
+        out.append("  }")
+    for name in SECTION_ORDER:
+        if spec[name]:
+            out.append(f"  {name.upper()} {{")
+            out.extend(f"    {expr(e['ltl'])};" for e in spec[name])
+            out.append("  }")
+    out.append("}")
+    return "\n".join(out) + "\n"
 
 
-def fretish_requirement(entry):
-    """The FRETISH requirement (schemas/specification.schema.json) for one
-    entry, and whether it stays weakenable. Three PSP shapes have an exact
-    FRETISH sentence, each continual at Global scope, which lowers to
-    `G(c -> body)`:
-
-    - universality globally, S: condition true, `immediately`, response S,
-      `G(true -> S)`;
-    - response globally, P, S: condition P, `eventually`, response S,
-      `G(P -> F S)`;
-    - universality after Q until R, S: condition `Q & !R`, `until R`,
-      response S, `G((Q & !R) -> (S W R))`.
-
-    Existence between Q and R has none: FRETISH has no scope delimited by
-    events, and no timing that is discharged when the interval never closes.
-    It becomes a fixed entry carrying `pattern_ltl`, and stops being
-    weakenable. A fixed entry keeps its LTL string."""
-    if "fixed" in entry:
-        return {"fixed": entry["fixed"]}, False
-    shape = (entry["pattern"], entry["scope"])
-    if shape == ("universality", "globally"):
-        req = {"condition": "true", "condition-type": "continual",
-               "response": entry["s"], "timing": {"type": "Immediately"}}
-    elif shape == ("response", "globally"):
-        req = {"condition": entry["p"], "condition-type": "continual",
-               "response": entry["s"], "timing": {"type": "Eventually"}}
-    elif shape == ("universality", "afteruntil"):
-        req = {"condition": f"({entry['q']}) & !({entry['r']})",
-               "condition-type": "continual", "response": entry["s"],
-               "timing": {"type": "Until", "stop": entry["r"]}}
-    else:
-        return {"fixed": entry_ltl(entry)}, False
-    weakenable = entry.get("weakenable", True)
-    if not weakenable:
-        req["weakenable"] = False
-    return req, weakenable
-
-
-def to_fretish(spec):
-    """The FRETISH `spec.json` document, over the same atoms as `to_psp`, so
-    the two languages share every atom name."""
-    return {side: [fretish_requirement(e)[0] for e in spec[side]]
-            for side in ("assumptions", "guarantees")} | {
-        "in_atoms": spec["in_atoms"], "out_atoms": spec["out_atoms"]}
-
-
-def fretish_ltl(req):
-    """The LTL that PEREDUR's FRETISH lowering (`requirement_to_ltl` in
-    src/requirement.cpp) gives a requirement `fretish_requirement` writes,
-    spelt as it spells it."""
-    if "fixed" in req:
-        return req["fixed"]
-    c, r = f"({req['condition']})", f"({req['response']})"
-    timing = req["timing"]["type"]
-    if timing == "Immediately":
-        return f"G({c} -> ({r}))"
-    if timing == "Eventually":
-        return f"G({c} -> F{r})"
-    if timing == "Until":
-        return f"G({c} -> ({r} W ({req['timing']['stop']})))"
-    raise ValueError(timing)
-
-
-def fretish_spec_ltl(doc):
-    """A FRETISH document as one LTL formula, as `spec_ltl` reads the
-    intermediate specification."""
-    g = " & ".join(f"({fretish_ltl(e)})" for e in doc["guarantees"]) or "true"
-    if not doc["assumptions"]:
-        return g
-    a = " & ".join(f"({fretish_ltl(e)})" for e in doc["assumptions"])
-    return f"({a}) -> ({g})"
-
-
-def fretish_counts(spec):
-    """Weakenable slots once the specification is written as FRETISH, where
-    an existence-between entry is fixed."""
-    out = {}
-    for side in ("assumptions", "guarantees"):
-        out[f"fretish_{side}_weakenable"] = sum(
-            1 for e in spec[side] if fretish_requirement(e)[1])
-    return out
-
-
-def slot_counts(spec):
-    """Weakenable, fixed and event-delimited slots, per side and in all."""
-    out = {}
-    for side in ("assumptions", "guarantees"):
-        es = spec[side]
-        out[f"{side}_weakenable"] = sum(1 for e in es if e["weakenable"])
-        out[f"{side}_fixed"] = sum(1 for e in es if not e["weakenable"])
-        out[f"{side}_event_scoped"] = sum(
-            1 for e in es if e.get("scope") in EVENT_SCOPES)
-    return out
-
-
-def monitor_in_assumptions(spec):
-    """Whether an assumption reads a monitor. Under `A -> G` the system can
-    then break the monitor's guarantees to falsify the assumption, which
-    Spectra, holding monitors outside both, does not allow."""
-    names = set()
-    for e in spec["assumptions"]:
-        for key in ("fixed", "p", "s", "q", "r"):
-            names.update(re.findall(r"\bm_\w+", e.get(key, "")))
-    return bool(names)
+def tlsf_digest(text):
+    """The first 16 hex digits of the SHA-256 of a TLSF document. A verdict
+    is reused only for the document it was decided on."""
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- checking
 
 
-def realizable(spec, ltlsynt, timeout):
-    """True, False, or the string 'timeout' or 'error: ...'."""
+def realizable(tlsf_path, spec, ltl_bin, ltlsynt, timeout):
+    """True, False, or the string 'timeout' or 'error: ...'. PEREDUR's `ltl`
+    lowers the written TLSF file, so the verdict is of the formula PEREDUR
+    reads, and `ltlsynt --decompose=no` decides it."""
+    try:
+        low = subprocess.run([ltl_bin, str(tlsf_path)], capture_output=True,
+                             text=True, timeout=600, check=False)
+    except subprocess.TimeoutExpired:
+        return "error: ltl timed out"
+    lines = [ln.strip() for ln in low.stdout.splitlines()
+             if ln.strip().startswith("combined LTL: ")]
+    if low.returncode != 0 or len(lines) != 1:
+        return "error: ltl " + (low.stderr.strip().splitlines() or
+                                ["gave no combined LTL"])[0][:100]
+    formula = lines[0].removeprefix("combined LTL: ")
     cmd = [ltlsynt, "--realizability", "--decompose=no", "-F", "-"]
     if spec["in_atoms"]:
         cmd.append("--ins=" + ",".join(spec["in_atoms"]))
     if spec["out_atoms"]:
         cmd.append("--outs=" + ",".join(spec["out_atoms"]))
     try:
-        res = subprocess.run(cmd, input=spec_ltl(spec), capture_output=True,
+        res = subprocess.run(cmd, input=formula, capture_output=True,
                              text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return "timeout"
@@ -1361,7 +1521,8 @@ def realizable(spec, ltlsynt, timeout):
         return True
     if first == ["UNREALIZABLE"]:
         return False
-    return "error: " + (res.stderr.strip().splitlines() or ["?"])[0][:120]
+    return "error: " + (res.stderr.strip().splitlines() or
+                        [f"exit {res.returncode}"])[0][:120]
 
 
 def unwrap_globally(ltl):
@@ -1414,60 +1575,6 @@ def is_valid(ltl, ltlfilt, timeout):
     return res.returncode == 0 and bool(res.stdout.strip())
 
 
-def fretish_mismatches(spec, ltlfilt, timeout=60.0):
-    """The labels of the entries whose FRETISH lowering (`fretish_ltl`) Spot
-    does not find equivalent to `entry_ltl`. A fixed entry carries its LTL
-    unchanged and is not asked about. A timeout counts as a mismatch."""
-    bad = []
-    for side in ("assumptions", "guarantees"):
-        for index, entry in enumerate(spec[side]):
-            if "fixed" in entry:
-                continue
-            want = entry_ltl(entry)
-            got = fretish_ltl(fretish_requirement(entry)[0])
-            try:
-                res = subprocess.run(
-                    [ltlfilt, f"--equivalent-to={want}", "-f", got],
-                    capture_output=True, text=True, timeout=timeout,
-                    check=False)
-                same = res.returncode == 0 and bool(res.stdout.strip())
-            except subprocess.TimeoutExpired:
-                same = False
-            if not same:
-                bad.append(entry_label(side, index + 1, entry))
-    return bad
-
-
-def entry_label(side, position, entry):
-    """The name of an entry for the manifest, behind its side (`asm:` or
-    `gar:`): its Spectra name, or `#` and its 1-based position on that side
-    of the intermediate specification when the constraint has none."""
-    tag = "asm" if side == "assumptions" else "gar"
-    return f"{tag}:{entry.get('name') or f'#{position}'}"
-
-
-def drop_valid(spec, ltlfilt, timeout=300.0):
-    """Remove every assumption and guarantee that is valid on its own, and
-    record their labels in `spec["dropped_valid"]`.
-
-    A valid guarantee makes PEREDUR's vacuity filter
-    (`psp::specification_is_vacuous`) discard every candidate that keeps it,
-    so a run could score nothing but its input. A valid assumption is `true`
-    in the antecedent: it constrains nothing, and weakening it changes
-    nothing. Dropping either leaves the specification equivalent."""
-    dropped = []
-    for side in ("assumptions", "guarantees"):
-        kept = []
-        for index, entry in enumerate(spec[side]):
-            if is_valid(entry_ltl(entry), ltlfilt, timeout):
-                dropped.append(entry_label(side, index + 1, entry))
-            else:
-                kept.append(entry)
-        spec[side] = kept
-    spec["dropped_valid"] = dropped
-    return dropped
-
-
 def read_commit(checkout):
     """The checked-out commit, read from `.git` without running git."""
     git = Path(checkout) / ".git"
@@ -1487,15 +1594,45 @@ def read_commit(checkout):
     raise SpectraError(f"cannot resolve {ref} in {git}")
 
 
+def entry_label(section, position, entry):
+    """The name of an entry for the manifest, behind its section: its
+    Spectra name, or `#` and its 1-based position in the section when the
+    constraint has none."""
+    return f"{section}:{entry.get('name') or f'#{position}'}"
+
+
+def entry_query(section, entry):
+    """The LTL an entry asserts on its own: a safety entry under G."""
+    return f"G({entry['ltl']})" if section in ("require", "assert") \
+        else entry["ltl"]
+
+
+def drop_valid(spec, ltlfilt, timeout=300.0):
+    """Remove every entry that is valid on its own, and record their labels
+    in `spec["dropped_valid"]`. A valid guarantee-side entry makes PEREDUR's
+    vacuity filter discard every candidate that keeps it, so a run could
+    score nothing but its input, and a valid assumption-side entry
+    constrains nothing. Under the strict semantics a valid REQUIRE or ASSERT
+    conjunct holds at every step, so dropping it changes neither ψe nor the
+    guard `ψs W !ψe`. Dropping any of them leaves the specification
+    equivalent."""
+    dropped = []
+    for section in SECTION_ORDER:
+        kept = []
+        for index, entry in enumerate(spec[section]):
+            if is_valid(entry_query(section, entry), ltlfilt, timeout):
+                dropped.append(entry_label(section, index + 1, entry))
+            else:
+                kept.append(entry)
+        spec[section] = kept
+    spec["dropped_valid"] = dropped
+    return dropped
+
+
 MANIFEST_FIELDS = [
     "spec", "folder", "expected", "status", "reason", "verdict",
-    "verdict_match", "ltlsynt_seconds", "in_atoms", "out_atoms",
-    "assumptions_weakenable", "assumptions_fixed",
-    "assumptions_event_scoped", "guarantees_weakenable", "guarantees_fixed",
-    "guarantees_event_scoped", "weakenable", "event_scoped",
-    "monitor_in_assumptions", "eval_candidate", "dropped_valid",
-    "fretish_assumptions_weakenable", "fretish_guarantees_weakenable",
-    "fretish_eval_candidate"]
+    "verdict_match", "ltlsynt_seconds", "tlsf_sha256", "in_atoms",
+    "out_atoms", *SECTION_ORDER, "dropped_valid"]
 
 
 def apply_verdict(row, verdict, secs):
@@ -1519,25 +1656,28 @@ def main(argv=None):
     ap.add_argument("--folder", action="append",
                     help="folder under the checkout (default: SYNTECH17 "
                          "all_realizable and all_unrealizable)")
+    ap.add_argument("--only", action="append", metavar="STEM",
+                    help="import only these files (by stem); repeatable")
     ap.add_argument("--commit", help="commit to record (default: read .git)")
     ap.add_argument("--intermediate-dir", type=Path,
                     help="write each intermediate specification here")
-    ap.add_argument("--psp-dir", type=Path,
-                    help="write each imported specification's .psp here")
-    ap.add_argument("--fretish-dir", type=Path,
-                    help="write each imported specification as FRETISH, "
-                         "to <dir>/<name>/spec.json")
+    ap.add_argument("--tlsf-dir", type=Path,
+                    help="write each imported specification's .tlsf here")
     ap.add_argument("--manifest", type=Path, help="write the CSV report")
     ap.add_argument("--check", action="store_true",
-                    help="check each verdict with ltlsynt")
+                    help="check each verdict with ltl and ltlsynt")
+    ap.add_argument("--ltl", default="ltl",
+                    help="PEREDUR's ltl binary, which lowers the TLSF")
     ap.add_argument("--ltlsynt", default="ltlsynt")
     ap.add_argument("--ltlfilt", default="ltlfilt",
                     help="Spot's ltlfilt, to find valid constraints")
     ap.add_argument("--timeout", type=float, default=300.0)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--reuse-verdicts", type=Path, metavar="CSV",
-                    help="take the verdicts of an earlier manifest, and "
-                         "with --check ask ltlsynt only about the rest")
+                    help="take the verdicts of an earlier manifest whose "
+                         "row has the same tlsf_sha256, and with --check "
+                         "ask ltlsynt only about the rest; a timeout or "
+                         "error is asked again under --check")
     args = ap.parse_args(argv)
 
     checkout = Path(args.checkout)
@@ -1548,6 +1688,8 @@ def main(argv=None):
             else "realizable"
         for path in sorted((checkout / folder).glob("*.spectra")):
             stem = path.stem
+            if args.only and stem not in args.only:
+                continue
             row = {"spec": stem, "folder": folder, "expected": expected,
                    "status": "imported", "reason": ""}
             try:
@@ -1565,21 +1707,16 @@ def main(argv=None):
         return stem, drop_valid(specs[stem], args.ltlfilt)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         dropped = dict(pool.map(screen, sorted(specs)))
+    texts = {stem: to_tlsf(spec, stem) for stem, spec in specs.items()}
     for row in rows:
         spec = specs.get(row["spec"])
         if spec is None:
             continue
         row["dropped_valid"] = ";".join(dropped[row["spec"]])
-        counts = slot_counts(spec)
-        row.update(counts)
-        row.update(fretish_counts(spec))
+        row["tlsf_sha256"] = tlsf_digest(texts[row["spec"]])
         row.update(in_atoms=len(spec["in_atoms"]),
-                   out_atoms=len(spec["out_atoms"]),
-                   weakenable=counts["assumptions_weakenable"] +
-                   counts["guarantees_weakenable"],
-                   event_scoped=counts["assumptions_event_scoped"] +
-                   counts["guarantees_event_scoped"],
-                   monitor_in_assumptions=monitor_in_assumptions(spec))
+                   out_atoms=len(spec["out_atoms"]))
+        row.update({name: len(spec[name]) for name in SECTION_ORDER})
 
     by_stem = {r["spec"]: r for r in rows}
     if args.reuse_verdicts:
@@ -1587,51 +1724,42 @@ def main(argv=None):
             for old in csv.DictReader(fh):
                 row = by_stem.get(old["spec"])
                 if row is None or old["spec"] not in specs or \
-                        not old.get("verdict"):
+                        not old.get("verdict") or \
+                        old.get("tlsf_sha256") != row["tlsf_sha256"]:
                     continue
                 verdict = {"realizable": True, "unrealizable": False}.get(
                     old["verdict"], old["reason"].removeprefix("ltlsynt "))
+                if args.check and not isinstance(verdict, bool):
+                    continue
                 apply_verdict(row, verdict, float(old["ltlsynt_seconds"]))
     if args.check:
-        def job(stem):
-            start = time.monotonic()
-            verdict = realizable(specs[stem], args.ltlsynt, args.timeout)
-            return stem, verdict, time.monotonic() - start
-        todo = sorted(s for s in specs if "verdict" not in by_stem[s])
-        with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-            for stem, verdict, secs in pool.map(job, todo):
-                apply_verdict(by_stem[stem], verdict, secs)
-                print(f"{stem}: {by_stem[stem].get('verdict')} "
-                      f"({secs:.1f} s)", file=sys.stderr, flush=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            def job(stem):
+                path = Path(tmp) / f"{stem}.tlsf"
+                path.write_text(texts[stem])
+                start = time.monotonic()
+                verdict = realizable(path, specs[stem], args.ltl,
+                                     args.ltlsynt, args.timeout)
+                return stem, verdict, time.monotonic() - start
+            todo = sorted(s for s in specs if "verdict" not in by_stem[s])
+            with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+                for stem, verdict, secs in pool.map(job, todo):
+                    apply_verdict(by_stem[stem], verdict, secs)
+                    print(f"{stem}: {by_stem[stem].get('verdict')} "
+                          f"({secs:.1f} s)", file=sys.stderr, flush=True)
 
     for row in rows:
-        if row["status"] == "imported" and "guarantees_weakenable" in row:
-            row["eval_candidate"] = (row["expected"] == "unrealizable" and
-                                     row["guarantees_weakenable"] >= 2)
-            row["fretish_eval_candidate"] = (
-                row["expected"] == "unrealizable" and
-                row["fretish_guarantees_weakenable"] >= 2)
+        if row["status"] == "imported" and "verdict" not in row:
+            row.update(status="unchecked", reason="no verdict yet")
 
     for stem, spec in specs.items():
         if args.intermediate_dir:
             args.intermediate_dir.mkdir(parents=True, exist_ok=True)
             (args.intermediate_dir / f"{stem}.json").write_text(
                 json.dumps(spec, indent=1) + "\n")
-        row = next(r for r in rows if r["spec"] == stem)
-        if args.psp_dir and row["status"] == "imported":
-            args.psp_dir.mkdir(parents=True, exist_ok=True)
-            (args.psp_dir / f"{stem}.psp").write_text(
-                json.dumps(to_psp(spec), indent=1) + "\n")
-        if args.fretish_dir and row["status"] == "imported":
-            if args.check:
-                bad = fretish_mismatches(spec, args.ltlfilt)
-                if bad:
-                    raise SystemExit(f"{stem}: the FRETISH form of "
-                                     f"{', '.join(bad)} differs from its PSP")
-            target = args.fretish_dir / stem
-            target.mkdir(parents=True, exist_ok=True)
-            (target / "spec.json").write_text(
-                json.dumps(to_fretish(spec), indent=1) + "\n")
+        if args.tlsf_dir and by_stem[stem]["status"] == "imported":
+            args.tlsf_dir.mkdir(parents=True, exist_ok=True)
+            (args.tlsf_dir / f"{stem}.tlsf").write_text(texts[stem])
 
     if args.manifest:
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -1640,9 +1768,10 @@ def main(argv=None):
             w.writeheader()
             for row in rows:
                 w.writerow({k: row.get(k, "") for k in MANIFEST_FIELDS})
-    imported = sum(1 for r in rows if r["status"] == "imported")
-    print(f"commit {commit}: {imported} imported, {len(rows) - imported} "
-          f"excluded", file=sys.stderr)
+    counts = collections.Counter(r["status"] for r in rows)
+    print(f"commit {commit}: " + ", ".join(
+        f"{counts[s]} {s}" for s in ("imported", "unchecked", "excluded")),
+        file=sys.stderr)
     return 0
 
 

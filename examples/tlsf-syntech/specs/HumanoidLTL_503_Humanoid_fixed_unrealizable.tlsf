@@ -1,0 +1,56 @@
+INFO {
+  TITLE:       "HumanoidLTL_503_Humanoid_fixed_unrealizable"
+  DESCRIPTION: "SYNTECH15/unrealizable/HumanoidLTL_503_Humanoid_fixed_unrealizable.spectra at spectra-specs aa9ddb4, imported by scripts/import_spectra.py"
+  SEMANTICS:   Mealy,Strict
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    e_obstacle__b0;
+    e_input_move_mode__b0;
+    e_input_move_mode__b1;
+    e_input_move_mode__b2;
+    e_button__b0;
+    e_noise__b0;
+  }
+  OUTPUTS {
+    s_left_motor__b0;
+    s_left_motor__b1;
+    s_left_motor__b2;
+    s_right_motor__b0;
+    s_right_motor__b1;
+    s_right_motor__b2;
+    s_head_motor__b0;
+    s_head_motor__b1;
+    s_spec_output_move_mode__b0;
+    s_spec_output_move_mode__b1;
+    s_spec_output_move_mode__b2;
+  }
+  REQUIRE {
+    !e_input_move_mode__b2 || !e_input_move_mode__b1 && !e_input_move_mode__b0;
+    !X(e_input_move_mode__b0) && !X(e_input_move_mode__b1) && !X(e_input_move_mode__b2) && e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 -> !X(e_obstacle__b0);
+  }
+  ASSERT {
+    !s_spec_output_move_mode__b2 || !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b0;
+    !e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 && e_obstacle__b0 -> !s_spec_output_move_mode__b0 && s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && s_left_motor__b0 && !s_left_motor__b1 && s_left_motor__b2 && s_right_motor__b0 && !s_right_motor__b1 && s_right_motor__b2;
+    e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 && !e_obstacle__b0 -> !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && !s_left_motor__b0 && !s_left_motor__b1 && !s_left_motor__b2 && s_right_motor__b0 && !s_right_motor__b1 && !s_right_motor__b2;
+    !X(e_input_move_mode__b0) && !X(e_input_move_mode__b1) && !X(e_input_move_mode__b2) && !X(e_button__b0) && e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 -> !X(s_left_motor__b0) && X(s_left_motor__b1) && X(s_left_motor__b2) && !X(s_right_motor__b0) && X(s_right_motor__b1) && X(s_right_motor__b2);
+    !X(e_input_move_mode__b0) && !X(e_input_move_mode__b1) && !X(e_input_move_mode__b2) && !X(e_obstacle__b0) && !X(e_button__b0) && (!e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 || e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 || !e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 || !e_input_move_mode__b0 && !e_input_move_mode__b1 && e_input_move_mode__b2) -> !X(s_left_motor__b0) && !X(s_left_motor__b1) && !X(s_left_motor__b2) && !X(s_right_motor__b0) && !X(s_right_motor__b1) && !X(s_right_motor__b2);
+    e_obstacle__b0 -> !(!s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2);
+    !e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 <-> s_spec_output_move_mode__b0 && s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2;
+    !e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 -> !s_left_motor__b0 && !s_left_motor__b1 && !s_left_motor__b2 && s_right_motor__b0 && s_right_motor__b1 && !s_right_motor__b2;
+    e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 -> s_left_motor__b0 && !s_left_motor__b1 && !s_left_motor__b2 && !s_right_motor__b0 && !s_right_motor__b1 && s_right_motor__b2;
+    !(!e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 || e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2) -> !(!s_left_motor__b0 && !s_left_motor__b1 && s_left_motor__b2 || !s_right_motor__b0 && !s_right_motor__b1 && s_right_motor__b2 || s_left_motor__b0 && s_left_motor__b1 && !s_left_motor__b2 && s_right_motor__b0 && s_right_motor__b1 && !s_right_motor__b2);
+    !e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 || e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 -> !s_head_motor__b0 && s_head_motor__b1;
+    e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 && !e_obstacle__b0 -> !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2;
+    !e_input_move_mode__b0 && !e_input_move_mode__b1 && e_input_move_mode__b2 && !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && s_spec_output_move_mode__b2 -> !s_right_motor__b0 && s_right_motor__b1 && !s_right_motor__b2 && s_left_motor__b0 && s_left_motor__b1 && s_left_motor__b2 && s_head_motor__b0 && s_head_motor__b1 || !s_right_motor__b0 && s_right_motor__b1 && !s_right_motor__b2 && !s_left_motor__b0 && s_left_motor__b1 && !s_left_motor__b2 && !s_head_motor__b0 && s_head_motor__b1;
+    !e_button__b0 -> !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && !e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 || s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 || !s_spec_output_move_mode__b0 && s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && !e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 || s_spec_output_move_mode__b0 && s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 || !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && s_spec_output_move_mode__b2 && !e_input_move_mode__b0 && !e_input_move_mode__b1 && e_input_move_mode__b2 || !e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 || e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 || !e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2 || e_input_move_mode__b0 && e_input_move_mode__b1 && !e_input_move_mode__b2;
+    e_button__b0 && !e_input_move_mode__b0 && !e_input_move_mode__b1 && !e_input_move_mode__b2 && !e_obstacle__b0 -> !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && s_spec_output_move_mode__b2 && s_left_motor__b0 && !s_left_motor__b1 && s_left_motor__b2 && s_right_motor__b0 && !s_right_motor__b1 && s_right_motor__b2;
+    e_button__b0 && !e_input_move_mode__b0 && !e_input_move_mode__b1 && e_input_move_mode__b2 && !e_obstacle__b0 -> !s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && !s_spec_output_move_mode__b2 && !s_left_motor__b0 && s_left_motor__b1 && s_left_motor__b2 && !s_right_motor__b0 && s_right_motor__b1 && s_right_motor__b2;
+    !(e_button__b0 || !e_input_move_mode__b0 && !e_input_move_mode__b1 && e_input_move_mode__b2) -> !(!s_spec_output_move_mode__b0 && !s_spec_output_move_mode__b1 && s_spec_output_move_mode__b2);
+  }
+  GUARANTEE {
+    G(F(s_left_motor__b0 && s_left_motor__b1 && s_left_motor__b2));
+  }
+}

@@ -1,0 +1,32 @@
+INFO {
+  TITLE:       "codeSamples_v3un1simple_Forklift_unrealizable"
+  DESCRIPTION: "forklift/unrealizable/codeSamples_v3un1simple_Forklift_unrealizable.spectra at spectra-specs aa9ddb4, imported by scripts/import_spectra.py"
+  SEMANTICS:   Mealy,Strict
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    e_obstacle__b0;
+  }
+  OUTPUTS {
+    s_l_mot__b0;
+    s_l_mot__b1;
+    s_r_mot__b0;
+    s_r_mot__b1;
+  }
+  PRESET {
+    !s_l_mot__b0 && !s_l_mot__b1 && !s_r_mot__b0 && !s_r_mot__b1;
+  }
+  REQUIRE {
+    !s_l_mot__b0 && !s_l_mot__b1 && !s_r_mot__b0 && !s_r_mot__b1 -> !X(e_obstacle__b0) && !e_obstacle__b0 || X(e_obstacle__b0) && e_obstacle__b0;
+  }
+  ASSERT {
+    !s_l_mot__b1 || !s_l_mot__b0;
+    !s_r_mot__b1 || !s_r_mot__b0;
+    !e_obstacle__b0 -> !(s_l_mot__b0 && !s_l_mot__b1 && s_r_mot__b0 && !s_r_mot__b1);
+  }
+  GUARANTEE {
+    G(F(s_l_mot__b0 && !s_l_mot__b1 && s_r_mot__b0 && !s_r_mot__b1));
+  }
+}
