@@ -99,6 +99,8 @@ struct Ltl2tgbaStats {
     inline static std::size_t n_killed = 0;
 };
 
+struct ProcessResult;
+
 /// The two conjunct sets a specification formula was built from: those whose
 /// strengthening weakens the formula, and those whose strengthening
 /// strengthens it. Supplying them lets the checker answer some queries by
@@ -180,6 +182,17 @@ struct SymbolicStats {
     inline static std::size_t n_runs = 0;
     inline static double total_time_s = 0.0;
     inline static double total_cpu_s = 0.0;
+    /// Escalate backend only: queries ltlsynt had not decided within
+    /// `runtime.symbolic_escalate_after_ms` that were put to symgame. Each also
+    /// counts above as a run, a decline not sent, or a cached decline.
+    inline static std::size_t n_escalations = 0;
+    /// Of those, the queries symgame decided, so that no further ltlsynt
+    /// exec ran.
+    inline static std::size_t n_escalations_decided = 0;
+    /// Whether escalation stopped for the rest of the run, symgame having
+    /// decided too few of the first escalations, and after how many.
+    inline static bool escalation_stopped = false;
+    inline static std::size_t n_escalations_at_stop = 0;
 };
 
 /// What RealizabilityChecker's controller store did: the queries it answered
@@ -382,6 +395,12 @@ class RealizabilityChecker {
 
     /// Per-call wall-clock budget for the symbolic backend; zero disables it.
     static void set_symbolic_timeout(std::chrono::milliseconds timeout);
+    /// The escalate backend (`runtime.realizability_backend = "escalate"`):
+    /// ltlsynt first, and a query it has not decided after @p after goes to
+    /// symgame for at most @p budget. Off when @p enabled is false.
+    static void set_symbolic_escalation(bool enabled,
+                                        std::chrono::milliseconds after,
+                                        std::chrono::milliseconds budget);
 
     /// Whether a query with no environment inputs goes to the global
     /// SatisfiabilityChecker before ltlsynt. With no inputs the environment
@@ -440,7 +459,27 @@ class RealizabilityChecker {
     std::optional<bool> decide_symbolically(
         const std::vector<std::string>& inputs,
         const std::vector<std::string>& outputs,
-        const SpecificationSides& sides);
+        const SpecificationSides& sides, std::chrono::milliseconds timeout);
+    /// Runs @p command on @p formula_line as run_ltlsynt does, except that
+    /// under the escalate backend a query still undecided after
+    /// `runtime.symbolic_escalate_after_ms` is put to symgame first. Returns
+    /// symgame's verdict when it decided the query; otherwise nullopt, with
+    /// the ltlsynt result in @p result and @p reasked set as run_ltlsynt sets
+    /// it.
+    std::optional<bool> run_ltlsynt_escalating(
+        const std::vector<std::string>& command,
+        const std::string& formula_line, bool have_sides,
+        const std::vector<std::string>& inputs,
+        const std::vector<std::string>& outputs,
+        const SpecificationSides& sides, ProcessResult& result, bool& reasked);
+    /// Whether the escalate backend is on and has not stopped.
+    bool escalation_open();
+    /// Puts a query ltlsynt did not decide in its short attempt to symgame,
+    /// returning symgame's verdict, or nullopt for ltlsynt to resume.
+    std::optional<bool> escalate(const ProcessResult& short_attempt,
+                                 const std::vector<std::string>& inputs,
+                                 const std::vector<std::string>& outputs,
+                                 const SpecificationSides& sides);
     void check_shadow(const std::optional<bool>& symbolic,
                       const std::optional<bool>& engine,
                       const std::string& ltl_formula,

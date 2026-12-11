@@ -91,5 +91,13 @@ enum class GateRealizable : std::uint8_t { Towards, Free, Exchange };
 /// Symbolic tries the symbolic game first (tools/symgame) and falls back to
 /// ltlsynt on any query it declines, times out on or fails. Shadow asks both
 /// and ends the run on any query they decide differently, so the backend can be
-/// checked against ltlsynt on the queries a real run makes.
-enum class RealizabilityBackend : std::uint8_t { Ltlsynt, Symbolic, Shadow };
+/// checked against ltlsynt on the queries a real run makes. Escalate asks
+/// ltlsynt first and puts a query it has not decided after
+/// RuntimeConfig::symbolic_escalate_after to the symbolic game, resuming
+/// ltlsynt when the game gives no verdict.
+enum class RealizabilityBackend : std::uint8_t {
+    Ltlsynt,
+    Symbolic,
+    Shadow,
+    Escalate
+};

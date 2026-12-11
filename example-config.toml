@@ -196,9 +196,12 @@ mrs_lookahead_kill_grace_ms = 2000
 # Same answers, 4-5 ms less start-up a call.
 spot_server = true
 # 'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it
-# declines) or 'shadow' (both, ending the run if they disagree).
-realizability_backend = "ltlsynt"
+# declines), 'shadow' (both, ending the run if they disagree) or
+# 'escalate' (ltlsynt first, the symbolic game for its slow queries).
+realizability_backend = "escalate"
 symbolic_timeout_ms = 10000
+symbolic_escalate_after_ms = 250
+symbolic_escalate_budget_ms = 2000
 # 0.15, not 0.05: set while an ltl2tgba timeout still dropped its individual.
 max_scoring_failure_rate = 0.15
 

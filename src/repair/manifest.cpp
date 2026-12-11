@@ -58,7 +58,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 93;
+constexpr int k_schema_version = 94;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -324,7 +324,14 @@ nlohmann::json caches_json() {
                {"errors", SymbolicStats::n_errors},
                {"shadow_agreements", SymbolicStats::n_shadow_agreements},
                {"total_s", SymbolicStats::total_time_s},
-               {"total_cpu_s", SymbolicStats::total_cpu_s}}},
+               {"total_cpu_s", SymbolicStats::total_cpu_s},
+               // Escalate backend: queries put to symgame after ltlsynt's
+               // short attempt, those it decided, and whether (and after how
+               // many) escalation stopped for the rest of the run.
+               {"escalations", SymbolicStats::n_escalations},
+               {"escalations_decided", SymbolicStats::n_escalations_decided},
+               {"escalation_stopped", SymbolicStats::escalation_stopped},
+               {"escalations_at_stop", SymbolicStats::n_escalations_at_stop}}},
              {"controller_reuse",
               {{"attempts", ControllerReuseStats::n_attempts},
                {"hits", ControllerReuseStats::n_hits},

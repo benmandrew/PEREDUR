@@ -92,10 +92,16 @@ struct RuntimeConfig {
     bool spot_server_explicit = false;
     /// Which engine decides realizability queries; see RealizabilityBackend
     /// and "Symbolic realizability backend" in docs/dev/performance.md.
-    RealizabilityBackend realizability_backend = RealizabilityBackend::Ltlsynt;
+    RealizabilityBackend realizability_backend = RealizabilityBackend::Escalate;
     /// Per-call wall-clock budget for the symbolic backend; 0 disables it. A
     /// query that overruns it goes to ltlsynt with ltlsynt's own budget.
     std::chrono::milliseconds symbolic_timeout{10'000};
+    /// Escalate backend only: how long ltlsynt's first attempt runs before the
+    /// query is put to the symbolic game. 0 turns escalation off.
+    std::chrono::milliseconds symbolic_escalate_after{250};
+    /// Escalate backend only: the symbolic game's budget on an escalated
+    /// query, after which ltlsynt resumes.
+    std::chrono::milliseconds symbolic_escalate_budget{2'000};
     /// A fitness function that throws (in practice an external tool failing on
     /// one evolved formula) costs that individual rather than the whole run,
     /// and so does a per-generation filter check that throws (see

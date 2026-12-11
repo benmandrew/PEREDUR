@@ -258,6 +258,10 @@ DEFAULTS: dict = {
     # screen gate at 150 ms (see _final_sweep).
     "controller_reuse_min_guarantees": 10,
     "controller_reuse_min_screen_ms": 40,
+    # The engine that decides realizability queries, mirroring config.hpp.
+    # Emitted into [runtime] only when a sweep overrides it or --pin-vintage
+    # writes it (see make_toml); it is in VINTAGE_KEYS.
+    "realizability_backend": "escalate",
     # Scoring thread pool size. 0 is make_toml's "emit nothing" sentinel rather
     # than a mirror of config.hpp, whose default is available_parallelism() and
     # so has no literal to track. Emitted into [runtime] only when positive, so
@@ -383,6 +387,8 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         [f"controller_reuse_min_screen_ms = "
          f"{d['controller_reuse_min_screen_ms']}"]
         if "controller_reuse_min_screen_ms" in overrides else []) + (
+        [f'realizability_backend = "{d["realizability_backend"]}"']
+        if "realizability_backend" in overrides else []) + (
         [f"ltlsynt_timeout_ms = {d['ltlsynt_timeout_ms']}"]
         if d.get("ltlsynt_timeout_ms") else []) + (
         [f"ltl2tgba_timeout_ms = {d['ltl2tgba_timeout_ms']}"]
@@ -645,6 +651,7 @@ SWEEP_F: list[tuple[str, dict]] = _final_sweep()
 VINTAGE_KEYS: tuple[str, ...] = (
     "status_grading", "mrs_admission_order",
     "p_condition_type", "p_scope", "p_monotone", "gate_realizable",
+    "realizability_backend",
 )
 
 
