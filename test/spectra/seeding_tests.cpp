@@ -2,7 +2,9 @@
 // fault class occurs, an initial guarantee draws only system variables, a
 // pattern call is edited sideways alone, the encoding the reader locks is
 // never touched, every edit stays GR(1), and a mutant spliced into the
-// source reads as the same edit made on the parsed file.
+// source reads as the same edit made on the parsed file. The assumption
+// edits (spectra::assumption_edits) are checked the same way, with their
+// classes, their pools and their relation.
 
 #include <algorithm>
 #include <cstddef>
@@ -136,6 +138,63 @@ std::vector<spectra::internal::AstEdit> ast_edits(
     for (const std::size_t index : assumptions) {
         spectra::internal::AstEdit drop;
         drop.m_constraint = index;
+        drop.m_edit = "drop-assumption";
+        drop.m_drop = true;
+        out.push_back(drop);
+    }
+    return out;
+}
+
+// Four assumptions of different shapes, and two env and one sys enumeration
+// of one type, so that the pool rule shows.
+constexpr const char* k_asm_spec = R"(module assume
+
+type Mode = {IDLE, BUSY, DONE};
+
+env boolean req;
+env boolean cancel;
+env Mode m;
+env Mode n;
+sys boolean grant;
+sys boolean ack;
+sys Mode s;
+
+// Assumptions.
+asm start: ini !req & m = IDLE;
+asm G (req & cancel) -> next(!req | cancel);
+asm G grant -> next(m != BUSY);
+asm GF req | cancel;
+
+gar G req -> next(grant);
+gar GF grant | s = BUSY;
+)";
+
+// Every fault of every assumption of @p text, slot by slot.
+std::vector<SeededEdit> all_assumption_edits(const std::string& text) {
+    std::vector<SeededEdit> out;
+    for (std::size_t slot = 0; slot < spectra::assumption_count(text); ++slot) {
+        for (SeededEdit& edit : spectra::assumption_edits(text, slot)) {
+            out.push_back(std::move(edit));
+        }
+    }
+    return out;
+}
+
+// Every assumption fault of @p file made on the parsed file, in
+// all_assumption_edits' order.
+std::vector<spectra::internal::AstEdit> assumption_ast_edits(
+    const spectra::internal::File& file) {
+    std::vector<spectra::internal::AstEdit> out;
+    for (std::size_t i = 0; i < file.m_constraints.size(); ++i) {
+        if (!file.m_constraints[i].m_assumption) {
+            continue;
+        }
+        for (spectra::internal::AstEdit& edit :
+             spectra::internal::assumption_ast_edits(file, i)) {
+            out.push_back(std::move(edit));
+        }
+        spectra::internal::AstEdit drop;
+        drop.m_constraint = i;
         drop.m_edit = "drop-assumption";
         drop.m_drop = true;
         out.push_back(drop);
@@ -329,6 +388,208 @@ TEST(test_spliced_mutants_read_as_the_edit_in_memory) {
                     spectra::internal::apply_ast_edit(file, in_memory[k]), name)
                     .m_spec);
             expect(spliced == made, "round trip: " + name + " " +
+                                        edits[k].m_edit + " " +
+                                        edits[k].m_after);
+        }
+    }
+}
+
+TEST(test_assumption_classes) {
+    const std::vector<SeededEdit> edits = all_assumption_edits(k_asm_spec);
+    expect(spectra::assumption_count(k_asm_spec) == 4,
+           "assumption: four assumptions");
+    const std::set<std::string> expected = {
+        "drop-conjunct", "widen-literal", "narrow-literal",
+        "flip-literal",  "swap-signal",   "reverse-implication",
+        "change-value",  "drop-next",     "drop-assumption"};
+    expect(classes_of(edits) == expected,
+           "assumption: the weakening and sideways classes, and no other");
+    expect(has(edits, "drop-conjunct", "!req") &&
+               has(edits, "drop-conjunct", "(m = IDLE)"),
+           "assumption: drop-conjunct at the root");
+    expect(has(edits, "widen-literal", "((!req | cancel) & (m = IDLE))"),
+           "assumption: widen-literal at the root");
+    expect(has(edits, "narrow-literal",
+               "G (((req & m = IDLE) & cancel) -> next((!req | cancel)))") ||
+               has(edits, "narrow-literal",
+                   "G (((req & (m = IDLE)) & cancel) -> next((!req | "
+                   "cancel)))"),
+           "assumption: narrow-literal in an antecedent");
+    expect(has(edits, "widen-literal", "GF ((req | !cancel) | cancel)"),
+           "assumption: widen-literal in a justice assumption");
+    expect(has(edits, "flip-literal", "(req & (m = IDLE))"),
+           "assumption: flip-literal");
+    expect(has(edits, "change-value", "(!req & (m = BUSY))"),
+           "assumption: change-value");
+    expect(has(edits, "reverse-implication",
+               "G (next((!req | cancel)) -> (req & cancel))"),
+           "assumption: reverse-implication");
+    expect(has(edits, "drop-next", "G ((req & cancel) -> (!req | cancel))"),
+           "assumption: drop-next");
+    expect(has(edits, "drop-assumption", ""), "assumption: its drop");
+    for (const SeededEdit& edit : edits) {
+        expect(edit.m_assumption, "assumption: marked as an assumption edit");
+        const bool stronger = edit.m_relation == SeedRelation::Stronger;
+        const bool weakening =
+            edit.m_edit == "drop-conjunct" || edit.m_edit == "widen-literal" ||
+            edit.m_edit == "narrow-literal" || edit.m_edit == "drop-assumption";
+        expect(stronger == weakening,
+               "assumption: " + edit.m_edit +
+                   " relates the mutant to the base: " + edit.m_after);
+    }
+}
+
+TEST(test_assumption_leaves_out_strengthening_classes) {
+    for (const SeededEdit& edit : all_assumption_edits(k_asm_spec)) {
+        expect(edit.m_edit != "drop-disjunct" &&
+                   edit.m_edit != "drop-antecedent" &&
+                   edit.m_edit != "justice-to-safety",
+               "excluded: " + edit.m_edit + " strengthens the assumption");
+        const bool root_positive = edit.m_slot == 0 || edit.m_slot == 3;
+        expect(
+            !root_positive || edit.m_edit != "narrow-literal",
+            "excluded: narrow-literal at positive position: " + edit.m_after);
+        const bool justice = edit.m_before.rfind("GF ", 0) == 0;
+        expect(!justice || edit.m_drop || edit.m_after.rfind("GF ", 0) == 0,
+               "excluded: a justice assumption keeps its kind");
+    }
+}
+
+TEST(test_assumption_pool_rule) {
+    const std::vector<SeededEdit> edits = all_assumption_edits(k_asm_spec);
+    for (const SeededEdit& edit : edits) {
+        if (edit.m_drop) {
+            continue;
+        }
+        if (edit.m_slot == 0) {
+            expect(
+                edit.m_after.find("grant") == std::string::npos &&
+                    edit.m_after.find("ack") == std::string::npos &&
+                    edit.m_after.find("(s ") == std::string::npos &&
+                    edit.m_after.find("next") == std::string::npos,
+                "pool: an initial assumption reads env alone: " + edit.m_after);
+        }
+        expect(edit.m_after.find("next((s ") == std::string::npos &&
+                   edit.m_after.find("next(grant") == std::string::npos &&
+                   edit.m_after.find("next(ack") == std::string::npos,
+               "pool: no system variable under next: " + edit.m_after);
+        expect(edit.m_after.find("ack") == std::string::npos ||
+                   edit.m_edit == "swap-signal",
+               "pool: no system literal added: " + edit.m_after);
+    }
+    expect(has(edits, "swap-signal", "G (ack -> next((m != BUSY)))"),
+           "pool: a system variable in the current state swaps within sys");
+    expect(has(edits, "swap-signal", "G (grant -> next((n != BUSY)))"),
+           "pool: an env variable under next swaps within env");
+    expect(!has(edits, "swap-signal", "G (grant -> next((s != BUSY)))"),
+           "pool: never a system variable under next");
+    expect(has(edits, "swap-signal", "(!req & (n = IDLE))"),
+           "pool: an env enumeration swaps in an initial assumption");
+    expect(has(edits, "narrow-literal",
+               "G ((grant & (m = IDLE)) -> next((m != BUSY)))"),
+           "pool: m of narrow-literal is an env literal");
+}
+
+TEST(test_assumption_edits_splice_in_place) {
+    for (const SeededEdit& edit : all_assumption_edits(k_asm_spec)) {
+        const std::string mutant = spectra::apply_seeded_edit(k_asm_spec, edit);
+        expect(
+            mutant.find("// Assumptions.") != std::string::npos &&
+                mutant.find("gar G req -> next(grant);") != std::string::npos &&
+                mutant.find("gar GF grant | s = BUSY;") != std::string::npos,
+            "asm splice: comments and guarantees are kept as written");
+        expect(spectra::guarantee_count(mutant) == 2,
+               "asm splice: the guarantees are kept");
+        if (edit.m_drop) {
+            expect(spectra::assumption_count(mutant) == 3,
+                   "asm splice: the assumption is gone");
+            continue;
+        }
+        expect(spectra::assumption_count(mutant) == 4 &&
+                   mutant.find(edit.m_after + ";") != std::string::npos,
+               "asm splice: the edited body is in place: " + edit.m_after);
+        if (edit.m_slot == 0) {
+            expect(mutant.find("asm start: " + edit.m_after + ";") !=
+                       std::string::npos,
+                   "asm splice: the label is kept");
+        }
+    }
+    // A drop takes its slot out of the draw: the next step reads a file
+    // without it.
+    const std::vector<SeededEdit> last =
+        spectra::assumption_edits(k_asm_spec, 3);
+    const std::string dropped =
+        spectra::apply_seeded_edit(k_asm_spec, last.back());
+    expect(last.back().m_drop && spectra::assumption_count(dropped) == 3,
+           "asm splice: the drop is the slot's last fault");
+    for (const SeededEdit& edit : all_assumption_edits(dropped)) {
+        expect(edit.m_before != last.back().m_before,
+               "asm splice: a dropped assumption is never edited");
+    }
+}
+
+TEST(test_assumption_edits_stay_gr1_and_readable) {
+    std::vector<std::string> texts = {k_spec, k_asm_spec};
+    for (const std::string& name : vendored_bases()) {
+        texts.push_back(read_example(name));
+    }
+    texts.push_back(read_example("SimpleVehicle_VehicleSpec_202"));
+    for (const std::string& text : texts) {
+        const spectra::internal::File file =
+            spectra::internal::parse_file(text);
+        for (const spectra::internal::AstEdit& edit :
+             assumption_ast_edits(file)) {
+            if (edit.m_drop) {
+                continue;
+            }
+            const spectra::internal::KindedExpr& before =
+                file.m_constraints[edit.m_constraint].m_body;
+            expect(!spectra::internal::is_gr1(before) ||
+                       spectra::internal::is_gr1(edit.m_body),
+                   "asm gr1: " + edit.m_edit + " keeps its nesting of next");
+            expect(spectra::internal::adds_no_forbidden_read(file, before,
+                                                             edit.m_body),
+                   "asm gr1: " + edit.m_edit +
+                       " reads no system variable an assumption may not");
+            expect(!spectra::internal::forbidden_assumption_reads(file, before)
+                           .empty() ||
+                       spectra::internal::forbidden_assumption_reads(
+                           file, edit.m_body)
+                           .empty(),
+                   "asm gr1: " + edit.m_edit +
+                       " keeps a legal assumption "
+                       "legal");
+            expect(edit.m_body.m_kind == before.m_kind,
+                   "asm gr1: " + edit.m_edit + " keeps the kind");
+        }
+        for (const SeededEdit& edit : all_assumption_edits(text)) {
+            spectra::read(spectra::apply_seeded_edit(text, edit), "base");
+        }
+    }
+}
+
+TEST(test_spliced_assumption_edits_read_as_the_edit_in_memory) {
+    for (const std::string& name : vendored_bases()) {
+        const std::string text = read_example(name);
+        const spectra::internal::File file =
+            spectra::internal::parse_file(text);
+        const std::vector<SeededEdit> edits = all_assumption_edits(text);
+        const std::vector<spectra::internal::AstEdit> in_memory =
+            assumption_ast_edits(file);
+        expect(edits.size() == in_memory.size() &&
+                   edits.size() > spectra::assumption_count(text),
+               "asm round trip: " + name + " lists the same faults");
+        for (std::size_t k = 0; k < edits.size(); ++k) {
+            expect(edits[k].m_edit == in_memory[k].m_edit,
+                   "asm round trip: the same order");
+            const std::string spliced = tlsf::write(
+                spectra::read(spectra::apply_seeded_edit(text, edits[k]), name)
+                    .m_spec);
+            const std::string made = tlsf::write(
+                spectra::internal::read_parsed(
+                    spectra::internal::apply_ast_edit(file, in_memory[k]), name)
+                    .m_spec);
+            expect(spliced == made, "asm round trip: " + name + " " +
                                         edits[k].m_edit + " " +
                                         edits[k].m_after);
         }

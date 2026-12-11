@@ -254,6 +254,16 @@ struct Variant {
 
 using Pool = std::vector<const VarInfo*>;
 
+// The variables one constraint's edits draw from: m_literals for the `m` of
+// `narrow-literal` and `widen-literal`, m_swaps for `swap-signal` in the
+// current state, and m_swaps_next for it under `next`. A guarantee's three
+// are one pool; an assumption's keep it a GR(1) assumption.
+struct Pools {
+    Pool m_literals;
+    Pool m_swaps;
+    Pool m_swaps_next;
+};
+
 class Seeder {
    public:
     explicit Seeder(const File& file) : m_file(file), m_low(file) {
@@ -271,17 +281,23 @@ class Seeder {
             m_predicates.insert(name);
         }
         for (const Constraint& constraint : file.m_constraints) {
-            if (!constraint.m_assumption) {
-                m_guarantees.insert(print_body(constraint.m_body));
-            }
+            (constraint.m_assumption ? m_assumptions : m_guarantees)
+                .insert(print_body(constraint.m_body));
         }
     }
 
+    // The in-place edits of the constraint at m_constraints[@p index]. An
+    // assumption's body is in negative position in the specification, so
+    // its root is seeded at negative polarity: every class whose relation is
+    // Stronger weakens the assumption, and none strengthens it.
     std::vector<AstEdit> edits(std::size_t index) {
         const Constraint& constraint = m_file.m_constraints.at(index);
-        assert(!constraint.m_assumption);
+        const bool assumption = constraint.m_assumption;
         const KindedExpr& body = constraint.m_body;
-        const Pool pool = pool_for(body.m_kind);
+        const Pools pools = assumption ? assumption_pools(body.m_kind)
+                                       : guarantee_pools(body.m_kind);
+        const std::set<std::string>& others =
+            assumption ? m_assumptions : m_guarantees;
         std::vector<Variant> variants;
         const bool pattern_call = body.m_expr->m_op == Expr::Op::Call &&
                                   m_predicates.count(body.m_expr->m_name) == 0;
@@ -290,18 +306,22 @@ class Seeder {
         const auto keep = [&](std::string edit, KindedExpr edited,
                               tlsf::SeedRelation relation) {
             assert(!is_gr1(body) || is_gr1(edited));
+            assert(!assumption || adds_no_forbidden_read(m_file, body, edited));
             const std::string shown = print_body(edited);
-            if (m_guarantees.count(shown) != 0 || !seen.insert(shown).second) {
+            if (others.count(shown) != 0 || !seen.insert(shown).second) {
                 return;
             }
             out.push_back(
                 {index, std::move(edit), std::move(edited), false, relation});
         };
-        if (body.m_kind == ConstraintKind::Justice && !pattern_call) {
+        if (!assumption && body.m_kind == ConstraintKind::Justice &&
+            !pattern_call) {
             keep("justice-to-safety", {ConstraintKind::Safety, body.m_expr},
                  tlsf::SeedRelation::Stronger);
         }
-        edits_of(body.m_expr, Polarity::Positive, pool, variants);
+        edits_of(body.m_expr,
+                 assumption ? Polarity::Negative : Polarity::Positive, pools,
+                 false, variants);
         for (Variant& variant : variants) {
             keep(std::move(variant.m_edit),
                  {body.m_kind, std::move(variant.m_expr)}, variant.m_relation);
@@ -316,6 +336,7 @@ class Seeder {
     std::set<std::string> m_bool_defines;
     std::set<std::string> m_predicates;
     std::set<std::string> m_guarantees;
+    std::set<std::string> m_assumptions;
 
     // Whether the define @p name is Boolean. One the lowering cannot read
     // alone is no literal.
@@ -341,6 +362,33 @@ class Seeder {
             }
         }
         return pool;
+    }
+
+    [[nodiscard]] Pools guarantee_pools(ConstraintKind kind) const {
+        const Pool pool = pool_for(kind);
+        return {pool, pool, pool};
+    }
+
+    // An assumption's pools: `m`, and a variable swapped under `next`, are
+    // `env` variables, and a system variable in the current state of a
+    // safety or justice assumption may be swapped for another of its kind.
+    // So no edit makes an assumption read what GR(1) forbids it.
+    [[nodiscard]] Pools assumption_pools(ConstraintKind kind) const {
+        Pools pools;
+        for (const VarInfo& var : m_low.m_vars) {
+            if (!var.m_type.m_dims.empty()) {
+                continue;
+            }
+            const bool system = var.m_kind == "sys" || var.m_kind == "aux";
+            if (var.m_kind == "env") {
+                pools.m_literals.push_back(&var);
+                pools.m_swaps.push_back(&var);
+                pools.m_swaps_next.push_back(&var);
+            } else if (system && kind != ConstraintKind::Ini) {
+                pools.m_swaps.push_back(&var);
+            }
+        }
+        return pools;
     }
 
     [[nodiscard]] const VarInfo* scalar(const std::string& name) const {
@@ -436,11 +484,12 @@ class Seeder {
     }
 
     static void literal_edits(const ExprPtr& expr, const Literal& lit,
-                              Polarity polarity, const Pool& pool,
-                              std::vector<Variant>& out) {
+                              Polarity polarity, const Pools& pools,
+                              bool under_next, std::vector<Variant>& out) {
         if (polarity != Polarity::Indeterminate) {
             const bool narrow = polarity == Polarity::Positive;
-            for (const ExprPtr& other : other_literals(pool, lit.m_name)) {
+            for (const ExprPtr& other :
+                 other_literals(pools.m_literals, lit.m_name)) {
                 out.push_back({narrow ? "narrow-literal" : "widen-literal",
                                make_node(Expr::Op::Binary, {expr, other},
                                          narrow ? "&" : "|"),
@@ -466,7 +515,9 @@ class Seeder {
                     {"drop-next", build(now), tlsf::SeedRelation::Sideways});
             }
         }
-        for (const VarInfo* var : swap_targets(lit.m_var, pool)) {
+        const Pool& swaps =
+            under_next || lit.m_next ? pools.m_swaps_next : pools.m_swaps;
+        for (const VarInfo* var : swap_targets(lit.m_var, swaps)) {
             Literal swapped = lit;
             swapped.m_var = var;
             swapped.m_name = var->m_name;
@@ -522,12 +573,13 @@ class Seeder {
     }
 
     // Every single edit of @p ptr, its root's first and then its children's
-    // left to right, each rebuilt into the whole.
-    void edits_of(const ExprPtr& ptr, Polarity polarity, const Pool& pool,
-                  std::vector<Variant>& out) const {
+    // left to right, each rebuilt into the whole. @p under_next: whether
+    // @p ptr is under `next`.
+    void edits_of(const ExprPtr& ptr, Polarity polarity, const Pools& pools,
+                  bool under_next, std::vector<Variant>& out) const {
         const Expr& expr = *ptr;
         if (const std::optional<Literal> lit = literal_of(expr)) {
-            literal_edits(ptr, *lit, polarity, pool, out);
+            literal_edits(ptr, *lit, polarity, pools, under_next, out);
             return;
         }
         std::vector<Polarity> polarities(expr.m_args.size(), polarity);
@@ -565,8 +617,9 @@ class Seeder {
             case Expr::Op::Id:
                 // A non-Boolean variable, as in `a != b` or a predicate's
                 // argument.
-                for (const VarInfo* var :
-                     swap_targets(scalar(expr.m_name), pool)) {
+                for (const VarInfo* var : swap_targets(
+                         scalar(expr.m_name),
+                         under_next ? pools.m_swaps_next : pools.m_swaps)) {
                     out.push_back({"swap-signal", make_id(var->m_name),
                                    tlsf::SeedRelation::Sideways});
                 }
@@ -577,7 +630,8 @@ class Seeder {
         }
         for (std::size_t i = 0; i < expr.m_args.size(); ++i) {
             std::vector<Variant> inner;
-            edits_of(expr.m_args[i], polarities[i], pool, inner);
+            edits_of(expr.m_args[i], polarities[i], pools,
+                     under_next || expr.m_op == Expr::Op::Next, inner);
             for (Variant& variant : inner) {
                 variant.m_expr = with_arg(expr, i, std::move(variant.m_expr));
                 out.push_back(std::move(variant));
@@ -654,7 +708,52 @@ bool is_gr1(const KindedExpr& body) {
 
 std::vector<AstEdit> guarantee_ast_edits(const File& file,
                                          std::size_t constraint) {
+    assert(!file.m_constraints.at(constraint).m_assumption);
     return Seeder(file).edits(constraint);
+}
+
+std::vector<AstEdit> assumption_ast_edits(const File& file,
+                                          std::size_t constraint) {
+    assert(file.m_constraints.at(constraint).m_assumption);
+    return Seeder(file).edits(constraint);
+}
+
+// Names are matched as written, not resolved through scopes: a quantifier
+// variable or a parameter named as a system variable counts as one, and a
+// define or predicate is not looked into. Both sides of an edit are read
+// the same way, and no edit adds a quantifier, a call or a define, so the
+// comparison in Seeder::edits holds on every file the reader accepts.
+std::set<std::string> forbidden_assumption_reads(const File& file,
+                                                 const KindedExpr& body) {
+    std::set<std::string> system;
+    for (const VarDecl& var : file.m_vars) {
+        if (var.m_kind == "sys" || var.m_kind == "aux") {
+            system.insert(var.m_name);
+        }
+    }
+    const bool initial = body.m_kind == ConstraintKind::Ini;
+    std::set<std::string> out;
+    const auto walk = [&system, &out, initial](const auto& self,
+                                               const Expr& expr,
+                                               bool under_next) -> void {
+        if (expr.m_op == Expr::Op::Id && system.count(expr.m_name) != 0 &&
+            (initial || under_next)) {
+            out.insert(expr.m_name);
+        }
+        const bool next = under_next || expr.m_op == Expr::Op::Next;
+        for (const ExprPtr& arg : expr.m_args) {
+            self(self, *arg, next);
+        }
+    };
+    walk(walk, *body.m_expr, false);
+    return out;
+}
+
+bool adds_no_forbidden_read(const File& file, const KindedExpr& before,
+                            const KindedExpr& after) {
+    const std::set<std::string> had = forbidden_assumption_reads(file, before);
+    const std::set<std::string> has = forbidden_assumption_reads(file, after);
+    return std::includes(had.begin(), had.end(), has.begin(), has.end());
 }
 
 File apply_ast_edit(File file, const AstEdit& edit) {
@@ -693,6 +792,7 @@ SeededEdit to_public(const File& file, std::size_t slot, const AstEdit& edit) {
     const Constraint& constraint = file.m_constraints[edit.m_constraint];
     SeededEdit out;
     out.m_drop = edit.m_drop;
+    out.m_assumption = constraint.m_assumption;
     out.m_slot = slot;
     out.m_name = constraint.m_name;
     out.m_edit = edit.m_edit;
@@ -704,16 +804,21 @@ SeededEdit to_public(const File& file, std::size_t slot, const AstEdit& edit) {
     return out;
 }
 
+SeededEdit drop_of(const File& file, std::size_t slot, std::size_t constraint) {
+    AstEdit drop;
+    drop.m_constraint = constraint;
+    drop.m_edit = "drop-assumption";
+    drop.m_drop = true;
+    drop.m_relation = tlsf::SeedRelation::Stronger;
+    return to_public(file, slot, drop);
+}
+
 std::vector<SeededEdit> drops_of(const File& file) {
     std::vector<SeededEdit> out;
     const std::vector<std::size_t> assumptions = positions(file, true);
+    out.reserve(assumptions.size());
     for (std::size_t slot = 0; slot < assumptions.size(); ++slot) {
-        AstEdit drop;
-        drop.m_constraint = assumptions[slot];
-        drop.m_edit = "drop-assumption";
-        drop.m_drop = true;
-        drop.m_relation = tlsf::SeedRelation::Stronger;
-        out.push_back(to_public(file, slot, drop));
+        out.push_back(drop_of(file, slot, assumptions[slot]));
     }
     return out;
 }
@@ -755,9 +860,27 @@ std::vector<SeededEdit> assumption_drops(const std::string& text) {
     return drops_of(internal::parse_file(text));
 }
 
+std::size_t assumption_count(const std::string& text) {
+    return positions(internal::parse_file(text), true).size();
+}
+
+std::vector<SeededEdit> assumption_edits(const std::string& text,
+                                         std::size_t slot) {
+    const File file = internal::parse_file(text);
+    const std::size_t constraint = positions(file, true).at(slot);
+    std::vector<SeededEdit> out;
+    for (const AstEdit& edit :
+         internal::assumption_ast_edits(file, constraint)) {
+        out.push_back(to_public(file, slot, edit));
+    }
+    out.push_back(drop_of(file, slot, constraint));
+    return out;
+}
+
 std::string apply_seeded_edit(const std::string& text, const SeededEdit& edit) {
     const File file = internal::parse_file(text);
-    const std::vector<std::size_t> slots = positions(file, edit.m_drop);
+    const std::vector<std::size_t> slots =
+        positions(file, edit.m_assumption || edit.m_drop);
     if (edit.m_slot >= slots.size()) {
         throw std::invalid_argument("no constraint " +
                                     std::to_string(edit.m_slot) + " to edit");

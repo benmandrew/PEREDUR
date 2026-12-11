@@ -6,6 +6,7 @@
 // use them to check that a spliced mutant reads as the edit made in memory.
 
 #include <cstddef>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,23 @@ struct AstEdit {
 /// The faults of the guarantee at m_constraints[@p constraint] of @p file.
 std::vector<AstEdit> guarantee_ast_edits(const File& file,
                                          std::size_t constraint);
+
+/// The in-place faults of the assumption at m_constraints[@p constraint] of
+/// @p file; its drop is not among them.
+std::vector<AstEdit> assumption_ast_edits(const File& file,
+                                          std::size_t constraint);
+
+/// The system variables (`sys` or `aux`) that @p body, read as an
+/// assumption of @p file, reads where GR(1) forbids it: under `next`, or
+/// anywhere in an initial one. Names are matched as written, and defines
+/// and predicates are not looked into.
+std::set<std::string> forbidden_assumption_reads(const File& file,
+                                                 const KindedExpr& body);
+
+/// Whether @p after reads no forbidden system variable that @p before does
+/// not, by forbidden_assumption_reads.
+bool adds_no_forbidden_read(const File& file, const KindedExpr& before,
+                            const KindedExpr& after);
 
 /// @p file with @p edit applied: the body replaced, or the constraint
 /// erased.
