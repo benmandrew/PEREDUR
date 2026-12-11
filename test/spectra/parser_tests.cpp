@@ -1,17 +1,21 @@
 #include <chrono>
 #include <cstddef>
+#include <fstream>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "prop_formula.hpp"
+#include "runner/black.hpp"
 #include "runner/ltlfilt.hpp"
 #include "spectra/reader.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 #include "tlsf/document.hpp"
+#include "tlsf/filter.hpp"
 #include "tlsf/specification.hpp"
 
 namespace {
@@ -168,6 +172,61 @@ TEST(test_prev_in_a_guarantee_is_shifted) {
     expect(spec.m_preset.empty(), "prev: the step-0 instance is valid");
     expect(holds(spec.m_assert, {"e_a -> X s_b"}),
            "prev: the constraint is read one step on: " + shown(spec.m_assert));
+}
+
+// The step-0 instance of `G ((c | PREV(a)) -> next(b))` is `c -> X b`, which
+// the initial assumption `!c` makes redundant. The two parts share a group, so
+// the vacuity checks judge the constraint whole and keep it; a constraint read
+// as one part has no group.
+TEST(test_prev_split_parts_share_a_group) {
+    const spectra::Reading reading = read(
+        "env boolean a;\n"
+        "env boolean c;\n"
+        "sys boolean b;\n"
+        "asm ini !c;\n"
+        "gar G (c | PREV(a)) -> next(b);\n"
+        "gar G a -> b;\n");
+    const tlsf::Specification& spec = reading.m_spec;
+    expect(holds(spec.m_preset, {"e_c -> X s_b"}),
+           "prev group: the step-0 instance is kept: " + shown(spec.m_preset));
+    expect(spec.m_assert.size() == 2,
+           "prev group: two ASSERT parts: " + shown(spec.m_assert));
+    expect(spec.m_preset[0].m_group != 0 &&
+               spec.m_preset[0].m_group == spec.m_assert[0].m_group,
+           "prev group: the parts of the split constraint share a group");
+    expect(spec.m_assert[1].m_group == 0,
+           "prev group: an unsplit constraint stands alone");
+    expect(spec.m_initially[0].m_group == 0,
+           "prev group: an initial constraint stands alone");
+    SatisfiabilityChecker checker;
+    expect(!tlsf_has_guarantee_valid_under_assumptions(spec, checker),
+           "prev group: a redundant step instance does not make the "
+           "constraint vacuous");
+    tlsf::Specification alone = spec;
+    alone.m_preset[0].m_group = 0;
+    expect(tlsf_has_guarantee_valid_under_assumptions(alone, checker),
+           "prev group: judged alone, the step instance is vacuous");
+}
+
+// PCar 888 (SYNTECH15): the step-0 copy of the PREV guarantee at line 85 reads
+// `parkResult = PARALLEL`, which the initial assumption `parkResult = NA`
+// falsifies. Judged alone, it made every candidate that kept it vacuous.
+TEST(test_pcar_prev_guarantee_is_not_vacuous) {
+    const std::string path =
+        std::string(PEREDUR_EXAMPLES_DIR) +
+        "/spectra-syntech/SYNTECH15/unrealizable/"
+        "PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_unrealizable."
+        "spectra";
+    const std::ifstream input(path);
+    if (!input) {
+        fail("cannot read " + path);
+    }
+    std::stringstream text;
+    text << input.rdbuf();
+    const spectra::Reading reading = spectra::read(text.str(), "pcar");
+    SatisfiabilityChecker checker;
+    expect(!tlsf_has_guarantee_valid_under_assumptions(reading.m_spec, checker),
+           "pcar: no guarantee is vacuous under the assumptions");
 }
 
 TEST(test_prev_shifts_an_assumption_reading_the_past_system) {

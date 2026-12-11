@@ -52,6 +52,13 @@ struct SectionEntry {
     /// The Spectra reader locks the conjuncts that define its encoding (integer
     /// ranges, auxiliary atoms). A `.tlsf` input has none.
     bool m_locked = false;
+    /// The source constraint this conjunct is one part of, shared by every
+    /// part of it, or 0 for a conjunct that stands alone. The Spectra reader
+    /// splits a safety constraint holding `PREV` into step instances in PRESET
+    /// and a shifted part in ASSERT; the vacuity checks judge those parts
+    /// together, since one step instance can be redundant while the
+    /// constraint is not. A `.tlsf` input has no groups.
+    std::uint32_t m_group = 0;
 
     // Implicit on purpose: it keeps every site that builds a section out of
     // formulae — the parser and the test fixtures — working unchanged, while
@@ -219,6 +226,11 @@ struct hash<tlsf::Specification> {
                 // hashes exactly as it did before locks existed.
                 if (entry.m_locked) {
                     seed = hash_combine(seed, std::hash<bool>{}(true));
+                }
+                // Likewise only when set.
+                if (entry.m_group != 0) {
+                    seed = hash_combine(
+                        seed, std::hash<std::uint32_t>{}(entry.m_group));
                 }
             }
             return seed;
