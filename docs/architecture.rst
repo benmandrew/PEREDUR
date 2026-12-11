@@ -133,7 +133,7 @@ Binaries
   Compares a directory of repairs against a directory of known-ideal ones, under the assume-guarantee implication order.
 
 ``mucs``
-  Extracts a minimal unrealisable core from a TLSF specification.  TLSF only.
+  Extracts a minimal unrealisable core from a TLSF specification, or a Spectra one read as TLSF.  No FRETISH or PSP.
 
 ``maximal``
   Reports which specifications in a set are maximal under the implication order, then quotients the survivors by mutual implication.  Takes any directory of specification files, so a foreign tool's output can be measured on the definition ``peredur`` applies to its own.  Both front ends, selected by the extension present as ``compare`` selects, since a maximality curve over a FRETISH campaign reads the same accumulated candidates a TLSF one does.  The two oracles ask the same question under one ``implication_order``: the pair order compares the two sides apart (on TLSF, section by section), and the implication order lowers a whole specification to one formula and asks a complete query. A count from one format is comparable with a count from the other only under the same order.

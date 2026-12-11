@@ -87,7 +87,7 @@ The stage has no row in the correctness table, so the output gate does not re-ap
 
 Binaries: `peredur` (genetic repair), `realize`, `compare`, `ltl`, `mucs`, `maximal`; run each with `--help` for flags.
 
-`mucs` prints a *minimal unrealizable core* (MUC): the smallest subset of the guarantee-side sections (PRESET, ASSERT, GUARANTEE) that stays unrealizable against the full environment side (INITIALLY, REQUIRE, ASSUME). It uses QuickXplain over `ltlsynt`, prints `REALIZABLE (no core)` for a realizable input, and is TLSF-only.
+`mucs` prints a *minimal unrealizable core* (MUC): the smallest subset of the guarantee-side sections (PRESET, ASSERT, GUARANTEE) that stays unrealizable against the full environment side (INITIALLY, REQUIRE, ASSUME). It uses QuickXplain over `ltlsynt`, prints `REALIZABLE (no core)` for a realizable input, and reads only TLSF, or Spectra through the native importer.
 
 TLSF repair evolves the whole specification (`run_monolithic`, `src/tlsf/repair_modes.cpp`). The order-directed keys apply as on FRETISH and PSP: `maximality_demotion` and `maximality_removal`, `novelty` and `novelty_tiebreak`, `climb_output` with `climb_orders`, and `blame_targeted_slots` with `blame_realizable`, which narrow inside `tlsf_mutate` ("Blame-targeted slot choice" in `docs/dev/operators.md`). As on FRETISH and PSP, every run counts the final front's gutted members into `run.json`'s `final_front`, whether or not `maximality_demotion` is on (schema 89). A MUC-guided loop, `[tlsf] repair_mode = "muc"`, evolved a core and reintegrated it with the non-core guarantees; it was removed on 2026-10-30, the `2026-07-21` campaign having found it halved pooled `implies_ideal` (see "Config vintage" in `docs/dev/config-and-provenance.md`).
 

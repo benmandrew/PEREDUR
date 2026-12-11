@@ -15,17 +15,21 @@
 namespace {
 
 void print_usage(const char* prog) {
-    std::cerr << "Usage: " << prog << " <spec.json|spec.tlsf|spec.psp> [...]\n"
-              << "\n"
-              << "Prints the LTL formulae for each requirement in a "
-                 "specification.\n"
-              << "FRETISH JSON prints each requirement's LTL; a basic-TLSF\n"
-              << "(.tlsf) input prints each non-empty section's formulae and\n"
-              << "the combined lowering. A PSP (.psp) input prints each\n"
-              << "requirement in structured English and its LTL.\n"
-              << "\n"
-              << "  --version  Print the git commit this binary was built "
-                 "from.\n";
+    std::cerr
+        << "Usage: " << prog
+        << " <spec.json|spec.tlsf|spec.spectra|spec.psp> [...]\n"
+        << "\n"
+        << "Prints the LTL formulae for each requirement in a "
+           "specification.\n"
+        << "FRETISH JSON prints each requirement's LTL; a basic-TLSF\n"
+        << "(.tlsf) input prints each non-empty section's formulae and\n"
+        << "the combined lowering. A Spectra (.spectra) input prints the\n"
+        << "sections of the TLSF the native importer lowers it to. A PSP\n"
+        << "(.psp) input prints each requirement in structured English\n"
+        << "and its LTL.\n"
+        << "\n"
+        << "  --version  Print the git commit this binary was built "
+           "from.\n";
 }
 
 void print_tlsf_ltl(const std::string& path, bool show_path) {

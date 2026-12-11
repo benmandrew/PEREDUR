@@ -20,12 +20,14 @@ constexpr SolverFlags k_flags{SolverFlags::Timeout::Ltlsynt, false};
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
-        << " [--timeout S] [--no-spot-server] <spec.tlsf>\n"
+        << " [--timeout S] [--no-spot-server] <spec.tlsf|spec.spectra>\n"
         << "\n"
         << "Extracts a minimal unrealizable core (MUC) from an unrealizable\n"
-        << "basic-TLSF specification: the smallest subset of the guarantee-\n"
-        << "side sections (PRESET, ASSERT, GUARANTEE) that stays unrealizable\n"
-        << "against the full, unchanged environment side. Prints REALIZABLE\n"
+        << "basic-TLSF (.tlsf) or Spectra (.spectra) specification. A\n"
+        << "Spectra file is read as TLSF, through the native importer. The\n"
+        << "core is the smallest subset of the guarantee-side sections\n"
+        << "(PRESET, ASSERT, GUARANTEE) that stays unrealizable against the\n"
+        << "full, unchanged environment side. Prints REALIZABLE\n"
         << "(no core) when the input is already realizable.\n"
         << "Exits 0 on success, 1 on error. A subset probe that runs out of\n"
         << "--timeout reads as unrealizable and marks the core provisional.\n"
