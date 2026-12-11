@@ -1,0 +1,18 @@
+name = "2026-12-11-escalate-short"
+branch = "campaign/escalate-short"
+profile = "escalate-short"
+description = "Does realizability_backend = \"escalate\" keep repair quality while cutting wall time? Sweep E (sweep F's no-gate under ltlsynt and under escalate) at seeds 0-4, 3600 s cap, 2 threads a run, on 9 subjects, on feat/escalate-backend (PR #372) plus this profile. See PLAN.md (user, 2026-12-11)."
+
+hosts = { av3 = "0-4" }
+
+build = "sh -c 'taskset -c 0-31 cmake --build build-release -j 24'"
+
+configs = "python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage --sweeps E --schemes nsga2-apportion --parallel 2 --out-dir experiments/configs-escalate-short"
+
+# 90 runs. Ventilator and the arbiter are expected at the cap in both arms
+# (20 runs, 20 h), the rest at minutes: about three hours at 14 jobs.
+[[phases]]
+name = "runs"
+profile = "escalate-short"
+confine = { av3 = { cpus = "0-31", memory_max = "100G" } }
+jobs = 14

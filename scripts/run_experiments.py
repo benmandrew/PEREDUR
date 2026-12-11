@@ -531,6 +531,15 @@ TOOLING_ERROR_RELATION = "tooling-error"
 # 2026-10-30. Every campaign that ran them vendors the run_experiments.py that
 # defines them, so reproduce one from its archive at the revision it names.
 # Never reuse those names for a new profile.
+# The subjects of experiments/2026-12-11-escalate-short.
+ESCALATE_SHORT_SPECS: tuple[str, ...] = (
+    "lift-plus-cruise-full", "ventilator-controller",
+    "sc-full-arbiter-unreal1-pb-2-26-pe",
+    "humanoid-503", "humanoid-742", "pcar-v2-888",
+    "fsm-lmcps", "liquid-mixer", "valu3s-uc6",
+)
+
+
 PROFILES: dict[str, dict] = {
     # The head-to-head at AuRUS's own budget. Separate from the retired
     # `h2h-tlsf` profile in every path it writes, because it differs from that
@@ -945,6 +954,29 @@ PROFILES: dict[str, dict] = {
     # final population with the accumulated repairs it lost; the stream
     # variant (2026-11-30-maximal-output-smoke-stream) takes that union's
     # maximal set from the in-search stream instead of screening it again.
+    # The escalate realizability backend against ltlsynt
+    # (experiments/2026-12-11-escalate-short): sweep E, which is sweep F's
+    # no-gate under each backend, at seeds 0-4 on the subjects whose queries
+    # escalate (lift, ventilator, the TLSF arbiter and humanoids) and on three
+    # small FRETISH subjects whose queries never reach the 250 ms first
+    # attempt. Capped at 3600 s a run so the pass ends in about three hours.
+    "escalate-short": {
+        "schemes": ["nsga2-apportion"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["E"],
+        "levels": {"E": ["ltlsynt", "escalate"]},
+        "specs": list(ESCALATE_SHORT_SPECS),
+        "seeds": list(range(5)),
+        "timeout_caps": {s: 3600 for s in ESCALATE_SHORT_SPECS},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-escalate-short",
+        "results_dir": EXPERIMENTS_DIR / "results-escalate-short",
+        "results_csv": EXPERIMENTS_DIR / "results-escalate-short.csv",
+        "default_jobs": 14,
+    },
     **{f"maximal-output-smoke-{variant}{half}": {
         "schemes": ["nsga2-apportion"],
         "weakenings": ["wkoff"],

@@ -258,6 +258,10 @@ DEFAULTS: dict = {
     # screen gate at 150 ms (see _final_sweep).
     "controller_reuse_min_guarantees": 10,
     "controller_reuse_min_screen_ms": 40,
+    # The engine that decides realizability queries, mirroring config.hpp.
+    # Emitted into [runtime] only when a sweep overrides it (see make_toml).
+    # Sweep E varies it.
+    "realizability_backend": "ltlsynt",
     # Scoring thread pool size. 0 is make_toml's "emit nothing" sentinel rather
     # than a mirror of config.hpp, whose default is available_parallelism() and
     # so has no literal to track. Emitted into [runtime] only when positive, so
@@ -383,6 +387,8 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         [f"controller_reuse_min_screen_ms = "
          f"{d['controller_reuse_min_screen_ms']}"]
         if "controller_reuse_min_screen_ms" in overrides else []) + (
+        [f'realizability_backend = "{d["realizability_backend"]}"']
+        if "realizability_backend" in overrides else []) + (
         [f"ltlsynt_timeout_ms = {d['ltlsynt_timeout_ms']}"]
         if d.get("ltlsynt_timeout_ms") else []) + (
         [f"ltl2tgba_timeout_ms = {d['ltl2tgba_timeout_ms']}"]
@@ -633,6 +639,15 @@ def _final_sweep() -> list[tuple[str, dict]]:
 
 SWEEP_F: list[tuple[str, dict]] = _final_sweep()
 
+# Sweep E: sweep F's no-gate (the paper's full engine) under the default
+# ltlsynt backend and under the escalate backend, which hands a query ltlsynt
+# has not decided in 250 ms to symgame (experiments/2026-12-11-escalate-short).
+# Both arms state the key, so neither inherits a default a later commit moves.
+SWEEP_E: list[tuple[str, dict]] = [
+    (backend, {**dict(SWEEP_F)["no-gate"], "realizability_backend": backend})
+    for backend in ("ltlsynt", "escalate")
+]
+
 # Keys whose built-in default has changed at least once since campaigns began
 # being archived. A generated config states a key only where a sweep overrides
 # it, so everything else is inherited from the binary at run time — which means
@@ -657,9 +672,10 @@ SWEEPS: list[tuple[str, list]] = [
     ("P", SWEEP_P),
     ("K", SWEEP_K),
     ("F", SWEEP_F),
+    ("E", SWEEP_E),
 ]
 
-# Sweeps emitted when --sweeps is omitted. O, P, K and F are held back, so a grid
+# Sweeps emitted when --sweeps is omitted. O, P, K, F and E are held back, so a grid
 # generated without --sweeps stays byte-identical to the one before they
 # existed.
 DEFAULT_SWEEPS: list[str] = ["A", "B", "C", "R"]
