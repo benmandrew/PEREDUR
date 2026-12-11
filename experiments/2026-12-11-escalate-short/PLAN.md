@@ -29,3 +29,32 @@ Recommend `escalate` as the default if all four hold:
 4. Lift's median wall-time ratio is at most 0.90.
 
 Otherwise `ltlsynt` stays the default and the backend stays opt-in, with the failing condition recorded. A default change also needs a "Config vintage" entry in `docs/dev/config-and-provenance.md`.
+
+## Amendment after the runs (user, 2026-12-11)
+
+Every ventilator and arbiter run reached the 3600 s cap, so all 20 rows read `found_repair = 0`. A capped run is killed before the output gate writes `repair_N.json`, and the CSV counts only those files. On ventilator this hides the difference between the arms, so rule 1 is read alongside each run's `accumulated/` directory, which keeps the realisable candidates found during the search and survives the kill. The rule itself is not changed. The campaigns this decision feeds cap a run at 7200 s, not 3600 s.
+
+## Outcome
+
+Run on av3 from 19:25 to 22:08 UTC on 2026-12-11 at 409a40b; 90 rows, no tooling errors in either arm. All four conditions hold, so `escalate` is recommended as the default.
+
+| Subject | Found (ltlsynt / escalate) | Median wall ratio, uncapped pairs | Escalations decided | ltlsynt timeouts, 5 seeds |
+|---|---|---|---|---|
+| `lift-plus-cruise-full` | 5 / 5 | 0.42 (0.35 to 0.82) | 4,396 of 5,000 | 324 to 116 |
+| `humanoid-503` | 5 / 5 | 1.01 | 0 of 42, stopped every seed | 214 to 210 |
+| `humanoid-742` | 5 / 5 | 1.01 | 0 of 41, stopped every seed | 213 to 219 |
+| `pcar-v2-888` | 5 / 5 | 1.00 | 0 of 41, stopped every seed | 78 to 68 |
+| `valu3s-uc6` | 5 / 5 | 0.93 | 8 of 8 | 1 to 0 |
+| `liquid-mixer` | 5 / 5 | 1.00 | 5 of 5 | 0 to 0 |
+| `fsm-lmcps` | 0 / 0 | 0.99 | none tried | 0 to 0 |
+| `ventilator-controller` | 0 / 0, all capped | none | not recorded | not recorded |
+| `sc-full-arbiter-unreal1-pb-2-26-pe` | 0 / 0, all capped | none | not recorded | not recorded |
+
+1. Found counts are equal on every subject. `implies_ideal` is 9 for escalate against 8 for ltlsynt, from lift (5 against 4) and `humanoid-742` (4 and 4).
+2. Neither arm has a tooling error.
+3. The highest median ratio is 1.01, on the two humanoids.
+4. Lift's median ratio is 0.42.
+
+On ventilator the escalate arm saved 5 to 61 realisable candidates a seed (maximal sets of 3 to 51) and reached generation 9 to 12 of a budget of about 10, its last write coming 3,184 to 3,469 s in. The ltlsynt arm saved none on any seed: its input query ran out the 10 s ltlsynt timeout, and each run's log stops at the start-up warning. At a 7200 s cap the escalate arm would likely finish and write its repairs; that is an expectation from these timings, not a measurement. On the arbiter the arms saved the same candidates on seeds 0, 2, 3 and 4 (6 to 24 a seed), and on seed 1 ltlsynt saved 32 by generation 8 against escalate's 28 by generation 7. A capped run writes no `run.json`, so neither capped subject has escalation counts.
+
+`fsm-lmcps` finds no repair in either arm at this budget, as in the one-run validation, so it tests wall time alone. Lift seed 1 is the one pair of 45 whose `best_relation` differs: "incomparable" under ltlsynt and "strictly stronger" under escalate, which is the extra ideal in condition 1.

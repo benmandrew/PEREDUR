@@ -969,3 +969,13 @@ date = "2026-11-30"
 campaign = "2026-11-30-maximal-output-smoke"
 commits = ["4767b0cd", "05ba4ca9", "bce894c9"]
 purpose = "Three ways to pick a run's output, on no-gate seed 0 over the 130 sideways seeded mutants with a 900 s cap: the final population alone lost recovery on 12 mutants; the final population with the accumulated repairs it lost, or the stream's maximal set of the accumulator, kept all 45. The stream variant was kept, at 0.84x the reference's median wall time (PLAN.md)."
+
+[[set]]
+name = "escalate-short"
+paths = ["2026-12-11-escalate-short", "configs-escalate-short", "results-escalate-short", "results-escalate-short.csv"]
+paper = "none"
+status = "development"
+date = "2026-12-11"
+campaign = "2026-12-11-escalate-short"
+commits = ["409a40b1"]
+purpose = "The escalate realizability backend against ltlsynt on sweep F's no-gate, seeds 0-4 on 9 subjects with a 3600 s cap: equal found counts, lift at 0.42x median wall time, no subject above 1.01x, and on ventilator 5 to 61 realisable candidates a seed against none. All four PLAN.md conditions hold."
