@@ -6,7 +6,17 @@ The corpora follow the FRETISH sideways corpus
 ``probe.py`` and ``choose.py``). Each mutant O is a base B with 2 to 4 faults
 composed by ``sample-mutants --edit-sizes``: each step drops an assumption
 with odds 0.1, or else edits a guarantee slot drawn uniformly, and edits can
-stack on one slot. The faults are ``tlsf::seeded_edits`` for ``--lang tlsf``,
+stack on one slot. With ``--assumptions-only`` (Spectra alone) every step
+instead edits an assumption slot drawn uniformly (``spectra::assumption_edits``:
+weakened, moved sideways or dropped), for the GR(1) repair tools, which only
+add assumptions; a base then needs one ``asm`` or more, and the default
+``--seed`` is ``ASSUMPTIONS_ONLY_SEED``, so this stratum's draws are
+independent of the guarantee stratum's. Its default ``--out`` and ``--work``
+are ``examples/spectra-assumption-seeded`` and
+``build-spectra-assumption-seeded``, so it never overwrites the guarantee
+stratum's corpus. A step is labelled by its slot in the base, even after an
+earlier step dropped an assumption. The faults are
+``tlsf::seeded_edits`` for ``--lang tlsf``,
 ``psp::seeded_edits`` for ``--lang psp`` and ``spectra::seeded_edits`` for
 ``--lang spectra``, whose mutants stay GR(1) ``.spectra`` files so that the
 GR(1) repair tools can read them. The filters run cheapest first:
@@ -332,6 +342,10 @@ def spectra_guarantees(path: Path, tools: Tools, timeout: int,
     return sum(g for g, _, _ in spectra_constraints(path.read_text()))
 
 
+def spectra_assumptions(path: Path) -> int:
+    return sum(not g for g, _, _ in spectra_constraints(path.read_text()))
+
+
 # --- The languages -----------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -365,6 +379,33 @@ LANGS = {
                     conjunction=spectra_conjunction,
                     guarantees=spectra_guarantees, atom_prefix=""),
 }
+# The default --seed of a Spectra run with --assumptions-only: not the
+# guarantee stratum's, so the two strata draw independently.
+ASSUMPTIONS_ONLY_SEED = 20261211
+
+
+def default_dirs(lang: str, assumptions_only: bool) -> tuple[Path, Path]:
+    """The default --out and --work: the assumption stratum has its own, so
+    that a run of it never overwrites the guarantee stratum's corpus."""
+    name = (f"{lang}-assumption-seeded" if assumptions_only
+            else f"{lang}-seeded")
+    return REPO / "examples" / name, REPO / f"build-{name}"
+
+
+def sampler_command(args, lang: Lang, sampler: Path, base_path: Path,
+                    cand: Path, seed: int) -> list:
+    """The ``sample-mutants`` run that draws one base's candidates."""
+    return ([sampler, base_path, f"--{lang.ext}-seeded"]
+            + (["--assumptions-only"] if args.assumptions_only else [])
+            + ["--out", cand, "--edit-sizes", args.edit_sizes, "--max",
+               str(args.per_base), "--seed", str(seed)])
+
+
+def assumption_skip(args, base_id: str, base_path: Path) -> str | None:
+    """Why a base cannot be seeded with ``--assumptions-only``, or None."""
+    if args.assumptions_only and spectra_assumptions(base_path) == 0:
+        return f"{base_id}: no assumptions, skipped"
+    return None
 
 
 # --- Shared -----------------------------------------------------------------
@@ -524,12 +565,14 @@ def prepare_tasks(args, lang: Lang, bases: list[dict], tools: Tools,
         if not args.min_guarantees <= n <= args.max_guarantees:
             print(f"{b['id']}: {n} guarantees, skipped", file=sys.stderr)
             return None, []
+        skip = assumption_skip(args, b["id"], base_path)
+        if skip:
+            print(skip, file=sys.stderr)
+            return None, []
         cand = args.work / b["id"] / "candidates"
         shutil.rmtree(cand, ignore_errors=True)
         seed = (args.seed ^ zlib.crc32(b["id"].encode())) & 0x7FFFFFFF
-        out = run([sampler, base_path, f"--{lang.ext}-seeded", "--out", cand,
-                   "--edit-sizes", args.edit_sizes, "--max",
-                   str(args.per_base), "--seed", str(seed)],
+        out = run(sampler_command(args, lang, sampler, base_path, cand, seed),
                   SAMPLER_TIMEOUT, pin=pin)
         if out is None or out.returncode != 0:
             return f"{b['id']}: sample-mutants failed", []
@@ -679,7 +722,9 @@ def main() -> int:
                     help="default: examples/tlsf-seeded/bases.tsv; "
                          "required with --lang psp and --lang spectra")
     ap.add_argument("--out", type=Path, default=None,
-                    help="default: examples/<lang>-seeded")
+                    help="default: examples/<lang>-seeded, or "
+                         "examples/spectra-assumption-seeded with "
+                         "--assumptions-only")
     ap.add_argument("--bin", type=Path, default=REPO / "build-release",
                     help="build directory holding realize, compare, ltl "
                          "and sample-mutants; ltlfilt comes from its Spot")
@@ -698,9 +743,13 @@ def main() -> int:
                     help="headline subjects in all; 0 for every capped one")
     ap.add_argument("--trivial", type=int, default=10,
                     help="trivially reverted subjects kept as controls")
+    ap.add_argument("--assumptions-only", action="store_true",
+                    help="--lang spectra: compose faults of assumptions "
+                         "alone, and skip a base without one")
     ap.add_argument("--seed", type=int, default=None,
                     help="default: TLSF 20261204, PSP 20261120, "
-                         "Spectra 20261210")
+                         "Spectra 20261210, Spectra --assumptions-only "
+                         f"{ASSUMPTIONS_ONLY_SEED}")
     ap.add_argument("--jobs", type=int, default=2,
                     help="concurrent tool runs, each pinned to one CPU")
     ap.add_argument("--timeout", type=int, default=300,
@@ -709,7 +758,9 @@ def main() -> int:
                     help="seed only these base ids")
     ap.add_argument("--work", type=Path, default=None,
                     help="directory for candidates and scratch files "
-                         "(default: build-<lang>-seeded)")
+                         "(default: build-<lang>-seeded, or "
+                         "build-spectra-assumption-seeded with "
+                         "--assumptions-only)")
     ap.add_argument("--merge", type=Path, nargs="+", default=None,
                     metavar="DIR",
                     help="merge the outputs of runs over disjoint --only "
@@ -718,14 +769,19 @@ def main() -> int:
     args = ap.parse_args()
 
     lang = LANGS[args.lang]
-    args.out = args.out or REPO / "examples" / f"{args.lang}-seeded"
+    if args.assumptions_only and args.lang != "spectra":
+        ap.error("--assumptions-only needs --lang spectra")
+    out, work = default_dirs(args.lang, args.assumptions_only)
+    args.out = args.out or out
     if args.bases is None and args.lang != "tlsf":
         ap.error(f"--lang {args.lang} needs --bases: no such corpus is "
                  "tracked")
     args.bases = args.bases or \
         REPO / "examples" / f"{args.lang}-seeded" / "bases.tsv"
-    args.work = args.work or REPO / f"build-{args.lang}-seeded"
-    args.seed = lang.seed if args.seed is None else args.seed
+    args.work = args.work or work
+    if args.seed is None:
+        args.seed = (ASSUMPTIONS_ONLY_SEED if args.assumptions_only
+                     else lang.seed)
     args.per_base = args.per_base or lang.per_base
     if args.min_guarantees is None:
         args.min_guarantees = lang.min_guarantees

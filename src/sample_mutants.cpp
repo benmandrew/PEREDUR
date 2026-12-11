@@ -13,7 +13,8 @@
 // corpus, which scripts/seed_corpus.py filters. With --tlsf-seeded it writes
 // faults of a realisable TLSF specification (tlsf::seeded_edits), alone or
 // composed, for scripts/seed_corpus.py, and --spectra-seeded does the same
-// for a Spectra file (spectra::seeded_edits), writing Spectra. A .tlsf or
+// for a Spectra file (spectra::seeded_edits), writing Spectra; with
+// --assumptions-only its composed faults edit assumptions alone. A .tlsf or
 // .spectra input is drawn from with tlsf_mutate for the reversion probe, and
 // its samples are written as TLSF.
 
@@ -70,6 +71,10 @@ void print_usage(const char* prog) {
         << "       " << prog << " <base.tlsf|base.psp|base.spectra>\n"
         << "       --tlsf-seeded|--psp-seeded|--spectra-seeded --out <dir>\n"
         << "       --edit-sizes K1,K2,... --max N [--seed S]\n"
+        << "       " << prog
+        << " <base.spectra> --spectra-seeded "
+           "--assumptions-only\n"
+        << "       --out <dir> --edit-sizes K1,K2,... --max N [--seed S]\n"
         << "\n"
         << "Draws N chains of D mutations (defaults 20000 and 2) from the\n"
         << "specification with mutate_specification under the config's\n"
@@ -119,6 +124,13 @@ void print_usage(const char* prog) {
         << "             drawn slot, so edits can stack on one slot.\n"
         << "             index.tsv has the --tlsf-seeded columns.\n"
         << "\n"
+        << "  --assumptions-only  With --spectra-seeded and --edit-sizes,\n"
+        << "             make each step edit a uniformly drawn assumption\n"
+        << "             (spectra::assumption_edits: weakened, moved\n"
+        << "             sideways or dropped), and never a guarantee.\n"
+        << "             A slot edited in place is never dropped, and each\n"
+        << "             step names its assumption's slot in the base.\n"
+        << "\n"
         << "  --version  Print the git commit this binary was built from.\n";
 }
 
@@ -134,6 +146,8 @@ struct Options {
     bool psp_seeded = false;
     bool tlsf_seeded = false;
     bool spectra_seeded = false;
+    // --assumptions-only: the Spectra draw edits assumptions alone.
+    bool assumptions_only = false;
     // --max: 0 writes every single fault.
     std::size_t max_candidates = 0;
     std::size_t edits = 1;
@@ -153,6 +167,8 @@ bool parse_seeded_option(int argc, const char* const* argv, int& index,
         opts.tlsf_seeded = true;
     } else if (arg == "--spectra-seeded") {
         opts.spectra_seeded = true;
+    } else if (arg == "--assumptions-only") {
+        opts.assumptions_only = true;
     } else if (arg == "--max" && has_value) {
         opts.max_candidates = std::stoul(argv[++index]);
     } else if (arg == "--edits" && has_value) {
@@ -171,7 +187,7 @@ bool parse_seeded_option(int argc, const char* const* argv, int& index,
 
 // Whether the options of a seeded run are complete. --spectra-seeded writes
 // every single fault, or draws with --edit-sizes; it takes no --edits or
-// --max alone.
+// --max alone. --assumptions-only needs --spectra-seeded and --edit-sizes.
 bool seeded_options_ok(const Options& opts) {
     const bool sizes_ok =
         opts.edit_sizes.empty() ||
@@ -180,8 +196,11 @@ bool seeded_options_ok(const Options& opts) {
                       [](std::size_t size) { return size == 0; }));
     const bool spectra_ok = !opts.spectra_seeded || !opts.edit_sizes.empty() ||
                             (opts.edits == 1 && opts.max_candidates == 0);
+    const bool assumptions_ok =
+        !opts.assumptions_only ||
+        (opts.spectra_seeded && !opts.edit_sizes.empty());
     return !opts.spec_path.empty() && !opts.out_dir.empty() &&
-           opts.edits != 0 && sizes_ok && spectra_ok;
+           opts.edits != 0 && sizes_ok && spectra_ok && assumptions_ok;
 }
 
 // Parses argv into @p opts, false on an unknown flag, a missing value or a
@@ -211,7 +230,8 @@ bool parse_options(int argc, const char* const* argv, Options& opts) {
             return false;
         }
     }
-    if (opts.psp_seeded || opts.tlsf_seeded || opts.spectra_seeded) {
+    if (opts.psp_seeded || opts.tlsf_seeded || opts.spectra_seeded ||
+        opts.assumptions_only) {
         return seeded_options_ok(opts);
     }
     return !opts.spec_path.empty() && !opts.config_path.empty() &&
@@ -243,8 +263,14 @@ std::string serialise(const tlsf::Specification& spec) {
 
 // A Spectra file, kept as its source text: a mutant is the base with its
 // edited constraints spliced in (spectra::apply_seeded_edit).
+// m_assumptions_only: whether the draw edits assumptions alone. With it,
+// m_base_slots maps each assumption slot of m_text to its slot in the base,
+// and m_edited holds the base slots the draw has edited in place.
 struct SpectraSource {
     std::string m_text;
+    bool m_assumptions_only = false;
+    std::vector<std::size_t> m_base_slots;
+    std::set<std::size_t> m_edited;
 };
 
 std::string serialise(const SpectraSource& spec) { return spec.m_text; }
@@ -258,7 +284,7 @@ SpectraSource load_spectra(const std::string& path) {
     std::stringstream text;
     text << input.rdbuf();
     spectra::read(text.str(), std::filesystem::path(path).stem().string());
-    return {text.str()};
+    return {text.str(), false, {}, {}};
 }
 
 Specification mutate(const Specification& spec,
@@ -474,7 +500,7 @@ std::size_t write_tlsf_seeded(const Options& opts) {
 }
 
 std::string slot_name(const spectra::SeededEdit& edit) {
-    return std::string(edit.m_drop ? "asm[" : "gar[") +
+    return std::string(edit.m_assumption ? "asm[" : "gar[") +
            std::to_string(edit.m_slot) + "]";
 }
 
@@ -546,7 +572,39 @@ bool is_stronger(const spectra::SeededEdit& edit) {
 
 SpectraSource apply_fault(const SpectraSource& spec,
                           const spectra::SeededEdit& edit) {
-    return {spectra::apply_seeded_edit(spec.m_text, edit)};
+    SpectraSource out{spectra::apply_seeded_edit(spec.m_text, edit),
+                      spec.m_assumptions_only, spec.m_base_slots,
+                      spec.m_edited};
+    if (!out.m_assumptions_only) {
+        return out;
+    }
+    assert(edit.m_assumption && edit.m_slot < out.m_base_slots.size());
+    const std::size_t base_slot = out.m_base_slots[edit.m_slot];
+    if (edit.m_drop) {
+        // The later assumptions move down a slot.
+        assert(out.m_edited.count(base_slot) == 0);
+        out.m_base_slots.erase(out.m_base_slots.begin() +
+                               static_cast<std::ptrdiff_t>(edit.m_slot));
+    } else {
+        out.m_edited.insert(base_slot);
+    }
+    return out;
+}
+
+// The slot a step of @p spec's draw is labelled by in index.tsv: an
+// --assumptions-only step names the assumption's slot in the base, so a
+// drop leaves the later steps' labels as they were.
+template <typename Spec, typename Edit>
+std::string step_slot(const Spec& /*spec*/, const Edit& edit) {
+    return slot_name(edit);
+}
+
+std::string step_slot(const SpectraSource& spec,
+                      const spectra::SeededEdit& edit) {
+    if (!spec.m_assumptions_only) {
+        return slot_name(edit);
+    }
+    return "asm[" + std::to_string(spec.m_base_slots.at(edit.m_slot)) + "]";
 }
 
 tlsf::Specification apply_fault(const tlsf::Specification& spec,
@@ -678,21 +736,15 @@ std::optional<psp::SeededEdit> pick_fault(
     return std::nullopt;
 }
 
-// The Spectra draw, with the same odds, built slot by slot as the PSP one
-// is: a guarantee drawn uniformly, one without a fault discarded until one
-// has some, then a fault class uniformly and a fault of it uniformly.
-std::optional<spectra::SeededEdit> pick_fault(
-    const SpectraSource& spec, bool at_base,
-    BaseFaults<SpectraSource>& base_faults, const RandomSource& random_source) {
-    const std::vector<spectra::SeededEdit> drops =
-        spectra::assumption_drops(spec.m_text);
-    if (!drops.empty()) {
-        const double odds = random_source.next_real();
-        if (odds < k_drop_assumption_odds) {
-            return drops[random_source.next_index(drops.size())];
-        }
-    }
-    std::vector<std::size_t> slots(spectra::guarantee_count(spec.m_text));
+// A fault of one of @p n_slots slots, drawn as the PSP draw does: a slot
+// drawn uniformly, one without a fault discarded until one has some, then a
+// fault class uniformly and a fault of it uniformly. @p faults_of gives a
+// slot's faults; the base's are built once, in @p base_faults.
+template <typename FaultsOf>
+std::optional<spectra::SeededEdit> pick_slot_fault(
+    std::size_t n_slots, bool at_base, BaseFaults<SpectraSource>& base_faults,
+    const RandomSource& random_source, const FaultsOf& faults_of) {
+    std::vector<std::size_t> slots(n_slots);
     for (std::size_t slot = 0; slot < slots.size(); ++slot) {
         slots[slot] = slot;
     }
@@ -701,9 +753,9 @@ std::optional<spectra::SeededEdit> pick_fault(
         const std::size_t slot = slots[drawn];
         std::vector<spectra::SeededEdit> fresh;
         if (!at_base) {
-            fresh = spectra::guarantee_edits(spec.m_text, slot);
+            fresh = faults_of(slot);
         } else if (auto [entry, added] = base_faults.try_emplace(slot); added) {
-            entry->second = spectra::guarantee_edits(spec.m_text, slot);
+            entry->second = faults_of(slot);
         }
         const std::vector<spectra::SeededEdit>& faults =
             at_base ? base_faults.at(slot) : fresh;
@@ -722,6 +774,46 @@ std::optional<spectra::SeededEdit> pick_fault(
         return faults[pick];
     }
     return std::nullopt;
+}
+
+// The Spectra draw, with the same odds, built slot by slot as the PSP one
+// is. With --assumptions-only it draws an assumption slot every step, with
+// no drop odds: its faults include its drop, so a dropped assumption is
+// gone from the specification the next step reads. A slot already edited
+// in place loses its drop, which would discard the edit.
+std::optional<spectra::SeededEdit> pick_fault(
+    const SpectraSource& spec, bool at_base,
+    BaseFaults<SpectraSource>& base_faults, const RandomSource& random_source) {
+    if (spec.m_assumptions_only) {
+        return pick_slot_fault(
+            spectra::assumption_count(spec.m_text), at_base, base_faults,
+            random_source, [&spec](std::size_t slot) {
+                std::vector<spectra::SeededEdit> faults =
+                    spectra::assumption_edits(spec.m_text, slot);
+                if (spec.m_edited.count(spec.m_base_slots.at(slot)) != 0) {
+                    faults.erase(
+                        std::remove_if(faults.begin(), faults.end(),
+                                       [](const spectra::SeededEdit& edit) {
+                                           return edit.m_drop;
+                                       }),
+                        faults.end());
+                }
+                return faults;
+            });
+    }
+    const std::vector<spectra::SeededEdit> drops =
+        spectra::assumption_drops(spec.m_text);
+    if (!drops.empty()) {
+        const double odds = random_source.next_real();
+        if (odds < k_drop_assumption_odds) {
+            return drops[random_source.next_index(drops.size())];
+        }
+    }
+    return pick_slot_fault(
+        spectra::guarantee_count(spec.m_text), at_base, base_faults,
+        random_source, [&spec](std::size_t slot) {
+            return spectra::guarantee_edits(spec.m_text, slot);
+        });
 }
 
 // One step of a sideways candidate, as index.tsv reports it.
@@ -749,7 +841,7 @@ std::optional<std::pair<Spec, std::vector<SidewaysStep>>> seed_once(
         if (!edit) {
             return std::nullopt;
         }
-        steps.push_back({slot_name(*edit), edit->m_edit,
+        steps.push_back({step_slot(spec, *edit), edit->m_edit,
                          edit_before(spec, *edit), edit_after(*edit),
                          is_stronger(*edit)});
         spec = apply_fault(spec, *edit);
@@ -825,8 +917,17 @@ int main(int argc, const char* const argv[]) {
     }
     try {
         if (!opts.edit_sizes.empty() && opts.spectra_seeded) {
-            const std::size_t written =
-                write_sideways(opts, load_spectra(opts.spec_path), ".spectra");
+            SpectraSource base = load_spectra(opts.spec_path);
+            base.m_assumptions_only = opts.assumptions_only;
+            if (opts.assumptions_only) {
+                base.m_base_slots.resize(
+                    spectra::assumption_count(base.m_text));
+                for (std::size_t slot = 0; slot < base.m_base_slots.size();
+                     ++slot) {
+                    base.m_base_slots[slot] = slot;
+                }
+            }
+            const std::size_t written = write_sideways(opts, base, ".spectra");
             std::cout << written << " seeded candidates\n";
             return 0;
         }
