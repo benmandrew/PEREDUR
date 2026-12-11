@@ -23,11 +23,12 @@ void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
         << " [--timeout S] [--no-spot-server]"
-           " <spec.json|spec.tlsf|spec.psp> [...]\n"
+           " <spec.json|spec.tlsf|spec.spectra|spec.psp> [...]\n"
         << "\n"
         << "Checks whether specification(s) are realisable. FRETISH JSON,\n"
-        << "basic-TLSF (.tlsf) and PSP (.psp) inputs are all accepted; the\n"
-        << "format is chosen from the file extension.\n"
+        << "basic-TLSF (.tlsf), Spectra (.spectra) and PSP (.psp) inputs\n"
+        << "are all accepted; the format is chosen from the file extension.\n"
+        << "A Spectra file is read as TLSF, through the native importer.\n"
         << "Single file: prints REALIZABLE or UNREALIZABLE.\n"
         << "Multiple files: prints \"<path>: REALIZABLE\" or \"<path>: "
            "UNREALIZABLE\" per line.\n"
