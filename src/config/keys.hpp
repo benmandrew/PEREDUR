@@ -750,13 +750,14 @@ inline constexpr std::array<ConfigKey, 77> k_config_keys{{
     {"runtime", "realizability_backend",
      config_field<&Config::runtime, &RuntimeConfig::realizability_backend>(),
      KeyCheck::None, KeyReader::Both,
-     "Which engine decides realizability queries. 'ltlsynt' (the default) "
-     "sends every query to ltlsynt. 'symbolic' first tries a symbolic safety "
+     "Which engine decides realizability queries. 'ltlsynt' sends every "
+     "query to ltlsynt. 'symbolic' first tries a symbolic safety "
      "and GR(1) game over BDDs (tools/symgame), which translates each conjunct "
      "alone, and falls back to ltlsynt on any query it declines, times out on "
      "or fails. 'shadow' asks both and ends the run on any query they decide "
-     "differently. 'escalate' asks ltlsynt first and puts a query it has not "
-     "decided within symbolic_escalate_after_ms to the symbolic game, "
+     "differently. 'escalate' (the default) asks ltlsynt first and puts a "
+     "query it has not decided within symbolic_escalate_after_ms to the "
+     "symbolic game, "
      "resuming ltlsynt when the game gives no verdict; it stops escalating "
      "for the rest of the run when the game decides under a quarter of the "
      "first eight.",

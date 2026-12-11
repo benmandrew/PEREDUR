@@ -92,7 +92,7 @@ struct RuntimeConfig {
     bool spot_server_explicit = false;
     /// Which engine decides realizability queries; see RealizabilityBackend
     /// and "Symbolic realizability backend" in docs/dev/performance.md.
-    RealizabilityBackend realizability_backend = RealizabilityBackend::Ltlsynt;
+    RealizabilityBackend realizability_backend = RealizabilityBackend::Escalate;
     /// Per-call wall-clock budget for the symbolic backend; 0 disables it. A
     /// query that overruns it goes to ltlsynt with ltlsynt's own budget.
     std::chrono::milliseconds symbolic_timeout{10'000};

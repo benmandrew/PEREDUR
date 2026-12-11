@@ -198,7 +198,7 @@ spot_server = true
 # 'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it
 # declines), 'shadow' (both, ending the run if they disagree) or
 # 'escalate' (ltlsynt first, the symbolic game for its slow queries).
-realizability_backend = "ltlsynt"
+realizability_backend = "escalate"
 symbolic_timeout_ms = 10000
 symbolic_escalate_after_ms = 250
 symbolic_escalate_budget_ms = 2000
