@@ -17,6 +17,67 @@
 #include "tlsf/implication.hpp"
 #include "tlsf/specification.hpp"
 
+namespace {
+
+// A live system conjunct to test for vacuity: its section (0 PRESET, 1 ASSERT,
+// 2 GUARANTEE) and its entry.
+struct SystemConjunct {
+    std::size_t m_section;
+    const tlsf::SectionEntry* m_entry;
+};
+
+// The live conjuncts of PRESET, ASSERT and GUARANTEE, in that order.
+std::vector<SystemConjunct> system_conjuncts(const tlsf::Specification& spec) {
+    std::vector<SystemConjunct> conjuncts;
+    const std::array<const tlsf::Section*, 3> sections =
+        tlsf::guarantee_sections_of(spec);
+    for (std::size_t section = 0; section < sections.size(); ++section) {
+        for (const tlsf::SectionEntry& entry : *sections[section]) {
+            // A deleted conjunct is not a guarantee: it must not be able to
+            // make the specification read as vacuously satisfied.
+            if (!entry.m_removed) {
+                conjuncts.push_back({section, &entry});
+            }
+        }
+    }
+    return conjuncts;
+}
+
+// Whether @p holds settles the specification as vacuous on some conjunct of
+// @p conjuncts. A conjunct that stands alone does so by holding; the parts of
+// one group (tlsf::SectionEntry::m_group) only when every live part holds,
+// since one part of a constraint can be redundant while the constraint is not.
+// The tests run in order and stop at the first answer, so a specification
+// without groups asks the queries it asked before groups existed.
+template <typename Holds>
+bool any_settles(const std::vector<SystemConjunct>& conjuncts, Holds holds) {
+    std::vector<std::uint32_t> asked;
+    for (const SystemConjunct& conjunct : conjuncts) {
+        const std::uint32_t group = conjunct.m_entry->m_group;
+        if (group == 0) {
+            if (holds(conjunct)) {
+                return true;
+            }
+            continue;
+        }
+        if (std::find(asked.begin(), asked.end(), group) != asked.end()) {
+            continue;
+        }
+        asked.push_back(group);
+        const bool all = std::all_of(
+            conjuncts.begin(), conjuncts.end(),
+            [group, &holds](const SystemConjunct& part) {
+                return part.m_entry->m_group != group || holds(part);
+            });
+        if (all) {
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
 bool tlsf_is_trivially_vacuous(const tlsf::Specification& spec) {
     // A deleted conjunct is exempt: its residual content is not part of the
     // specification, so it must not make one read as vacuous.
@@ -27,11 +88,14 @@ bool tlsf_is_trivially_vacuous(const tlsf::Specification& spec) {
                                       entry.m_formula.atom_name() == atom;
                            });
     };
-    return any_atom(spec.m_initially, "false") ||
-           any_atom(spec.m_require, "false") ||
-           any_atom(spec.m_assume, "false") ||
-           any_atom(spec.m_preset, "true") || any_atom(spec.m_assert, "true") ||
-           any_atom(spec.m_guarantee, "true");
+    if (any_atom(spec.m_initially, "false") ||
+        any_atom(spec.m_require, "false") || any_atom(spec.m_assume, "false")) {
+        return true;
+    }
+    return any_settles(
+        system_conjuncts(spec), [](const SystemConjunct& conjunct) {
+            return conjunct.m_entry->m_formula.atom_name() == "true";
+        });
 }
 
 bool tlsf_has_unsatisfiable_assumptions(const tlsf::Specification& spec,
@@ -49,32 +113,21 @@ bool tlsf_has_unsatisfiable_assumptions(const tlsf::Specification& spec,
 
 bool tlsf_has_valid_guarantee(const tlsf::Specification& spec,
                               SatisfiabilityChecker& checker) {
-    auto any_valid = [&checker](const tlsf::Section& section) {
-        for (const tlsf::SectionEntry& entry : section) {
-            // A deleted conjunct is not a guarantee: it must not be able to
-            // make the specification read as vacuously satisfied.
-            if (entry.m_removed) {
-                continue;
-            }
-            // Keyed on the negated formula alone, so the cache hits across
-            // candidates and generations rather than once per guarantee side.
-            const std::optional<bool> falsifiable =
-                checker.check_satisfiability("!(" +
-                                             entry.m_formula.to_string() + ")");
-            // Timeout: treat as falsifiable, as the assumption check treats an
-            // unknown answer as satisfiable. A non-answer never drops a
-            // candidate.
-            if (!falsifiable.value_or(true)) {
-                return true;
-            }
-        }
-        return false;
-    };
     // ASSERT is G-wrapped by the lowering, but `G psi` is valid exactly when
     // psi is, so the raw formula is the query either way -- and the smaller
     // one.
-    return any_valid(spec.m_preset) || any_valid(spec.m_assert) ||
-           any_valid(spec.m_guarantee);
+    return any_settles(
+        system_conjuncts(spec), [&checker](const SystemConjunct& conjunct) {
+            // Keyed on the negated formula alone, so the cache hits across
+            // candidates and generations rather than once per guarantee side.
+            const std::optional<bool> falsifiable =
+                checker.check_satisfiability(
+                    "!(" + conjunct.m_entry->m_formula.to_string() + ")");
+            // Timeout: treat as falsifiable, as the assumption check treats an
+            // unknown answer as satisfiable. A non-answer never drops a
+            // candidate.
+            return !falsifiable.value_or(true);
+        });
 }
 
 bool tlsf_is_vacuous(const tlsf::Specification& spec,
@@ -295,36 +348,41 @@ bool tlsf_has_guarantee_valid_under_assumptions(
         return !falsifiable.value_or(true);
     };
 
-    if (!initially.empty()) {
-        for (const std::string& conjunct : live_strings(spec.m_preset)) {
-            if (valid_under(initially, conjunct)) {
-                return true;
-            }
-        }
-    }
     // A strict ASSERT conjunct depends on REQUIRE through its guard even
     // under an empty INITIALLY. With REQUIRE empty the guard is `W !true`,
     // which is `G`, and the conjunct depends on INITIALLY alone.
     const bool assert_has_context =
         strict ? !initially.empty() || !require.empty() : !premise.empty();
-    if (assert_has_context) {
-        for (const std::string& conjunct : live_strings(spec.m_assert)) {
-            const bool valid =
-                strict ? valid_under(initially, "(" + conjunct + ") W !(" +
+    const auto holds = [&](const SystemConjunct& conjunct) {
+        const std::string term = conjunct.m_entry->m_formula.to_string();
+        switch (conjunct.m_section) {
+            case 0:
+                if (!initially.empty()) {
+                    return valid_under(initially, term);
+                }
+                break;
+            case 1:
+                if (assert_has_context) {
+                    return strict ? valid_under(initially,
+                                                "(" + term + ") W !(" +
                                                     side_conjunction(require) +
                                                     ")")
-                       : valid_under(premise, "G(" + conjunct + ")");
-            if (valid) {
-                return true;
-            }
+                                  : valid_under(premise, "G(" + term + ")");
+                }
+                break;
+            default:
+                if (!premise.empty()) {
+                    return valid_under(premise, term);
+                }
+                break;
         }
-    }
-    if (!premise.empty()) {
-        for (const std::string& conjunct : live_strings(spec.m_guarantee)) {
-            if (valid_under(premise, conjunct)) {
-                return true;
-            }
+        // No context. Standing alone, the conjunct is left to
+        // tlsf_has_valid_guarantee; as part of a group it is asked here, as
+        // plain validity, so that the group is judged whole.
+        if (conjunct.m_entry->m_group == 0) {
+            return false;
         }
-    }
-    return false;
+        return !checker.check_satisfiability("!(" + term + ")").value_or(true);
+    };
+    return any_settles(system_conjuncts(spec), holds);
 }

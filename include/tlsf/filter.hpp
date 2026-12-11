@@ -27,7 +27,9 @@
 /// semantic tests below — a `false` conjunct makes the assumption side
 /// unsatisfiable, a `true` one makes a guarantee valid — and are kept as their
 /// fast path. Unlike on the FRETISH path, where a `false` *condition* lowers to
-/// a satisfiable assumption and nothing semantic rejects it.
+/// a satisfiable assumption and nothing semantic rejects it. A `true` part of
+/// a group (tlsf::SectionEntry::m_group) counts only when every live part of
+/// its group is `true`.
 bool tlsf_is_trivially_vacuous(const tlsf::Specification& spec);
 
 /// Whether @p spec's assumption-side conjunction (INITIALLY, REQUIRE, ASSUME)
@@ -50,7 +52,9 @@ bool tlsf_has_unsatisfiable_assumptions(const tlsf::Specification& spec,
 /// the assumption side stays one joint satisfiability query. ASSERT is
 /// G-wrapped by the lowering, but `G psi` is valid exactly when psi is, so the
 /// raw section formula is the query. Returns on the first valid formula found;
-/// a formula whose check times out is read as falsifiable.
+/// a formula whose check times out is read as falsifiable. The parts of a
+/// group (tlsf::SectionEntry::m_group) count as one formula, valid when each
+/// part is.
 bool tlsf_has_valid_guarantee(const tlsf::Specification& spec,
                               SatisfiabilityChecker& checker);
 
@@ -112,7 +116,12 @@ std::optional<bool> tlsf_spec_implies(const tlsf::Specification& from,
 /// INITIALLY, `G` REQUIRE and ASSUME; a strict ASSERT conjunct `a` as
 /// `a W !psi_e` under INITIALLY. A conjunct with an empty context is skipped,
 /// as tlsf_has_valid_guarantee already decides it, and an undecided query reads
-/// as not valid.
+/// as not valid. The parts of a group (tlsf::SectionEntry::m_group) are judged
+/// together: the group demands nothing only when each live part holds in its
+/// own context, a part with an empty context by plain validity. The Spectra
+/// reader groups the parts of a safety constraint it splits to shift `PREV`
+/// away, whose step-0 part an initial assumption can make redundant while the
+/// constraint is not.
 bool tlsf_has_guarantee_valid_under_assumptions(const tlsf::Specification& spec,
                                                 SatisfiabilityChecker& checker);
 

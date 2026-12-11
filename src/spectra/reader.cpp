@@ -187,13 +187,26 @@ class Importer {
     Lowering& m_low;
     internal::Formulas& m_f;
     Reading* m_out = nullptr;
+    std::uint32_t m_last_group = 0;
 
     void add(bool assumption, Class cls, const Formula& formula,
-             const std::string& name, bool locked) {
+             const std::string& name, bool locked, std::uint32_t group = 0) {
         const std::size_t section = section_for(assumption, cls);
-        sections_of(m_out->m_spec)[section]->emplace_back(formula, false,
-                                                          locked);
+        tlsf::Section* entries = sections_of(m_out->m_spec)[section];
+        entries->emplace_back(formula, false, locked);
+        entries->back().m_group = group;
         m_out->m_names[section].push_back(name);
+    }
+
+    // Adds the parts of one constraint, under a fresh group when there are
+    // several, so that the vacuity checks judge them as the one constraint
+    // they came from (tlsf::SectionEntry::m_group).
+    void add_parts(bool assumption, const std::vector<Part>& parts,
+                   const std::string& name, bool locked) {
+        const std::uint32_t group = parts.size() > 1 ? ++m_last_group : 0;
+        for (const Part& part : parts) {
+            add(assumption, part.m_class, part.m_formula, name, locked, group);
+        }
     }
 
     Fid eval_bool(const Expr& expr, int step) {
@@ -396,11 +409,8 @@ void Importer::run(Reading& out) {
                 throw std::invalid_argument("justice in monitor " +
                                             monitor.m_name);
             }
-            for (const Part& part :
-                 lower_constraint(body.m_kind, *body.m_expr, false)) {
-                add(false, part.m_class, part.m_formula,
-                    "monitor:" + monitor.m_name, true);
-            }
+            add_parts(false, lower_constraint(body.m_kind, *body.m_expr, false),
+                      "monitor:" + monitor.m_name, true);
         }
     }
     for (const internal::Constraint& constraint : m_file.m_constraints) {
@@ -413,11 +423,10 @@ void Importer::run(Reading& out) {
                 constraint.m_name, false);
             continue;
         }
-        for (const Part& part : lower_constraint(constraint.m_body.m_kind, expr,
-                                                 constraint.m_assumption)) {
-            add(constraint.m_assumption, part.m_class, part.m_formula,
-                constraint.m_name, false);
-        }
+        add_parts(constraint.m_assumption,
+                  lower_constraint(constraint.m_body.m_kind, expr,
+                                   constraint.m_assumption),
+                  constraint.m_name, false);
     }
     add_past_definitions();
     for (const auto& [at_zero, name] : m_low.m_prev_atoms) {
