@@ -490,3 +490,93 @@ TEST(test_shadow_agrees_over_the_corpus) {
     expect(SymbolicStats::n_shadow_agreements > agreements,
            "symbolic: shadow mode compared verdicts");
 }
+
+namespace {
+
+// The escalate backend on for one test, with a short attempt of @p after and
+// its counters cleared, and ltlsynt alone again afterwards.
+class EscalationOn {
+   public:
+    explicit EscalationOn(std::chrono::milliseconds after) {
+        reset();
+        RealizabilityChecker::set_symbolic_escalation(
+            true, after, std::chrono::milliseconds(10'000));
+    }
+    ~EscalationOn() {
+        RealizabilityChecker::set_symbolic_escalation(
+            false, std::chrono::milliseconds(250),
+            std::chrono::milliseconds(2'000));
+        reset();
+    }
+    EscalationOn(const EscalationOn&) = delete;
+    EscalationOn& operator=(const EscalationOn&) = delete;
+    EscalationOn(EscalationOn&&) = delete;
+    EscalationOn& operator=(EscalationOn&&) = delete;
+
+   private:
+    static void reset() {
+        SymbolicStats::n_escalations = 0;
+        SymbolicStats::n_escalations_decided = 0;
+        SymbolicStats::escalation_stopped = false;
+        SymbolicStats::n_escalations_at_stop = 0;
+    }
+};
+
+// No ltlsynt run answers within a millisecond, so every query escalates.
+constexpr std::chrono::milliseconds k_always_escalate{1};
+
+}  // namespace
+
+TEST(test_escalation_hands_a_slow_query_to_symgame) {
+    const EscalationOn escalation(k_always_escalate);
+    const LtlsyntBudget budget(std::chrono::milliseconds(60'000));
+    RealizabilityChecker checker;
+    const std::size_t timeouts = RealizabilityChecker::n_timeouts;
+    const tlsf::Specification arbiter = tlsf::parse(k_unrealizable_arbiter);
+    expect(
+        checker.check_realizability_ltl(
+            arbiter.to_ltl(), arbiter.m_inputs, arbiter.m_outputs,
+            tlsf::specification_sides(arbiter)) == std::optional<bool>(false),
+        "symbolic: the escalated arbiter is unrealizable");
+    expect(SymbolicStats::n_escalations == 1 &&
+               SymbolicStats::n_escalations_decided == 1,
+           "symbolic: symgame decided the escalated arbiter");
+    expect(RealizabilityChecker::n_timeouts == timeouts,
+           "symbolic: the short attempt's cut is not an ltlsynt timeout");
+}
+
+TEST(test_escalation_resumes_ltlsynt_when_symgame_declines) {
+    const EscalationOn escalation(k_always_escalate);
+    const LtlsyntBudget budget(std::chrono::milliseconds(60'000));
+    RealizabilityChecker checker;
+    const tlsf::Specification spec =
+        parse_main("INPUTS { e; } OUTPUTS { v; } GUARANTEE { F G (v <-> e); }");
+    expect(checker.check_realizability_ltl(
+               spec.to_ltl(), spec.m_inputs, spec.m_outputs,
+               tlsf::specification_sides(spec)) == std::optional<bool>(true),
+           "symbolic: ltlsynt decides the query symgame declines");
+    expect(SymbolicStats::n_escalations == 1 &&
+               SymbolicStats::n_escalations_decided == 0,
+           "symbolic: the declined escalation is counted undecided");
+}
+
+TEST(test_escalation_stops_when_symgame_decides_too_few) {
+    const EscalationOn escalation(k_always_escalate);
+    const LtlsyntBudget budget(std::chrono::milliseconds(60'000));
+    const tlsf::Specification spec =
+        parse_main("INPUTS { e; } OUTPUTS { v; } GUARANTEE { F G (v <-> e); }");
+    // A fresh checker each time, so the query misses every memo and reaches
+    // the escalation again.
+    for (int each = 0; each < 9; ++each) {
+        RealizabilityChecker checker;
+        expect(
+            checker.check_realizability_ltl(
+                spec.to_ltl(), spec.m_inputs, spec.m_outputs,
+                tlsf::specification_sides(spec)) == std::optional<bool>(true),
+            "symbolic: ltlsynt decides every declined query");
+    }
+    expect(SymbolicStats::escalation_stopped &&
+               SymbolicStats::n_escalations_at_stop == 8 &&
+               SymbolicStats::n_escalations == 8,
+           "symbolic: escalation stops after eight undecided escalations");
+}

@@ -237,6 +237,25 @@ symgame translates each conjunct to a deterministic automaton and takes safety a
 
 The verdicts were checked three ways. On 1,482 benchmark queries the tool agreed with ltlsynt on every one it decided. `fuzz/symgame_fuzzer.cpp` generates random queries and checks each one as generated, plus one variant drawn from the input (without the simplifier, reordered, renamed, with a duplicated conjunct, or repeated), against Spot's own `ltl_to_game` and `solve_game`. An earlier harness, which checked all five variants of every case, ran about 44,000 cases with no mismatch and caught each of ten planted bugs, from dropping the assumption escape to inverting the Büchi set, within 131 s. `test_shadow_agrees_over_the_corpus` runs shadow mode over every corpus specification. `caches.realizability.symbolic` in `run.json` counts the decided, declined, screened and failed queries.
 
+### Escalate backend
+
+At `realizability_backend = "escalate"`, ltlsynt decides every query first, as at `ltlsynt`, and symgame takes over only the queries ltlsynt is slow on. Shadow logs from the two backends on one release build showed why neither engine wins alone. On `ventilator-controller` symgame decided all 682 queries that ltlsynt timed out on, at a median of 0.08 s, so 7,568 s of ltlsynt time became 134 s. On `lift-plus-cruise-full`, though, the controller store settled 1,515 to 2,109 queries a seed at a median of 4 ms, and symgame spent 428 to 605 s on those same queries. Symbolic-first ran lift's seeds in 171 to 292 s against 96 to 169 s at `ltlsynt`. The controller store sits after the symbolic backend in `decide_realizability_ltl`, so only an order that keeps ltlsynt first keeps the store.
+
+`run_ltlsynt_escalating` (`src/runner/spot.cpp`) gives ltlsynt a first attempt of `runtime.symbolic_escalate_after_ms` (default 250). A query that overruns it goes to symgame with `runtime.symbolic_escalate_budget_ms` (default 2000), and a symgame verdict is memoised like any other. A query symgame declines, fails or times out on goes back to ltlsynt, with the decomposition budget and the timeout both less the 250 ms already spent. The cut first attempt is recorded as an exec but not as an ltlsynt timeout. In the shadow logs symgame decided about 95% of these candidates within 2 s, so the budget sits there. On a specification symgame cannot help, each escalation costs up to the budget and decides nothing. `escalation_open` therefore stops escalating for the run once 8 escalations have been tried and fewer than a quarter of them decided. Escalation also stays shut when the first attempt would not be shorter than `ltlsynt_timeout_ms`, or when `symbolic_escalate_after_ms` is 0. `caches.realizability.symbolic` counts `escalations`, `escalations_decided`, `escalation_stopped` and `escalations_at_stop`.
+
+Measured on av3 on a release build of 5838dd40 with the change applied, at `runtime.parallel = 4`, with five runs sharing the host and each pair adjacent in the queue. Wall times are the escalate arm over the `ltlsynt` arm.
+
+| Specification | Generations | Seeds | Wall time | Escalations decided |
+|---|---|---|---|---|
+| `ventilator-controller` | 2 | 1 | 0.41x (1,693 s to 699 s) | 317 of 503 |
+| `lift-plus-cruise-full` | 3 | 1 to 6 | 1.06x, 0.66x, 0.54x, 0.85x, 0.62x, 0.61x | 133 to 199 of 145 to 231 |
+| `syntcomp-unreal/full-arbiter-unreal1-pb-2-26-pe` | 2 | 1 | 1.01x | 0 of 11, stopped |
+| `humanoid-503` | 3 | 0, 1 | 0.95x, 1.19x | 0 of 9 (stopped), 0 of 2 |
+| `fsm-lmcps` | 10 | 1, 2 | 1.06x, 1.01x | none tried |
+| `liquid-mixer` | 10 | 1, 2 | 0.94x, 0.99x | none tried |
+
+Ventilator's ltlsynt timeouts fell from 575 to 183, and lift's from 23 to 8 over the six seeds. The small specifications never reach 250 ms, and the stop rule held the TLSF arbiter to 8 s of extra time over a 1,236 s run. `humanoid-503` seed 1 tried only 2 escalations, too few to stop, and the 1.19x is within the spread humanoid runs show unchanged. Every pair wrote identical repairs except lift seed 6, with 13 against 12, since a query symgame decides may be one ltlsynt timed out on. A default change waits for a campaign that measures repair quality across the corpus.
+
 ## Solver calls by mechanism
 
 `solver_calls` in `run.json` splits `tool_calls` by the part of the run that asked for each call (`include/solver_calls.hpp`). A `SolverCallScope` sets a thread-local tag, and the innermost scope wins. Every site that bumps a tool's call or cache-hit counter also calls `SolverCallStats::record_call` or `record_cache_hit`, which counts against the tag in force. So a tool's `calls` and `cache_hits`, summed over the mechanisms, equal its `tool_calls` row, and `expect_run_manifest` in `test/drivers/e2e_tests.cpp` checks this on all three front ends. `calls` are execs. `cache_hits` are memo answers, and answers settled without an exec by subsumption, routing or a stored controller are in neither.

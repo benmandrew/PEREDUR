@@ -404,6 +404,9 @@ void apply_tool_timeouts(const RuntimeConfig& cfg) {
         cfg.realizability_backend == RealizabilityBackend::Symbolic,
         cfg.realizability_backend == RealizabilityBackend::Shadow);
     RealizabilityChecker::set_symbolic_timeout(cfg.symbolic_timeout);
+    RealizabilityChecker::set_symbolic_escalation(
+        cfg.realizability_backend == RealizabilityBackend::Escalate,
+        cfg.symbolic_escalate_after, cfg.symbolic_escalate_budget);
     // Here because every driver that reads a config calls this.
     configure_spot_server(cfg.spot_server, cfg.spot_server_explicit);
 }

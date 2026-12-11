@@ -127,6 +127,17 @@ void print_cache_report() {
                   << " not sent, " << SymbolicStats::n_timeouts
                   << " timed out, " << SymbolicStats::n_errors << " errors)\n";
     }
+    if (SymbolicStats::n_escalations > 0) {
+        std::cout << "realizability queries escalated from ltlsynt to the "
+                     "symbolic backend: "
+                  << SymbolicStats::n_escalations_decided << " of "
+                  << SymbolicStats::n_escalations << " decided";
+        if (SymbolicStats::escalation_stopped) {
+            std::cout << "; escalation stopped after "
+                      << SymbolicStats::n_escalations_at_stop;
+        }
+        std::cout << "\n";
+    }
     if (ControllerReuseStats::n_attempts > 0) {
         std::cout << "realizability queries answered by a stored controller: "
                   << ControllerReuseStats::n_hits << " of "

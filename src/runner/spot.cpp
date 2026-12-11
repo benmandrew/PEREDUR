@@ -17,6 +17,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "formula_key.hpp"
@@ -67,6 +68,19 @@ std::atomic<std::int64_t> g_ltl2tgba_timeout_ms{0};
 std::atomic<bool> g_symbolic_enabled{false};
 std::atomic<bool> g_symbolic_shadow{false};
 std::atomic<std::int64_t> g_symbolic_timeout_ms{10'000};
+// runtime.realizability_backend = "escalate": ltlsynt first, and a query still
+// running after g_escalate_after_ms is put to symgame for g_escalate_budget_ms.
+std::atomic<bool> g_symbolic_escalate{false};
+std::atomic<std::int64_t> g_escalate_after_ms{250};
+std::atomic<std::int64_t> g_escalate_budget_ms{2'000};
+
+// Escalation stops for the rest of the run once k_escalation_trial escalations
+// have been made and symgame decided fewer than 1 in
+// k_escalation_min_decided_ratio of them. On a family symgame cannot play (it
+// declines every query, or times out on every one) each escalation costs its
+// budget and then the whole ltlsynt query as well.
+constexpr std::size_t k_escalation_trial = 8;
+constexpr std::size_t k_escalation_min_decided_ratio = 4;
 
 }  // namespace
 
@@ -194,11 +208,30 @@ std::optional<bool> read_ltlsynt_output(const ProcessResult& result,
 // 0.25 s; without it, 21 of liquid-mixer's 1,561 queries time out, and with it
 // none take over 50 ms. So the decomposed attempt gets the budget, and only one
 // that overruns it pays a second exec.
+//
+// @p spent is time a decomposed attempt of the same query has already had
+// (the escalate backend's short first attempt). It comes off both the
+// decompose budget and the timeout, so the query's ltlsynt time stays within
+// the timeout; a budget it exhausts goes straight to the undecomposed attempt.
 ProcessResult run_ltlsynt(std::vector<std::string> command,
-                          const std::string& formula_line, bool& reasked) {
-    const auto timeout = std::chrono::milliseconds(g_ltlsynt_timeout_ms.load());
-    const auto budget =
+                          const std::string& formula_line, bool& reasked,
+                          std::chrono::milliseconds spent) {
+    auto timeout = std::chrono::milliseconds(g_ltlsynt_timeout_ms.load());
+    auto budget =
         std::chrono::milliseconds(g_ltlsynt_decompose_budget_ms.load());
+    if (spent.count() > 0) {
+        if (timeout.count() > 0) {
+            // Never 0, which would mean no timeout at all.
+            timeout = std::max(timeout - spent, std::chrono::milliseconds{1});
+        }
+        if (budget.count() > 0 && budget <= spent) {
+            reasked = true;
+            command.emplace_back("--decompose=no");
+            return execute_and_capture_with_input(command, formula_line,
+                                                  timeout);
+        }
+        budget -= spent;
+    }
     const bool two_attempts =
         budget.count() > 0 && (timeout.count() == 0 || budget < timeout);
     ProcessResult first = execute_and_capture_with_input(
@@ -365,6 +398,14 @@ void RealizabilityChecker::set_timeout(std::chrono::milliseconds timeout) {
 void RealizabilityChecker::set_symbolic_backend(bool enabled, bool shadow) {
     g_symbolic_enabled.store(enabled || shadow);
     g_symbolic_shadow.store(shadow);
+}
+
+void RealizabilityChecker::set_symbolic_escalation(
+    bool enabled, std::chrono::milliseconds after,
+    std::chrono::milliseconds budget) {
+    g_symbolic_escalate.store(enabled);
+    g_escalate_after_ms.store(after.count());
+    g_escalate_budget_ms.store(budget.count());
 }
 
 void RealizabilityChecker::set_symbolic_timeout(
@@ -608,7 +649,11 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     // The symbolic backend goes first. In shadow mode its verdict is held, and
     // every answer the rest of this function gives is checked against it.
     const std::optional<bool> symbolic_verdict =
-        decide_symbolically(inputs, outputs, sides);
+        g_symbolic_enabled.load()
+            ? decide_symbolically(
+                  inputs, outputs, sides,
+                  std::chrono::milliseconds(g_symbolic_timeout_ms.load()))
+            : std::nullopt;
     if (symbolic_verdict.has_value() && !g_symbolic_shadow.load()) {
         const std::scoped_lock lock(m_cache_mutex);
         remember_verdict(cache_key, scope, have_sides, assumption_ids,
@@ -646,10 +691,18 @@ std::optional<bool> RealizabilityChecker::decide_realizability_ltl(
     }
     const std::string ltlsynt = ltlsynt_path();
     assert(access(ltlsynt.c_str(), F_OK) == 0);
+    const std::vector<std::string> command =
+        ltlsynt_command(ltlsynt, inputs, outputs, reuse.has_value());
     bool reasked = false;
-    const ProcessResult result = run_ltlsynt(
-        ltlsynt_command(ltlsynt, inputs, outputs, reuse.has_value()),
-        spot_formula_line(conj_ltl), reasked);
+    ProcessResult result;
+    if (const std::optional<bool> escalated = run_ltlsynt_escalating(
+            command, spot_formula_line(conj_ltl), have_sides, inputs, outputs,
+            sides, result, reasked)) {
+        const std::scoped_lock lock(m_cache_mutex);
+        remember_verdict(cache_key, scope, have_sides, assumption_ids,
+                         guarantee_ids, escalated);
+        return escalated;
+    }
     // A timed-out query is undecided, not unrealizable. Which of the two is
     // the safe reading depends on the question being asked -- admitting a
     // repair wants "unrealizable", the well-separation check wants
@@ -732,12 +785,85 @@ std::string ltlsynt_budget_screen(
            "the budget) if this run is meant to decide realizability.\n";
 }
 
-std::optional<bool> RealizabilityChecker::decide_symbolically(
-    const std::vector<std::string>& inputs,
-    const std::vector<std::string>& outputs, const SpecificationSides& sides) {
-    if (!g_symbolic_enabled.load()) {
+std::optional<bool> RealizabilityChecker::run_ltlsynt_escalating(
+    const std::vector<std::string>& command, const std::string& formula_line,
+    bool have_sides, const std::vector<std::string>& inputs,
+    const std::vector<std::string>& outputs, const SpecificationSides& sides,
+    ProcessResult& result, bool& reasked) {
+    if (!have_sides || !escalation_open()) {
+        result = run_ltlsynt(command, formula_line, reasked,
+                             std::chrono::milliseconds{0});
         return std::nullopt;
     }
+    const auto after = std::chrono::milliseconds(g_escalate_after_ms.load());
+    ProcessResult first =
+        execute_and_capture_with_input(command, formula_line, after);
+    if (!first.m_timed_out) {
+        result = std::move(first);
+        return std::nullopt;
+    }
+    if (const std::optional<bool> escalated =
+            escalate(first, inputs, outputs, sides)) {
+        return escalated;
+    }
+    // symgame gave no verdict: ltlsynt resumes with what remains of its
+    // budgets, and the query carries both attempts' time.
+    result = run_ltlsynt(command, formula_line, reasked, after);
+    result.m_wall_s += first.m_wall_s;
+    result.m_cpu_s += first.m_cpu_s;
+    return std::nullopt;
+}
+
+bool RealizabilityChecker::escalation_open() {
+    if (!g_symbolic_escalate.load()) {
+        return false;
+    }
+    const auto after = std::chrono::milliseconds(g_escalate_after_ms.load());
+    const auto timeout = std::chrono::milliseconds(g_ltlsynt_timeout_ms.load());
+    if (after.count() <= 0 || (timeout.count() > 0 && after >= timeout)) {
+        return false;
+    }
+    const std::scoped_lock lock(m_cache_mutex);
+    if (SymbolicStats::n_escalations < k_escalation_trial ||
+        SymbolicStats::n_escalations_decided * k_escalation_min_decided_ratio >=
+            SymbolicStats::n_escalations) {
+        return true;
+    }
+    if (!SymbolicStats::escalation_stopped) {
+        SymbolicStats::escalation_stopped = true;
+        SymbolicStats::n_escalations_at_stop = SymbolicStats::n_escalations;
+    }
+    return false;
+}
+
+std::optional<bool> RealizabilityChecker::escalate(
+    const ProcessResult& short_attempt, const std::vector<std::string>& inputs,
+    const std::vector<std::string>& outputs, const SpecificationSides& sides) {
+    // Sides without roles (the well-separation queries) never reach symgame,
+    // so they are not escalations and do not count towards the stop.
+    if (!symbolic::roles_of(sides).has_value()) {
+        return std::nullopt;
+    }
+    const std::optional<bool> verdict = decide_symbolically(
+        inputs, outputs, sides,
+        std::chrono::milliseconds(g_escalate_budget_ms.load()));
+    const std::scoped_lock lock(m_cache_mutex);
+    SymbolicStats::n_escalations++;
+    if (verdict.has_value()) {
+        SymbolicStats::n_escalations_decided++;
+        // The cut was this backend's choice, not ltlsynt running out of its
+        // budget, so the attempt's time counts and its kill does not.
+        ProcessResult cut = short_attempt;
+        cut.m_timed_out = false;
+        record_exec<RealizabilityChecker>(cut, SolverTool::Ltlsynt);
+    }
+    return verdict;
+}
+
+std::optional<bool> RealizabilityChecker::decide_symbolically(
+    const std::vector<std::string>& inputs,
+    const std::vector<std::string>& outputs, const SpecificationSides& sides,
+    std::chrono::milliseconds timeout) {
     // Empty sides, as the well-separation queries pass, have no roles.
     const std::optional<std::vector<symbolic::Conjunct>> roles =
         symbolic::roles_of(sides);
@@ -770,9 +896,8 @@ std::optional<bool> RealizabilityChecker::decide_symbolically(
     ProcessResult result;
     bool raised = false;
     try {
-        result = execute_and_capture_with_input(
-            {symgame_path_source().m_path}, query,
-            std::chrono::milliseconds(g_symbolic_timeout_ms.load()));
+        result = execute_and_capture_with_input({symgame_path_source().m_path},
+                                                query, timeout);
     } catch (const std::exception& error) {
         raised = true;
         result.m_output = error.what();

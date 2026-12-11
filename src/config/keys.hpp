@@ -96,7 +96,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 75> k_config_keys{{
+inline constexpr std::array<ConfigKey, 77> k_config_keys{{
     {"genetic", "generations",
      config_field<&Config::genetic, &GeneticConfig::generations>(),
      KeyCheck::Positive, KeyReader::Both, "Number of evolution rounds.", ""},
@@ -755,15 +755,34 @@ inline constexpr std::array<ConfigKey, 75> k_config_keys{{
      "and GR(1) game over BDDs (tools/symgame), which translates each conjunct "
      "alone, and falls back to ltlsynt on any query it declines, times out on "
      "or fails. 'shadow' asks both and ends the run on any query they decide "
-     "differently.",
+     "differently. 'escalate' asks ltlsynt first and puts a query it has not "
+     "decided within symbolic_escalate_after_ms to the symbolic game, "
+     "resuming ltlsynt when the game gives no verdict; it stops escalating "
+     "for the rest of the run when the game decides under a quarter of the "
+     "first eight.",
      "'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it\n"
-     "declines) or 'shadow' (both, ending the run if they disagree).\n"},
+     "declines), 'shadow' (both, ending the run if they disagree) or\n"
+     "'escalate' (ltlsynt first, the symbolic game for its slow queries).\n"},
     {"runtime", "symbolic_timeout_ms",
      config_field<&Config::runtime, &RuntimeConfig::symbolic_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,
      "Per-call wall-clock budget for the symbolic backend in milliseconds; 0 "
      "is no timeout. A query that overruns it is asked of ltlsynt with "
      "ltlsynt's own budget.",
+     ""},
+    {"runtime", "symbolic_escalate_after_ms",
+     config_field<&Config::runtime, &RuntimeConfig::symbolic_escalate_after>(),
+     KeyCheck::NonNegative, KeyReader::Both,
+     "Escalate backend only: milliseconds ltlsynt's first attempt at a query "
+     "runs before the query is put to the symbolic game; 0 turns escalation "
+     "off. The attempt's time comes off ltlsynt's own budgets when it "
+     "resumes.",
+     ""},
+    {"runtime", "symbolic_escalate_budget_ms",
+     config_field<&Config::runtime, &RuntimeConfig::symbolic_escalate_budget>(),
+     KeyCheck::NonNegative, KeyReader::Both,
+     "Escalate backend only: the symbolic game's budget in milliseconds on an "
+     "escalated query, after which ltlsynt resumes; 0 is no timeout.",
      ""},
     {"runtime", "max_scoring_failure_rate",
      config_field<&Config::runtime, &RuntimeConfig::max_scoring_failure_rate>(),
