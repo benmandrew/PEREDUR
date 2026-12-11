@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1791887076007,
+  "lastUpdate": 1797016953840,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -7838,6 +7838,100 @@ window.BENCHMARK_DATA = {
             "value": 3317.182277055835,
             "unit": "ns/iter",
             "extra": "iterations: 211387\ncpu: 3316.248842170988 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "6946ffd06805218450fd2f85accc039572062b8b",
+          "message": "feat(spectra): seed faults into assumptions only (#371)\n\nThe GR(1) repair tools (GLASS, JVTS-Repair, AMT13) only add\nassumptions, but the Spectra seeded corpus put most of its faults in\nguarantees. A stratum with faults in assumptions alone lets those\ntools be measured on subjects they can in principle repair.\n\nAdd spectra::assumption_edits and assumption_count. They seed an asm\nbody with its root at negative polarity, so each edit weakens the\nassumption or moves it sideways, and the slot's drop comes last.\nClasses that only strengthen an assumption are left out, since they\nmake the spec weaker. The pools keep the asm GR(1): no sys variable\nunder next, and an ini asm reads env alone. SeededEdit gains\nm_assumption, so apply_seeded_edit splices an asm body as it does a\ngar.\n\nsample-mutants takes --assumptions-only with --spectra-seeded and\n--edit-sizes, and seed_corpus.py passes it through for Spectra only.\nThe draw never drops a slot it has already edited, and it labels each\nstep by its assumption's slot in the base, so index.tsv never lists an\nedit the mutant no longer holds. The script skips a base without an\nasm. Its defaults are seed 20261211, --out\nexamples/spectra-assumption-seeded and --work\nbuild-spectra-assumption-seeded, so it never overwrites the guarantee\ncorpus.\n\nWithout the flag the draws do not change. The 21 tracked\nexamples/spectra-seeded subjects still reproduce byte for byte.",
+          "timestamp": "2026-12-11T16:50:51Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/6946ffd06805218450fd2f85accc039572062b8b"
+        },
+        "date": 1797016952655,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 9.34509443668792,
+            "unit": "ns/iter",
+            "extra": "iterations: 74956091\ncpu: 9.344592062571673 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 141.83744927692825,
+            "unit": "ns/iter",
+            "extra": "iterations: 4942771\ncpu: 141.8298907637032 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 119.5083892743163,
+            "unit": "ns/iter",
+            "extra": "iterations: 5871664\ncpu: 119.50201033301633 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 84.44850248602576,
+            "unit": "ns/iter",
+            "extra": "iterations: 8269205\ncpu: 84.44647556808668 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 539.4299698366741,
+            "unit": "ns/iter",
+            "extra": "iterations: 1300254\ncpu: 539.404422520523 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 2248.3059960436576,
+            "unit": "ns/iter",
+            "extra": "iterations: 312406\ncpu: 2248.2141572184914 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 2460.4859610704757,
+            "unit": "ns/iter",
+            "extra": "iterations: 288163\ncpu: 2460.364838650347 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 73.40120601496895,
+            "unit": "ns/iter",
+            "extra": "iterations: 9585619\ncpu: 73.39795364284772 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 119.4634862856306,
+            "unit": "ns/iter",
+            "extra": "iterations: 5874642\ncpu: 119.43855285139077 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 211.242344764427,
+            "unit": "ns/iter",
+            "extra": "iterations: 3316717\ncpu: 211.22517085419085 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 483.2210068345639,
+            "unit": "ns/iter",
+            "extra": "iterations: 1450566\ncpu: 483.1740768775779 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 2541.2044815020226,
+            "unit": "ns/iter",
+            "extra": "iterations: 279326\ncpu: 2540.8844575871944 ns\nthreads: 1"
           }
         ]
       }
