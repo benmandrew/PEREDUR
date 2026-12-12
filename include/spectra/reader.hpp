@@ -32,12 +32,12 @@ inline constexpr std::size_t k_n_sections = 6;
 
 /// A Spectra file read into TLSF sections.
 struct Reading {
-    /// `Mealy,Strict`, with every encoding conjunct the reader added (domain
-    /// constraints, monitors, past-operator definitions) locked.
+    /// `Mealy,Strict`, with every encoding conjunct the reader added
+    /// (monitors, past-operator definitions) locked.
     tlsf::Specification m_spec;
     /// For each section, the Spectra name of each entry, parallel to the
     /// section: the constraint's own name, empty for an unnamed one, or the
-    /// encoding it defines (`domain:<var>`, `monitor:<name>`, `past:<atom>`).
+    /// encoding it defines (`monitor:<name>`, `past:<atom>`).
     std::array<std::vector<std::string>, k_n_sections> m_names;
 };
 

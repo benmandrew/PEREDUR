@@ -155,6 +155,56 @@ bool is_test(const std::string& oper) {
            oper == ">" || oper == ">=";
 }
 
+// Codes at or above a domain's last value all decode as that value, so every
+// bit pattern names a value and no domain constraint is needed. Each code
+// below the last names the value at its index, as before.
+
+// The decoded value of a code in @p bits, over a domain of @p size values,
+// equals the value at index @p value.
+Fid value_eq(Formulas& formulas, const std::vector<Fid>& bits,
+             std::int64_t size, std::int64_t value) {
+    if (value < 0 || value >= size) {
+        return formulas.bottom();
+    }
+    if (value == size - 1 && size < (std::int64_t{1} << bits.size())) {
+        return formulas.neg(code_lt(formulas, bits, value));
+    }
+    return code_eq(formulas, bits, value);
+}
+
+// The decoded value is below index @p bound. Decoding is monotone and keeps
+// every code below the last value, so this is the code's own comparison.
+Fid value_lt(Formulas& formulas, const std::vector<Fid>& bits,
+             std::int64_t size, std::int64_t bound) {
+    if (bound >= size) {
+        return formulas.top();
+    }
+    return code_lt(formulas, bits, bound);
+}
+
+// @p bits op @p value over the decoded value of a domain of @p size values,
+// op one of =, !=, <, <=, >, >=.
+Fid value_compare(Formulas& formulas, const std::string& oper,
+                  const std::vector<Fid>& bits, std::int64_t size,
+                  std::int64_t value) {
+    if (oper == "=") {
+        return value_eq(formulas, bits, size, value);
+    }
+    if (oper == "!=") {
+        return formulas.neg(value_eq(formulas, bits, size, value));
+    }
+    if (oper == "<") {
+        return value_lt(formulas, bits, size, value);
+    }
+    if (oper == "<=") {
+        return value_lt(formulas, bits, size, value + 1);
+    }
+    if (oper == ">") {
+        return formulas.neg(value_lt(formulas, bits, size, value + 1));
+    }
+    return formulas.neg(value_lt(formulas, bits, size, value));
+}
+
 // @p bit_vec op @p value, value an integer.
 Fid const_compare(Formulas& formulas, const std::string& oper,
                   const BitVector& bit_vec, const CaseKey& value) {
@@ -162,26 +212,12 @@ Fid const_compare(Formulas& formulas, const std::string& oper,
         throw std::invalid_argument(
             "an integer compared with an enumeration value");
     }
-    const std::int64_t code_off = std::get<std::int64_t>(value) - bit_vec.m_off;
-    if (oper == "=") {
-        return code_eq(formulas, bit_vec.m_bits, code_off);
-    }
-    if (oper == "!=") {
-        return formulas.neg(code_eq(formulas, bit_vec.m_bits, code_off));
-    }
-    if (oper == "<") {
-        return code_lt(formulas, bit_vec.m_bits, code_off);
-    }
-    if (oper == "<=") {
-        return code_lt(formulas, bit_vec.m_bits, code_off + 1);
-    }
-    if (oper == ">") {
-        return formulas.neg(code_lt(formulas, bit_vec.m_bits, code_off + 1));
-    }
-    return formulas.neg(code_lt(formulas, bit_vec.m_bits, code_off));
+    return value_compare(formulas, oper, bit_vec.m_bits, bit_vec.m_n,
+                         std::get<std::int64_t>(value) - bit_vec.m_off);
 }
 
-// @p lhs op @p rhs for two codes, padded with false to one width.
+// @p lhs op @p rhs for two codes, padded with false to one width. The codes
+// are compared as they stand, so both must name their values directly.
 Fid bv_compare(Formulas& formulas, std::string oper, std::vector<Fid> lhs,
                std::vector<Fid> rhs) {
     const std::size_t width = std::max(lhs.size(), rhs.size());
@@ -208,6 +244,113 @@ Fid bv_compare(Formulas& formulas, std::string oper, std::vector<Fid> lhs,
                            formulas.conj({formulas.iff(lhs[i], rhs[i]), out})});
     }
     return out;
+}
+
+// Whether some code of @p bit_vec decodes as its last value without naming
+// it, which happens when the domain size is not a power of two.
+bool aliases(const BitVector& bit_vec) {
+    return bit_vec.m_n < (std::int64_t{1} << bit_vec.m_bits.size());
+}
+
+// One way a decoded value can arise: under m_guard it is the code in m_bits,
+// every code then below m_size, or else the constant m_value.
+struct Branch {
+    Fid m_guard;
+    std::vector<Fid> m_bits;
+    std::int64_t m_size = 0;
+    std::int64_t m_value = 0;
+};
+
+std::vector<Branch> branches(Formulas& formulas, const BitVector& bit_vec) {
+    if (!aliases(bit_vec)) {
+        return {Branch{formulas.top(), bit_vec.m_bits, bit_vec.m_n, 0}};
+    }
+    const std::int64_t last = bit_vec.m_n - 1;
+    const Fid below = code_lt(formulas, bit_vec.m_bits, last);
+    return {Branch{below, bit_vec.m_bits, last, 0},
+            Branch{formulas.neg(below), {}, 0, last}};
+}
+
+// @p lhs op @p rhs, op one of =, !=, < and <=, for two constants.
+bool const_holds(const std::string& oper, std::int64_t lhs, std::int64_t rhs) {
+    if (oper == "=") {
+        return lhs == rhs;
+    }
+    if (oper == "!=") {
+        return lhs != rhs;
+    }
+    if (oper == "<") {
+        return lhs < rhs;
+    }
+    return lhs <= rhs;
+}
+
+// @p left op @p right for one branch of each side, op one of =, !=, < and
+// <=.
+Fid branch_compare(Formulas& formulas, const std::string& oper,
+                   const Branch& left, const Branch& right) {
+    if (!left.m_bits.empty() && !right.m_bits.empty()) {
+        return bv_compare(formulas, oper, left.m_bits, right.m_bits);
+    }
+    if (!left.m_bits.empty()) {
+        return value_compare(formulas, oper, left.m_bits, left.m_size,
+                             right.m_value);
+    }
+    if (!right.m_bits.empty()) {
+        return value_compare(formulas, flip(oper), right.m_bits, right.m_size,
+                             left.m_value);
+    }
+    return const_holds(oper, left.m_value, right.m_value) ? formulas.top()
+                                                          : formulas.bottom();
+}
+
+// @p lhs op @p rhs, op one of =, !=, < and <=, for two codes of one domain
+// size whose last value L both alias. Equal codes decode equal, and two codes
+// at L or above decode equal. min(x, L) < min(y, L) exactly when x < y and
+// x < L.
+Fid same_size_compare(Formulas& formulas, const std::string& oper,
+                      const BitVector& lhs, const BitVector& rhs) {
+    const std::int64_t last = lhs.m_n - 1;
+    const Fid lhs_below = code_lt(formulas, lhs.m_bits, last);
+    const Fid rhs_below = code_lt(formulas, rhs.m_bits, last);
+    if (oper == "=" || oper == "!=") {
+        const Fid equal =
+            formulas.disj({bv_compare(formulas, "=", lhs.m_bits, rhs.m_bits),
+                           formulas.conj({formulas.neg(lhs_below),
+                                          formulas.neg(rhs_below)})});
+        return oper == "=" ? equal : formulas.neg(equal);
+    }
+    if (oper == "<") {
+        return formulas.conj(
+            {lhs_below, bv_compare(formulas, "<", lhs.m_bits, rhs.m_bits)});
+    }
+    return formulas.neg(formulas.conj(
+        {rhs_below, bv_compare(formulas, "<", rhs.m_bits, lhs.m_bits)}));
+}
+
+// @p lhs op @p rhs over decoded values, the two sharing an offset. Raw codes
+// compare directly only where neither side aliases.
+Fid decoded_compare(Formulas& formulas, std::string oper, BitVector lhs,
+                    BitVector rhs) {
+    if (!aliases(lhs) && !aliases(rhs)) {
+        return bv_compare(formulas, oper, lhs.m_bits, rhs.m_bits);
+    }
+    if (oper == ">" || oper == ">=") {
+        std::swap(lhs, rhs);
+        oper = flip(oper);
+    }
+    if (lhs.m_n == rhs.m_n) {
+        return same_size_compare(formulas, oper, lhs, rhs);
+    }
+    std::vector<Fid> parts;
+    for (const Branch& left : branches(formulas, lhs)) {
+        for (const Branch& right : branches(formulas, rhs)) {
+            parts.push_back(
+                formulas.conj({left.m_guard, right.m_guard,
+                               branch_compare(formulas, oper, left, right)}));
+        }
+    }
+    return formulas.disj(parts);
 }
 
 std::int64_t floor_div(std::int64_t lhs, std::int64_t rhs) {
@@ -494,36 +637,16 @@ Value Lowering::cell_value(const VarInfo& var,
     if (var.m_type.m_kind == TypeExpr::Kind::Enum) {
         Cases out;
         for (std::size_t code = 0; code < var.m_type.m_values.size(); ++code) {
-            out.add(EnumLit{var.m_type.m_values[code], static_cast<int>(code)},
-                    code_eq(m_f, bits, static_cast<std::int64_t>(code)));
+            out.add(
+                EnumLit{var.m_type.m_values[code], static_cast<int>(code)},
+                value_eq(m_f, bits,
+                         static_cast<std::int64_t>(var.m_type.m_values.size()),
+                         static_cast<std::int64_t>(code)));
         }
         return Value{std::move(out)};
     }
     return Value{
         BitVector{std::move(bits), var.m_type.m_lo, domain_size(var.m_type)}};
-}
-
-std::optional<Fid> Lowering::domain_constraint(const VarInfo& var) {
-    if (var.m_type.m_kind == TypeExpr::Kind::Bool) {
-        return std::nullopt;
-    }
-    const std::int64_t size = domain_size(var.m_type);
-    std::vector<Fid> parts;
-    for (const std::vector<std::string>& atoms : var.m_cells) {
-        if (size == (std::int64_t{1} << atoms.size())) {
-            continue;
-        }
-        std::vector<Fid> bits;
-        bits.reserve(atoms.size());
-        for (const std::string& atom : atoms) {
-            bits.push_back(m_f.atom(atom));
-        }
-        parts.push_back(code_lt(m_f, bits, size));
-    }
-    if (parts.empty()) {
-        return std::nullopt;
-    }
-    return m_f.conj(parts);
 }
 
 Fid Lowering::boolean(const Value& value) {
@@ -946,7 +1069,8 @@ Cases Lowering::cases(const Value& value, bool limited) {
         }
         Cases out;
         for (std::int64_t i = 0; i < bit_vec.m_n; ++i) {
-            out.add(bit_vec.m_off + i, code_eq(m_f, bit_vec.m_bits, i));
+            out.add(bit_vec.m_off + i,
+                    value_eq(m_f, bit_vec.m_bits, bit_vec.m_n, i));
         }
         return out;
     }
@@ -966,8 +1090,8 @@ Fid Lowering::compare(const std::string& oper_in, Value lhs, Value rhs) {
         const BitVector& left = std::get<BitVector>(lhs.m_value);
         if (std::holds_alternative<BitVector>(rhs.m_value) &&
             std::get<BitVector>(rhs.m_value).m_off == left.m_off) {
-            return bv_compare(m_f, oper, left.m_bits,
-                              std::get<BitVector>(rhs.m_value).m_bits);
+            return decoded_compare(m_f, oper, left,
+                                   std::get<BitVector>(rhs.m_value));
         }
         std::vector<Fid> parts;
         for (const auto& [key, guard] : cases(rhs, true).m_items) {

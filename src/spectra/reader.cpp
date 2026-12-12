@@ -398,10 +398,6 @@ void Importer::run(Reading& out) {
         for (const auto& atoms : var.m_cells) {
             signals.insert(signals.end(), atoms.begin(), atoms.end());
         }
-        if (const std::optional<Fid> domain = m_low.domain_constraint(var)) {
-            add(var.m_kind == "env", Class::Safety, m_f.render(*domain),
-                "domain:" + var.m_name, true);
-        }
     }
     for (const internal::Monitor& monitor : m_file.m_monitors) {
         for (const internal::KindedExpr& body : monitor.m_constraints) {
