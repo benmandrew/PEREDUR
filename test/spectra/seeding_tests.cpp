@@ -33,8 +33,8 @@ constexpr std::string_view k_test_suite = "spectra_seeding";
 using spectra::SeededEdit;
 using tlsf::SeedRelation;
 
-// A three-value enumeration, so the reader adds locked domain constraints,
-// and a monitor, whose constraints it also locks.
+// A three-value enumeration, so the reader adds locked domain constraints on
+// the system side, and a monitor, whose constraints it also locks.
 constexpr const char* k_spec = R"(import "DwyerPatterns.spectra"
 module seeding
 

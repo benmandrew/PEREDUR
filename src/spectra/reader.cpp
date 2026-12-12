@@ -398,9 +398,18 @@ void Importer::run(Reading& out) {
         for (const auto& atoms : var.m_cells) {
             signals.insert(signals.end(), atoms.begin(), atoms.end());
         }
-        if (const std::optional<Fid> domain = m_low.domain_constraint(var)) {
-            add(var.m_kind == "env", Class::Safety, m_f.render(*domain),
-                "domain:" + var.m_name, true);
+        // Every code decodes as a value, so no domain constraint is needed.
+        // A system variable keeps one in ASSERT all the same: the system can
+        // always pick the value's first code, and ltlsynt runs slower without
+        // it (ConvoyCar_ConvoyCarSpec_85: 14 s against 21 s). An env one is
+        // left out, since an env move to an unused code at t+1 broke REQUIRE
+        // only after the guarantees owed at t had read it.
+        if (var.m_kind != "env") {
+            if (const std::optional<Fid> domain =
+                    m_low.domain_constraint(var)) {
+                add(false, Class::Safety, m_f.render(*domain),
+                    "domain:" + var.m_name, true);
+            }
         }
     }
     for (const internal::Monitor& monitor : m_file.m_monitors) {

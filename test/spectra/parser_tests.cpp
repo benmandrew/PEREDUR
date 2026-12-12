@@ -96,32 +96,78 @@ TEST(test_names_are_snake_case_behind_a_kind_prefix) {
            "names: array cells and an aux variable");
 }
 
-TEST(test_a_domain_constraint_only_off_a_power_of_two) {
+// Off a power of two, every code at or above the last value decodes as it,
+// so every bit pattern is a value. An env variable gets no domain constraint;
+// a system one keeps a locked one in ASSERT, which only narrows its codes.
+TEST(test_unused_codes_decode_as_the_last_value) {
     const spectra::Reading reading = read(
         "type Mode = {IDLE, RUN, STOP};\n"
         "env Mode mode;\n"
         "sys Int(0..3) speed;\n"
+        "sys Int(0..2) level;\n"
         "gar G mode = STOP -> speed = 0;\n");
     const tlsf::Specification& spec = reading.m_spec;
     expect(
         spec.m_inputs == std::vector<std::string>{"e_mode__b0", "e_mode__b1"},
         "domain: three values take two bits");
     expect(spec.m_outputs ==
-               std::vector<std::string>{"s_speed__b0", "s_speed__b1"},
+               std::vector<std::string>{"s_speed__b0", "s_speed__b1",
+                                        "s_level__b0", "s_level__b1"},
            "domain: four values take two bits");
-    expect(holds(spec.m_require, {"!(e_mode__b0 & e_mode__b1)"}),
-           "domain: the env variable's codes are restricted in REQUIRE: " +
+    expect(spec.m_initially.empty() && spec.m_require.empty() &&
+               spec.m_preset.empty(),
+           "domain: the env variable gets no domain constraint: " +
                shown(spec.m_require));
-    expect(spec.m_require[0].m_locked, "domain: the constraint is locked");
-    expect(reading.m_names[2][0] == "domain:mode",
-           "domain: the constraint is named after its variable");
     expect(
-        holds(spec.m_assert,
-              {"(!e_mode__b0 & e_mode__b1) -> (!s_speed__b0 & !s_speed__b1)"}),
-        "domain: a power of two needs no constraint, and STOP is code 2: " +
+        holds(spec.m_assert, {"!(s_level__b0 & s_level__b1)",
+                              "e_mode__b1 -> (!s_speed__b0 & !s_speed__b1)"}),
+        "domain: only the system variable off a power of two is "
+        "restricted, and STOP is code 2 and the unused code 3: " +
             shown(spec.m_assert));
-    expect(!spec.m_assert[0].m_locked,
+    expect(spec.m_assert[0].m_locked && reading.m_names[4][0] == "domain:level",
+           "domain: the constraint is locked and named after its variable");
+    expect(!spec.m_assert[1].m_locked,
            "domain: the file's own guarantee is not locked");
+}
+
+// Two variables compare by their decoded values, so two codes that decode as
+// one value are equal, in one domain and across two.
+TEST(test_variables_compare_by_decoded_value) {
+    const spectra::Reading reading = read(
+        "env Int(0..2) a;\n"
+        "sys Int(0..2) b;\n"
+        "sys Int(0..4) c;\n"
+        "gar G a = b;\n"
+        "gar G a < b;\n"
+        "gar G a <= c;\n"
+        "gar G c = 4 -> a > 1;\n"
+        "gar G a != c;\n");
+    const tlsf::Specification& spec = reading.m_spec;
+    // Codes 2 and 3 of a and b are the value 2, codes 4 to 7 of c the value 4.
+    // The system domain constraints on b and c come first.
+    const std::string is_a0 = "(!e_a__b0 & !e_a__b1)";
+    const std::string is_a1 = "(e_a__b0 & !e_a__b1)";
+    const std::string is_a2 = "e_a__b1";
+    const std::string is_b0 = "(!s_b__b0 & !s_b__b1)";
+    const std::string is_b1 = "(s_b__b0 & !s_b__b1)";
+    const std::string is_b2 = "s_b__b1";
+    const std::string is_c0 = "(!s_c__b0 & !s_c__b1 & !s_c__b2)";
+    const std::string is_c1 = "(s_c__b0 & !s_c__b1 & !s_c__b2)";
+    const std::string is_c2 = "(!s_c__b0 & s_c__b1 & !s_c__b2)";
+    const std::string is_c4 = "s_c__b2";
+    expect(holds(spec.m_assert,
+                 {"!(s_b__b0 & s_b__b1)", "!s_c__b2 | (!s_c__b0 & !s_c__b1)",
+                  "(" + is_a0 + " & " + is_b0 + ") | (" + is_a1 + " & " +
+                      is_b1 + ") | (" + is_a2 + " & " + is_b2 + ")",
+                  "(" + is_a0 + " & !" + is_b0 + ") | (" + is_a1 + " & " +
+                      is_b2 + ")",
+                  is_a0 + " | (" + is_a1 + " & !" + is_c0 + ") | (" + is_a2 +
+                      " & !" + is_c0 + " & !" + is_c1 + ")",
+                  is_c4 + " -> " + is_a2,
+                  "!((" + is_a0 + " & " + is_c0 + ") | (" + is_a1 + " & " +
+                      is_c1 + ") | (" + is_a2 + " & " + is_c2 + "))"}),
+           "decoded: equality and order over aliased codes: " +
+               shown(spec.m_assert));
 }
 
 TEST(test_integer_arithmetic_and_comparison) {

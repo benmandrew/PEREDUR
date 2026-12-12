@@ -42,7 +42,7 @@ struct Cases {
 };
 
 /// A bounded integer: m_off plus the unsigned code in m_bits (least
-/// significant first), the code ranging over 0..m_n-1.
+/// significant first), where each code at or above m_n-1 stands for m_n-1.
 struct BitVector {
     std::vector<Fid> m_bits;
     std::int64_t m_off = 0;
@@ -132,8 +132,9 @@ class Lowering {
     [[nodiscard]] std::set<std::string> system_atoms() const;
     Value cell_value(const VarInfo& var, const std::vector<std::size_t>& index,
                      int step);
-    /// The formula restricting every cell's code to the domain, or nullopt
-    /// when every code is a value.
+    /// The formula keeping every cell's code below its domain size, or
+    /// nullopt when every code is a value. Every code decodes as a value, so
+    /// this only narrows a system variable to one code per value.
     std::optional<Fid> domain_constraint(const VarInfo& var);
     [[nodiscard]] bool is_pattern(const std::string& name) const;
     Value select(const std::vector<Value>& cells, const Value& index);

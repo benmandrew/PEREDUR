@@ -1870,6 +1870,53 @@ TEST_IN("driver_realize", test_realize_decides_fretish) {
            "realize: the failure names the file that did not parse");
 }
 
+// When unused codes named no value and a domain constraint in REQUIRE
+// excluded them, the environment could move to one at t+1, which broke the
+// assumptions only at t+1 while a guarantee owed at t still read the code.
+// Spectra has no such move, and each of these is realisable there. Now every
+// code decodes as a value. The second reads the code two steps on, through a
+// PREV shift.
+TEST_IN("driver_realize", test_realize_keeps_spectra_codes_valid) {
+    const TempDir dir("e2e_realize_spectra_domain");
+    const std::string copy =
+        write_text(dir.path() / "copy.spectra",
+                   "module Copy\ntype T = {A, B, C};\nenv T e;\nsys T s;\n"
+                   "gar G next(s) = next(e);\n")
+            .string();
+    const std::string shifted =
+        write_text(dir.path() / "shifted.spectra",
+                   "module Shifted\ntype T = {A, B, C};\nenv T e;\nsys T s;\n"
+                   "gar G PREV(true) -> next(s) = next(e);\n")
+            .string();
+    std::string robot = read_text(std::filesystem::path(PEREDUR_EXAMPLES_DIR) /
+                                  "spectra-syntech/SYNTECH17/all_realizable/"
+                                  "roboticarm_Robot_234.spectra");
+    const auto replace = [&robot](const std::string& from,
+                                  const std::string& into) {
+        const std::size_t pos = robot.find(from);
+        expect(pos != std::string::npos, "realize: the base holds " + from);
+        if (pos != std::string::npos) {
+            robot.replace(pos, from.size(), into);
+        }
+    };
+    replace("asm G next(task) = HANOI;", "asm G (next(task) = EXCHANGE);");
+    replace("asm G !hanoiIsMoving -> hanoiSaveAll;",
+            "asm G (!hanoiIsMoving -> (hanoiSaveAll | (t2 != BLUE)));");
+    const std::string edited =
+        write_text(dir.path() / "robot.spectra", robot).string();
+
+    const DriverRun run = run_driver("realize", {copy, shifted, edited});
+    expect(
+        run.m_exit_code == 0 && contains(run.m_output, copy + ": REALIZABLE"),
+        "realize: copying an env enumeration one step on is realisable: " +
+            run.m_output);
+    expect(contains(run.m_output, shifted + ": REALIZABLE"),
+           "realize: copying it two steps on is realisable: " + run.m_output);
+    expect(contains(run.m_output, edited + ": REALIZABLE"),
+           "realize: the edited roboticarm_Robot_234 is realisable: " +
+               run.m_output);
+}
+
 TEST_IN("driver_realize", test_realize_refuses_unsafe_atoms) {
     const TempDir dir("e2e_realize_atoms");
     const std::string upper =
