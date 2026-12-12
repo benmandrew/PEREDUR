@@ -33,8 +33,8 @@ constexpr std::string_view k_test_suite = "spectra_seeding";
 using spectra::SeededEdit;
 using tlsf::SeedRelation;
 
-// A three-value enumeration, whose unused code decodes as its last value, and
-// a monitor, whose constraints the reader locks.
+// A three-value enumeration, so the reader adds locked domain constraints on
+// the system side, and a monitor, whose constraints it also locks.
 constexpr const char* k_spec = R"(import "DwyerPatterns.spectra"
 module seeding
 
@@ -311,7 +311,7 @@ TEST(test_kind_words_are_kept) {
 TEST(test_locked_entries_are_untouched) {
     const std::vector<std::string> locked =
         locked_entries(spectra::read(k_spec, "base"));
-    expect(locked.size() >= 2, "locked: monitor entries exist");
+    expect(locked.size() >= 4, "locked: domain and monitor entries exist");
     for (const SeededEdit& edit : spectra::seeded_edits(k_spec)) {
         const std::string mutant = spectra::apply_seeded_edit(k_spec, edit);
         expect(locked_entries(spectra::read(mutant, "base")) == locked,

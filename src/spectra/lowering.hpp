@@ -132,6 +132,10 @@ class Lowering {
     [[nodiscard]] std::set<std::string> system_atoms() const;
     Value cell_value(const VarInfo& var, const std::vector<std::size_t>& index,
                      int step);
+    /// The formula keeping every cell's code below its domain size, or
+    /// nullopt when every code is a value. Every code decodes as a value, so
+    /// this only narrows a system variable to one code per value.
+    std::optional<Fid> domain_constraint(const VarInfo& var);
     [[nodiscard]] bool is_pattern(const std::string& name) const;
     Value select(const std::vector<Value>& cells, const Value& index);
     Value array_at(const ArrayRef& ref, const Value& index);

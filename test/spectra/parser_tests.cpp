@@ -97,28 +97,36 @@ TEST(test_names_are_snake_case_behind_a_kind_prefix) {
 }
 
 // Off a power of two, every code at or above the last value decodes as it,
-// so every bit pattern is a value and no domain constraint is added.
+// so every bit pattern is a value. An env variable gets no domain constraint;
+// a system one keeps a locked one in ASSERT, which only narrows its codes.
 TEST(test_unused_codes_decode_as_the_last_value) {
     const spectra::Reading reading = read(
         "type Mode = {IDLE, RUN, STOP};\n"
         "env Mode mode;\n"
         "sys Int(0..3) speed;\n"
+        "sys Int(0..2) level;\n"
         "gar G mode = STOP -> speed = 0;\n");
     const tlsf::Specification& spec = reading.m_spec;
     expect(
         spec.m_inputs == std::vector<std::string>{"e_mode__b0", "e_mode__b1"},
         "domain: three values take two bits");
     expect(spec.m_outputs ==
-               std::vector<std::string>{"s_speed__b0", "s_speed__b1"},
+               std::vector<std::string>{"s_speed__b0", "s_speed__b1",
+                                        "s_level__b0", "s_level__b1"},
            "domain: four values take two bits");
     expect(spec.m_initially.empty() && spec.m_require.empty() &&
                spec.m_preset.empty(),
-           "domain: no domain constraint is added: " + shown(spec.m_require));
+           "domain: the env variable gets no domain constraint: " +
+               shown(spec.m_require));
     expect(
-        holds(spec.m_assert, {"e_mode__b1 -> (!s_speed__b0 & !s_speed__b1)"}),
-        "domain: STOP is code 2 and the unused code 3: " +
+        holds(spec.m_assert, {"!(s_level__b0 & s_level__b1)",
+                              "e_mode__b1 -> (!s_speed__b0 & !s_speed__b1)"}),
+        "domain: only the system variable off a power of two is "
+        "restricted, and STOP is code 2 and the unused code 3: " +
             shown(spec.m_assert));
-    expect(!spec.m_assert[0].m_locked,
+    expect(spec.m_assert[0].m_locked && reading.m_names[4][0] == "domain:level",
+           "domain: the constraint is locked and named after its variable");
+    expect(!spec.m_assert[1].m_locked,
            "domain: the file's own guarantee is not locked");
 }
 
@@ -136,6 +144,7 @@ TEST(test_variables_compare_by_decoded_value) {
         "gar G a != c;\n");
     const tlsf::Specification& spec = reading.m_spec;
     // Codes 2 and 3 of a and b are the value 2, codes 4 to 7 of c the value 4.
+    // The system domain constraints on b and c come first.
     const std::string is_a0 = "(!e_a__b0 & !e_a__b1)";
     const std::string is_a1 = "(e_a__b0 & !e_a__b1)";
     const std::string is_a2 = "e_a__b1";
@@ -147,7 +156,8 @@ TEST(test_variables_compare_by_decoded_value) {
     const std::string is_c2 = "(!s_c__b0 & s_c__b1 & !s_c__b2)";
     const std::string is_c4 = "s_c__b2";
     expect(holds(spec.m_assert,
-                 {"(" + is_a0 + " & " + is_b0 + ") | (" + is_a1 + " & " +
+                 {"!(s_b__b0 & s_b__b1)", "!s_c__b2 | (!s_c__b0 & !s_c__b1)",
+                  "(" + is_a0 + " & " + is_b0 + ") | (" + is_a1 + " & " +
                       is_b1 + ") | (" + is_a2 + " & " + is_b2 + ")",
                   "(" + is_a0 + " & !" + is_b0 + ") | (" + is_a1 + " & " +
                       is_b2 + ")",

@@ -649,6 +649,29 @@ Value Lowering::cell_value(const VarInfo& var,
         BitVector{std::move(bits), var.m_type.m_lo, domain_size(var.m_type)}};
 }
 
+std::optional<Fid> Lowering::domain_constraint(const VarInfo& var) {
+    if (var.m_type.m_kind == TypeExpr::Kind::Bool) {
+        return std::nullopt;
+    }
+    const std::int64_t size = domain_size(var.m_type);
+    std::vector<Fid> parts;
+    for (const std::vector<std::string>& atoms : var.m_cells) {
+        if (size == (std::int64_t{1} << atoms.size())) {
+            continue;
+        }
+        std::vector<Fid> bits;
+        bits.reserve(atoms.size());
+        for (const std::string& atom : atoms) {
+            bits.push_back(m_f.atom(atom));
+        }
+        parts.push_back(code_lt(m_f, bits, size));
+    }
+    if (parts.empty()) {
+        return std::nullopt;
+    }
+    return m_f.conj(parts);
+}
+
 Fid Lowering::boolean(const Value& value) {
     if (!is_formula(value)) {
         throw std::invalid_argument(
