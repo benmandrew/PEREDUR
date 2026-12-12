@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797016953840,
+  "lastUpdate": 1797098552067,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -7932,6 +7932,100 @@ window.BENCHMARK_DATA = {
             "value": 2541.2044815020226,
             "unit": "ns/iter",
             "extra": "iterations: 279326\ncpu: 2540.8844575871944 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "d0af832992272d6935965b80fdd7c589508ac1de",
+          "message": "fix(spectra): decode unused domain codes as valid values (#374)\n\nBit-blasted enum and Int variables whose domain size is not a power\nof two have unused codes. A locked domain constraint (REQUIRE for env\nvariables, ASSERT otherwise) excluded them. Under strict Mealy\nsemantics the environment could still move to an unused code at t+1.\nThat broke REQUIRE only at t+1, while a step-t guarantee such as\n`G next(aux) = next(t0)` read a code equal to no value. Specs that\nSpectra finds realisable then came out unrealisable, for example\nroboticarm_Robot_234 with two assumptions edited.\n\nNow every code at or above n-1 decodes as the last value, so every\nbit pattern is a value and the env domain constraint is gone. A\ncomparison between two variables compares their decoded values\n(`decoded_compare`). A comparison with a constant clamps.\n\nThe system-side constraints stay in ASSERT. The system can always\nkeep them by picking a value's first code, so they change no verdict,\nand without them ltlsynt took 21 s on ConvoyCar_ConvoyCarSpec_85\nagainst 14 s.\n\nTwo earlier exact fixes slowed ltlsynt badly: requiring the next env\ncode to be valid in REQUIRE, and guarding each guarantee that reads\nan env variable ahead. Decoding needs neither.",
+          "timestamp": "2026-12-12T14:55:01Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/d0af832992272d6935965b80fdd7c589508ac1de"
+        },
+        "date": 1797098550356,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 6.712784549752064,
+            "unit": "ns/iter",
+            "extra": "iterations: 103432747\ncpu: 6.712869938569843 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 151.7385987719244,
+            "unit": "ns/iter",
+            "extra": "iterations: 4605403\ncpu: 151.74209292867533 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 103.86999207620447,
+            "unit": "ns/iter",
+            "extra": "iterations: 6626873\ncpu: 103.8453484773286 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 77.59724599749833,
+            "unit": "ns/iter",
+            "extra": "iterations: 9091495\ncpu: 77.59892558924577 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 504.00473299998794,
+            "unit": "ns/iter",
+            "extra": "iterations: 1000000\ncpu: 503.78184900000014 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 1984.3582763551549,
+            "unit": "ns/iter",
+            "extra": "iterations: 345454\ncpu: 1983.676162383415 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 2238.6823220145334,
+            "unit": "ns/iter",
+            "extra": "iterations: 312694\ncpu: 2238.2870250148712 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 66.76453147733858,
+            "unit": "ns/iter",
+            "extra": "iterations: 10410521\ncpu: 66.75104031777089 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 101.72024150335805,
+            "unit": "ns/iter",
+            "extra": "iterations: 6876095\ncpu: 101.71772146836244 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 173.21046787194283,
+            "unit": "ns/iter",
+            "extra": "iterations: 4047069\ncpu: 173.20661965486616 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 386.9169760886008,
+            "unit": "ns/iter",
+            "extra": "iterations: 1807672\ncpu: 386.8993584013032 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 2163.0395785484698,
+            "unit": "ns/iter",
+            "extra": "iterations: 326111\ncpu: 2163.0300756490883 ns\nthreads: 1"
           }
         ]
       }
