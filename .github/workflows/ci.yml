@@ -29,6 +29,10 @@ concurrency:
         && github.ref || github.run_id }}
   cancel-in-progress: true
 
+# Jobs that need more ask for it themselves.
+permissions:
+  contents: read
+
 env:
   SCCACHE_GHA_ENABLED: "true"
 
@@ -59,6 +63,8 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       # A script or its tests moved, so python-tests has something to run.
       python: ${{ steps.plan.outputs.python }}
+      # A docs input moved, so site-bundle may have new docs to publish.
+      site_bundle: ${{ steps.plan.outputs.site_bundle }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -97,6 +103,7 @@ jobs:
               emit heavy false
               emit build false
               emit python false
+              emit site_bundle false
               # Never read -- every consumer is gated on run -- but a matrix
               # output that does not parse as JSON is an error rather than a
               # skip if anything downstream ever evaluates it.
@@ -130,6 +137,7 @@ jobs:
           config=true
           build=true
           python=true
+          site_bundle=true
 
           if [ "$full" = false ]; then
             changed() {
@@ -189,6 +197,17 @@ jobs:
             if changed scripts .github | grep -q .; then
               python=true
             fi
+
+            # Every root of docsSrc in flake.nix, plus the flake itself, so
+            # nothing that can move the docs package is missed. docs/ also
+            # covers files docsSrc leaves out (docs/dev, the Markdown pages);
+            # for those the docs come out byte-identical and site_bundle.sh
+            # publishes nothing.
+            site_bundle=false
+            if changed CMakeLists.txt cmake/find_tool.cmake cmake/docs.cmake \
+                       include docs flake.nix flake.lock | grep -q .; then
+              site_bundle=true
+            fi
           fi
 
           # "heavy" gates the whole check job -- the Nix install, the caches and
@@ -208,6 +227,7 @@ jobs:
           emit config "$config"
           emit build "$build"
           emit python "$python"
+          emit site_bundle "$site_bundle"
           emit heavy "$heavy"
 
           # Pull requests run debug and tsan; a push to main runs gcc, release
@@ -637,3 +657,61 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
+
+  # Publishes the HTML docs that benmandrew.com embeds at /docs/peredur/ as a
+  # tarball on the long-lived `site-bundle` prerelease. The site's CI reads
+  # bundle.sha to find it; docs/dev/site-bundle.md is the contract.
+  #
+  # Only on a push to main whose diff reaches a docs input, and only once every
+  # check has passed, so a failed build publishes nothing and the site keeps
+  # the last good bundle. !cancelled() lets it run when a check was skipped
+  # because nothing it reads moved; the result tests still stop it on a
+  # failure.
+  site-bundle:
+    needs: [setup, check, build-and-test, python-tests]
+    if: >-
+      !cancelled()
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.setup.outputs.site_bundle == 'true'
+      && !contains(needs.*.result, 'failure')
+      && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Serialised, so two pushes cannot interleave their pointer moves and
+    # pruning. Never cancelled part-way through an upload.
+    concurrency:
+      group: site-bundle
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      # gh reads GH_TOKEN, so the write token stays out of .git/config.
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      # The flake's docs package, which is what the site built before this job
+      # existed. It needs neither the dev shell nor Spot, ganak and black.
+      - name: Build docs
+        run: nix build .#docs --out-link docs-out
+
+      - name: Pack bundle
+        id: pack
+        run: |
+          tarball=$(scripts/site_bundle.sh pack docs-out bundle-out "$GITHUB_SHA")
+          du -h "$tarball"
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Publish bundle
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: scripts/site_bundle.sh publish "$TARBALL" "$GITHUB_SHA"
