@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797098552067,
+  "lastUpdate": 1797182473407,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8026,6 +8026,100 @@ window.BENCHMARK_DATA = {
             "value": 2163.0395785484698,
             "unit": "ns/iter",
             "extra": "iterations: 326111\ncpu: 2163.0300756490883 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "e81e81c515bc8658b0332909d36e97de37780b51",
+          "message": "ci: publish the docs as a site bundle for benmandrew.com (#375)\n\nbenmandrew.com built PEREDUR's docs itself from a clone of main, and saw\nevery commit as a change, so it deferred PEREDUR to its nightly run. The\nnew site-bundle job builds .#docs on a push to main that reaches a docs\ninput, after every check has passed, and publishes the tarball to the\nsite-bundle prerelease with a bundle.sha pointer, the contract bf and\ncavalry already follow.\n\nThe tarball is byte-reproducible, so a push whose docs did not change\npublishes nothing. The pointer moves forward along main, not only from\nthe head, because coverage-badge's commits never get a CI run.\ndocs/dev/site-bundle.md is the contract.",
+          "timestamp": "2026-12-13T17:06:02Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/e81e81c515bc8658b0332909d36e97de37780b51"
+        },
+        "date": 1797182472592,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 5.605751049728997,
+            "unit": "ns/iter",
+            "extra": "iterations: 124419025\ncpu: 5.605445421228788 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 121.48230866697297,
+            "unit": "ns/iter",
+            "extra": "iterations: 5780288\ncpu: 121.44225097434591 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 83.94712123249249,
+            "unit": "ns/iter",
+            "extra": "iterations: 8314982\ncpu: 83.91947992190482 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 56.67944592258973,
+            "unit": "ns/iter",
+            "extra": "iterations: 12336399\ncpu: 56.67742369552085 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 439.21324637692277,
+            "unit": "ns/iter",
+            "extra": "iterations: 1575042\ncpu: 439.0388656302496 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 1713.3007058258531,
+            "unit": "ns/iter",
+            "extra": "iterations: 408316\ncpu: 1713.2296726065124 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 1678.1703251444949,
+            "unit": "ns/iter",
+            "extra": "iterations: 415200\ncpu: 1678.1311103082846 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 63.57826007174755,
+            "unit": "ns/iter",
+            "extra": "iterations: 10997396\ncpu: 63.5596679432113 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 90.0080109463504,
+            "unit": "ns/iter",
+            "extra": "iterations: 7770992\ncpu: 89.98113123781371 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 150.22075057443013,
+            "unit": "ns/iter",
+            "extra": "iterations: 4698135\ncpu: 150.18665449162287 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 325.60205461414046,
+            "unit": "ns/iter",
+            "extra": "iterations: 2145415\ncpu: 325.5266430970231 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 1709.25590307197,
+            "unit": "ns/iter",
+            "extra": "iterations: 413090\ncpu: 1708.946626643105 ns\nthreads: 1"
           }
         ]
       }
