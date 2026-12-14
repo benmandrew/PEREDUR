@@ -9,6 +9,8 @@ profile = "journal-subject"
 # the registry, and a registry or profile the final campaign cannot run on.
 configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal --final"
 seeds = "0-9"
+# fpdraw, which the pooled fingerprints need, is outside the default target.
+build = "cmake --build build-release --target all fpdraw"
 
 # Every arm on every specification subject (RQ1-RQ3).
 [[phases]]
@@ -80,6 +82,389 @@ seeds = "0-2"
 only_inputs_a = true
 aurus_commit = "d06f654"
 
+# The analysis, from the runs to the paper's tables (docs/dev/campaigns.md,
+# "Analysis phases"). Enqueue the analysis host first (`--host av2 --host
+# av3`), since the cross phases run on the first host. The host phases run on
+# each host over its own seeds and write under experiments/journal-analysis/
+# and experiments/journal-climb-free/. The first cross phase waits for them on
+# the other host, then copies them, with that host's trees, into
+# experiments/journal-gathered/<host>/.
+
+# Each AuRUS run's maximal set under PEREDUR's filter, the members of the arm
+# aurus in the pooled designs.
+[[phases]]
+kind = "analysis"
+name = "aurus-maximal-subject"
+scope = "host"
+script = "scripts/aurus_maximal.py"
+args = ["experiments/journal-aurus-subject", "--maximal", "build-release/maximal",
+        "--order", "pair", "--jobs", "8"]
+after = ["aurus-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "aurus-maximal-seeded"
+scope = "host"
+script = "scripts/aurus_maximal.py"
+args = ["experiments/journal-aurus-seeded", "--maximal", "build-release/maximal",
+        "--order", "pair", "--jobs", "8"]
+after = ["aurus-seeded"]
+
+# Validity of AuRUS's solutions (well-separation and assumption vacuity),
+# and the well-separated list closeness.py keeps.
+[[phases]]
+kind = "analysis"
+name = "aurus-screen"
+scope = "host"
+script = "scripts/aurus_screen.py"
+args = ["--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/spot-2.16.3/bin/ltlsynt",
+        "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-analysis/screen",
+        "--jobs", "8",
+        "experiments/journal-aurus-subject/aurus_results.csv",
+        "experiments/journal-aurus-seeded/aurus_results.csv",
+        "experiments/journal-aurus-reach/aurus_results.csv"]
+after = ["aurus-subject", "aurus-seeded", "aurus-reach"]
+
+# AuRUS's runs reduced, on the host that ran them: the launch clock reads
+# run.log's birth time, which a copy loses.
+
+[[phases]]
+kind = "analysis"
+name = "aurus-runs-subject"
+scope = "host"
+script = "scripts/journal_rq1.py"
+args = ["aurus-runs", "--corpus", "subject", "--out", "experiments/journal-analysis/aurus-runs-subject",
+        "--screen", "experiments/journal-analysis/screen/screen.tsv",
+        "experiments/journal-aurus-subject/aurus_results.csv"]
+after = ["aurus-screen"]
+
+[[phases]]
+kind = "analysis"
+name = "aurus-runs-seeded"
+scope = "host"
+script = "scripts/journal_rq1.py"
+args = ["aurus-runs", "--corpus", "seeded", "--out", "experiments/journal-analysis/aurus-runs-seeded",
+        "--screen", "experiments/journal-analysis/screen/screen.tsv",
+        "--compare", "build-release/compare",
+        "experiments/journal-aurus-seeded/aurus_results.csv"]
+after = ["aurus-screen"]
+
+[[phases]]
+kind = "analysis"
+name = "aurus-runs-reach"
+scope = "host"
+script = "scripts/journal_rq1.py"
+args = ["aurus-runs", "--corpus", "reach", "--out", "experiments/journal-analysis/aurus-runs-reach",
+        "--screen", "experiments/journal-analysis/screen/screen.tsv",
+        "experiments/journal-aurus-reach/aurus_results.csv"]
+after = ["aurus-screen"]
+
+# The climb-free rebuild of every run made with the output climb on: the
+# -preclimb arms of the pooled designs and the climb-free closeness.
+[[phases]]
+kind = "analysis"
+name = "climb-free"
+scope = "host"
+script = "scripts/climb_free.py"
+args = ["--out-root", "experiments/journal-climb-free",
+        "experiments/results-journal-subject",
+        "experiments/results-journal-seeded",
+        "experiments/results-journal-reach",
+        "experiments/results-journal-spectra",
+        "experiments/results-journal-spectra-seeded"]
+after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+
+# Closeness of each returned repair to its original: PEREDUR's runs, their
+# climb-free rebuilds, and AuRUS's well-separated solutions.
+
+[[phases]]
+kind = "analysis"
+name = "closeness"
+scope = "host"
+script = "scripts/closeness.py"
+args = ["--jobs", "8", "experiments/journal-analysis/closeness/runs.csv",
+        "experiments/results-journal-subject/sweep_*",
+        "experiments/results-journal-seeded/sweep_*",
+        "experiments/results-journal-reach/sweep_*",
+        "experiments/results-journal-spectra/sweep_*",
+        "experiments/results-journal-spectra-seeded/sweep_*"]
+after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+path = ["build-release/third_party/spot-2.16.3/bin"]
+
+[[phases]]
+kind = "analysis"
+name = "closeness-climb-free"
+scope = "host"
+script = "scripts/closeness.py"
+args = ["--jobs", "8", "experiments/journal-analysis/closeness/climb-free.csv",
+        "experiments/journal-climb-free/results-journal-subject/sweep_*",
+        "experiments/journal-climb-free/results-journal-seeded/sweep_*",
+        "experiments/journal-climb-free/results-journal-reach/sweep_*",
+        "experiments/journal-climb-free/results-journal-spectra/sweep_*",
+        "experiments/journal-climb-free/results-journal-spectra-seeded/sweep_*"]
+after = ["climb-free"]
+path = ["build-release/third_party/spot-2.16.3/bin"]
+
+[[phases]]
+kind = "analysis"
+name = "closeness-aurus"
+scope = "host"
+script = "scripts/closeness.py"
+args = ["--keep", "experiments/journal-analysis/screen/wellsep.txt",
+        "--jobs", "8", "experiments/journal-analysis/closeness/aurus.csv",
+        "experiments/journal-aurus-subject/*/seed-*",
+        "experiments/journal-aurus-seeded/*/seed-*",
+        "experiments/journal-aurus-reach/*/seed-*"]
+after = ["aurus-screen"]
+path = ["build-release/third_party/spot-2.16.3/bin"]
+
+# Recovery against time on the seeded mutants, in both readings.
+[[phases]]
+kind = "analysis"
+name = "recovery"
+scope = "host"
+script = "scripts/journal_recovery.py"
+args = ["--out", "experiments/journal-analysis/recovery-curves.csv", "--jobs", "8",
+        "experiments/results-journal-seeded",
+        "experiments/results-journal-spectra-seeded"]
+after = ["seeded", "spectra-seeded"]
+
+# The maximal set against time (fig:anytime): full as it ran, base without
+# the climb.
+[[phases]]
+kind = "analysis"
+name = "maximal-curves"
+scope = "host"
+script = "scripts/score_curves.py"
+args = ["--maximality", "--jobs", "8", "--out-dir", "experiments/journal-analysis/maximal-curves",
+        "experiments/results-journal-subject/sweep_J_full_*"]
+after = ["subject"]
+
+[[phases]]
+kind = "analysis"
+name = "maximal-curves-climb-free"
+scope = "host"
+script = "scripts/score_curves.py"
+args = ["--maximality", "--jobs", "8", "--out-dir",
+        "experiments/journal-analysis/maximal-curves-climb-free",
+        "experiments/journal-climb-free/results-journal-subject/sweep_J_base_*"]
+after = ["climb-free"]
+
+# Each pooled design (designs/, from arms.toml): the members pooled over
+# every host's seeds, their fingerprints, and the strength and pooled ball
+# radii. The first pool phase waits for every host phase on the other hosts,
+# then copies their trees.
+
+[[phases]]
+kind = "analysis"
+name = "pool-subject"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-subject.toml", "experiments/journal-pooled/subject/members", "--root", ".", "experiments/journal-gathered/*"]
+after = ["maximal-curves-climb-free"]
+gather = [
+    "experiments/results-journal-subject",
+    "experiments/results-journal-seeded",
+    "experiments/results-journal-reach",
+    "experiments/results-journal-spectra",
+    "experiments/results-journal-spectra-seeded",
+    "experiments/journal-aurus-subject",
+    "experiments/journal-aurus-seeded",
+    "experiments/journal-climb-free",
+    "experiments/journal-analysis"
+]
+collected = "experiments/journal-gathered"
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-subject"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
+        "experiments/journal-pooled/subject/collected/{host}/fp"]
+after = ["pool-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-subject"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-subject.toml",
+        "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/collected", "experiments/journal-pooled/subject/reduce"]
+after = ["fingerprint-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "pool-seeded"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-seeded.toml", "experiments/journal-pooled/seeded/members", "--root", ".", "experiments/journal-gathered/*"]
+after = ["reduce-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-seeded"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
+        "experiments/journal-pooled/seeded/collected/{host}/fp"]
+after = ["pool-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-seeded"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-seeded.toml",
+        "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/collected", "experiments/journal-pooled/seeded/reduce"]
+after = ["fingerprint-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "pool-spectra"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-spectra.toml", "experiments/journal-pooled/spectra/members", "--root", ".", "experiments/journal-gathered/*"]
+after = ["reduce-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-spectra"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
+        "experiments/journal-pooled/spectra/collected/{host}/fp"]
+after = ["pool-spectra"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-spectra"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-spectra.toml",
+        "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/collected", "experiments/journal-pooled/spectra/reduce"]
+after = ["fingerprint-spectra"]
+
+[[phases]]
+kind = "analysis"
+name = "pool-spectra-seeded"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-spectra-seeded.toml", "experiments/journal-pooled/spectra-seeded/members", "--root", ".", "experiments/journal-gathered/*"]
+after = ["reduce-spectra"]
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-spectra-seeded"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
+        "experiments/journal-pooled/spectra-seeded/collected/{host}/fp"]
+after = ["pool-spectra-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-spectra-seeded"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-spectra-seeded.toml",
+        "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/collected", "experiments/journal-pooled/spectra-seeded/reduce"]
+after = ["fingerprint-spectra-seeded"]
+
+# One row per run and the per-subject measures (journal_reduce.py), the
+# pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
+# (journal_rq1.py) and the closeness numbers (closeness_tables.py).
+[[phases]]
+kind = "analysis"
+name = "journal-reduce"
+scope = "cross"
+script = "scripts/journal_reduce.py"
+args = ["--out", "experiments/journal-tables",
+        "--closeness",
+        "experiments/journal-analysis/closeness/runs.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/closeness/runs.csv",
+        "experiments/journal-analysis/closeness/climb-free.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/closeness/climb-free.csv",
+        "experiments/journal-analysis/closeness/aurus.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/closeness/aurus.csv",
+        "--curves",
+        "experiments/journal-analysis/recovery-curves.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/recovery-curves.csv",
+        "--pooled",
+        "subject=experiments/journal-pooled/subject/reduce",
+        "seeded=experiments/journal-pooled/seeded/reduce",
+        "spectra=experiments/journal-pooled/spectra/reduce",
+        "spectra-seeded=experiments/journal-pooled/spectra-seeded/reduce",
+        "--design",
+        "experiments/2026-12-journal/designs/pooled-subject.toml",
+        "experiments/2026-12-journal/designs/pooled-seeded.toml",
+        "experiments/2026-12-journal/designs/pooled-spectra.toml",
+        "experiments/2026-12-journal/designs/pooled-spectra-seeded.toml",
+        "--validity",
+        "experiments/journal-analysis/screen/screen.tsv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/screen/screen.tsv",
+        "--",
+        "experiments/results-journal-subject",
+        "experiments/journal-gathered/*/experiments/results-journal-subject",
+        "experiments/results-journal-seeded",
+        "experiments/journal-gathered/*/experiments/results-journal-seeded",
+        "experiments/results-journal-reach",
+        "experiments/journal-gathered/*/experiments/results-journal-reach",
+        "experiments/results-journal-spectra",
+        "experiments/journal-gathered/*/experiments/results-journal-spectra",
+        "experiments/results-journal-spectra-seeded",
+        "experiments/journal-gathered/*/experiments/results-journal-spectra-seeded"]
+after = ["reduce-spectra-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "journal-tables"
+scope = "cross"
+script = "scripts/journal_tables.py"
+args = ["--in", "experiments/journal-tables", "--out", "experiments/journal-tables/contrasts"]
+after = ["journal-reduce"]
+
+[[phases]]
+kind = "analysis"
+name = "rq1-tables"
+scope = "cross"
+script = "scripts/journal_rq1.py"
+args = ["tables", "--runs", "experiments/journal-tables/runs.csv", "--out", "experiments/journal-tables/rq1",
+        "--strength", "experiments/journal-tables/strength.csv",
+        "--aurus",
+        "experiments/journal-analysis/aurus-runs-subject",
+        "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-subject",
+        "experiments/journal-analysis/aurus-runs-seeded",
+        "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-seeded",
+        "experiments/journal-analysis/aurus-runs-reach",
+        "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-reach",
+        "--recovery",
+        "experiments/journal-analysis/recovery-curves.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/recovery-curves.csv",
+        "--closeness",
+        "experiments/journal-analysis/closeness/aurus.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/closeness/aurus.csv",
+        "--maximal-curves",
+        "experiments/journal-analysis/maximal-curves",
+        "experiments/journal-gathered/*/experiments/journal-analysis/maximal-curves",
+        "--maximal-curves-noclimb",
+        "experiments/journal-analysis/maximal-curves-climb-free",
+        "experiments/journal-gathered/*/experiments/journal-analysis/maximal-curves-climb-free"]
+after = ["journal-reduce"]
+
+[[phases]]
+kind = "analysis"
+name = "closeness-tables"
+scope = "cross"
+script = "scripts/closeness_tables.py"
+args = ["--out", "experiments/journal-tables/numbers-closeness.tex",
+        "experiments/journal-analysis/closeness/runs.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/closeness/runs.csv",
+        "experiments/journal-analysis/closeness/aurus.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/closeness/aurus.csv"]
+after = ["journal-reduce"]
+
+
 # The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
 # table each: the languages and corpora it covers, and the phase, script and
 # output that produce it. Corpora are named as the run phases above. A measure
@@ -89,49 +474,66 @@ aurus_commit = "d06f654"
 [measures.found-repair-rate]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
-script = "reduce.py"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/runs.csv"
 
 [measures.output-size]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
-script = "reduce.py"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/runs.csv"
 
 # PEREDUR's repairs are valid by construction; this screens AuRUS's and the
 # GR(1) tools'.
 [measures.validity]
 languages = ["tlsf", "spectra"]
 corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
-script = "aurus_screen.py"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/validity.csv"
 
 [measures.strength]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
-script = "pooled_reduce.py"
-output = "strength/accepted-share.csv"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/strength.csv"
 
 [measures.diversity]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
-script = "pooled_reduce.py"
-output = "ball-radii-pooled/pooled.csv"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/diversity.csv"
 
 [measures.closeness]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
-script = "closeness.py"
+phase = "closeness-tables"
+script = "closeness_tables.py"
+output = "experiments/journal-tables/numbers-closeness.tex"
 
 # RQ2 only, from the closeness scores.
 [measures.hypervolume]
 languages = ["tlsf", "fretish", "psp"]
 corpora = ["subject", "seeded"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/runs.csv"
 
 [measures.recovery]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["seeded", "spectra-seeded"]
-script = "recovery.py"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/runs.csv"
 
 # Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
 [measures.cost]
 languages = ["tlsf", "fretish", "psp", "spectra"]
 corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
-script = "reduce.py"
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-tables/runs.csv"

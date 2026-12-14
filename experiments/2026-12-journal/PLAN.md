@@ -51,15 +51,15 @@ In flight:
 
 To do, in order:
 
-1. [x] A `[measures]` table in `campaign.toml`: one entry per measure, with its languages, corpora and producing phase, and `arm_configs.py check --final` refusing a measure of `EVALUATION.md` with no producer. No measure names a phase yet; each analysis step below adds its measures' `phase`.
+1. [x] A `[measures]` table in `campaign.toml`: one entry per measure, with its languages, corpora and producing phase, and `arm_configs.py check --final` refusing a measure of `EVALUATION.md` with no producer. Each measure names its producing phase: `journal-reduce`, or `closeness-tables` for closeness.
 2. [ ] Move the scorers and reducers here from the paper repository's `data/closeness-2026-12/` and `data/journal-2026-12/`: `closeness.py`, `similarity.py`, `recovery.py`, `aurus_screen.py`, `reduce.py`, `tables.py`, with their tests. Fix the stale "FRETISH and PSP write no sidecars" in `reduce.py --check-inputs`.
-3. [ ] A generic analysis phase kind (declared command, inputs, output directory; done on exit 0; resumes by rerunning). Per-run steps split by seed on each host: climb-free rebuilds (`climb_free.py`), closeness on runs and rebuilds, recovery, the AuRUS validity screen, the per-run `maximal` reduction of AuRUS output (`aurus_maximal.py`). Cross-seed steps on av2 after it pulls av3's trees: pool, fingerprint, reduce (`pooled_balls`, `strength`), `reduce.py`, `tables.py`.
+3. [x] A generic analysis phase kind (`kind = "analysis"`: a declared script and arguments, done on exit 0, rerun on the next attempt). Host phases run on each host over its own seeds: climb-free rebuilds, closeness on runs, rebuilds and AuRUS, recovery, the AuRUS screen, `aurus_maximal.py`, `journal_rq1.py aurus-runs` and the maximal curves. Cross phases run on av2, enqueued first, after it copies av3's trees with rsync: pool, fingerprint and `pooled_reduce.py --strength --pooled-balls` per design, then `journal_reduce.py`, `journal_tables.py`, `journal_rq1.py tables` and `closeness_tables.py`. `campaign.toml` declares the chain, and the pilot's declares it on the pilot's corpus.
 4. [x] Pooling and fingerprinting for TLSF and Spectra (`pool_members.py`, `fpdraw`, `fingerprint_members.py`), and pooling of AuRUS output (`aurus_maximal.py`, then the arm `aurus` with `members = "aurus"`).
-5. [ ] A journal `design.toml` for the pooled pass, with the `-preclimb` arms read from the rebuilds.
+5. [x] A journal `design.toml` for the pooled pass, with the `-preclimb` arms read from the rebuilds: `[designs.*]` in `arms.toml`, written to `designs/` by `arm_configs.py write`, one per pooled corpus and one for the pilot.
 6. [ ] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`.
 7. [ ] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`.
 8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`).
-9. [ ] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`).
+9. [ ] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`). `gr1_construction.py` is not yet a phase: its inputs, and the GR(1) screen that the Spectra validity needs, live in the paper repository.
 10. [ ] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts.
 11. [x] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
 12. [ ] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` regenerated from `examples/spectra-syntech/manifest.csv`.
@@ -67,7 +67,7 @@ To do, in order:
 14. [ ] The Spectra assumption stratum, from `~/asm-seed-2026-12-12-main-t1800/merged/` on av2, tracked in `examples/spectra-assumption-seeded`.
 15. [x] AuRUS and PEREDUR seeds on the same host, so wall time pairs: `enqueue` splits every seeded phase by one seed-to-host map, and `test_campaign.py` holds the journal declaration to it. `reassign` moves an unfinished seed with every seeded phase its host holds it in (`seeds_to_move`), so a reassignment keeps each pair on one host.
 16. [ ] Stale text: `EVALUATION.md` (native Spectra importer pending, 43 readable files, AuRUS on the seeded corpus); the paper's `setup.tex` strength frontier wording, once the other session's paper edits are committed.
-17. [ ] A full-chain pilot rerun that fills every cell of every table for every language, then `check --final`.
+17. [ ] A full-chain pilot rerun that fills every cell of every table for every language, then `check --final` (`arm_configs.py check experiments/2026-12-journal --final --campaign experiments/2026-12-journal-pilot` for the pilot's measures).
 
 ## After
 
