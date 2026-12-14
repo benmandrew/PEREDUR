@@ -923,6 +923,25 @@ PROFILES: dict[str, dict] = {
         "results_csv": EXPERIMENTS_DIR / "results-rad-full.csv",
         "default_jobs": 10,
     },
+    # rad-full at 10,000 individuals: at 1,000, seven of ten seeds stopped
+    # with no repair (experiments/2026-12-14-rad-full-10k).
+    "rad-full-10k": {
+        "schemes": ["nsga2-apportion"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["F"],
+        "levels": {"F": ["full"]},
+        "specs": ["rad"],
+        "seeds": list(range(10)),
+        "timeout_caps": {"rad": 7200},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-rad-full-10k",
+        "results_dir": EXPERIMENTS_DIR / "results-rad-full-10k",
+        "results_csv": EXPERIMENTS_DIR / "results-rad-full-10k.csv",
+        "default_jobs": 10,
+    },
     "final-engine-lpc": {
         "schemes": ["nsga2-apportion", "random"],
         "weakenings": ["wkoff"],
