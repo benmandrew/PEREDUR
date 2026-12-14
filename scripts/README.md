@@ -380,29 +380,11 @@ The CPU set goes through `taskset`, not `-p AllowedCPUs=`, because the lab hosts
 
 A phase's `kind` is `run`, the default, `aurus`, `fingerprint`, `pool` or `reduce`.
 
-A declaration written before the hosts file binds seeds to hosts by name instead, with `hosts = { av2 = "0-99", av3 = "100-199" }` at the top level, a host-keyed `confine = { av2 = { cpus = "0-15" } }`, and an optional `hosts` table per phase. It loads and runs as before, provided the hosts file names every host it uses; mixing that table with `seeds` keys is refused by name. The rest of this paragraph and the next describe that form.
-
-A phase's own `hosts` table overrides the campaign-level split for that phase
-alone, and may only narrow it — every host it names must already be declared at
-the top level, since `stage` staged no other one. A host the table omits runs
-nothing for that phase: a tick skips it. `enqueue` freezes the per-phase ranges into
-the queue entry as `phase_seeds`, for the reason it already freezes the campaign
-range, and an entry written before that field existed falls back to the campaign
-split. The case for it is a campaign whose paths have different sample sizes,
-which cannot share one range because `run_experiments.py --seeds` replaces a
-profile's own seed list rather than intersecting with it. Forcing 70 FRETISH
-seeds over 4 specs onto TLSF phases sized at 25 over 20 families would run 4,200
-TLSF rows where the plan says 1,500.
-
 The file names a profile that `run_experiments.py` defines and never redefines
 one, so the load is validated against the current checkout's `PROFILES` and
 fails on a name it does not find. It also fails on a `name` that disagrees with
-its directory, an unknown key, a malformed range, and two hosts whose ranges
-overlap. A phase's table is checked the same way, and fails in addition on a
-host the campaign level does not declare. The overlap is the reason the file
-exists: it has both hosts run the shared seeds, and the merge keeps one row per
-key, so the campaign costs more machine time and returns fewer rows than the
-plan says without anything looking wrong.
+its directory, an unknown key, a malformed seed range, and a host the hosts
+file lacks.
 
 `campaign.py` reads this TOML through `tomllib`, which the hosts' Python 3.12
 provides. On Python 3.10 it falls back to the `tomli` package.
@@ -415,7 +397,7 @@ python scripts/campaign.py stage 2026-12-journal --host av2 --host av3
 python scripts/campaign.py stage 2026-12-journal --host av2 --force     # asks before it does
 ```
 
-`--host` may be repeated, and a declaration with no hosts table needs at least one. For a declaration with a hosts table it narrows the hosts the table names.
+`--host` may be repeated, and at least one is needed.
 
 Pushes the branch, then per host fetches it, checks it out at the pushed commit,
 runs the build command, runs the `configs` command and checks the configs
@@ -531,7 +513,7 @@ and the entry stops at the cap (`--max-attempts`, three by default) with the
 reason in `last_error`, rather than being retried for ever. `cron --print`
 prints the line and installs nothing.
 
-`enqueue` cuts the seeds of every run and aurus phase into contiguous, near-equal blocks, one per `--host` in the order given. `--split HOST=RANGE,...` states the blocks instead; a part with no `=` continues the host before it. One seed goes to one host across every phase. Overlaps, gaps, seeds no phase declares, a `--split` naming other hosts than `--host`, and a host left with no seed are refused. `enqueue` prints the split, freezes each host's share into its entry as `phase_seeds` with the host's address and confine, and appends it to `experiments/<name>/assignment.toml`, which is tracked: commit it beside `campaign.toml`. A declaration with a hosts table takes its split from there, and `--host` narrows it.
+`enqueue` cuts the seeds of every run and aurus phase into contiguous, near-equal blocks, one per `--host` in the order given. `--split HOST=RANGE,...` states the blocks instead; a part with no `=` continues the host before it. One seed goes to one host across every phase. Overlaps, gaps, seeds no phase declares, a `--split` naming other hosts than `--host`, and a host left with no seed are refused. `enqueue` prints the split, freezes each host's share into its entry as `phase_seeds` with the host's address and confine, and appends it to `experiments/<name>/assignment.toml`, which is tracked: commit it beside `campaign.toml`.
 
 `enqueue` pushes the campaign's branch to origin and freezes its commit and its
 build command into the entry, beside the seed ranges it already froze. A tick

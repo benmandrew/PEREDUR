@@ -1510,8 +1510,8 @@ class CampaignError(Exception):
     """A campaign.toml that cannot be acted on. Always fatal."""
 
 
-CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
-                 "configs", "description", "confine", "seeds"}
+CAMPAIGN_KEYS = {"name", "branch", "profile", "phases", "build",
+                 "configs", "description", "seeds"}
 # A phase is a search run (`kind = "run"`, the default) or one of the kinds
 # below. Each kind reads its own keys, and a key from another kind is refused
 # by name.
@@ -1533,8 +1533,8 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
 #
 # `kind = "aurus"` runs AuRUS over a committed list of TLSF
 # subjects (scripts/aurus_campaign.py). It is split by seed like a run phase,
-# a seed being a repeat index since AuRUS takes none, and is declared only
-# without a hosts table: the AuRUS checkout comes from the hosts file.
+# a seed being a repeat index since AuRUS takes none. The AuRUS checkout comes
+# from the hosts file.
 PHASE_KINDS = ("run", "fingerprint", "pool", "reduce", "aurus")
 UNSEEDED_KINDS = ("fingerprint", "pool", "reduce")
 RUN_PHASE_KEYS = {"name", "kind", "profile", "jobs", "sweeps", "specs", "hosts",
@@ -1592,44 +1592,6 @@ def parse_seed_range(text: str, where: str) -> list:
     if len(set(seeds)) != len(seeds):
         raise CampaignError(f"{where}: {text!r} repeats a seed")
     return sorted(seeds)
-
-
-def parse_host_split(hosts, where: str, allow_empty: bool = False,
-                     known=None) -> dict:
-    """A ``hosts`` table to a host -> seed list map, checked for overlap.
-
-    Shared by the campaign-level table and a phase's override, so the overlap
-    check runs at both levels.
-
-    ``allow_empty`` lets the campaign-level table give a host ``""``: a host
-    that takes part only in phases that are not seed-split, such as a
-    fingerprint phase. load_campaign then refuses any seeded phase that would fall back
-    on that empty range, so the empty string cannot silently skip a run.
-    """
-    if not isinstance(hosts, dict) or not hosts:
-        raise CampaignError(f"{where} must be a non-empty table, "
-                            f"e.g. hosts = {{ av2 = \"0-99\" }}")
-    seeds_by_host: dict = {}
-    for host, text in hosts.items():
-        if known is not None and host not in known and host != LOCAL:
-            raise CampaignError(f"{where}: unknown host {host!r}; the hosts "
-                                f"file {hosts_file()} declares "
-                                f"{', '.join([*known, LOCAL])}")
-        if allow_empty and text == "":
-            seeds_by_host[host] = []
-            continue
-        seeds_by_host[host] = parse_seed_range(text, f"{where}.{host}")
-    pairs = list(seeds_by_host.items())
-    for i, (h1, s1) in enumerate(pairs):
-        for h2, s2 in pairs[i + 1:]:
-            shared = sorted(set(s1) & set(s2))
-            if shared:
-                raise CampaignError(
-                    f"{where}: hosts {h1} and {h2} share {len(shared)} seed(s) "
-                    f"(e.g. {', '.join(str(s) for s in shared[:5])}). Both "
-                    f"hosts would run them and the merge would keep one row "
-                    f"per key, so the overlap costs time and yields nothing.")
-    return seeds_by_host
 
 
 def format_seed_range(seeds: list) -> str:
@@ -1701,25 +1663,6 @@ def parse_memory_max(text, where: str) -> str:
         raise CampaignError(f"{where}: memory_max {text!r} is zero, which "
                             f"kills the runner at once")
     return text
-
-
-def parse_confine(table, where: str, hosts: dict) -> dict:
-    """A ``confine`` table to a host -> {cpus, memory_max} map, checked.
-
-    Keyed by host, since a CPU set names one machine's cores. A host must be
-    declared in ``hosts``; a host given ``{}`` runs unconfined.
-    """
-    if not isinstance(table, dict):
-        raise CampaignError(f"{where} must be a table keyed by host, e.g. "
-                            f"confine = {{ av2 = {{ cpus = \"0-15\", "
-                            f"memory_max = \"24G\" }} }}")
-    out: dict = {}
-    for host, limits in table.items():
-        if host not in hosts:
-            raise CampaignError(f"{where}: host {host!r} is not declared in "
-                                f"the campaign's hosts table")
-        out[host] = parse_limits(limits, f"{where}.{host}")
-    return out
 
 
 def parse_limits(limits, where: str) -> dict:
@@ -1927,12 +1870,9 @@ def load_campaign(name: str, root: Path | None = None,
                   known=READ_HOSTS_FILE) -> dict:
     """Read and validate ``experiments/<name>/campaign.toml``.
 
-    Raises CampaignError on any fault, including a seed shared by two hosts.
-
-    A declaration with a ``hosts`` table binds seed ranges to named hosts
-    (style ``split``), as every campaign archived before the hosts file did.
-    One without names no host (style ``seeds``): each seeded phase states its
-    seeds, and enqueue splits them over the hosts it is given.
+    Raises CampaignError on any fault. A declaration names no host: each
+    seeded phase states its seeds, and enqueue splits them over the hosts it
+    is given.
 
     ``known`` is the host names to check against; by default the hosts
     file's. A tick passes None, since enqueue checked the names and a lab
@@ -1968,117 +1908,7 @@ def load_campaign(name: str, root: Path | None = None,
     if known is READ_HOSTS_FILE:
         table = load_hosts()
         known = list(table)
-    if "hosts" not in raw:
-        return load_seeds_campaign(name, path, raw, phases, known, table)
-    mixed = (["seeds"] if "seeds" in raw else []) + [
-        f"phases[{i}].seeds" for i, ph in enumerate(phases)
-        if isinstance(ph, dict) and "seeds" in ph]
-    if mixed:
-        raise CampaignError(
-            f"{path}: a hosts table cannot be mixed with {', '.join(mixed)}. "
-            f"Either bind seed ranges to hosts in the hosts table, as an "
-            f"archived campaign does, or drop the hosts table, give each "
-            f"phase seeds = \"...\" and let `enqueue --host` split them.")
-
-    seeds_by_host = parse_host_split(raw.get("hosts"), f"{path}: hosts",
-                                     allow_empty=True, known=known)
-    confine = (parse_confine(raw["confine"], f"{path}: confine", seeds_by_host)
-               if raw.get("confine") is not None else {})
-    profiles = known_profiles()
-    normalised = []
-    for index, phase in enumerate(phases):
-        where = f"{path}: phases[{index}]"
-        if not isinstance(phase, dict):
-            raise CampaignError(f"{where} is not a table")
-        kind = phase.get("kind", "run")
-        if kind not in PHASE_KINDS:
-            raise CampaignError(f"{where}: kind must be one of "
-                                f"{', '.join(PHASE_KINDS)}, not {kind!r}")
-        if kind == "aurus" and raw.get("hosts") is not None:
-            raise CampaignError(
-                f"{where}: an aurus phase needs a declaration with no hosts "
-                f"table; give it seeds = \"...\" and let `enqueue --host` "
-                f"split them")
-        allowed = KIND_PHASE_KEYS[kind]
-        unknown = sorted(set(phase) - allowed)
-        if unknown:
-            raise CampaignError(f"{where}: unknown key(s) {', '.join(unknown)} "
-                                f"on a {kind} phase; known: "
-                                f"{', '.join(sorted(allowed))}")
-        if kind in UNSEEDED_KINDS:
-            normalise = {"fingerprint": normalise_fingerprint_phase,
-                         "pool": normalise_pool_phase,
-                         "reduce": normalise_reduce_phase}[kind]
-            record = normalise(phase, where, name, seeds_by_host)
-            record["confine"] = merge_confine(confine, phase, where,
-                                              seeds_by_host)
-            if kind == "reduce":
-                check_reduce_jobs(record, where)
-            normalised.append(record)
-            continue
-        profile = phase.get("profile", raw.get("profile"))
-        if not isinstance(profile, str) or not profile:
-            raise CampaignError(f"{where}: no profile, and no top-level "
-                                f"profile to fall back on")
-        if profile not in profiles:
-            raise CampaignError(
-                f"{where}: run_experiments.py in this checkout defines "
-                f"no profile {profile!r}. A campaign names a profile the "
-                f"runner defines; it does not declare one. Known: "
-                f"{', '.join(sorted(profiles))}")
-        phase_hosts = None
-        if phase.get("hosts") is not None:
-            phase_hosts = parse_host_split(phase["hosts"], f"{where}: hosts",
-                                           known=known)
-            extra = sorted(set(phase_hosts) - set(seeds_by_host))
-            if extra:
-                raise CampaignError(
-                    f"{where}: hosts {', '.join(extra)} are not declared at "
-                    f"the campaign level. A phase narrows the split; it "
-                    f"cannot add a host, which stage never staged and the "
-                    f"other phases would never run on.")
-        else:
-            empty = [h for h, s in seeds_by_host.items() if not s]
-            if empty:
-                raise CampaignError(
-                    f"{where}: hosts {', '.join(empty)} declare no seeds "
-                    f"(\"\") at the campaign level, and this {kind} phase "
-                    f"would fall back on that empty range and run nothing "
-                    f"there. Give the phase its own hosts table.")
-        jobs = phase.get("jobs")
-        if jobs is not None and (isinstance(jobs, bool) or not isinstance(jobs, int)
-                                 or jobs < 1):
-            raise CampaignError(f"{where}: jobs must be a positive integer")
-        for key in ("sweeps", "specs"):
-            value = phase.get(key)
-            if value is not None and not (
-                    isinstance(value, list)
-                    and all(isinstance(v, str) for v in value)):
-                raise CampaignError(f"{where}: {key} must be an array of "
-                                    f"strings")
-        normalised.append({"name": phase.get("name", profile), "kind": "run",
-                           "profile": profile, "jobs": jobs,
-                           "sweeps": phase.get("sweeps"),
-                           "specs": phase.get("specs"),
-                           "hosts": phase_hosts,
-                           "confine": merge_confine(confine, phase, where,
-                                                    seeds_by_host)})
-
-    build = raw.get("build", DEFAULT_BUILD_CMD)
-    if not isinstance(build, str) or not build:
-        raise CampaignError(f"{path}: build must be a non-empty string")
-    configs = raw.get("configs")
-    if configs is not None and (not isinstance(configs, str) or not configs):
-        raise CampaignError(f"{path}: configs must be a non-empty string")
-    # Every profile the run phases name, not just the campaign-level one: a
-    # campaign whose phases straddle two profiles reads two configs
-    # directories.
-    config_dirs = sorted({profile_configs_dir(phase["profile"])
-                          for phase in normalised if phase_kind(phase) == "run"})
-    return {"name": name, "branch": branch, "build": build, "path": path,
-            "configs": configs, "config_dirs": config_dirs,
-            "hosts": seeds_by_host, "phases": normalised, "style": "split",
-            "seeds": None, "description": raw.get("description", "")}
+    return load_phases(name, path, raw, phases, known, table)
 
 
 def build_and_configs(path: Path, raw: dict, normalised: list) -> tuple:
@@ -2113,7 +1943,7 @@ def check_profile(profile, where: str, kind: str) -> None:
 
 
 def resolve_confine(table, override) -> dict:
-    """A style-``seeds`` phase's host -> limits map: the phase's own
+    """A phase's host -> limits map: the phase's own
     ``confine`` on every host where it has one, else each host's from the
     hosts file. Empty limits run unconfined, so they are dropped."""
     out = {}
@@ -2124,9 +1954,9 @@ def resolve_confine(table, override) -> dict:
     return out
 
 
-def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
-                        known, table) -> dict:
-    """The rest of load_campaign for a declaration that names no host.
+def load_phases(name: str, path: Path, raw: dict, phases: list,
+                known, table) -> dict:
+    """The rest of load_campaign: the seeds, the phases and the build.
 
     A run or aurus phase takes ``seeds``, falling back on the top-level
     ``seeds``. ``confine`` lives in the hosts file, keyed by host; a phase may
@@ -2134,12 +1964,6 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
     that applies on whichever host runs it. The unseeded kinds keep their
     host-keyed keys, checked against the hosts file.
     """
-    if raw.get("confine") is not None:
-        raise CampaignError(
-            f"{path}: confine names a host's CPUs, so in a declaration with "
-            f"no hosts table it lives in the hosts file ({hosts_file()}); a "
-            f"phase may override it with confine = {{ cpus = \"...\", "
-            f"memory_max = \"...\" }}")
     top = (parse_seed_range(raw["seeds"], f"{path}: seeds")
            if raw.get("seeds") is not None else None)
     normalised = []
@@ -2186,9 +2010,9 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
             continue
         if phase.get("hosts") is not None:
             raise CampaignError(
-                f"{where}: this declaration has no hosts table, so a phase "
-                f"names no host either. Give the phase seeds = \"...\"; "
-                f"`enqueue --host` splits them over the hosts.")
+                f"{where}: a {kind} phase names no host. Give the phase "
+                f"seeds = \"...\"; `enqueue --host` splits them over the "
+                f"hosts.")
         if kind == "aurus":
             record = normalise_aurus_phase(phase, where, name)
             record["confine_override"] = override
@@ -2221,8 +2045,7 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
     build, configs, config_dirs = build_and_configs(path, raw, normalised)
     return {"name": name, "branch": raw["branch"], "build": build,
             "path": path, "configs": configs, "config_dirs": config_dirs,
-            "hosts": {},
-            "phases": normalised, "style": "seeds", "seeds": top,
+            "phases": normalised, "seeds": top,
             "description": raw.get("description", "")}
 
 
@@ -2273,18 +2096,6 @@ def normalise_aurus_phase(phase: dict, where: str, campaign: str) -> dict:
     return record
 
 
-def merge_confine(confine: dict, phase: dict, where: str,
-                  seeds_by_host: dict) -> dict:
-    """The phase's host -> limits map: the campaign's ``confine``, with the
-    phase's own table replacing the entry of each host it names. A host left
-    with ``{}`` runs unconfined, so it is dropped."""
-    merged = dict(confine)
-    if phase.get("confine") is not None:
-        merged.update(parse_confine(phase["confine"], f"{where}: confine",
-                                    seeds_by_host))
-    return {h: c for h, c in merged.items() if c}
-
-
 def normalise_unseeded_paths(phase: dict, where: str, kind: str,
                               required: tuple, optional: tuple = ()) -> dict:
     """The path keys of an unseeded phase, kept as written with
@@ -2311,9 +2122,9 @@ def normalise_unseeded_paths(phase: dict, where: str, kind: str,
 
 
 def normalise_unseeded_hosts(phase: dict, where: str, kind: str,
-                             seeds_by_host: dict):
-    """An unseeded phase's `hosts` array, narrowing the
-    campaign's host list; None runs it on every declared host."""
+                             known_hosts: dict):
+    """An unseeded phase's `hosts` array, narrowing the hosts the campaign
+    runs on; None runs it on every one."""
     hosts = phase.get("hosts")
     if hosts is None:
         return None
@@ -2322,17 +2133,16 @@ def normalise_unseeded_hosts(phase: dict, where: str, kind: str,
         raise CampaignError(
             f"{where}: a {kind} phase's hosts is an array of host names, "
             f"e.g. hosts = [\"av1\", \"av2\"]; it is not seed-split")
-    extra = sorted(set(hosts) - set(seeds_by_host))
+    extra = sorted(set(hosts) - set(known_hosts))
     if extra:
         raise CampaignError(
-            f"{where}: hosts {', '.join(extra)} are not declared at the "
-            f"campaign level. A phase narrows the host list; it cannot "
-            f"add a host, which stage never staged.")
+            f"{where}: unknown host(s) {', '.join(extra)}; the hosts file "
+            f"{hosts_file()} declares {', '.join(known_hosts)}")
     return list(dict.fromkeys(hosts))
 
 
 def normalise_fingerprint_phase(phase: dict, where: str, campaign: str,
-                                seeds_by_host: dict) -> dict:
+                                known_hosts: dict) -> dict:
     """A fingerprint phase's record: its four paths and its budgets, each
     defaulting to
     fingerprint_members.py's own value and carried explicitly to the command
@@ -2357,12 +2167,12 @@ def normalise_fingerprint_phase(phase: dict, where: str, campaign: str,
                                 f"least {lowest}")
         record[key] = value
     record["hosts"] = normalise_unseeded_hosts(phase, where, "fingerprint",
-                                               seeds_by_host)
+                                               known_hosts)
     return record
 
 
 def normalise_pool_phase(phase: dict, where: str, campaign: str,
-                         seeds_by_host: dict) -> dict:
+                         known_hosts: dict) -> dict:
     """A pool phase's record: the design, the host's subject list and the
     output directory, and optionally the committed pool to copy from. It
     takes no budget, and never --allow-missing, so a missing seed fails it."""
@@ -2381,12 +2191,12 @@ def normalise_pool_phase(phase: dict, where: str, campaign: str,
                             f"out must not be the committed pool, or the "
                             f"pass leaves the checkout dirty")
     record["hosts"] = normalise_unseeded_hosts(phase, where, "pool",
-                                               seeds_by_host)
+                                               known_hosts)
     return record
 
 
 def normalise_reduce_phase(phase: dict, where: str, campaign: str,
-                           seeds_by_host: dict) -> dict:
+                           known_hosts: dict) -> dict:
     """A reduce phase's record: the one host it runs on, the hosts whose
     output sets it gathers, its five paths, and pooled_reduce.py's options,
     each carried explicitly to the command line.
@@ -2406,24 +2216,25 @@ def normalise_reduce_phase(phase: dict, where: str, campaign: str,
     if not isinstance(host, str) or not host:
         raise CampaignError(f"{where}: a reduce phase needs host = \"...\", "
                             f"the one host that gathers and reduces")
-    if host not in seeds_by_host:
-        raise CampaignError(f"{where}: host {host} is not declared at the "
-                            f"campaign level; declared: "
-                            f"{', '.join(seeds_by_host)}")
+    if host not in known_hosts:
+        raise CampaignError(f"{where}: unknown host {host}; the hosts "
+                            f"file declares "
+                            f"{', '.join(known_hosts)}")
     record["host"] = host
     # Runs only on its host: every other host's entry skips it.
     record["hosts"] = [host]
     sources = phase.get("sources")
     if sources is None:
-        sources = list(seeds_by_host)
+        sources = list(known_hosts)
     elif (not isinstance(sources, list) or not sources
           or not all(isinstance(h, str) and h for h in sources)):
         raise CampaignError(f"{where}: sources is an array of host names, "
                             f"e.g. sources = [\"av2\", \"av3\"]")
-    extra = sorted(set(sources) - set(seeds_by_host))
+    extra = sorted(set(sources) - set(known_hosts))
     if extra:
-        raise CampaignError(f"{where}: sources {', '.join(extra)} are not "
-                            f"declared at the campaign level")
+        raise CampaignError(f"{where}: unknown source(s) "
+                            f"{', '.join(extra)}; the hosts file declares "
+                            f"{', '.join(known_hosts)}")
     record["sources"] = list(dict.fromkeys(sources))
     for key in REDUCE_PATH_KEYS:
         value = phase.get(key)
@@ -2518,7 +2329,7 @@ def phase_runs_on(phase: dict, host: str, default: list) -> bool:
     """
     if phase_kind(phase) in UNSEEDED_KINDS:
         return phase.get("hosts") is None or host in phase["hosts"]
-    return bool(phase_seeds(phase, host, default))
+    return bool(default)
 
 
 def phase_kind(phase: dict) -> str:
@@ -2528,28 +2339,15 @@ def phase_kind(phase: dict) -> str:
 
 
 def campaign_hosts(campaign: dict, only: list | None) -> list:
-    """The hosts to act on: every declared one, or the named subset.
-
-    A style-``seeds`` declaration names no host, so the hosts are the ones
-    given, at least one, each declared in the hosts file.
-    """
-    if campaign.get("style") == "seeds":
-        if not only:
-            raise CampaignError(
-                f"{campaign['name']} names no host; pass --host once per "
-                f"host to use (the hosts file {hosts_file()} declares "
-                f"{', '.join(host_names())})")
-        check_host_names(only, host_names(), campaign["name"])
-        return list(dict.fromkeys(only))
-    declared = list(campaign["hosts"])
+    """The hosts to act on: the ones given, at least one, each declared in
+    the hosts file. A declaration names no host."""
     if not only:
-        return declared
-    unknown = [h for h in only if h not in campaign["hosts"]]
-    if unknown:
         raise CampaignError(
-            f"{campaign['name']} declares no host(s) {', '.join(unknown)}; "
-            f"declared: {', '.join(declared)}")
-    return [h for h in declared if h in only]
+            f"{campaign['name']} names no host; pass --host once per "
+            f"host to use (the hosts file {hosts_file()} declares "
+            f"{', '.join(host_names())})")
+    check_host_names(only, host_names(), campaign["name"])
+    return list(dict.fromkeys(only))
 
 
 def parse_split_arg(text: str, where: str = "--split") -> dict:
@@ -2578,7 +2376,7 @@ def parse_split_arg(text: str, where: str = "--split") -> dict:
 
 
 def plan_split(campaign: dict, hosts: list, explicit: dict | None = None):
-    """Split a style-``seeds`` campaign's seeds over ``hosts``.
+    """Split a campaign's seeds over ``hosts``.
 
     One seed -> host map over the union of every seeded phase's seeds, so a
     seed runs on one host, and every arm of a (subject, seed)
@@ -2680,21 +2478,6 @@ def append_assignment(name: str, section: str, record: dict,
     with open(path, "a") as handle:
         handle.write(f"{head}\n[[{section}]]\n{dump_toml(record)}")
     return path
-
-
-def phase_seeds(phase: dict, host: str, default: list) -> list:
-    """One host's seeds for one phase: the phase's own split, or the campaign's.
-
-    A phase that declares a split and omits a host runs nowhere on it: an
-    absent host is a deliberate narrowing, with no fallback to the campaign
-    range.
-    """
-    if phase_kind(phase) in UNSEEDED_KINDS:
-        # Not seed-split: phase_runs_on says whether it runs on the host.
-        return []
-    if phase.get("hosts") is None:
-        return default
-    return phase["hosts"].get(host, [])
 
 
 def entry_phase_seeds(entry: dict, index: int) -> str:
@@ -3256,49 +3039,11 @@ def frozen_hosts(names) -> dict:
 
 
 def new_entry(campaign: dict, host: str, max_attempts: int,
-              commit: str, split: dict | None = None) -> dict:
-    """A queue entry. For a style-``seeds`` campaign, ``split`` is
-    plan_split's answer and the entry freezes this host's share of it, the
-    hosts it was enqueued with, the host's confine and every named host's
-    address, since the tick reads no hosts file."""
-    if campaign.get("style") == "seeds":
-        return new_seeds_entry(campaign, host, max_attempts, commit, split)
-    stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
-    entry = {
-        "campaign": campaign["name"],
-        "host": host,
-        "branch": campaign["branch"],
-        # The commit the branch was at when this was enqueued, and the build
-        # command. The declaration lives on the campaign's own branch, so a
-        # tick standing on another branch cannot read it before the checkout
-        # these two fields drive. Freezing the commit also keeps every phase
-        # on one binary.
-        "commit": commit,
-        "build": campaign["build"],
-        # Frozen at enqueue: an edit to campaign.toml must not move a host's
-        # share of the seeds under a run that has already produced rows.
-        # Phases that narrow the split are frozen one by one.
-        "seeds": format_seed_range(campaign["hosts"][host]),
-        "phase_seeds": [format_seed_range(phase_seeds(p, host,
-                                                      campaign["hosts"][host]))
-                        for p in campaign["phases"]],
-        "phase": 0,
-        "phases": len(campaign["phases"]),
-        "state": "queued",
-        "attempts": 0,
-        "max_attempts": max_attempts,
-        "created": stamp,
-        "updated": stamp,
-        "last_error": "",
-        "log": [],
-    }
-    log_line(entry, f"queued: {len(campaign['phases'])} phase(s), seeds "
-                    f"{entry['seeds']}")
-    return entry
-
-
-def new_seeds_entry(campaign: dict, host: str, max_attempts: int,
-                    commit: str, split: dict) -> dict:
+              commit: str, split: dict) -> dict:
+    """A queue entry. ``split`` is plan_split's answer, and the entry
+    freezes this host's share of it, the hosts it was enqueued with, the
+    host's confine and every named host's address, since the tick reads no
+    hosts file."""
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
     hosts = list(split)
     per_phase = split[host]
@@ -3310,9 +3055,16 @@ def new_seeds_entry(campaign: dict, host: str, max_attempts: int,
         "campaign": campaign["name"],
         "host": host,
         "branch": campaign["branch"],
+        # The commit the branch was at when this was enqueued, and the build
+        # command. The declaration lives on the campaign's own branch, so a
+        # tick standing on another branch cannot read it before the checkout
+        # these two fields drive. Freezing the commit also keeps every phase
+        # on one binary.
         "commit": commit,
         "build": campaign["build"],
-        # This host's share of the split, frozen phase by phase.
+        # This host's share of the split, frozen phase by phase: an edit to
+        # campaign.toml must not move a host's seeds under a run that has
+        # already produced rows.
         "seeds": format_seed_range(sorted({s for p in per_phase for s in p})),
         "phase_seeds": [format_seed_range(p) for p in per_phase],
         "hosts": hosts,
@@ -3356,20 +3108,13 @@ echo "@M@END"
 
 
 def enqueue_plan(campaign: dict, args: argparse.Namespace) -> tuple:
-    """(hosts, split) for an enqueue: split is None for a style-``split``
-    declaration, whose hosts table already fixes it."""
+    """(hosts, split) for an enqueue."""
     explicit = None
     split_text = ",".join(getattr(args, "split", None) or [])
     if split_text:
-        if campaign.get("style") != "seeds":
-            raise CampaignError(
-                f"{campaign['name']} binds its seeds to hosts in its hosts "
-                f"table, so --split has nothing to decide")
         explicit = parse_split_arg(split_text)
     only = list(args.host or []) or (list(explicit) if explicit else [])
     hosts = campaign_hosts(campaign, only)
-    if campaign.get("style") != "seeds":
-        return hosts, None
     return hosts, plan_split(campaign, hosts, explicit)
 
 
@@ -3381,7 +3126,7 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
     except CampaignError as exc:
         print(f"error: {exc}")
         return 2
-    if split is not None:
+    if split:
         print(f"Seed split of {campaign['name']} over {', '.join(hosts)}:")
         print(render_table(split_rows(campaign, split),
                            ["HOST", "PHASE", "SEEDS", "COUNT"]))
@@ -3445,7 +3190,7 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
         rows.append([host, name, f"queued, {entry['seeds'] or 'no seeds'}"])
         written[host] = name
     print(render_table(rows, ["HOST", "ENTRY", "RESULT"]))
-    if split is not None and written:
+    if written:
         path = append_assignment(campaign["name"], "enqueue", {
             "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "commit": sha,
@@ -4006,13 +3751,10 @@ def subjects_missing(root: Path, phase: dict):
 def entry_phase(campaign: dict, phase: dict, entry: dict) -> dict:
     """A phase as one entry runs it.
 
-    A style-``split`` phase is as declared. A style-``seeds`` phase takes the
-    confine the entry froze from the hosts file, unless the phase overrides
-    it, and a reduce phase with no ``sources`` gathers from every host the
-    campaign was enqueued on.
+    A phase takes the confine the entry froze from the hosts file, unless
+    the phase overrides it, and a reduce phase with no ``sources`` gathers
+    from every host the campaign was enqueued on.
     """
-    if campaign.get("style") != "seeds":
-        return phase
     host = entry.get("host") or ""
     override = phase.get("confine_override")
     limits = override if override is not None else (entry.get("confine")
@@ -4716,9 +4458,8 @@ def entry_seeds_by_phase(campaign: dict, entries: list) -> list:
 
 
 def recorded_share(campaign: dict, host: str) -> tuple:
-    """(per-phase seeds, commit, build, entry names) of a host that cannot be
-    reached, from the assignment record or, for a declaration with a hosts
-    table, from the declaration itself."""
+    """(per-phase seeds, commit, entry names) of a host that cannot be
+    reached, from the assignment record."""
     record = read_assignment(campaign["name"])
     enqueues = [r for r in record.get("enqueue", [])
                 if host in (r.get("entries") or {})]
@@ -4728,16 +4469,10 @@ def recorded_share(campaign: dict, host: str) -> tuple:
         per_phase = [set(parse_seed_range(t, "assignment")) if t else set()
                      for t in last["phase_seeds"][host]]
         commit, names = last.get("commit", ""), [last["entries"][host]]
-    elif campaign.get("style") != "seeds" and host in campaign["hosts"]:
-        per_phase = [set(phase_seeds(p, host, campaign["hosts"][host]))
-                     if phase_kind(p) in SEEDED_KINDS else set()
-                     for p in phases]
-        commit, names = "", []
     else:
         raise CampaignError(
-            f"no record of {host}'s share of {campaign['name']}: it is in "
-            f"neither {assignment_path(campaign['name'])} nor the "
-            f"declaration's hosts table")
+            f"no record of {host}'s share of {campaign['name']}: it is not "
+            f"in {assignment_path(campaign['name'])}")
     for move in record.get("reassign", []):
         moved = [set(parse_seed_range(t, "assignment")) if t else set()
                  for t in move.get("phase_seeds", [])]
@@ -5100,9 +4835,7 @@ def build_parser() -> argparse.ArgumentParser:
     stage.add_argument("campaign", help="Campaign name, i.e. the directory "
                                         "under experiments/.")
     stage.add_argument("--host", action="append", type=host_arg(),
-                       help="A host to stage; repeatable. Required for a "
-                            "declaration with no hosts table; otherwise only "
-                            "this host (default: every host it declares).")
+                       help="A host to stage; repeatable; at least one.")
     stage.add_argument("--force", action="store_true",
                        help="Stage a host that is dirty, busy or on another "
                             "branch. Names what it will discard and asks; "
@@ -5119,9 +4852,8 @@ def build_parser() -> argparse.ArgumentParser:
         "enqueue", help="Add the campaign to each host's queue for the tick.")
     enqueue.add_argument("campaign")
     enqueue.add_argument("--host", action="append", type=host_arg(),
-                         help="A host to queue on; repeatable. A declaration "
-                              "with no hosts table needs at least one, and "
-                              "its seeds are split over them in the order "
+                         help="A host to queue on; repeatable; at least one. "
+                              "The seeds are split over them in the order "
                               "given.")
     enqueue.add_argument("--split", action="append", metavar="HOST=SEEDS,...",
                          help="The seed split, stated: e.g. av2=0-14,av3=15-29. "

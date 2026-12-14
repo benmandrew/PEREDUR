@@ -104,7 +104,7 @@ def make_campaign(root: Path, name: str) -> Path:
     d.mkdir(parents=True)
     (d / "campaign.toml").write_text(
         f'name = "{name}"\nbranch = "campaign/x"\nprofile = "x"\n'
-        f'hosts = {{ h1 = "0-1" }}\n'
+        f'seeds = "0-1"\n'
         f'phases = [ {{ profile = "x", jobs = 1 }},\n'
         f'           {{ kind = "reduce", out = "reduced-x" }} ]\n')
     return d

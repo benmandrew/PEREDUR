@@ -750,14 +750,14 @@ DECLARATION = """
 name = "journal-subject"
 branch = "feat/journal-subject"
 profile = "journal-subject"
-hosts = { av2 = "0-99", av3 = "100-199" }
+seeds = "0-199"
 phases = [ { profile = "journal-subject", jobs = 4 } ]
 """
 
 HEADER_FORM = """
 name = "two-phase"
 branch = "feat/two-phase"
-hosts = { av2 = "0-9" }
+seeds = "0-9"
 
 [[phases]]
 name = "warm"
@@ -770,8 +770,9 @@ profile = "journal-pilot"
 jobs = 4
 """
 
-check(C.parse_toml(DECLARATION)["hosts"], {"av2": "0-99", "av3": "100-199"},
-      "an inline table of host seed ranges")
+check(C.parse_toml(DECLARATION)["phases"],
+      [{"profile": "journal-subject", "jobs": 4}],
+      "an inline array of inline tables")
 check(C.parse_toml(HEADER_FORM)["phases"][0]["specs"], ["amba", "lily02"],
       "[[phases]] headers are the same thing as the inline array")
 
@@ -821,8 +822,9 @@ try:
                       .replace('profile = "probe"', 'profile = "journal-pilot"'))
     campaign = C.load_campaign("probe", decl_root)
     check(campaign["branch"], "feat/probe", "branch from the file")
-    check(campaign["hosts"]["av2"], list(range(100)), "a range expands")
-    check(len(campaign["hosts"]["av3"]), 100, "and so does the other host's")
+    check(campaign["seeds"], list(range(200)), "a range expands")
+    check(campaign["phases"][0]["seeds"], list(range(200)),
+          "and a phase with no seeds of its own takes the top-level ones")
     check(campaign["phases"][0]["profile"], "journal-pilot", "the phase profile")
     check(campaign["build"], C.DEFAULT_BUILD_CMD, "the build command defaults")
 
@@ -852,7 +854,7 @@ try:
         got = declaration_error(decl_root, "badconfigs", f"""
 name = "badconfigs"
 branch = "feat/x"
-hosts = {{ av2 = "0-1" }}
+seeds = "0-1"
 phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
 {bad}
 """)
@@ -863,80 +865,84 @@ phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
     #
     # A campaign sharing a host with other users' jobs. The unconfined launch
     # must stay byte for byte what it was, since every archived campaign's
-    # queue log records it.
+    # queue log records it. A host's confine lives in the hosts file; the
+    # line appended to LAB_HOSTS here lands in av3's table, the last one.
     def confined(confine: str, phase_extra: str = "") -> dict:
+        use_hosts(LAB_HOSTS + (f"confine = {confine}\n" if confine else ""))
         write_declaration(decl_root, "confined", f"""
 name = "confined"
 branch = "feat/x"
-hosts = {{ av2 = "0-1", av3 = "2-3" }}
-{confine}
+seeds = "0-3"
 phases = [ {{ profile = "journal-subject", jobs = 2 {phase_extra}}} ]
 """)
-        return C.load_campaign("confined", decl_root)["phases"][0]
+        try:
+            return C.load_campaign("confined", decl_root)["phases"][0]
+        finally:
+            use_hosts(LAB_HOSTS)
 
-    base_cmd = C.phase_command(confined(""), [0, 1], "av2")
+    base_cmd = C.phase_command(confined(""), [0, 1], "av3")
     plain = confined("")
-    check(C.confine_prefix(plain, "av2", "u"), [],
+    check(C.confine_prefix(plain, "av3", "u"), [],
           "no confine key gives no prefix")
-    check(C.phase_command(plain, [0, 1], "av2",
-                          prefix=C.confine_prefix(plain, "av2", "u")),
+    check(C.phase_command(plain, [0, 1], "av3",
+                          prefix=C.confine_prefix(plain, "av3", "u")),
           base_cmd, "and the launch command is unchanged")
     check(base_cmd, " ".join([C.RUNNER_CMD, "--profile", "journal-subject",
                               "--jobs", "2", "--seeds", "0", "1"]),
           "which is the runner and its arguments alone")
     unit = C.confine_unit({"file": "007-confined.toml"}, 1)
     check(unit, "peredur-007-confined-p1", "the scope is named by entry and phase")
-    only_cpus = confined('confine = { av2 = { cpus = "0-15" } }')
-    check(C.confine_prefix(only_cpus, "av2", unit), ["taskset", "-c", "0-15"],
+    only_cpus = confined('{ cpus = "0-15" }')
+    check(C.confine_prefix(only_cpus, "av3", unit), ["taskset", "-c", "0-15"],
           "cpus alone is taskset alone, with no scope")
-    check(C.confine_prefix(only_cpus, "av3", unit), [],
-          "and confines only the host it names")
-    only_mem = confined('confine = { av2 = { memory_max = "24G" } }')
-    check(C.confine_prefix(only_mem, "av2", unit),
+    check(C.confine_prefix(only_cpus, "av2", unit), [],
+          "and confines only the host whose entry has it")
+    only_mem = confined('{ memory_max = "24G" }')
+    check(C.confine_prefix(only_mem, "av3", unit),
           ["systemd-run", "--user", "--scope", "-q", "--collect", "--unit",
            unit, "-p", "MemoryMax=24G", "-p", "MemorySwapMax=0"],
           "memory_max alone is a scope with no swap, and no taskset")
-    both = confined('confine = { av2 = { cpus = "0-15", memory_max = "24G" } }')
-    check(C.phase_command(both, [0, 1], "av2",
-                          prefix=C.confine_prefix(both, "av2", unit)),
+    both = confined('{ cpus = "0-15", memory_max = "24G" }')
+    check(C.phase_command(both, [0, 1], "av3",
+                          prefix=C.confine_prefix(both, "av3", unit)),
           "systemd-run --user --scope -q --collect --unit "
           "peredur-007-confined-p1 -p MemoryMax=24G -p MemorySwapMax=0 "
           "taskset -c 0-15 " + base_cmd,
           "both keys wrap the scope around taskset around the runner")
-    over = confined('confine = { av2 = { cpus = "0-15", memory_max = "24G" } }',
-                    ', confine = { av2 = { cpus = "0-7" }, av3 = {} }')
-    check((C.confine_prefix(over, "av2", unit), C.confine_prefix(over, "av3", unit)),
-          (["taskset", "-c", "0-7"], []),
-          "a phase's table replaces the campaign's entry for each host it names")
-    check(C.confine_prefix(confined('confine = { av2 = { cpus = "0-3,8,10-11" } }'),
-                           "av2", unit)[-1], "0-3,8,10-11",
+    over = confined('{ cpus = "0-15", memory_max = "24G" }',
+                    ', confine = { cpus = "0-7" }')
+    check((C.confine_prefix(over, "av3", unit), C.confine_prefix(over, "av2", unit)),
+          (["taskset", "-c", "0-7"], ["taskset", "-c", "0-7"]),
+          "a phase's flat confine replaces the hosts file's on every host")
+    freed = confined('{ cpus = "0-15" }', ", confine = {}")
+    check(C.confine_prefix(freed, "av3", unit), [],
+          "and an empty one runs the phase unconfined")
+    check(C.confine_prefix(confined('{ cpus = "0-3,8,10-11" }'),
+                           "av3", unit)[-1], "0-3,8,10-11",
           "a comma-separated CPU list is passed through as written")
-    check(C.confine_prefix(confined('confine = { av2 = { memory_max = "50%" } }'),
-                           "av2", unit)[-3], "MemoryMax=50%",
+    check(C.confine_prefix(confined('{ memory_max = "50%" }'),
+                           "av3", unit)[-3], "MemoryMax=50%",
           "a percentage cap is accepted")
 
     for bad, want in (
-            ('{ av2 = { cpus = "0-15:2" } }', "not a CPU or a LOW-HIGH range"),
-            ('{ av2 = { cpus = "0 - 15" } }', "not a CPU or a LOW-HIGH range"),
-            ('{ av2 = { cpus = "" } }', "cpus must be a non-empty string"),
-            ('{ av2 = { cpus = 15 } }', "cpus must be a non-empty string"),
-            ('{ av2 = { cpus = "15-0" } }', "counts backwards"),
-            ('{ av2 = { cpus = "0-7,4-9" } }', "names a CPU twice"),
-            ('{ av2 = { memory_max = "24GB" } }', "memory_max must be a string"),
-            ('{ av2 = { memory_max = "1.5G" } }', "memory_max must be a string"),
-            ('{ av2 = { memory_max = 24 } }', "memory_max must be a string"),
-            ('{ av2 = { memory_max = "0G" } }', "is zero"),
-            ('{ av2 = { memory_max = "150%" } }', "not a percentage"),
-            ('{ av2 = { allowed_cpus = "0-15" } }', "unknown key(s) allowed_cpus"),
-            ('{ av1 = { cpus = "0-15" } }', "not declared in the campaign's hosts"),
-            ('{ av2 = "0-15" }', "must be a table with"),
-            ('"0-15"', "must be a table keyed by host")):
+            ('{ cpus = "0-15:2" }', "not a CPU or a LOW-HIGH range"),
+            ('{ cpus = "0 - 15" }', "not a CPU or a LOW-HIGH range"),
+            ('{ cpus = "" }', "cpus must be a non-empty string"),
+            ('{ cpus = 15 }', "cpus must be a non-empty string"),
+            ('{ cpus = "15-0" }', "counts backwards"),
+            ('{ cpus = "0-7,4-9" }', "names a CPU twice"),
+            ('{ memory_max = "24GB" }', "memory_max must be a string"),
+            ('{ memory_max = "1.5G" }', "memory_max must be a string"),
+            ('{ memory_max = 24 }', "memory_max must be a string"),
+            ('{ memory_max = "0G" }', "is zero"),
+            ('{ memory_max = "150%" }', "not a percentage"),
+            ('{ allowed_cpus = "0-15" }', "unknown key(s) allowed_cpus"),
+            ('"0-15"', "must be a table with")):
         got = declaration_error(decl_root, "confined", f"""
 name = "confined"
 branch = "feat/x"
-hosts = {{ av2 = "0-1" }}
-confine = {bad}
-phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
+seeds = "0-1"
+phases = [ {{ profile = "journal-subject", jobs = 1, confine = {bad} }} ]
 """)
         check_true(want in got, f"confine = {bad} must be refused with "
                                 f"{want!r} ({got!r})")
@@ -945,8 +951,6 @@ phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
     write_declaration(decl_root, "confunseeded", """
 name = "confunseeded"
 branch = "feat/x"
-hosts = { av2 = "", av3 = "" }
-confine = { av3 = { cpus = "16-31", memory_max = "24G" } }
 
 [[phases]]
 kind = "pool"
@@ -960,7 +964,7 @@ subjects = "s-{host}.txt"
 members = "m"
 work = "w"
 out = "o"
-confine = { av3 = { cpus = "16-23" } }
+confine = { cpus = "16-23" }
 
 [[phases]]
 kind = "fingerprint"
@@ -969,23 +973,26 @@ subjects = "s-{host}.txt"
 members = "m"
 work = "w2"
 out = "o2"
-confine = { av2 = { cpus = "0-7" }, av3 = {} }
+confine = {}
 """)
-    pool_p, fp_p, cmp_p = C.load_campaign("confunseeded", decl_root)["phases"]
+    use_hosts(LAB_HOSTS + 'confine = { cpus = "16-31", memory_max = "24G" }\n')
+    try:
+        pool_p, fp_p, cmp_p = C.load_campaign("confunseeded", decl_root)["phases"]
+    finally:
+        use_hosts(LAB_HOSTS)
     check(C.confine_prefix(pool_p, "av3", unit),
           ["systemd-run", "--user", "--scope", "-q", "--collect", "--unit",
            unit, "-p", "MemoryMax=24G", "-p", "MemorySwapMax=0",
            "taskset", "-c", "16-31"],
-          "a pool phase inherits the campaign's confine")
+          "a pool phase takes the hosts file's confine")
     check(C.confine_prefix(pool_p, "av2", unit), [],
-          "and only on the host it names")
+          "and only on the host whose entry has it")
     check(C.confine_prefix(fp_p, "av3", unit), ["taskset", "-c", "16-23"],
-          "a fingerprint phase's own table replaces the campaign's entry")
-    check((C.confine_prefix(cmp_p, "av2", unit), C.confine_prefix(cmp_p, "av3", unit)),
-          (["taskset", "-c", "0-7"], []),
-          "a phase's table confines av2 and frees av3")
-    check(C.phase_command(cmp_p, [], "av2", prefix=C.confine_prefix(cmp_p, "av2", unit))
-          .startswith("taskset -c 0-7 " + C.phase_launcher(cmp_p)),
+          "a fingerprint phase's own confine replaces the hosts file's")
+    check(C.confine_prefix(cmp_p, "av3", unit), [],
+          "and an empty one frees the host")
+    check(C.phase_command(fp_p, [], "av3", prefix=C.confine_prefix(fp_p, "av3", unit))
+          .startswith("taskset -c 16-23 " + C.phase_launcher(fp_p)),
           True, "and the launch starts with the prefix")
 
     # Every profile the phases name, not only the campaign-level default: the
@@ -993,7 +1000,7 @@ confine = { av2 = { cpus = "0-7" }, av3 = {} }
     write_declaration(decl_root, "twoprofiles", """
 name = "twoprofiles"
 branch = "feat/x"
-hosts = { av2 = "0-1" }
+seeds = "0-1"
 phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot", jobs = 1 } ]
 """)
     two = C.load_campaign("twoprofiles", decl_root)
@@ -1001,28 +1008,12 @@ phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot
           sorted({C.profile_configs_dir("journal-subject"), C.profile_configs_dir("journal-pilot")}),
           "a campaign straddling two profiles checks both configs directories")
 
-    # The error worth the most noise. Overlapping ranges cost twice the machine
-    # time and yield one row per key, so the campaign is smaller and slower
-    # than it says while every table reads normal.
-    overlap = declaration_error(decl_root, "overlap", """
-name = "overlap"
-branch = "feat/x"
-hosts = { av2 = "0-99", av3 = "90-199" }
-phases = [ { profile = "journal-subject", jobs = 1 } ]
-""")
-    check_true("share 10 seed(s)" in overlap and "av2" in overlap
-               and "av3" in overlap,
-               f"overlapping seed ranges must be refused by name: {overlap!r}")
-    check_true("90" in overlap, "and must name a shared seed")
-
     for text, expect_in, why in (
-        ('hosts = { av2 = "0-" }', "not a seed", "an open-ended range"),
-        ('hosts = { av2 = "9-0" }', "backwards", "a range counting backwards"),
-        ('hosts = { av2 = "amba" }', "not a seed", "a non-numeric range"),
-        ('hosts = { av2 = "" }', "declare no seeds",
-         "an empty range under a seeded phase"),
-        ('hosts = { av2 = "0-2,1-3" }', "repeats", "a range repeating itself"),
-        ('hosts = { nowhere = "0-1" }', "unknown host", "an unknown host"),
+        ('seeds = "0-"', "not a seed", "an open-ended range"),
+        ('seeds = "9-0"', "backwards", "a range counting backwards"),
+        ('seeds = "amba"', "not a seed", "a non-numeric range"),
+        ('seeds = ""', "non-empty string", "an empty range"),
+        ('seeds = "0-2,1-3"', "repeats", "a range repeating itself"),
     ):
         got = declaration_error(decl_root, "malformed", f"""
 name = "malformed"
@@ -1035,7 +1026,7 @@ phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
     unknown = declaration_error(decl_root, "unknown-profile", """
 name = "unknown-profile"
 branch = "feat/x"
-hosts = { av2 = "0-1" }
+seeds = "0-1"
 phases = [ { profile = "no-such-profile", jobs = 1 } ]
 """)
     check_true("defines no profile" in unknown,
@@ -1049,17 +1040,15 @@ phases = [ { profile = "no-such-profile", jobs = 1 } ]
           "the profile list comes from the runner, not from a copy")
 
     for text, expect_in, why in (
-        ('name = "wrong"\nbranch = "b"\nhosts = { av2 = "0" }\n'
+        ('name = "wrong"\nbranch = "b"\nseeds = "0"\n'
          'phases = [ { profile = "journal-subject" } ]', "directory is",
          "a name that disagrees with its directory"),
-        ('name = "decl"\nbranch = "b"\nhosts = { av2 = "0" }\n'
+        ('name = "decl"\nbranch = "b"\nseeds = "0"\n'
          'phases = []', "non-empty array", "no phases"),
-        ('name = "decl"\nbranch = "b"\nhosts = { }\n'
-         'phases = [ { profile = "journal-subject" } ]', "non-empty table", "no hosts"),
-        ('name = "decl"\nbranch = "b"\nseed_range = "0-9"\nhosts = { av2 = "0" }\n'
+        ('name = "decl"\nbranch = "b"\nseed_range = "0-9"\nseeds = "0"\n'
          'phases = [ { profile = "journal-subject" } ]', "unknown key",
          "a key nobody reads"),
-        ('name = "decl"\nbranch = "b"\nhosts = { av2 = "0" }\n'
+        ('name = "decl"\nbranch = "b"\nseeds = "0"\n'
          'phases = [ { profile = "journal-subject", jobs = 0 } ]', "positive integer",
          "a job count of zero"),
     ):
@@ -1079,13 +1068,10 @@ phases = [ { profile = "no-such-profile", jobs = 1 } ]
     # ── a fingerprint phase ───────────────────────────────────────────────────
     #
     # Not seed-split: each host runs its own subject list, named by a path
-    # with {host} in it, and budgets default to fingerprint_members.py's. The
-    # campaign-level table may give a host "" for that, and av1 is a host like
-    # the other two.
+    # with {host} in it, and budgets default to fingerprint_members.py's.
     write_declaration(decl_root, "fprint", """
 name = "fprint"
 branch = "campaign/fp"
-hosts = { av1 = "", av2 = "", av3 = "" }
 
 [[phases]]
 name = "draw"
@@ -1097,8 +1083,6 @@ out = "experiments/fp-out/fp"
 workers = 4
 """)
     fprint = C.load_campaign("fprint", decl_root)
-    check(fprint["hosts"], {"av1": [], "av2": [], "av3": []},
-          "av1 is accepted, and \"\" declares a host with no seeds")
     fp_phase = fprint["phases"][0]
     check((fp_phase["kind"], fp_phase["name"], fp_phase["words"],
            fp_phase["seed"], fp_phase["workers"], fp_phase["black_timeout"],
@@ -1117,16 +1101,15 @@ workers = 4
     check_true(C.phase_command(fp_phase, [], "av1").startswith(
         C.FINGERPRINT_CMD + " experiments/fprint/subjects-av1.txt "),
                "and its command is fingerprint_members.py's")
-    check((C.phase_seeds(fp_phase, "av1", [0]),
-           all(C.phase_runs_on(fp_phase, h, []) for h in C.host_names())),
-          ([], True), "it takes no seeds and runs on every declared host")
-    check(C.new_entry(fprint, "av3", 4, "b" * 40)["phase_seeds"], [""],
-          "an entry for it freezes no seeds")
+    check(all(C.phase_runs_on(fp_phase, h, []) for h in C.host_names()),
+          True, "it runs on every host in the hosts file")
+    check(C.new_entry(fprint, "av3", 4, "b" * 40,
+                      C.plan_split(fprint, ["av3"]))["phase_seeds"], [""],
+          "and an entry for it freezes no seeds")
 
     write_declaration(decl_root, "fpnarrow", """
 name = "fpnarrow"
 branch = "b"
-hosts = { av1 = "", av2 = "" }
 phases = [ { kind = "fingerprint", subjects = "s.txt", members = "m", work = "w", out = "o", hosts = ["av2"], seed = 0 } ]
 """)
     nop = C.load_campaign("fpnarrow", decl_root)["phases"][0]
@@ -1149,13 +1132,12 @@ phases = [ { kind = "fingerprint", subjects = "s.txt", members = "m", work = "w"
         (paths + ", workers = 0", "at least 1", "a worker count of zero"),
         (paths + ', hosts = { av1 = "0-1" }', "array of host names",
          "a seed table for hosts"),
-        (paths + ', hosts = ["av3"]', "not declared at the campaign level",
-         "a host the campaign lacks"),
+        (paths + ', hosts = ["av7"]', "unknown host(s) av7",
+         "a host the hosts file lacks"),
     ):
         got = declaration_error(decl_root, "badfp", f"""
 name = "badfp"
 branch = "b"
-hosts = {{ av1 = "", av2 = "" }}
 phases = [ {{ kind = "fingerprint", {body} }} ]
 """)
         check_true(expect_in in got, f"{why} must be refused ({got!r})")
@@ -1163,7 +1145,6 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
     write_declaration(decl_root, "pooling", """
     name = "pooling"
     branch = "b"
-    hosts = { av1 = "", av2 = "" }
 
     [[phases]]
     kind = "pool"
@@ -1193,8 +1174,8 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
           "its arguments expand {host}, and no --allow-missing is ever passed")
     check_true(C.phase_command(pool_ph, [], "av1").startswith(C.POOL_CMD + " "),
                "and its command is pool_members.py's")
-    check((C.phase_seeds(pool_ph, "av1", [0]), C.phase_runs_on(fresh, "av1", [])),
-          ([], False), "it takes no seeds, and runs only where hosts says")
+    check(C.phase_runs_on(fresh, "av1", []), False,
+          "it runs only where hosts says")
     for body, expect_in, why in (
         ('design = "d", subjects = "s", out = "m", copy_from = "m/"',
          "copy_from and out name one directory", "writing into the committed pool"),
@@ -1205,7 +1186,6 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
         write_declaration(decl_root, "poolbad", f"""
     name = "poolbad"
     branch = "b"
-    hosts = {{ av1 = "" }}
     phases = [ {{ kind = "pool", {body} }} ]
     """)
         try:
@@ -1241,8 +1221,6 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
     write_declaration(decl_root, "reducing", """
     name = "reducing"
     branch = "b"
-    hosts = { av2 = "", av3 = "" }
-    confine = { av2 = { cpus = "0-13", memory_max = "28G" } }
 
     [[phases]]
     kind = "fingerprint"
@@ -1263,17 +1241,25 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
     pooled_balls = true
     ball_k = [3]
     """)
-    reducing = C.load_campaign("reducing", decl_root)
+    use_hosts(LAB_HOSTS.replace(
+        "[av3]", 'confine = { cpus = "0-13", memory_max = "28G" }\n\n[av3]'))
+    try:
+        reducing = C.load_campaign("reducing", decl_root)
+    finally:
+        use_hosts(LAB_HOSTS)
     red = reducing["phases"][1]
     check((red["kind"], red["name"], red["host"], red["hosts"], red["sources"],
            red["out"], red["jobs"], red["pooled_draws"]),
-          ("reduce", "reduce", "av2", ["av2"], ["av2", "av3"],
+          ("reduce", "reduce", "av2", ["av2"], None,
            "experiments/x-reduced-av2", 4, None),
-          "a reduce phase parses: one host, every campaign host as a source, "
+          "a reduce phase parses: one host, no sources until it is enqueued, "
           "{host} expanded to its host and a trailing slash dropped")
-    check((C.phase_runs_on(red, "av2", []), C.phase_runs_on(red, "av3", []),
-           C.phase_seeds(red, "av2", [0])), (True, False, []),
-          "it runs on its host alone and takes no seeds")
+    red_run = C.entry_phase(reducing, red, {"host": "av2",
+                                            "hosts": ["av2", "av3"]})
+    check(red_run["sources"], ["av2", "av3"],
+          "an entry gives it every host the campaign was enqueued on as a source")
+    check((C.phase_runs_on(red, "av2", []), C.phase_runs_on(red, "av3", [])),
+          (True, False), "it runs on its host alone")
     check([(step, launcher, args) for step, launcher, args in C.reduce_steps(red)],
           [("reduce", C.REDUCE_CMD,
             ["x/design.toml", "x/members", "experiments/x-collected",
@@ -1285,7 +1271,7 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
     check(C.confine_prefix(red, "av2", "u"),
           ["systemd-run", "--user", "--scope", "-q", "--collect", "--unit", "u",
            "-p", "MemoryMax=28G", "-p", "MemorySwapMax=0", "taskset", "-c",
-           "0-13"], "it inherits the campaign's confine")
+           "0-13"], "it takes its host's confine from the hosts file")
     check(C.gather_command(red, "av3", "av2", Path("/r")),
           ["rsync", "-a", "--delete", "-e", " ".join(["ssh", *C.SSH_OPTS]),
            f"{C.source_root('av3')}/experiments/x/",
@@ -1298,9 +1284,9 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
         ('design = "d", members = "m", outputs = "experiments/o", '
          'collected = "experiments/c", out = "experiments/r"',
          "needs host", "a missing host"),
-        ('host = "av1", design = "d", members = "m", outputs = "experiments/o", '
+        ('host = "av7", design = "d", members = "m", outputs = "experiments/o", '
          'collected = "experiments/c", out = "experiments/r"',
-         "host av1 is not declared", "a host the campaign lacks"),
+         "unknown host(s) av7", "a host the hosts file lacks"),
         ('host = "av2", members = "m", outputs = "experiments/o", '
          'collected = "experiments/c", out = "experiments/r"',
          "needs design", "a missing design"),
@@ -1314,8 +1300,8 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
          'collected = "experiments/c", out = "experiments/r", words = 3',
          "unknown key(s) words", "a fingerprint budget"),
         ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
-         'collected = "experiments/c", out = "experiments/r", sources = ["av1"]',
-         "sources av1 are not declared", "a source the campaign lacks"),
+         'collected = "experiments/c", out = "experiments/r", sources = ["av7"]',
+         "unknown host(s) av7", "a source the hosts file lacks"),
         ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
          'collected = "experiments/o/all", out = "experiments/r"',
          "lies in outputs", "a gathered tree inside the output set"),
@@ -1337,13 +1323,12 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
          "jobs must be a positive integer", "zero jobs"),
         ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
          'collected = "experiments/c", out = "experiments/r", jobs = 8, '
-         'confine = { av2 = { cpus = "0-3" } }',
+         'confine = { cpus = "0-3" }',
          "more than the 4 CPU(s)", "more jobs than confined CPUs"),
     ):
         write_declaration(decl_root, "reducebad", f"""
     name = "reducebad"
     branch = "b"
-    hosts = {{ av2 = "", av3 = "" }}
     phases = [ {{ kind = "reduce", {body} }} ]
     """)
         try:
@@ -1355,19 +1340,19 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
     red_root = Path(tempfile.mkdtemp(prefix="reduce-inputs-"))
     try:
         check_true("no design at" in (C.reduce_inputs_missing(
-            red_root, red, "av2") or ""),
+            red_root, red_run, "av2") or ""),
                    "a reduce phase without its design is refused before an "
                    "attempt")
         (red_root / "x").mkdir()
         (red_root / "x" / "design.toml").write_text("# design\n")
         check_true("no members directory" in (C.reduce_inputs_missing(
-            red_root, red, "av2") or ""), "as is one without its members")
+            red_root, red_run, "av2") or ""), "as is one without its members")
         (red_root / "x" / "members").mkdir()
         check_true("no output set at" in (C.reduce_inputs_missing(
-            red_root, red, "av2") or ""),
+            red_root, red_run, "av2") or ""),
                    "and one whose own host never wrote its output set")
         (red_root / "experiments" / "x").mkdir(parents=True)
-        check(C.phase_inputs_missing(red_root, red, "av2"), None,
+        check(C.phase_inputs_missing(red_root, red_run, "av2"), None,
               "which its inputs in place satisfy")
     finally:
         shutil.rmtree(red_root, ignore_errors=True)
@@ -1393,82 +1378,11 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
         got = declaration_error(decl_root, "badfp", f"""
 name = "badfp"
 branch = "b"
-hosts = {{ av1 = "", av2 = "" }}
 phases = [ {{ kind = "fingerprint", {body} }} ]
 """)
         check_true(expect_in in got, f"{why} must be refused ({got!r})")
 
-    # A phase may narrow the split. Two paths whose sample sizes come from
-    # separate power calculations cannot share one range: the wider one
-    # multiplies the narrower phase's row count without saying so.
-    write_declaration(decl_root, "narrowed", """
-name = "narrowed"
-branch = "feat/x"
-hosts = { av2 = "0-34", av3 = "35-69" }
-
-[[phases]]
-name = "wide"
-profile = "journal-subject"
-jobs = 4
-
-[[phases]]
-name = "narrow"
-profile = "journal-pilot"
-jobs = 1
-hosts = { av2 = "0-12", av3 = "13-24" }
-
-[[phases]]
-name = "av2-only"
-profile = "journal-pilot"
-jobs = 1
-hosts = { av2 = "0-4" }
-""")
-    narrowed = C.load_campaign("narrowed", decl_root)
-    wide, narrow, only = narrowed["phases"]
-    check(wide["hosts"], None, "a phase that declares no split carries none")
-    check(C.phase_seeds(wide, "av2", narrowed["hosts"]["av2"]),
-          list(range(35)), "and falls back to the campaign's range")
-    check(C.phase_seeds(narrow, "av2", narrowed["hosts"]["av2"]),
-          list(range(13)), "a narrowed phase takes its own range")
-    check(C.phase_seeds(narrow, "av3", narrowed["hosts"]["av3"]),
-          list(range(13, 25)), "on each host independently")
-    # An absent host is a deliberate narrowing, not a gap to fill in: falling
-    # back would hand it the seeds the override exists to withhold.
-    check(C.phase_seeds(only, "av3", narrowed["hosts"]["av3"]), [],
-          "a phase that omits a host runs nowhere on it")
-
-    phase_overlap = declaration_error(decl_root, "phase-overlap", """
-name = "phase-overlap"
-branch = "feat/x"
-hosts = { av2 = "0-34", av3 = "35-69" }
-phases = [ { profile = "journal-subject", hosts = { av2 = "0-12", av3 = "10-24" } } ]
-""")
-    check_true("share 3 seed(s)" in phase_overlap,
-               f"a phase's split is held to the overlap rule too: "
-               f"{phase_overlap!r}")
-    check_true("phases[0]" in phase_overlap, "and the phase is named")
-
-    # `local` is a known host, so this clears the known-host check and can
-    # only be caught by the subset rule.
-    added = declaration_error(decl_root, "phase-adds-host", """
-name = "phase-adds-host"
-branch = "feat/x"
-hosts = { av2 = "0-34" }
-phases = [ { profile = "journal-subject", hosts = { av2 = "0-9", local = "10-19" } } ]
-""")
-    check_true("not declared at the campaign level" in added and "local" in added,
-               f"a phase narrows the split; it cannot add a host: {added!r}")
-
-    phase_bad = declaration_error(decl_root, "phase-bad-range", """
-name = "phase-bad-range"
-branch = "feat/x"
-hosts = { av2 = "0-34" }
-phases = [ { profile = "journal-subject", hosts = { av2 = "9-0" } } ]
-""")
-    check_true("backwards" in phase_bad,
-               f"and a malformed phase range is refused: {phase_bad!r}")
-
-    check(narrowed["phases"][0]["kind"], "run",
+    check(two["phases"][0]["kind"], "run",
           "a phase that names no kind is a run phase")
 finally:
     shutil.rmtree(decl_root, ignore_errors=True)
@@ -1492,26 +1406,29 @@ check_true(C.phase_command(phase, [0, 1]).startswith(C.RUNNER_CMD + " "),
 check(C.phase_launcher({"profile": "journal-pilot"}), C.RUNNER_CMD,
       "a phase record with no kind at all launches the runner")
 
-# The freeze has to reach the overrides. Freezing the campaign range alone
-# would pin the phases that do not narrow it and leave every phase that does
-# free to move under rows already written against the old split.
+# The freeze reaches every phase. Freezing the host's seeds alone would leave
+# a phase with fewer seeds free to move under rows already written against
+# the split it was enqueued with.
 frozen_campaign = {
-    "name": "frozen", "hosts": {"av2": list(range(35))},
+    "name": "frozen",
     "phases": [
         {"name": "wide", "profile": "journal-pilot", "jobs": 4, "sweeps": None,
-         "specs": None, "hosts": None},
+         "specs": None, "hosts": None, "seeds": list(range(35))},
         {"name": "narrow", "profile": "journal-pilot", "jobs": 1, "sweeps": None,
-         "specs": None, "hosts": {"av2": list(range(13))}},
+         "specs": None, "hosts": None, "seeds": list(range(13))},
         {"name": "elsewhere", "profile": "journal-pilot", "jobs": 1, "sweeps": None,
-         "specs": None, "hosts": {"av3": list(range(13, 25))}},
+         "specs": None, "hosts": None, "seeds": list(range(13, 25))},
     ],
     "branch": "feat/x",
     "build": "make",
 }
-entry = C.new_entry(frozen_campaign, "av2", 3, "c" * 40)
-check(entry["seeds"], "0-34", "the entry still freezes the campaign range")
-check(entry["phase_seeds"], ["0-34", "0-12", ""],
-      "and freezes each phase's own range beside it")
+entry = C.new_entry(frozen_campaign, "av2", 3, "c" * 40,
+                    C.plan_split(frozen_campaign, ["av2", "av3"],
+                                 {"av2": list(range(13)),
+                                  "av3": list(range(13, 35))}))
+check(entry["seeds"], "0-12", "the entry freezes its host's seeds")
+check(entry["phase_seeds"], ["0-12", "0-12", ""],
+      "and each phase's own share beside them")
 check((entry["commit"], entry["build"]), ("c" * 40, "make"),
       "and the commit and build command a tick stages with, which it cannot "
       "read off a branch it is not standing on")
@@ -1529,10 +1446,8 @@ check(C.entry_phase_seeds(entry, 1), "0-12",
       "a tick reads the phase's frozen range")
 check(C.entry_phase_seeds(entry, 2), "",
       "and an empty one means the phase is skipped on this host")
-# An entry written before phases could narrow the split has no phase_seeds and
-# must keep running on the campaign range its finished phases were keyed on.
 check(C.entry_phase_seeds({"seeds": "0-9"}, 3), "0-9",
-      "an entry from before this feature falls back to the campaign range")
+      "an entry with no phase_seeds runs every phase on its seeds")
 
 
 # ── stage: the refusals ───────────────────────────────────────────────────────
@@ -1782,7 +1697,7 @@ FIXTURE_DECL = """
 name = "fixture"
 branch = "feat/fixture"
 build = "true"
-hosts = { av2 = "0-1", av3 = "2-3" }
+seeds = "0-3"
 phases = [ { profile = "journal-subject", jobs = 2 } ]
 """
 
@@ -2012,7 +1927,7 @@ TWO_PHASE_DECL = """
 name = "queued"
 branch = "feat/queued"
 build = "true"
-hosts = { local = "0-3" }
+seeds = "0-3"
 phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot", jobs = 2 } ]
 """
 
@@ -2020,7 +1935,7 @@ OTHER_DECL = """
 name = "other"
 branch = "feat/other"
 build = "true"
-hosts = { local = "4-5" }
+seeds = "4-5"
 phases = [ { profile = "journal-subject", jobs = 1 } ]
 """
 
@@ -2092,7 +2007,7 @@ try:
     entry = only_entry()
     check(entry["file"], "001-queued.toml", "numbered from one")
     check(entry["state"], "queued", "and starts queued")
-    check(entry["seeds"], "0-3", "carrying the host's declared seeds")
+    check(entry["seeds"], "0-3", "carrying the host's share of the seeds")
     check(entry["phases"], 2, "and the phase count it was declared with")
 
     # A campaign already queued is not queued twice by accident: two entries
@@ -2311,9 +2226,8 @@ try:
 name = "confined"
 branch = "feat/confined"
 build = "true"
-hosts = { local = "0-1" }
-confine = { local = { cpus = "0", memory_max = "1G" } }
-phases = [ { profile = "journal-subject", jobs = 1 } ]
+seeds = "0-1"
+phases = [ { profile = "journal-subject", jobs = 1, confine = { cpus = "0", memory_max = "1G" } } ]
 """, "feat/confined")
     git(confine_repo, "checkout", "-q", "feat/confined")
     confine_bin = confine_repo / C.PEREDUR_BINARY
@@ -2347,9 +2261,10 @@ os.execvp(args[i], args[i:])
         (wrap_dir / tool).chmod(0o755)
     runner_pid_file.unlink() if runner_pid_file.exists() else None
     (control_dir / "sleep").write_text("120")
-    confine_entry = C.new_entry(C.load_campaign("confined", confine_repo),
-                                "local", 2,
-                                git(confine_repo, "rev-parse", "HEAD").strip())
+    confine_campaign = C.load_campaign("confined", confine_repo)
+    confine_entry = C.new_entry(confine_campaign, "local", 2,
+                                git(confine_repo, "rev-parse", "HEAD").strip(),
+                                C.plan_split(confine_campaign, ["local"]))
     confine_entry["file"] = "001-confined.toml"
     confine_entry["path"] = C.queue_dir(confine_repo) / confine_entry["file"]
     confine_entry["path"].parent.mkdir(parents=True, exist_ok=True)
@@ -2678,7 +2593,6 @@ os.execvp(args[i], args[i:])
 name = "fingerprinted"
 branch = "feat/fingerprinted"
 build = "true"
-hosts = { local = "" }
 
 [[phases]]
 kind = "fingerprint"
@@ -2760,7 +2674,6 @@ words = 64
 name = "pooled"
 branch = "feat/pooled"
 build = "true"
-hosts = { local = "" }
 
 [[phases]]
 kind = "pool"
@@ -2818,7 +2731,6 @@ out = "experiments/pooled-members"
 name = "reduced"
 branch = "feat/reduced"
 build = "true"
-hosts = { local = "", av2 = "" }
 
 [[phases]]
 kind = "pool"
@@ -2830,6 +2742,7 @@ hosts = ["av2"]
 [[phases]]
 kind = "reduce"
 host = "local"
+sources = ["local", "av2"]
 design = "experiments/reduced/design.toml"
 members = "experiments/reduced/members"
 outputs = "experiments/rx"
@@ -2870,8 +2783,9 @@ pooled_balls = true
                    f"a dry run names the wait, the gathers and the reduction, "
                    f"and runs none: {printed}")
 
-        peer_entry = C.new_entry(C.load_campaign("reduced", repo), "av2", 3,
-                                 entry["commit"])
+        reduced = C.load_campaign("reduced", repo)
+        peer_entry = C.new_entry(reduced, "av2", 3, entry["commit"],
+                                 C.plan_split(reduced, ["local", "av2"]))
         peer_queue = peer / C.QUEUE_DIR
         peer_queue.mkdir(parents=True)
         peer_path = peer_queue / "001-reduced.toml"
@@ -3356,27 +3270,14 @@ check_true(C.build_parser().parse_args(
 archived = sorted((C.REPO_ROOT / "experiments").glob("*journal*/campaign.toml"))
 check_true(len(archived) >= 4, "the journal declarations are found")
 for path in archived:
-    style = ("seeds" if "seeds" in C.tomllib.loads(path.read_text())
-             else "split")
     try:
-        loaded = C.load_campaign(path.parent.name)
-        check(loaded["style"], style,
-              f"{path.parent.name} reads as a {style} declaration")
+        C.load_campaign(path.parent.name)
     except C.CampaignError as exc:
         # A profile defined only on the campaign's own branch is not this
         # test's business; a host the file lacks would be.
         if "defines no profile" not in str(exc):
             fail(f"archived declaration {path.parent.name} no longer loads: "
                  f"{exc}")
-use_hosts('[av2]\nroot = "/x"\n')
-got = ""
-try:
-    C.load_campaign("2026-11-05-fretish-order")
-except C.CampaignError as exc:
-    got = str(exc)
-check_true("unknown host 'av3'" in got,
-           f"a hosts table naming a host the file lacks is refused: {got!r}")
-use_hosts(LAB_HOSTS)
 
 # ── Declarations that name no host ────────────────────────────────────────────
 
@@ -3408,11 +3309,9 @@ jobs = 1
     write_declaration(seeds_root, "split", SEEDS_DECL)
     use_hosts(LAB_HOSTS + 'confine = { cpus = "0-15", memory_max = "24G" }\n')
     split_campaign = C.load_campaign("split", seeds_root)
-    check(split_campaign["style"], "seeds", "a declaration with no hosts table")
     check([p["seeds"] for p in split_campaign["phases"]],
           [list(range(10)), [0, 1, 2, 3], list(range(10))],
           "each phase states its seeds, the top-level seeds being the default")
-    check(split_campaign["hosts"], {}, "and the declaration binds no host")
     check(C.confine_prefix(split_campaign["phases"][0], "av3", "u")[-3:],
           ["taskset", "-c", "0-15"], "confine comes from the hosts file")
     check(C.confine_prefix(split_campaign["phases"][0], "av2", "u"), [],
@@ -3422,10 +3321,10 @@ jobs = 1
           "and a phase's flat confine replaces it on whichever host runs it")
 
     for extra, want, why in (
-            ('hosts = { av2 = "0-9" }\n', "cannot be mixed with seeds",
-             "a hosts table beside seeds"),
-            ('confine = { av2 = { cpus = "0-3" } }\n', "lives in the hosts file",
-             "a host-keyed confine with no hosts table")):
+            ('hosts = { av2 = "0-9" }\n', "unknown key(s) hosts",
+             "a top-level hosts table"),
+            ('confine = { av2 = { cpus = "0-3" } }\n', "unknown key(s) confine",
+             "a top-level confine, which lives in the hosts file")):
         got = declaration_error(seeds_root, "split", extra + SEEDS_DECL)
         check_true(want in got, f"{why} is refused by name ({got!r})")
     got = declaration_error(seeds_root, "split", SEEDS_DECL.replace(
@@ -3434,19 +3333,11 @@ jobs = 1
                f"a run phase with no seeds and no default is refused ({got!r})")
     got = declaration_error(seeds_root, "split", SEEDS_DECL.replace(
         'seeds = "0-3"', 'hosts = { av2 = "0-3" }'))
-    check_true("names no host either" in got,
+    check_true("names no host" in got,
                f"a seeded phase naming a host is refused ({got!r})")
     got = declaration_error(seeds_root, "split", SEEDS_DECL.replace(
         'seeds = "0-3"', 'seeds = "3-0"'))
     check_true("backwards" in got, f"a phase's seeds are checked ({got!r})")
-    got = declaration_error(seeds_root, "split", """
-name = "split"
-branch = "feat/split"
-hosts = { av2 = "0-4" }
-phases = [ { profile = "journal-subject", seeds = "0-4" } ]
-""")
-    check_true("cannot be mixed with phases[0].seeds" in got,
-               f"a hosts table beside a phase's seeds is refused ({got!r})")
 
     # The unseeded kinds keep their host-keyed keys, checked against the file.
     got = declaration_error(seeds_root, "split", """
@@ -3612,7 +3503,7 @@ phases = [ { profile = "journal-subject", jobs = 1 } ]
 
     code, printed = enqueue(host=None)
     check((code, "names no host" in printed), (2, True),
-          "enqueue of a declaration with no hosts table needs --host")
+          "enqueue needs at least one --host")
     code, printed = enqueue(dry_run=True)
     check(code, 0, f"a dry-run enqueue plans the split: {printed}")
     check_true("h1" in printed and "0-2" in printed and "3-5" in printed,
@@ -3807,10 +3698,6 @@ gato = 60
     got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
         'subjects = "experiments/aurus-x/subjects.txt"\n', ""))
     check_true("needs subjects" in got, f"and its subject list ({got!r})")
-    got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
-        'seeds = "0-3"', 'hosts = { h1 = "0-3" }'))
-    check_true("needs a declaration with no hosts table" in got,
-               f"an aurus phase is refused beside a hosts table ({got!r})")
     got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
         "gato = 60", "aurus_root = \"/x\""))
     check_true("unknown key(s) aurus_root" in got,

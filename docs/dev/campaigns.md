@@ -60,11 +60,7 @@ root = "/home/benandrew/projects/counter"
 
 `aurus`, optional, is the path of the host's AuRUS checkout, absolute or under `~/`, for an aurus phase. `ssh` is the ssh-config alias, never a fully qualified name, which falls through to password auth under BatchMode. `root` must be an absolute path. Every `--host` is checked against the file, `local` (this checkout) is always accepted, and a missing file stops the verb with the path it looked for and an example. `status`, `queue` and `collect` with no `--host` visit every host in the file. Only the driving machine needs the file: `enqueue` freezes each named host's `ssh`, `root` and `confine` into the queue entry, and the tick reads them from there.
 
-### Declarations with a hosts table
-
-A declaration written before the hosts file binds its seeds to hosts by name, with `hosts = { av2 = "0-14", av3 = "15-29" }` at the top level, an optional `hosts` table per phase that may only narrow the split, and a host-keyed `confine`. It still loads and runs as it did, so an archived campaign reproduces, but every host it names must be in the hosts file. Mixing that table with `seeds` keys is refused by name, since the two would state the split twice. `enqueue` freezes such a split as `phase_seeds` too.
-
-Fingerprint, pool and reduce phases are not split by seed, so they keep their host keys (`hosts`, `host`, `sources`, and a `{host}` in a path) in either form of declaration, checked against the hosts file.
+Fingerprint, pool and reduce phases are not split by seed, so they keep their host keys (`hosts`, `host`, `sources`, and a `{host}` in a path), checked against the hosts file.
 
 ### Declared arms
 
@@ -78,7 +74,7 @@ A phase that runs no profile, such as an `aurus` phase, reads its subjects from 
 
 ### Confining a host
 
-A host shared with other users' jobs carries `confine = { cpus = "0-15", memory_max = "24G" }` in its table of the hosts file, and every run, fingerprint, pool and reduce phase on that host is confined by it. A phase may carry a flat `confine` table of its own, which replaces the host's on whichever host runs the phase; `confine = {}` runs it unconfined. `cpus` is a `taskset -c` list without strides, and `memory_max` a systemd size, a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix or a percentage from 1% to 100%. The load refuses anything else and an unknown key. A declaration with a hosts table keeps its host-keyed form, `confine = { av2 = { cpus = "0-15" } }`, at the top level and per phase, and refuses a host not in `hosts`.
+A host shared with other users' jobs carries `confine = { cpus = "0-15", memory_max = "24G" }` in its table of the hosts file, and every run, fingerprint, pool and reduce phase on that host is confined by it. A phase may carry a flat `confine` table of its own, which replaces the host's on whichever host runs the phase; `confine = {}` runs it unconfined. `cpus` is a `taskset -c` list without strides, and `memory_max` a systemd size, a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix or a percentage from 1% to 100%. The load refuses anything else and an unknown key.
 
 `enqueue` freezes the host's confine into the entry, so editing the hosts file does not move a queued campaign.
 
@@ -95,7 +91,7 @@ python scripts/campaign.py stage 2026-12-journal --host av2 --host av3 --dry-run
 python scripts/campaign.py stage 2026-12-journal --host av2 --host av3
 ```
 
-A declaration with no hosts table needs at least one `--host`; one with a table stages the hosts it names unless `--host` narrows them.
+`stage` needs at least one `--host`.
 
 `stage` pushes the branch, then on each host fetches it, checks out the pushed commit, builds, runs `configs`, checks the configs directory of every phase's profile, and confirms `build-release/peredur --version` names that commit with `dirty=0`. A failing host is reported and nothing launches. The configs check runs even with no `configs` key, because `run_experiments.py` exits 1 on a directory holding no `.toml` and a queued campaign would spend its attempts discovering that one tick at a time.
 
@@ -123,7 +119,7 @@ python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3 --dry-ru
 python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3
 ```
 
-`reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, an aurus phase by counting the seed's rows in its CSV against its subject list. Seeds of phases it had passed are finished; seeds of later phases are not. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`, or from the hosts table of an older declaration) and says so; its entry is left alone, and should be dequeued if the host comes back.
+`reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, an aurus phase by counting the seed's rows in its CSV against its subject list. Seeds of phases it had passed are finished; seeds of later phases are not. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`) and says so; its entry is left alone, and should be dequeued if the host comes back.
 
 The new entry runs at the old entry's commit and records `reassigned_from`, the old entries and whether the progress was read. It skips fingerprint, pool and reduce phases, which are not split by seed. The move is appended to `assignment.toml` with the results CSV or output tree of each phase it touched; commit it.
 
@@ -186,7 +182,7 @@ aurus_commit = "e1cfadf"                       # optional: the commit the checko
 spot_bin = "build-release/third_party/spot/bin"  # optional: put first on PATH for AuRUS
 ```
 
-AuRUS takes no seed, so a seed is a repeat index. It names the run and splits the work, and `enqueue --host` splits it like a run phase's seed. The phase is declared only without a hosts table. `only_inputs_a` has no default because the AuRUS authors' own drivers disagree on `-onlyInputsA`, and without it AuRUS may assume over its own outputs. The other flags are fixed in the script, with the reason for each.
+AuRUS takes no seed, so a seed is a repeat index. It names the run and splits the work, and `enqueue --host` splits it like a run phase's seed. `only_inputs_a` has no default because the AuRUS authors' own drivers disagree on `-onlyInputsA`, and without it AuRUS may assume over its own outputs. The other flags are fixed in the script, with the reason for each.
 
 The AuRUS checkout is the host's `aurus` key in the hosts file, which `enqueue` freezes into the entry, or else `$PEREDUR_AURUS_ROOT` in the host's environment. Its version is the first word of its `COMMIT.txt`, or else its git head. The script refuses to start when it cannot find the checkout or its version, and when `aurus_commit` is set and the checkout reports another.
 
