@@ -11,6 +11,8 @@
 #   confine  optional: cpus (a taskset list) and memory_max (a systemd size)
 #            for every run and score phase on the host. A phase's own flat
 #            confine table replaces it.
+#   aurus    optional: the host's AuRUS checkout, absolute or under ~/, for
+#            an aurus phase. Without it the host's $PEREDUR_AURUS_ROOT is used.
 
 [av2]
 ssh = "av2"
@@ -19,3 +21,4 @@ confine = { cpus = "0-15", memory_max = "24G" }
 
 [av3]
 root = "/home/benandrew/projects/counter"
+aurus = "~/projects/tools/aurus-timeout"

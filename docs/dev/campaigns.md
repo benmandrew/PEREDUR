@@ -44,7 +44,7 @@ cores = 1
 
 `configs` runs on the host during `stage`, after the build and before the version check so a failing generator reports as itself, in a subshell so `&&` behaves as written. It has no default, since no line suits every campaign and config trees are untracked.
 
-A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run or score phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `score`, `compare`, `fingerprint`, `pool` or `reduce`; the last five take their own keys and refuse the others by name.
+A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run or score phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `score`, `aurus`, `compare`, `fingerprint`, `pool` or `reduce`; all but `run` take their own keys and refuse the others by name. Run, score and aurus phases are split by seed; the other four are not.
 
 A phase states its own seeds because `run_experiments.py --seeds` replaces a profile's seed list rather than intersecting it, so paths with different sample sizes cannot share one range without silently changing the row count.
 
@@ -64,7 +64,7 @@ confine = { cpus = "0-15", memory_max = "24G" }  # optional
 root = "/home/benandrew/projects/counter"
 ```
 
-`ssh` is the ssh-config alias, never a fully qualified name, which falls through to password auth under BatchMode. `root` must be an absolute path. Every `--host` is checked against the file, `local` (this checkout) is always accepted, and a missing file stops the verb with the path it looked for and an example. `status`, `queue` and `collect` with no `--host` visit every host in the file. Only the driving machine needs the file: `enqueue` freezes each named host's `ssh`, `root` and `confine` into the queue entry, and the tick reads them from there.
+`aurus`, optional, is the path of the host's AuRUS checkout, absolute or under `~/`, for an aurus phase. `ssh` is the ssh-config alias, never a fully qualified name, which falls through to password auth under BatchMode. `root` must be an absolute path. Every `--host` is checked against the file, `local` (this checkout) is always accepted, and a missing file stops the verb with the path it looked for and an example. `status`, `queue` and `collect` with no `--host` visit every host in the file. Only the driving machine needs the file: `enqueue` freezes each named host's `ssh`, `root` and `confine` into the queue entry, and the tick reads them from there.
 
 ### Declarations with a hosts table
 
@@ -220,6 +220,34 @@ A pooled pass has three local steps around the two phases. Before them, `scripts
 
 `collect --outputs <out>` copies each host's `experiments/<out>/` into `experiments/<out>/<host>/` and joins nothing; it is the collect for a fingerprint phase and the compare phase after it, whose outputs are a tree. A host with no files is INCOMPLETE.
 
+## AuRUS phases
+
+An `aurus` phase runs AuRUS, the comparison baseline, over a committed list of TLSF subjects, through `scripts/aurus_campaign.py`:
+
+```toml
+[[phases]]
+kind = "aurus"
+name = "baseline"                              # default: aurus
+subjects = "experiments/x/aurus-subjects.txt"  # committed, one TLSF path per line
+out = "experiments/x-aurus"                    # each host's runs, CSV and manifest
+seeds = "0-9"                                  # repeat indices; or the top-level seeds
+only_inputs_a = false                          # required: pass -onlyInputsA or not
+gato = 7200                                    # AuRUS's GA timeout, seconds (default)
+jobs = 10                                      # AuRUS runs at once (default)
+aurus_commit = "e1cfadf"                       # optional: the commit the checkout must report
+spot_bin = "build-release/third_party/spot/bin"  # optional: put first on PATH for AuRUS
+```
+
+AuRUS takes no seed, so a seed is a repeat index. It names the run and splits the work, and `enqueue --host` splits it like a run phase's seed. The phase is declared only without a hosts table. `only_inputs_a` has no default because the AuRUS authors' own drivers disagree on `-onlyInputsA`, and without it AuRUS may assume over its own outputs. The other flags are fixed in the script, with the reason for each.
+
+The AuRUS checkout is the host's `aurus` key in the hosts file, which `enqueue` freezes into the entry, or else `$PEREDUR_AURUS_ROOT` in the host's environment. Its version is the first word of its `COMMIT.txt`, or else its git head. The script refuses to start when it cannot find the checkout or its version, and when `aurus_commit` is set and the checkout reports another.
+
+AuRUS edits only ASSUME and GUARANTEE sections, so a subject from a seeded corpus may need its `ASSERT φ` moved to `GUARANTEE G (φ)` and its `REQUIRE ψ` to `ASSUME G (ψ)`. The script runs that rewrite (`aurus.tlsf` beside the subject) only where `scripts/aurus_rewrite.py` recorded it as exact in the corpus's `aurus.tsv`. Every other subject runs as written, and its row says why: `unchanged` (nothing to move), `differs`, `timeout`, `error` or `unchecked` (no row in `aurus.tsv`). A subject is named by its directory when the file is `spec.tlsf`, and by its stem otherwise.
+
+Each run keeps AuRUS's whole output in `<out>/<subject>/seed-NN/`, and a row of `<out>/aurus_results.csv` follows it: the subject, the seed, the AuRUS commit, the rewrite, the input it ran, the outcome (`repaired`, `none`, `killed`, `failed` or `no-output`), the solution count, AuRUS's own and the external wall time, the exit code, the peak resident set, the output directory and AuRUS's settings string. A run that outlives `gato` by 300 s is killed with its process group. The phase resumes by (subject, seed): a pair with a row is skipped, and a directory with no row is kept as `seed-NN.partial-K` and the pair runs again. The per-host manifest `<out>/aurus-manifest-<hostname>.json` records the AuRUS path and commit, the flags, each subject's rewrite, the seeds and the counts.
+
+`status` shows the phase as `aurus:<campaign>.<phase>`, with rows against the runs planned, from a copy of the manifest under `experiments/compare-manifests/`. The tick refuses the phase by name when the subject list is missing. `collect --outputs <out>` brings each host's tree home, and drops from the old host's copy of the CSV the rows of any seed `reassign` moved away from it. `reassign` reads an aurus seed as finished when every subject in the list has its row.
+
 ## Reduce phases
 
 A `reduce` phase runs the reductions of a pooled pass on one lab host, after the compare phases, so they need neither a hand-typed ssh line nor the laptop's memory:
@@ -367,8 +395,9 @@ The pool under `experiments/2026-11-09-fretish-order-pooled/members/` predates t
 python3 scripts/test_campaign.py
 python3 scripts/test_score_campaign.py
 python3 scripts/test_pooled.py
+python3 scripts/test_aurus_campaign.py
 ```
 
-`test_campaign.py` covers `campaign.py`; `test_score_campaign.py` and `test_pooled.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: `PEREDUR_HOSTS_FILE` points at a temporary hosts file, remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD` and `PEREDUR_JOINT_CMD` stubs that record their arguments. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
+`test_campaign.py` covers `campaign.py`; `test_score_campaign.py`, `test_pooled.py` and `test_aurus_campaign.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: `PEREDUR_HOSTS_FILE` points at a temporary hosts file, remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD`, `PEREDUR_JOINT_CMD` and `PEREDUR_AURUS_CMD` stubs that record their arguments. `test_aurus_campaign.py` runs `aurus_campaign.py` against a stub AuRUS checkout whose `unreal-repair.sh` writes an `out.txt`. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
 
 `campaign.py` reads TOML through `tomllib`, which the hosts' Python 3.12 provides, and falls back to `tomli` on Python 3.10. Remote shell scripts never use bare globs, since zsh's `NOMATCH` aborts on an unmatched pattern and every later section vanishes in silence.

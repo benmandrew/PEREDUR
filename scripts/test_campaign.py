@@ -4574,6 +4574,202 @@ finally:
     shutil.rmtree(HOSTS_DIR, ignore_errors=True)
 
 
+# ── aurus phases ──────────────────────────────────────────────────────────────
+#
+# AuRUS over a committed subject list, split by seed like a run phase, with
+# the AuRUS checkout taken from the hosts file. PEREDUR_AURUS_CMD's stand-in,
+# C.AURUS_CMD here, records its arguments and runs nothing.
+
+aurus_root_dir = Path(tempfile.mkdtemp(prefix="campaign-aurus-"))
+HOSTS_DIR.mkdir(exist_ok=True)
+REAL = {name: getattr(C, name) for name in (
+    "run_shell", "source_path", "local_processes", "REPO_ROOT", "AURUS_CMD")}
+try:
+    AURUS_DECL = """
+name = "aurus-x"
+branch = "feat/aurus-x"
+build = "true"
+seeds = "0-3"
+
+[[phases]]
+kind = "aurus"
+name = "baseline"
+subjects = "experiments/aurus-x/subjects.txt"
+out = "experiments/aurus-x-out"
+only_inputs_a = false
+aurus_commit = "e1cfadf"
+gato = 60
+"""
+    use_hosts('[h1]\nroot = "/x"\naurus = "~/tools/aurus"\n'
+              'confine = { cpus = "0-3" }\n[h2]\nroot = "/x"\n')
+    write_declaration(aurus_root_dir, "aurus-x", AURUS_DECL)
+    loaded = C.load_campaign("aurus-x", aurus_root_dir)
+    phase = loaded["phases"][0]
+    check((phase["kind"], phase["seeds"], phase["gato"], phase["jobs"],
+           phase["only_inputs_a"]), ("aurus", [0, 1, 2, 3], 60, 10, False),
+          "an aurus phase loads with its seeds, budgets and defaults")
+    got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
+        "only_inputs_a = false\n", ""))
+    check_true("only_inputs_a = true or false" in got,
+               f"an aurus phase must state only_inputs_a ({got!r})")
+    got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
+        'subjects = "experiments/aurus-x/subjects.txt"\n', ""))
+    check_true("needs subjects" in got, f"and its subject list ({got!r})")
+    got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
+        'seeds = "0-3"', 'hosts = { h1 = "0-3" }'))
+    check_true("needs a declaration with no hosts table" in got,
+               f"an aurus phase is refused beside a hosts table ({got!r})")
+    got = declaration_error(aurus_root_dir, "aurus-x", AURUS_DECL.replace(
+        "gato = 60", "aurus_root = \"/x\""))
+    check_true("unknown key(s) aurus_root" in got,
+               f"the AuRUS checkout is not the declaration's ({got!r})")
+    use_hosts('[h1]\nroot = "/x"\naurus = "tools/aurus"\n')
+    got = ""
+    try:
+        C.load_hosts()
+    except C.HostsError as exc:
+        got = str(exc)
+    check_true("absolute or under ~/" in got,
+               f"a relative aurus path in the hosts file is refused ({got!r})")
+    use_hosts('[h1]\nroot = "/x"\naurus = "~/tools/aurus"\n'
+              'confine = { cpus = "0-3" }\n[h2]\nroot = "/x"\n')
+
+    split = C.plan_split(loaded, ["h1", "h2"])
+    check((split["h1"], split["h2"]), ([[0, 1]], [[2, 3]]),
+          "its seeds are split like a run phase's")
+    entry = C.new_entry(loaded, "h1", 3, "c" * 40, split)
+    check(entry["remotes"]["h1"].get("aurus"), "~/tools/aurus",
+          "the entry freezes the host's AuRUS checkout")
+    ran = C.entry_phase(loaded, phase, entry)
+    command = C.phase_command(ran, [0, 1], "h1", C.confine_prefix(
+        ran, "h1", "u"))
+    check_true(command.startswith("taskset -c 0-3 " + C.AURUS_CMD),
+               f"the phase runs aurus_campaign.py under the confine: {command}")
+    for want in ("--subjects experiments/aurus-x/subjects.txt",
+                 "--out experiments/aurus-x-out", "--gato 60", "--jobs 10",
+                 "--aurus-root '~/tools/aurus'", "--aurus-commit e1cfadf",
+                 "--manifest experiments/compare-manifests/aurus-x.baseline"
+                 ".json", "--seeds 0 1"):
+        check_true(want in command, f"with {want}: {command}")
+    check_true("--only-inputs-a" not in command,
+               "and -onlyInputsA only where the phase asks for it")
+    ran = C.entry_phase(loaded, phase, dict(entry, remotes={}))
+    check_true("--aurus-root" not in C.phase_command(ran, [0], "h1"),
+               "a host with no aurus key leaves it to $PEREDUR_AURUS_ROOT")
+
+    # Status reads the phase from its manifest, like a compare phase.
+    record = C.campaigns_from_compare_manifests([{
+        "file": "experiments/compare-manifests/aurus-x.baseline.json",
+        "kind": "aurus", "out": "experiments/aurus-x-out/aurus_results.csv",
+        "planned": 8, "hostname": "h1", "git": {"branch": "b", "head": "h"},
+        "started": "2026-12-14T10:00:00+00:00"}])[0]
+    check((record["label"], record["rows_planned"]),
+          ("aurus:aurus-x.baseline", 8),
+          "status shows an aurus phase as aurus:<campaign>.<phase>, against "
+          "its planned runs")
+    script = C.detail_script("/x", [record])
+    check_true("CSVROWS" in script and "aurus_results.csv" in script,
+               "and counts its rows from the CSV")
+    procs = C.live_processes([
+        "python3 scripts/aurus_campaign.py --subjects s --manifest "
+        "experiments/compare-manifests/aurus-x.baseline.json"])
+    check_true(len(procs) == 1 and C.claims_campaign(procs[0], record),
+               f"and a live aurus_campaign.py is the phase's: {procs}")
+
+    # reassign reads an aurus seed as finished when every subject has a row.
+    progress_dir = aurus_root_dir / "progress"
+    (progress_dir / "experiments/aurus-x").mkdir(parents=True)
+    (progress_dir / "experiments/aurus-x/subjects.txt").write_text(
+        "# two subjects\na/spec.tlsf\n\nb/spec.tlsf\n")
+    (progress_dir / "experiments/aurus-x-out").mkdir(parents=True)
+    (progress_dir / "experiments/aurus-x-out/aurus_results.csv").write_text(
+        "subject,seed,aurus_commit\na,0,e\nb,0,e\na,1,e\n")
+    answer, err = REAL["run_shell"](C.LOCAL, C.seed_progress_script(
+        str(progress_dir), phase, [0, 1, 2]))
+    check(C.parse_seed_progress(answer or ""), {0: True, 1: False, 2: False},
+          f"an aurus seed is done when every subject has its row ({err})")
+    check(C.reassign_targets(loaded, [{1, 2}]),
+          [{"outputs": "aurus-x-out", "seeds": "1-2"}],
+          "and a move records the output tree collect --outputs filters")
+
+    # collect --outputs drops the old host's rows of a moved seed.
+    C.REPO_ROOT = aurus_root_dir
+    (aurus_root_dir / "experiments/aurus-x/assignment.toml").write_text(
+        '[[reassign]]\nfrom = "h1"\nto = "h2"\nseeds = "1"\n'
+        'targets = [ { outputs = "aurus-x-out", seeds = "1" } ]\n')
+    pulled = aurus_root_dir / "experiments/aurus-x-out/h1"
+    pulled.mkdir(parents=True)
+    (pulled / "aurus_results.csv").write_text(
+        "subject,seed,outcome\na,0,none\na,1,killed\n")
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        C.apply_output_moves("aurus-x-out", ["h1", "h2"])
+    check((pulled / "aurus_results.csv").read_text().splitlines(),
+          ["subject,seed,outcome", "a,0,none"],
+          "collect --outputs drops the old host's rows of a moved aurus seed")
+    check_true("dropped 1 row(s)" in printed.getvalue(), "and says so")
+
+    # End to end: enqueue on two hosts, then a tick on one with no hosts file.
+    repo = aurus_root_dir / "checkout"
+    make_repo(repo, "aurus-x", AURUS_DECL, "feat/aurus-x")
+    git(repo, "checkout", "-q", "feat/aurus-x")
+    binary = repo / C.PEREDUR_BINARY
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    binary.write_text(FAKE_BINARY)
+    binary.chmod(0o755)
+    stub_dir = aurus_root_dir / "stub"
+    stub_dir.mkdir()
+    (stub_dir / "stub_runner.py").write_text(STUB_RUNNER)
+    use_hosts(f'[h1]\nroot = "{repo}"\naurus = "~/tools/aurus"\n'
+              f'[h2]\nroot = "{repo}"\n')
+    C.REPO_ROOT = repo
+    C.AURUS_CMD = f"{sys.executable} {stub_dir / 'stub_runner.py'}"
+    C.source_path = lambda host: str(repo)
+    C.local_processes = lambda: []
+    C.run_shell = lambda host, script, timeout=C.SSH_TIMEOUT_S: REAL[
+        "run_shell"](C.LOCAL, script, timeout)
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        code = C.cmd_enqueue(argparse.Namespace(
+            campaign="aurus-x", host=["h1", "h2"], split=None,
+            max_attempts=1, again=True, dry_run=False))
+    check(code, 0, f"an aurus campaign enqueues: {printed.getvalue()}")
+    os.environ["PEREDUR_HOSTS_FILE"] = str(HOSTS_DIR / "absent.toml")
+    tick = argparse.Namespace(host="h1", root=str(repo),
+                              lock=str(aurus_root_dir / "lock"),
+                              dry_run=False, no_stage=False)
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        code = C.cmd_tick(tick)
+    first = [e for e in C.queue_entries(repo) if e["host"] == "h1"][0]
+    check((first["state"], "no subject list" in first["last_error"]),
+          ("failed", True),
+          f"a tick refuses an aurus phase whose subject list is missing "
+          f"({first['last_error']!r})")
+    check_true(not (stub_dir / "calls.txt").exists(), "and runs nothing")
+    first.update({"state": "queued", "attempts": 0, "last_error": ""})
+    C.write_entry(first["path"], first)
+    listing = repo / "experiments/aurus-x/subjects.txt"
+    listing.write_text("examples/x/spec.tlsf\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--no-verify", "-m", "subjects")
+    git(repo, "push", "-q", "origin", "feat/aurus-x")
+    first["commit"] = git(repo, "rev-parse", "HEAD")
+    C.write_entry(first["path"], first)
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        code = C.cmd_tick(tick)
+    calls = (stub_dir / "calls.txt").read_text() if (
+        stub_dir / "calls.txt").exists() else ""
+    check(code, 0, f"a tick runs the aurus phase: {printed.getvalue()}")
+    check_true("--aurus-root ~/tools/aurus" in calls
+               and calls.rstrip().endswith("--seeds 0 1"),
+               f"with the host's AuRUS and its seeds, and no hosts file: "
+               f"{calls!r}")
+finally:
+    for name, value in REAL.items():
+        setattr(C, name, value)
+    use_hosts(LAB_HOSTS)
+    shutil.rmtree(aurus_root_dir, ignore_errors=True)
+    shutil.rmtree(HOSTS_DIR, ignore_errors=True)
+
+
 if FAILURES:
     print(f"\n{len(FAILURES)} campaign.py test(s) failed.")
     sys.exit(1)

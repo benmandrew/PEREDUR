@@ -31,7 +31,8 @@ needs from the entry, so a host needs no hosts file.
 
 The lab hosts come from a per-machine hosts file, ``$PEREDUR_HOSTS_FILE`` or
 else ``~/.config/peredur/hosts.toml`` (example: scripts/hosts.example.toml).
-It gives each host's ssh alias, its checkout and an optional confine.
+It gives each host's ssh alias, its checkout, an optional confine and an
+optional AuRUS checkout for an aurus phase.
 ``status``, ``queue`` and ``collect`` with no ``--host`` visit every host in
 it. Use the ssh-config alias (``av2``), not a fully qualified name: that form
 falls through to password auth under BatchMode, which a status poll cannot
@@ -70,7 +71,7 @@ REPO_ROOT = Path(__file__).parent.parent
 LOCAL = "local"
 HOSTS_FILE_ENV = "PEREDUR_HOSTS_FILE"
 HOSTS_FILE_DEFAULT = "~/.config/peredur/hosts.toml"
-HOST_KEYS = ("ssh", "root", "confine")
+HOST_KEYS = ("ssh", "root", "confine", "aurus")
 HOSTS_EXAMPLE = """[av2]
 ssh = "av2"                                # optional; defaults to the table name
 root = "/home/benandrew/projects/counter"  # the PEREDUR checkout on the host
@@ -148,6 +149,10 @@ POOL_CMD = os.environ.get("PEREDUR_POOL_CMD",
 # optionally scripts/joint_measures.py).
 REDUCE_CMD = os.environ.get("PEREDUR_REDUCE_CMD",
                             f"{REMOTE_PYTHON} scripts/pooled_reduce.py")
+# The AuRUS twin, for a `kind = "aurus"` phase: AuRUS over a committed list of
+# TLSF subjects, once per (subject, seed) (scripts/aurus_campaign.py).
+AURUS_CMD = os.environ.get("PEREDUR_AURUS_CMD",
+                           f"{REMOTE_PYTHON} scripts/aurus_campaign.py")
 JOINT_SCRIPT = "scripts/joint_measures.py"
 JOINT_CMD = os.environ.get("PEREDUR_JOINT_CMD",
                            f"{REMOTE_PYTHON} {JOINT_SCRIPT}")
@@ -280,7 +285,7 @@ def detail_script(root: str, campaigns: list[dict]) -> str:
     """
     lines = [f"cd {shlex.quote(root)} 2>/dev/null || exit 3"]
     for c in campaigns:
-        if c.get("kind") in UNSEEDED_KINDS:
+        if c.get("kind") in MANIFEST_KINDS:
             # Rows in the output CSV, header excluded by parse_detail, and
             # its mtime for staleness. The planned count is the manifest's.
             # A fingerprint pass's `out` is its per-subject progress CSV.
@@ -497,7 +502,7 @@ def parse_detail(text: str) -> dict:
         rest = rest.strip()
         if tag == "CAMPAIGN":
             entry: dict = per.setdefault(rest, {})
-            if rest.split(":", 1)[0] in UNSEEDED_KINDS:
+            if rest.split(":", 1)[0] in MANIFEST_KINDS:
                 # A compare output CSV is this pass's alone, so its length
                 # is the done count rather than a fallback for one.
                 entry["compare_rows"] = True
@@ -572,6 +577,10 @@ def live_processes(ps_lines: list[str]) -> list[dict]:
                           "args": args})
         elif comm.startswith("python") and "fingerprint_members.py" in args:
             found.append({"comm": comm, "profile": None, "kind": "fingerprint",
+                          "manifest": option_of_args(args, "--manifest"),
+                          "args": args})
+        elif comm.startswith("python") and "aurus_campaign.py" in args:
+            found.append({"comm": comm, "profile": None, "kind": "aurus",
                           "manifest": option_of_args(args, "--manifest"),
                           "args": args})
         elif comm.startswith("python") and "pool_members.py" in args:
@@ -704,7 +713,7 @@ def campaigns_from_compare_manifests(manifests: list[dict]) -> list[dict]:
     out = []
     for m in manifests:
         git = m.get("git") or {}
-        kind = m.get("kind") if m.get("kind") in UNSEEDED_KINDS else "compare"
+        kind = m.get("kind") if m.get("kind") in MANIFEST_KINDS else "compare"
         binaries = m.get("binaries") or {}
         binary = binaries.get("compare") or binaries.get("peredur") or {}
         label = f"{kind}:{Path(m.get('file', '?')).stem}"
@@ -842,7 +851,7 @@ def claims_campaign(proc: dict, c: dict) -> bool:
                 and Path(proc["out"]).name == Path(c.get("out", "")).name)
     if c.get("kind") == "reduce":
         return reduce_claims(proc, c)
-    if c.get("kind") in UNSEEDED_KINDS:
+    if c.get("kind") in MANIFEST_KINDS:
         return (proc.get("kind") == c["kind"] and bool(proc.get("manifest"))
                 and Path(proc["manifest"]).name
                 == Path(c.get("manifest", "")).name)
@@ -1083,7 +1092,7 @@ def status_notes(reports: list[dict]) -> list[str]:
             elif p.get("kind") == "reduce":
                 notes.append(f"{r['host']}: reduction live on "
                              f"{p.get('out') or '?'}")
-            elif p.get("kind") in UNSEEDED_KINDS:
+            elif p.get("kind") in MANIFEST_KINDS:
                 notes.append(f"{r['host']}: {p['kind']} pass live on "
                              f"--manifest {p.get('manifest') or '?'}")
         for c in r["campaigns"]:
@@ -1094,7 +1103,7 @@ def status_notes(reports: list[dict]) -> list[str]:
                     f"has been touched for {human_duration(c['stale_s'])} — "
                     f"longer than one run's scoring may take, so it is "
                     f"producing nothing")
-            elif c["state"] == "stuck" and c.get("kind") in UNSEEDED_KINDS:
+            elif c["state"] == "stuck" and c.get("kind") in MANIFEST_KINDS:
                 notes.append(
                     f"{r['host']}/{c['label']}: a {c['kind']} pass is alive on this "
                     f"pass but its output has not grown for "
@@ -1112,7 +1121,7 @@ def status_notes(reports: list[dict]) -> list[str]:
                 notes.append(f"{r['host']}/{c['profile']}: launched off a "
                              f"binary built dirty (* on BINARY)")
             if c.get("rows_planned") is None and c.get("kind") in ("score",
-                                                                   *UNSEEDED_KINDS):
+                                                                   *MANIFEST_KINDS):
                 notes.append(f"{r['host']}/{c.get('label')}: the "
                              f"{c.get('kind')} manifest records no planned "
                              f"count")
@@ -1688,6 +1697,8 @@ def collect_outputs(hosts: list, out_name: str, dry_run: bool) -> int:
     print(render_table(rows, ["HOST", "INTO", "FILES"]))
     if dry_run:
         print("\nDry run — nothing transferred, nothing written.")
+    else:
+        apply_output_moves(out_name, hosts)
     if missing:
         print(f"\nINCOMPLETE: nothing usable from {', '.join(missing)}")
         return 1
@@ -1820,7 +1831,13 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
 # A sixth, `kind = "reduce"`, runs on the one host its `host` names. It copies
 # every source host's output set into a `<host>/` tree on that host, then runs
 # scripts/pooled_reduce.py and optionally scripts/joint_measures.py over it.
-PHASE_KINDS = ("run", "score", "compare", "fingerprint", "pool", "reduce")
+#
+# A seventh, `kind = "aurus"`, runs AuRUS over a committed list of TLSF
+# subjects (scripts/aurus_campaign.py). It is split by seed like a run phase,
+# a seed being a repeat index since AuRUS takes none, and is declared only
+# without a hosts table: the AuRUS checkout comes from the hosts file.
+PHASE_KINDS = ("run", "score", "compare", "fingerprint", "pool", "reduce",
+               "aurus")
 UNSEEDED_KINDS = ("compare", "fingerprint", "pool", "reduce")
 RUN_PHASE_KEYS = {"name", "kind", "profile", "jobs", "sweeps", "specs", "hosts",
                   "confine", "seeds"}
@@ -1832,8 +1849,14 @@ SCORE_BUDGET_KEYS = ("workers", "cores", "cuts", "maximal_timeout",
                      "compare_timeout", "deadline_s", "wall_cap_s")
 SCORE_PHASE_KEYS = {"name", "kind", "profile", "results", "out", "hosts",
                     "specs", "seeds", *SCORE_BUDGET_KEYS}
-# The two kinds split by seed. Every other kind is unseeded.
-SEEDED_KINDS = ("run", "score")
+# The kinds split by seed. Every other kind is unseeded.
+SEEDED_KINDS = ("run", "score", "aurus")
+# The kinds whose progress status reads from a manifest under
+# COMPARE_MANIFEST_DIR and one output CSV: rows done against rows planned.
+MANIFEST_KINDS = (*UNSEEDED_KINDS, "aurus")
+AURUS_PHASE_KEYS = {"name", "kind", "subjects", "out", "seeds", "gato", "jobs",
+                    "only_inputs_a", "aurus_commit", "spot_bin", "confine"}
+AURUS_DEFAULTS = {"gato": 7200, "jobs": 10}
 COMPARE_BUDGET_KEYS = ("jobs", "black_timeout", "wall_timeout", "vmem_kb")
 COMPARE_PHASE_KEYS = {"name", "kind", "pairs", "out", "hosts", "confine",
                       *COMPARE_BUDGET_KEYS}
@@ -1853,7 +1876,8 @@ REDUCE_PHASE_KEYS = {"name", "kind", "host", "sources", "confine", "jobs",
 KIND_PHASE_KEYS = {"run": RUN_PHASE_KEYS, "score": SCORE_PHASE_KEYS,
                    "compare": COMPARE_PHASE_KEYS,
                    "fingerprint": FINGERPRINT_PHASE_KEYS,
-                   "pool": POOL_PHASE_KEYS, "reduce": REDUCE_PHASE_KEYS}
+                   "pool": POOL_PHASE_KEYS, "reduce": REDUCE_PHASE_KEYS,
+                   "aurus": AURUS_PHASE_KEYS}
 
 
 def parse_seed_range(text: str, where: str) -> list:
@@ -2100,8 +2124,16 @@ def load_hosts(path: Path | None = None) -> dict:
                 confine = parse_limits(table["confine"], f"{where}: confine")
             except CampaignError as exc:
                 raise HostsError(str(exc)) from None
+        aurus = table.get("aurus")
+        if aurus is not None and (not isinstance(aurus, str)
+                                  or not aurus.startswith(("/", "~/"))):
+            raise HostsError(f"{where}: aurus = {aurus!r} must be the AuRUS "
+                             f"checkout's path on the host, absolute or "
+                             f"under ~/")
         out[name] = {"name": name, "ssh": ssh, "root": root.rstrip("/") or "/",
                      "confine": confine}
+        if aurus is not None:
+            out[name]["aurus"] = aurus
     return out
 
 
@@ -2298,6 +2330,11 @@ def load_campaign(name: str, root: Path | None = None,
         if kind not in PHASE_KINDS:
             raise CampaignError(f"{where}: kind must be one of "
                                 f"{', '.join(PHASE_KINDS)}, not {kind!r}")
+        if kind == "aurus" and raw.get("hosts") is not None:
+            raise CampaignError(
+                f"{where}: an aurus phase needs a declaration with no hosts "
+                f"table; give it seeds = \"...\" and let `enqueue --host` "
+                f"split them")
         allowed = KIND_PHASE_KEYS[kind]
         unknown = sorted(set(phase) - allowed)
         if unknown:
@@ -2511,6 +2548,13 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
                 f"{where}: this declaration has no hosts table, so a phase "
                 f"names no host either. Give the phase seeds = \"...\"; "
                 f"`enqueue --host` splits them over the hosts.")
+        if kind == "aurus":
+            record = normalise_aurus_phase(phase, where, name)
+            record["confine_override"] = override
+            record["confine"] = resolve_confine(table, override)
+            record["seeds"] = phase_seed_list(phase, top, where, kind)
+            normalised.append(record)
+            continue
         profile = phase.get("profile", raw.get("profile"))
         if kind == "score":
             results = phase.get("results")
@@ -2525,15 +2569,7 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
                     f"directory) or `profile` (whose results directory it "
                     f"scores), and has neither")
         check_profile(profile, where, kind)
-        if phase.get("seeds") is not None:
-            seeds = parse_seed_range(phase["seeds"], f"{where}: seeds")
-        elif top is not None:
-            seeds = list(top)
-        else:
-            raise CampaignError(
-                f"{where}: a {kind} phase needs seeds = \"...\" (inclusive "
-                f"ranges, comma-separated), or a top-level seeds to fall "
-                f"back on")
+        seeds = phase_seed_list(phase, top, where, kind)
         if kind == "score":
             record = normalise_score_phase(phase, where, profile, None)
         else:
@@ -2565,6 +2601,53 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
             "results_dirs": {}, "results_wanted": wanted, "hosts": {},
             "phases": normalised, "style": "seeds", "seeds": top,
             "description": raw.get("description", "")}
+
+
+def phase_seed_list(phase: dict, top, where: str, kind: str) -> list:
+    """A seeded phase's own seeds, or the declaration's top-level ones."""
+    if phase.get("seeds") is not None:
+        return parse_seed_range(phase["seeds"], f"{where}: seeds")
+    if top is not None:
+        return list(top)
+    raise CampaignError(
+        f"{where}: a {kind} phase needs seeds = \"...\" (inclusive "
+        f"ranges, comma-separated), or a top-level seeds to fall back on")
+
+
+def normalise_aurus_phase(phase: dict, where: str, campaign: str) -> dict:
+    """An aurus phase's record. ``subjects`` is a committed file of TLSF
+    paths and ``out`` the directory each host writes its runs and CSV to.
+    ``only_inputs_a`` has no default: whether AuRUS may assume over outputs
+    changes what it returns, so the declaration states it."""
+    record: dict = {"name": phase.get("name") or "aurus", "kind": "aurus",
+                    "campaign": campaign, "hosts": None}
+    for key in ("subjects", "out"):
+        value = phase.get(key)
+        if not isinstance(value, str) or not value:
+            raise CampaignError(
+                f"{where}: an aurus phase needs {key} = \"...\", "
+                + ("a committed file of TLSF paths, one per line"
+                   if key == "subjects" else
+                   "the directory each host writes its runs to"))
+        record[key] = value
+    if not isinstance(phase.get("only_inputs_a"), bool):
+        raise CampaignError(
+            f"{where}: an aurus phase needs only_inputs_a = true or false: "
+            f"whether AuRUS's generated assumptions may name only inputs "
+            f"(-onlyInputsA). The AuRUS drivers disagree on it, so the "
+            f"campaign states it")
+    record["only_inputs_a"] = phase["only_inputs_a"]
+    for key, default in AURUS_DEFAULTS.items():
+        value = phase.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise CampaignError(f"{where}: {key} must be a positive integer")
+        record[key] = value
+    for key in ("aurus_commit", "spot_bin"):
+        value = phase.get(key)
+        if value is not None and (not isinstance(value, str) or not value):
+            raise CampaignError(f"{where}: {key} must be a non-empty string")
+        record[key] = value
+    return record
 
 
 def normalise_score_phase(phase: dict, where: str, profile,
@@ -2942,7 +3025,8 @@ def staged_results_dirs(phases: list, seeds_by_host: dict) -> dict:
                 continue
             if phase_kind(phase) == "run":
                 produced.add(profile_results_dir(phase["profile"]))
-            elif (phase["results"] not in produced
+            elif phase_kind(phase) == "score" and (
+                    phase["results"] not in produced
                   and phase["results"] not in wanted):
                 wanted.append(phase["results"])
         out[host] = sorted(wanted)
@@ -3148,6 +3232,8 @@ def phase_args(phase: dict, seeds: list, host: str | None = None) -> list:
         return reduce_phase_args(phase)
     if phase_kind(phase) == "score":
         return score_phase_args(phase, seeds)
+    if phase_kind(phase) == "aurus":
+        return aurus_phase_args(phase, seeds)
     args = ["--profile", phase["profile"]]
     if phase.get("jobs"):
         args += ["--jobs", str(phase["jobs"])]
@@ -3168,6 +3254,21 @@ def score_phase_args(phase: dict, seeds: list) -> list:
         args += [f"--{key.replace('_', '-')}", str(phase[key])]
     if phase.get("specs"):
         args += ["--specs", *phase["specs"]]
+    return args + ["--seeds", *[str(s) for s in seeds]]
+
+
+def aurus_phase_args(phase: dict, seeds: list) -> list:
+    """aurus_campaign.py's arguments: the subject list, the output, every
+    budget stated, the AuRUS checkout where the hosts file names one (the
+    script falls back on $PEREDUR_AURUS_ROOT), the manifest, then the seeds."""
+    args = ["--subjects", phase["subjects"], "--out", phase["out"],
+            "--gato", str(phase["gato"]), "--jobs", str(phase["jobs"])]
+    if phase.get("only_inputs_a"):
+        args.append("--only-inputs-a")
+    for key in ("aurus_root", "aurus_commit", "spot_bin"):
+        if phase.get(key):
+            args += [f"--{key.replace('_', '-')}", phase[key]]
+    args += ["--manifest", compare_manifest_path(phase)]
     return args + ["--seeds", *[str(s) for s in seeds]]
 
 
@@ -3248,6 +3349,8 @@ def phase_launcher(phase: dict) -> str:
         return POOL_CMD
     if kind == "reduce":
         return REDUCE_CMD
+    if kind == "aurus":
+        return AURUS_CMD
     return SCORER_CMD if kind == "score" else RUNNER_CMD
 
 
@@ -3724,6 +3827,8 @@ def frozen_hosts(names) -> dict:
             continue
         facts = host_facts(name)
         out[name] = {"ssh": facts["ssh"], "root": facts["root"]}
+        if facts.get("aurus"):
+            out[name]["aurus"] = facts["aurus"]
     return out
 
 
@@ -4478,7 +4583,9 @@ def tick_entry(entry: dict, campaign: dict, root: Path,
     # Refused here, before the scorer would, so the entry names the missing
     # results directory and not an exit status.
     blocked = (results_dir_missing(root, phase)
-               if phase_kind(phase) == "score" else None)
+               if phase_kind(phase) == "score" else
+               subjects_missing(root, phase)
+               if phase_kind(phase) == "aurus" else None)
     if blocked is not None and not args.dry_run:
         fail_or_requeue(entry, blocked)
         write_entry(entry["path"], entry)
@@ -4487,7 +4594,7 @@ def tick_entry(entry: dict, campaign: dict, root: Path,
 
     prefix = (confine_prefix(phase, entry.get("host"),
                              confine_unit(entry, index))
-              if phase_kind(phase) == "run" else [])
+              if phase_kind(phase) in ("run", "aurus") else [])
     entry["state"] = "running"
     entry["pid"] = os.getpid()
     log_line(entry, f"phase {index} ({phase['name']}) started"
@@ -4508,6 +4615,14 @@ def tick_entry(entry: dict, campaign: dict, root: Path,
     return finish_phase(entry, campaign, phase, index, code)
 
 
+def subjects_missing(root: Path, phase: dict):
+    """Why an aurus phase cannot start here, or None."""
+    if not (root / phase["subjects"]).is_file():
+        return (f"no subject list {phase['subjects']} in {root}; an aurus "
+                f"phase reads a committed file of TLSF paths")
+    return None
+
+
 def entry_phase(campaign: dict, phase: dict, entry: dict) -> dict:
     """A phase as one entry runs it.
 
@@ -4525,6 +4640,10 @@ def entry_phase(campaign: dict, phase: dict, entry: dict) -> dict:
     out = dict(phase, confine={host: dict(limits)} if limits else {})
     if phase_kind(phase) == "reduce" and out.get("sources") is None:
         out["sources"] = list(entry.get("hosts") or [host])
+    if phase_kind(phase) == "aurus":
+        # The AuRUS checkout the entry froze from the hosts file, if any.
+        frozen = (entry.get("remotes") or {}).get(host) or {}
+        out["aurus_root"] = frozen.get("aurus")
     return out
 
 
@@ -5122,11 +5241,23 @@ def seed_progress_script(root: str, phase: dict, seeds: list) -> str:
     """Shell asking a host, seed by seed, how far one phase got.
 
     A run phase asks the runner's own plan for the seed alone. A score phase
-    counts the seed's run directories against its curves.
+    counts the seed's run directories against its curves. An aurus phase
+    counts the subjects in its list against the seed's rows in its CSV, in
+    the same two tags.
     """
     lines = []
     for seed in seeds:
         lines.append(f'echo "{MARK}SEED {seed}"')
+        if phase_kind(phase) == "aurus":
+            q_list = shlex.quote(phase["subjects"])
+            q_csv = shlex.quote(f"{phase['out']}/aurus_results.csv")
+            lines.append(f'echo "{MARK}RUNS $(grep -Ecv '
+                         "'^[[:space:]]*(#|$)' "
+                         f'{q_list} 2>/dev/null)"')
+            lines.append(f'echo "{MARK}CURVES $(awk -F, '
+                         f"'NR > 1 && $2 == {int(seed)}' {q_csv} "
+                         f'2>/dev/null | wc -l)"')
+            continue
         if phase_kind(phase) == "run":
             plan = dict(phase, seeds=[seed])
             lines.append(f"{REMOTE_PYTHON} scripts/run_experiments.py "
@@ -5263,6 +5394,8 @@ def reassign_targets(campaign: dict, per_phase: list) -> list:
         if phase_kind(phase) == "run":
             target["csv"] = Path(R.PROFILES[phase["profile"]]
                                  ["results_csv"]).name
+        elif phase_kind(phase) == "aurus":
+            target["outputs"] = Path(phase["out"]).name
         else:
             target["curves"] = Path(phase["out"]).name
         if phase.get("specs"):
@@ -5520,6 +5653,23 @@ def apply_curve_moves(out_name: str, per_host: dict) -> None:
         print(f"  {move['campaign']}: seeds "
               f"{format_seed_range(sorted(move['seeds']))} moved {source} -> "
               f"{move['to']}: dropped {len(drop)} curve(s) of {source}'s")
+
+
+def apply_output_moves(out_name: str, hosts: list) -> None:
+    """collect --outputs' twin of apply_moves, for an aurus phase's tree: the
+    old host's rows of a moved seed leave its copy of aurus_results.csv. Its
+    run directories stay, since raw output is never deleted."""
+    for move in reassignments("outputs", out_name):
+        source = move["from"]
+        results = (REPO_ROOT / "experiments" / out_name / source
+                   / "aurus_results.csv")
+        if source not in hosts or not results.exists():
+            continue
+        dropped = rewrite_rows(results, lambda r: not moved_row(r, move))
+        print(f"  {move['campaign']}: seeds "
+              f"{format_seed_range(sorted(move['seeds']))} moved {source} -> "
+              f"{move['to']}: dropped {dropped} row(s) of {source}'s "
+              f"aurus_results.csv")
 
 
 def cron_line(host: str, root: str) -> str:
