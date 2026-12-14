@@ -91,10 +91,15 @@ sweep = "J"
 "genetic.maximality_demotion" = true
 "genetic.maximality_removal" = true
 
-# The AuRUS phases' subjects: AuRUS reads TLSF only. Subjects run 10 repeats
-# and reach entries 3, as `full` does (journal-subject, journal-reach).
+# The AuRUS phases' subjects: AuRUS reads TLSF only. Subjects run 10 repeats,
+# seeded mutants 5 and reach entries 3, as the arms do (journal-subject,
+# journal-seeded, journal-reach).
 [lists."aurus-subjects.txt"]
 role = "subject"
+languages = ["tlsf"]
+
+[lists."aurus-seeded.txt"]
+role = "seeded-mutant"
 languages = ["tlsf"]
 
 [lists."aurus-reach.txt"]

@@ -56,6 +56,18 @@ seeds = "0-9"
 only_inputs_a = true
 aurus_commit = "e1cfadf"
 
+# AuRUS on the TLSF seeded mutants, at the 5 seeds every arm runs. Each
+# subject runs on its aurus.tlsf rewrite where examples/tlsf-seeded/aurus.tsv
+# records it exact (scripts/aurus_campaign.py).
+[[phases]]
+kind = "aurus"
+name = "aurus-seeded"
+subjects = "experiments/2026-12-journal/lists/aurus-seeded.txt"
+out = "experiments/journal-aurus-seeded"
+seeds = "0-4"
+only_inputs_a = true
+aurus_commit = "e1cfadf"
+
 # AuRUS on the TLSF reach entries, at the 3 seeds `full` runs.
 [[phases]]
 kind = "aurus"
