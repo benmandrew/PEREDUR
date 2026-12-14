@@ -313,6 +313,20 @@ def test_structured_sidecars(tmp):
        f"a FRETish run with sidecars:\n{text}")
 
 
+def test_design_contrasts(tmp):
+    design = tmp / "design.toml"
+    design.write_text(
+        '[[groups]]\nresults = "r"\nrun_dir = "d"\nseeds = "0"\n'
+        'subjects = ["s"]\ncontrasts = [\n'
+        '  { name = "climb-base", a = "nsga2-apportion/base", '
+        'b = "nsga2-apportion/base-preclimb" },\n'
+        '  { name = "aurus", a = "aurus", b = "nsga2-apportion/full" },\n]\n')
+    got = red.design_contrasts(design)
+    ok(got == {"climb-base": ("base", "base-preclimb"),
+               "aurus": ("aurus", "full")},
+       f"a design's contrasts read as levels, the arm aurus whole: {got}")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -320,6 +334,7 @@ def main():
         test_synthetic(tmp)
         test_fixture(tmp)
         test_structured_sidecars(tmp)
+        test_design_contrasts(tmp)
     print(f"ok: {CHECKS} checks")
 
 

@@ -522,7 +522,8 @@ def design_contrasts(path):
     else:
         found = [c for group in tomllib.loads(text).get("groups", [])
                  for c in group.get("contrasts", [])]
-    return {c["name"]: (c["a"].split("/", 1)[1], c["b"].split("/", 1)[1])
+    # A level is what follows the scheme; the arm `aurus` has no scheme.
+    return {c["name"]: (c["a"].split("/", 1)[-1], c["b"].split("/", 1)[-1])
             for c in found}
 
 
