@@ -95,6 +95,11 @@ check(A.row_matches_plan({"sweep": "J", "level_name": "base", "spec": "fsm",
 check(A.wanted_scripts({"phases": [{"kind": "aurus"}]})[-2:],
       ["aurus_campaign.py", "aurus_rewrite.py"],
       "an aurus phase vendors its driver and the rewrite it reads")
+check(A.wanted_scripts({"phases": [
+          {"kind": "analysis", "script": "scripts/journal_reduce.py"},
+          {"kind": "analysis", "script": "scripts/journal_reduce.py"}]})[-1:],
+      ["journal_reduce.py"],
+      "an analysis phase vendors the script it declares, once")
 
 
 # ── backup ───────────────────────────────────────────────────────────────────

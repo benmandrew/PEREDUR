@@ -8,7 +8,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 
 | Script | Role |
 |---|---|
-| `campaign.py` | The operating surface for a campaign: `stage`, `enqueue`, `tick`, `status`, `queue`, `collect`. Everything that acts on a campaign goes through it. See `docs/dev/campaigns.md` for the state each verb leaves behind. |
+| `campaign.py` | The operating surface for a campaign: `stage`, `enqueue`, `tick`, `status`, `queue`, `collect`. Everything that acts on a campaign goes through it. A `kind = "analysis"` phase runs a declared script of this directory with declared arguments, on each host or once on the analysis host after gathering the others' trees. See `docs/dev/campaigns.md` for the state each verb leaves behind. |
 | `archive_campaign.py` | Backs up a live campaign's raw outputs into dated, hard-linked snapshots with `SHA256SUMS` (`backup`), and closes a finished one (`close`): vendors the scripts that ran it at the commit its rows name and writes `PROVENANCE.json`. `close --check` re-verifies an archive. See "Backing up and closing an archive" below. |
 | `run_experiments.py` | Runs one phase of a sweep on one host and appends rows to the results CSV. Vendored into every campaign archive. |
 | `score_curves.py` | Scores one finished run's accumulated repairs as curves over time (solutions, ideal, maximal and maximal-ideal, plus time to first repair). |

@@ -38,7 +38,7 @@ confine = { memory_max = "48G" }          # replaces the host's confine for this
 
 `configs` runs on the host during `stage`, after the build and before the version check so a failing generator reports as itself, in a subshell so `&&` behaves as written. It has no default, since no line suits every campaign.
 
-A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `aurus`, `fingerprint`, `pool` or `reduce`; all but `run` take their own keys and refuse the others by name. Run and aurus phases are split by seed; the other four are not.
+A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `aurus`, `fingerprint`, `pool`, `reduce` or `analysis`; all but `run` take their own keys and refuse the others by name. Run and aurus phases are split by seed; the other five are not.
 
 A phase states its own seeds because `run_experiments.py --seeds` replaces a profile's seed list rather than intersecting it, so paths with different sample sizes cannot share one range without silently changing the row count.
 
@@ -121,7 +121,7 @@ python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3
 
 `reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, an aurus phase by counting the seed's rows in its CSV against its subject list. Seeds of phases it had passed are finished; seeds of later phases are not. A seed unfinished in any phase moves with every seeded phase the host holds it in, finished ones included, so the AuRUS and PEREDUR runs of one seed stay on one host and their wall times still pair. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`) and says so; its entry is left alone, and should be dequeued if the host comes back.
 
-The new entry runs at the old entry's commit and records `reassigned_from`, the old entries and whether the progress was read. It skips fingerprint, pool and reduce phases, which are not split by seed. The move is appended to `assignment.toml` with the results CSV or output tree of each phase it touched; commit it.
+The new entry runs at the old entry's commit and records `reassigned_from`, the old entries and whether the progress was read. It skips fingerprint, pool, reduce and cross analysis phases, which are not split by seed, and runs host analysis phases over the trees the new host writes. The move is appended to `assignment.toml` with the results CSV or output tree of each phase it touched; commit it.
 
 `collect` reads every recorded move. For a results CSV it drops the old host's rows of the moved seeds from what that host sent, replaces local rows of the same keys with the new host's, and prints both counts; for an aurus phase's `--outputs` tree it drops the old host's rows of the moved seeds from its `aurus_results.csv`. A row the old host wrote before the move therefore never reaches the merge, even where the new host has not yet rerun that seed.
 
@@ -221,6 +221,38 @@ Then `pooled_reduce.py DESIGN MEMBERS COLLECTED OUT` runs, with the phase's opti
 
 `collected` and `out` are untracked under `/experiments/*/*`, like any large output.
 
+## Analysis phases
+
+An `analysis` phase runs one script of the checkout with declared arguments, so each step from the runs to the paper's tables is part of the declaration:
+
+```toml
+[[phases]]
+kind = "analysis"
+name = "aurus-maximal-subject"             # required, unique
+scope = "host"                             # host or cross
+script = "scripts/aurus_maximal.py"        # a scripts/*.py file of the checkout
+args = ["experiments/journal-aurus-subject", "--jobs", "8"]
+after = ["aurus-subject"]                  # earlier phases it reads; may be empty
+path = ["build-release/third_party/spot-2.16.3/bin"]   # optional: first on PATH
+
+[[phases]]
+kind = "analysis"
+name = "reduce-runs"
+scope = "cross"
+script = "scripts/journal_reduce.py"
+args = ["--out", "experiments/x-tables", "experiments/results-x",
+        "experiments/x-gathered/*/experiments/results-x"]
+after = ["aurus-maximal-subject"]
+gather = ["experiments/results-x"]         # cross only: trees copied from the other hosts
+collected = "experiments/x-gathered"       # cross only: <host>/<path>/ copies land here
+```
+
+The command is `python3 <script> <args>`, run in the checkout, under the host's `confine`. In an argument, `{host}` becomes the host's name, and an argument holding `*`, `?` or `[` that does not start with `-` is replaced by the checkout paths it matches, sorted, or by none. A glob over `collected` therefore names every gathered copy of a tree, and names none on a campaign enqueued on one host. `path` names directories relative to the checkout to put first on `PATH`, for a script that finds a tool there. The phase is done when the script exits 0; another exit spends an attempt, and the next attempt runs the script again, so each script skips or rewrites its own finished output.
+
+A `host` phase runs on every host, over that host's own trees: per-run steps such as climb-free rebuilds, scoring, and `journal_rq1.py aurus-runs`, which reads `run.log` birth times that a copy loses. It runs on a reassigned entry too. A `cross` phase runs once, on the first host the campaign was enqueued on, so enqueue the analysis host first (`--host av2 --host av3`); every other entry skips it, as does a reassigned one. Before it runs, that host reads each other host's queue over ssh and waits, spending no attempt, until that host's entry has passed every phase in `after`, as a reduce phase waits. It then copies each `gather` path from each other host with `rsync -a --delete` into `<collected>/<host>/<path>/`, from `source_root`, so the analysis host needs batch-mode ssh to the others and they need none to it. A cross phase with no `gather` waits for nothing and copies nothing.
+
+`after` must name phases declared earlier, and the load refuses an unknown key or scope, a script outside `scripts/` or missing from the checkout, a placeholder other than `{host}`, a path with `..`, and `gather` on a host phase. A `[measures]` entry whose `phase` is an analysis phase and that states a `script` must name that phase's script. `close` vendors each analysis phase's script with the others.
+
 ## Reading a run
 
 `status` never caches, and progress is never derived from a CSV's length. It prints each host's checkout, one row per campaign, and the queue.
@@ -317,7 +349,7 @@ python3 scripts/archive_campaign.py close --check experiments/<campaign>
 
 `close` reads the binary commit from the results CSVs' `commit` and `dirty` columns, every `run.json` and every launch manifest it is given. It refuses when they name more than one commit, a dirty build or a commit this repository lacks; `--allow-mixed-commits` records them all, lists them, and vendors from the commit with the most rows. It then checks that `main` or a `provenance/*` tag holds every recorded commit, including each launch manifest's `git.head`. Where neither does, it prints the `git tag -a provenance/<name> <sha> -m ...` and `git push` lines and writes nothing; cut and push the tag, then run `close` again. It never creates or pushes a tag itself.
 
-With those checks passed, `close` vendors `arm_configs.py`, `run_experiments.py`, `merge_experiments.py`, `campaign.py`, the script each phase kind launches (`fingerprint_members.py` with `draw_black.py` and `fpdraw.cpp`, `pool_members.py`, `pooled_reduce.py`, and `aurus_campaign.py` with `aurus_rewrite.py`) and every `scripts/` module those import, all at that commit, into `experiments/<campaign>/scripts/`. It checks each copy with `git hash-object` against the commit's blob. It writes `PROVENANCE.json` with `status: closed` and `attribution: recorded`, the run window in UTC, each results CSV's rows, keys and per-arm, per-spec seed coverage, the binary and profile commits, the `campaign.toml` sha, the vendored blob shas and the outputs' SHA-256 ("Large outputs"). Coverage is measured against the plans given with `--plan`, one or more per host, or against a bare `--planned N` where there is no plan. A plan is either the `<stem>-plan-<host>.csv` that `run_experiments.py` writes beside its manifest at each launch, which names every factor and needs no configs afterwards, or `run_experiments.py --dry-run` output, which needs the configs tree and so must be saved before the host is reused. Rows planned on two hosts, as after a reassignment, count once. A file already in `PROVENANCE.json` keeps its other fields, a closed one is rewritten only with `--force`, and `--force` keeps a decision a person wrote.
+With those checks passed, `close` vendors `arm_configs.py`, `run_experiments.py`, `merge_experiments.py`, `campaign.py`, the script each phase kind launches (`fingerprint_members.py` with `draw_black.py` and `fpdraw.cpp`, `pool_members.py`, `pooled_reduce.py`, `aurus_campaign.py` with `aurus_rewrite.py`, and each analysis phase's declared script) and every `scripts/` module those import, all at that commit, into `experiments/<campaign>/scripts/`. It checks each copy with `git hash-object` against the commit's blob. It writes `PROVENANCE.json` with `status: closed` and `attribution: recorded`, the run window in UTC, each results CSV's rows, keys and per-arm, per-spec seed coverage, the binary and profile commits, the `campaign.toml` sha, the vendored blob shas and the outputs' SHA-256 ("Large outputs"). Coverage is measured against the plans given with `--plan`, one or more per host, or against a bare `--planned N` where there is no plan. A plan is either the `<stem>-plan-<host>.csv` that `run_experiments.py` writes beside its manifest at each launch, which names every factor and needs no configs afterwards, or `run_experiments.py --dry-run` output, which needs the configs tree and so must be saved before the host is reused. Rows planned on two hosts, as after a reassignment, count once. A file already in `PROVENANCE.json` keeps its other fields, a closed one is rewritten only with `--force`, and `--force` keeps a decision a person wrote.
 
 `close --check` repeats every check on an archive: the vendored blobs against both the copies and the commit, the declaration's sha, the output sums, and that each recorded commit is still held. `--no-outputs` skips the sums on a machine without the outputs. Run it again after any rebase or split of the campaign's branch.
 

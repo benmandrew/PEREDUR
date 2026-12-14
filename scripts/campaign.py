@@ -145,6 +145,8 @@ REDUCE_CMD = os.environ.get("PEREDUR_REDUCE_CMD",
 # TLSF subjects, once per (subject, seed) (scripts/aurus_campaign.py).
 AURUS_CMD = os.environ.get("PEREDUR_AURUS_CMD",
                            f"{REMOTE_PYTHON} scripts/aurus_campaign.py")
+# The interpreter an analysis phase runs its declared script with.
+ANALYSIS_PYTHON = os.environ.get("PEREDUR_ANALYSIS_PYTHON", REMOTE_PYTHON)
 # Where the manifest of a phase that is not a run phase goes on the host. A
 # fixed directory rather than beside the phase's output, which may sit at any
 # depth: status finds the manifests with one shallow `find` instead of a walk
@@ -1535,8 +1537,14 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "phases", "build",
 # subjects (scripts/aurus_campaign.py). It is split by seed like a run phase,
 # a seed being a repeat index since AuRUS takes none. The AuRUS checkout comes
 # from the hosts file.
-PHASE_KINDS = ("run", "fingerprint", "pool", "reduce", "aurus")
-UNSEEDED_KINDS = ("fingerprint", "pool", "reduce")
+#
+# `kind = "analysis"` runs a declared script of this checkout with declared
+# arguments, once its declared dependencies (`after`) have finished. Scope
+# `host` runs it on every host over that host's own trees; scope `cross` runs
+# it once, on the first host the campaign was enqueued on, after copying each
+# other host's `gather` trees into `<collected>/<host>/`. Unseeded.
+PHASE_KINDS = ("run", "fingerprint", "pool", "reduce", "aurus", "analysis")
+UNSEEDED_KINDS = ("fingerprint", "pool", "reduce", "analysis")
 RUN_PHASE_KEYS = {"name", "kind", "profile", "jobs", "sweeps", "specs", "hosts",
                   "confine", "seeds"}
 # What `confine` may set for one host: a CPU set and a memory cap on the
@@ -1547,7 +1555,7 @@ CONFINE_KEYS = ("cpus", "memory_max")
 SEEDED_KINDS = ("run", "aurus")
 # The kinds whose progress status reads from a manifest under
 # PHASE_MANIFEST_DIR and one output CSV: rows done against rows planned.
-MANIFEST_KINDS = (*UNSEEDED_KINDS, "aurus")
+MANIFEST_KINDS = ("fingerprint", "pool", "reduce", "aurus")
 AURUS_PHASE_KEYS = {"name", "kind", "subjects", "out", "seeds", "gato", "jobs",
                     "only_inputs_a", "aurus_commit", "spot_bin", "confine"}
 AURUS_DEFAULTS = {"gato": 7200, "jobs": 10}
@@ -1563,7 +1571,11 @@ REDUCE_FLAG_KEYS = ("pooled_balls", "pooled_only", "no_balls", "strength")
 REDUCE_PHASE_KEYS = {"name", "kind", "host", "sources", "confine", "jobs",
                      "ball_k", "pooled_draws",
                      *REDUCE_PATH_KEYS, *REDUCE_FLAG_KEYS}
+ANALYSIS_SCOPES = ("host", "cross")
+ANALYSIS_PHASE_KEYS = {"name", "kind", "scope", "script", "args", "after",
+                       "gather", "collected", "path", "confine"}
 KIND_PHASE_KEYS = {"run": RUN_PHASE_KEYS,
+                   "analysis": ANALYSIS_PHASE_KEYS,
                    "fingerprint": FINGERPRINT_PHASE_KEYS,
                    "pool": POOL_PHASE_KEYS, "reduce": REDUCE_PHASE_KEYS,
                    "aurus": AURUS_PHASE_KEYS}
@@ -1991,6 +2003,13 @@ def load_phases(name: str, path: Path, raw: dict, phases: list,
         override = None
         if phase.get("confine") is not None:
             override = parse_limits(phase["confine"], f"{where}: confine")
+        if kind == "analysis":
+            record = normalise_analysis_phase(phase, where, name, normalised,
+                                              path.parent.parent.parent)
+            record["confine_override"] = override
+            record["confine"] = resolve_confine(table, override)
+            normalised.append(record)
+            continue
         if kind in UNSEEDED_KINDS:
             named = list(phase.get("hosts") or []) if isinstance(
                 phase.get("hosts"), list) else []
@@ -2094,6 +2113,14 @@ def load_measures(path: Path, table, phases: list) -> dict:
             raise CampaignError(f"{where}: phase {record['phase']!r} is not a "
                                 f"phase of this declaration; known: "
                                 f"{', '.join(sorted(names))}")
+        producer = next((p for p in phases
+                         if str(p["name"]) == record["phase"]), None)
+        if (producer is not None and producer.get("script")
+                and record["script"] is not None
+                and Path(producer["script"]).name != record["script"]):
+            raise CampaignError(f"{where}: script {record['script']!r} but "
+                                f"phase {record['phase']!r} runs "
+                                f"{producer['script']}")
         out[name] = record
     return out
 
@@ -2153,6 +2180,101 @@ def normalise_aurus_phase(phase: dict, where: str, campaign: str) -> dict:
             raise CampaignError(f"{where}: {key} must be a non-empty string")
         record[key] = value
     return record
+
+
+def checkout_relative(value, where: str, key: str) -> str:
+    """A path relative to the checkout, without '..', `{host}` allowed."""
+    if not isinstance(value, str) or not value:
+        raise CampaignError(f"{where}: {key} must be a non-empty path "
+                            f"relative to the checkout")
+    try:
+        expand_host(value, "x")
+    except (KeyError, IndexError, ValueError):
+        raise CampaignError(f"{where}: {key} = {value!r} may use only "
+                            f"{{host}} as a placeholder") from None
+    if Path(value).is_absolute() or ".." in Path(value).parts:
+        raise CampaignError(f"{where}: {key} = {value!r} must be relative to "
+                            f"the checkout, without '..'")
+    return value.rstrip("/")
+
+
+def string_array(phase: dict, key: str, where: str) -> list:
+    value = phase.get(key, [])
+    if not isinstance(value, list) or not all(
+            isinstance(v, str) and v for v in value):
+        raise CampaignError(f"{where}: {key} must be an array of strings")
+    return list(value)
+
+
+def normalise_analysis_phase(phase: dict, where: str, campaign: str,
+                             earlier: list, root: Path) -> dict:
+    """An analysis phase's record: its scope, the script and its arguments,
+    the earlier phases it waits for, and for a cross phase the trees it
+    gathers from the other hosts.
+
+    The script is a file of this checkout under scripts/, so `close` can
+    vendor it and an auditor can read what produced each output.
+    """
+    name = phase.get("name")
+    if not isinstance(name, str) or not name or any(c in name
+                                                    for c in "/{} "):
+        raise CampaignError(f"{where}: an analysis phase needs name = "
+                            f"\"...\", without '/', spaces or braces")
+    scope = phase.get("scope")
+    if scope not in ANALYSIS_SCOPES:
+        raise CampaignError(
+            f"{where}: an analysis phase needs scope = \"host\" (each host "
+            f"over its own trees) or \"cross\" (once, on the first host, "
+            f"over every host's gathered trees)")
+    script = checkout_relative(phase.get("script"), where, "script")
+    if (Path(script).parts[0] != "scripts" or not script.endswith(".py")
+            or "{" in script):
+        raise CampaignError(f"{where}: script = {script!r} must be a "
+                            f"scripts/*.py file of this checkout")
+    if not (root / script).is_file():
+        raise CampaignError(f"{where}: no script {script} in {root}")
+    args = string_array(phase, "args", where)
+    for arg in args:
+        try:
+            expand_host(arg, "x")
+        except (KeyError, IndexError, ValueError):
+            raise CampaignError(f"{where}: argument {arg!r} may use only "
+                                f"{{host}} as a placeholder") from None
+    if "after" not in phase:
+        raise CampaignError(f"{where}: an analysis phase needs after = "
+                            f"[...], the earlier phases it reads (may be "
+                            f"empty)")
+    after = string_array(phase, "after", where)
+    names = [str(p["name"]) for p in earlier]
+    unknown = [a for a in after if a not in names]
+    if unknown:
+        raise CampaignError(f"{where}: after names {', '.join(unknown)}, "
+                            f"which no earlier phase is; a phase runs only "
+                            f"after the phases declared before it")
+    if name in names:
+        raise CampaignError(f"{where}: a phase named {name!r} is declared "
+                            f"earlier")
+    gather = [checkout_relative(g, where, "gather")
+              for g in string_array(phase, "gather", where)]
+    collected = phase.get("collected")
+    if scope == "host" and (gather or collected is not None):
+        raise CampaignError(f"{where}: gather and collected are a cross "
+                            f"phase's; a host phase reads its own trees")
+    if gather:
+        collected = checkout_relative(collected, where, "collected")
+        if Path(collected).parts[0] != "experiments":
+            raise CampaignError(f"{where}: collected = {collected!r} must "
+                                f"lie under experiments/")
+    elif collected is not None:
+        raise CampaignError(f"{where}: collected without gather")
+    return {"name": name, "kind": "analysis", "campaign": campaign,
+            "scope": scope, "script": script, "args": args, "after": after,
+            "after_index": max((names.index(a) for a in after), default=-1),
+            "gather": gather, "collected": collected,
+            "path": [checkout_relative(p, where, "path")
+                     for p in string_array(phase, "path", where)],
+            "hosts": None, "profile": None, "jobs": None, "sweeps": None,
+            "specs": None}
 
 
 def normalise_unseeded_paths(phase: dict, where: str, kind: str,
@@ -2566,6 +2688,8 @@ def phase_args(phase: dict, seeds: list, host: str | None = None) -> list:
         return reduce_phase_args(phase)
     if phase_kind(phase) == "aurus":
         return aurus_phase_args(phase, seeds)
+    if phase_kind(phase) == "analysis":
+        return [expand_host(a, host or "") for a in phase["args"]]
     args = ["--profile", phase["profile"]]
     if phase.get("jobs"):
         args += ["--jobs", str(phase["jobs"])]
@@ -2642,6 +2766,8 @@ def phase_launcher(phase: dict) -> str:
         return REDUCE_CMD
     if kind == "aurus":
         return AURUS_CMD
+    if kind == "analysis":
+        return f"{ANALYSIS_PYTHON} {phase['script']}"
     return RUNNER_CMD
 
 
@@ -3860,6 +3986,8 @@ def tick_unseeded_phase(entry: dict, campaign: dict, phase: dict, index: int,
     enqueue. Each phase script exits 0 only once every subject is done, so a
     killed pass spends an attempt and the next one resumes.
     """
+    if phase_kind(phase) == "analysis":
+        return tick_analysis_phase(entry, campaign, phase, index, root, args)
     host = entry.get("host") or ""
     moved = bool(entry.get("reassigned_from"))
     if moved or not phase_runs_on(phase, host, []):
@@ -3903,6 +4031,135 @@ def tick_unseeded_phase(entry: dict, campaign: dict, phase: dict, index: int,
         return 0
     code = run_phase(root, phase, [], entry_log_path(entry, root), host,
                      prefix=prefix)
+    return finish_phase(entry, campaign, phase, index, code)
+
+
+def skip_phase(entry: dict, campaign: dict, phase: dict, index: int,
+               why: str) -> int:
+    """Advance an entry past a phase with nothing to do on its host."""
+    entry["phase"] = index + 1
+    log_line(entry, f"phase {index} ({phase['name']}) {why}; skipped")
+    entry["state"] = ("done" if entry["phase"] >= len(campaign["phases"])
+                      else "queued")
+    write_entry(entry["path"], entry)
+    print(f"tick: {entry['file']} phase {index} ({phase['name']}) skipped")
+    return 0
+
+
+def analysis_args(phase: dict, host: str, root: Path) -> list:
+    """An analysis phase's arguments on one host: `{host}` replaced, and an
+    argument holding a glob character replaced by the checkout paths it
+    matches, sorted, or by none, so a cross phase can name every gathered
+    copy of a tree whether or not another host gathered one."""
+    out = []
+    for arg in phase["args"]:
+        arg = expand_host(arg, host)
+        if any(c in arg for c in "*?[") and not arg.startswith("-"):
+            out += sorted(str(p.relative_to(root)) for p in root.glob(arg))
+        else:
+            out.append(arg)
+    return out
+
+
+def analysis_gather_command(phase: dict, path: str, source: str,
+                            root: Path) -> list:
+    """rsync of one tree of another host into `<collected>/<host>/<path>/`,
+    over ssh from source_root, as a reduce phase gathers."""
+    return ["rsync", "-a", "--delete", "-e", " ".join(["ssh", *SSH_OPTS]),
+            f"{source_root(source)}/{path}/",
+            f"{root / phase['collected'] / source / path}/"]
+
+
+def analysis_env(phase: dict, root: Path, prefix: list) -> dict | None:
+    """The tick's environment with the phase's `path` directories first."""
+    env = confine_env(prefix)
+    if not phase.get("path"):
+        return env
+    env = dict(env or os.environ)
+    env["PATH"] = os.pathsep.join([*(str(root / p) for p in phase["path"]),
+                                   env.get("PATH", "")])
+    return env
+
+
+def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
+                        index: int, root: Path,
+                        args: argparse.Namespace) -> int:
+    """tick_entry for an analysis phase.
+
+    A host phase runs on every entry, a reassigned one included, since it
+    reads the trees of the seeds that host ran. A cross phase runs on the
+    first host the campaign was enqueued on and nowhere else. Before
+    gathering, it waits, spending no attempt, until each other host's entry
+    has passed every phase in `after`, as a reduce phase waits. The script
+    decides what is done: the phase finishes when it exits 0, and a rerun
+    runs it again, so each script resumes or rewrites its own output.
+    """
+    host = entry.get("host") or ""
+    hosts = list(entry.get("hosts") or [host])
+    cross = phase["scope"] == "cross"
+    if cross and (entry.get("reassigned_from") or host != hosts[0]):
+        return skip_phase(entry, campaign, phase, index,
+                          f"runs once, on {hosts[0]}, not on a "
+                          + ("reassigned entry" if entry.get(
+                              "reassigned_from") else host))
+    sources = [h for h in hosts if h != host] if cross and phase[
+        "gather"] else []
+    waits, errors = [], []
+    for source in sources:
+        verdict, why = source_readiness(entry, phase["after_index"] + 1,
+                                        source)
+        (waits if verdict == "waiting" else
+         errors if verdict == "error" else []).append(why)
+    unit = confine_unit(entry, index)
+    prefix = confine_prefix(phase, host, unit)
+    command = (prefix + shlex.split(ANALYSIS_PYTHON) + [phase["script"]]
+               + analysis_args(phase, host, root))
+    if args.dry_run:
+        print(f"tick: {entry['file']} phase {index} ({phase['name']}) would "
+              f"run on {host}")
+        for why in errors + waits:
+            print(f"  not ready: {why}")
+        for source in sources:
+            for path in phase["gather"]:
+                print("  would gather: " + " ".join(map(
+                    shlex.quote, analysis_gather_command(phase, path, source,
+                                                         root))))
+        print(f"  would run: {' '.join(map(shlex.quote, command))}")
+        return 0
+    if errors:
+        fail_or_requeue(entry, "; ".join(errors))
+        write_entry(entry["path"], entry)
+        print(f"tick: {entry['file']} {entry['state']}: {entry['last_error']}")
+        return 1
+    if waits:
+        why = "waiting: " + "; ".join(waits)
+        if entry.get("last_error") != why:
+            log_line(entry, f"phase {index} ({phase['name']}) {why}")
+        entry["last_error"] = why
+        write_entry(entry["path"], entry)
+        print(f"tick: {entry['file']} phase {index} ({phase['name']}) {why}")
+        return 0
+    log_path = entry_log_path(entry, root)
+    entry["state"] = "running"
+    entry["pid"] = os.getpid()
+    log_line(entry, f"phase {index} ({phase['name']}) started"
+             + (f" under {' '.join(prefix)}" if prefix else ""))
+    write_entry(entry["path"], entry)
+    for source in sources:
+        for path in phase["gather"]:
+            (root / phase["collected"] / source / path).mkdir(parents=True,
+                                                             exist_ok=True)
+            code = run_step(root, analysis_gather_command(phase, path, source,
+                                                          root), log_path)
+            if code != 0:
+                return finish_phase(entry, campaign, phase, index, code,
+                                    f"gathering {source}'s {path} exited "
+                                    f"{code}")
+    # Globs are expanded after the gather, so they see the copies.
+    command = (prefix + shlex.split(ANALYSIS_PYTHON) + [phase["script"]]
+               + analysis_args(phase, host, root))
+    code = run_step(root, command, log_path,
+                    env=analysis_env(phase, root, prefix))
     return finish_phase(entry, campaign, phase, index, code)
 
 
@@ -4704,8 +4961,10 @@ def cmd_reassign(args: argparse.Namespace) -> int:
                         for p, s in zip(campaign["phases"], moved)
                         if phase_kind(p) in SEEDED_KINDS],
                        ["PHASE", f"MOVED {source} -> {target}"]))
+    # A host-scope analysis phase runs on the new entry, over its own trees.
     skipped = [str(p["name"]) for p in campaign["phases"]
-               if phase_kind(p) in UNSEEDED_KINDS]
+               if phase_kind(p) in UNSEEDED_KINDS
+               and p.get("scope") != "host"]
     if skipped:
         print(f"note: {', '.join(skipped)} are not split by seed and are not "
               f"moved; the new entry skips them")
