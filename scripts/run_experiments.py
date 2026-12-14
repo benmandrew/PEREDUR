@@ -40,7 +40,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).parent.parent
 EXPERIMENTS_DIR = REPO_ROOT / "experiments"
 CONFIGS_DIR = EXPERIMENTS_DIR / "configs"
-RESULTS_DIR = EXPERIMENTS_DIR / "results"
 
 # Overridable so a checkout without a release build (e.g. a worktree) can
 # point at another checkout's binaries.

@@ -74,7 +74,6 @@ FIELDS = [
 LANGUAGE_OF = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp"}
 ROLES = ("subject", "candidate", "reach", "seeded-base", "seeded-mutant",
          "excluded")
-UNREALISABLE_ROLES = ("subject", "candidate", "reach")
 
 SUBJECT_CAP_S = 7200
 BASE_REALISE_S = 10

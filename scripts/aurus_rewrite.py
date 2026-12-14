@@ -38,7 +38,6 @@ from tool_runner import CpuPool, ToolMissing, Tools, run
 REPO = Path(__file__).resolve().parents[1]
 SECTIONS = ("INITIALLY", "PRESET", "REQUIRE", "ASSUME", "ASSERT", "GUARANTEE")
 OUT_OF_REACH = {"INITIALLY", "PRESET"}
-MOVED = {"ASSERT": "GUARANTEE", "REQUIRE": "ASSUME"}
 FIELDS = ("subject", "fault_sections", "in_reach", "rewritten", "verdict",
           "seconds")
 # A section, from its name to the line that closes it.
