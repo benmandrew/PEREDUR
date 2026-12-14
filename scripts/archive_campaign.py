@@ -77,14 +77,12 @@ BASE_SCRIPTS = ("gen_configs.py", "run_experiments.py", "merge_experiments.py",
 # files those run by path rather than import. Imports are followed separately.
 PHASE_SCRIPTS = {
     "run": ("run_experiments.py",),
-    "compare": ("compare_pairs.py",),
     "fingerprint": ("fingerprint_members.py", "draw_black.py", "fpdraw.cpp"),
     "pool": ("pool_members.py",),
     "reduce": ("pooled_reduce.py",),
     # aurus_rewrite.py writes the aurus.tsv verdicts the phase reads.
     "aurus": ("aurus_campaign.py", "aurus_rewrite.py"),
 }
-JOINT_SCRIPT = "joint_measures.py"
 
 DECISION_NOTE = ("A person writes the decision against the decision rule "
                  "PLAN.md pre-registered. archive_campaign.py never writes one.")
@@ -600,18 +598,16 @@ def parse_plan_args(values: list, csv_names: list) -> dict:
 
 def phase_kinds(decl: dict) -> list:
     return [(p.get("name") or p.get("profile") or f"phase{i}",
-             p.get("kind", "run"), bool(p.get("joint")))
+             p.get("kind", "run"))
             for i, p in enumerate(decl.get("phases") or [])]
 
 
 def wanted_scripts(decl: dict) -> list:
     names = list(BASE_SCRIPTS)
-    for _, kind, joint in phase_kinds(decl):
+    for _, kind in phase_kinds(decl):
         if kind not in PHASE_SCRIPTS:
             raise ArchiveError(f"campaign.toml: unknown phase kind {kind!r}")
         names += PHASE_SCRIPTS[kind]
-        if joint:
-            names.append(JOINT_SCRIPT)
     return list(dict.fromkeys(names))
 
 
@@ -865,8 +861,7 @@ def cmd_close(args) -> int:
                           "sha256": sha256_file(toml_path),
                           "git_blob": git(repo, "hash-object",
                                           str(toml_path))},
-        "phases": [{"name": n, "kind": k, **({"joint": True} if j else {})}
-                   for n, k, j in phase_kinds(decl)],
+        "phases": [{"name": n, "kind": k} for n, k in phase_kinds(decl)],
         "run_window": {**window,
                        "note": "UTC. Start: the earliest launch manifest's "
                                "started or run.json finished_utc - wall_s; "

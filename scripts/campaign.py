@@ -127,13 +127,9 @@ def render_script(template: str, **subs: str) -> str:
 # in, and PEREDUR_RUNNER_CMD points it at a stub for the tests.
 RUNNER_CMD = os.environ.get("PEREDUR_RUNNER_CMD",
                             f"{REMOTE_PYTHON} scripts/run_experiments.py")
-# The pairwise twin, for a `kind = "compare"` phase: one `compare` call per
-# planned pair, driven by scripts/compare_pairs.py. Overridden the same way.
-COMPARE_PAIRS_CMD = os.environ.get("PEREDUR_COMPARE_PAIRS_CMD",
-                                   f"{REMOTE_PYTHON} scripts/compare_pairs.py")
 # The fingerprint twin, for a `kind = "fingerprint"` phase: draws lasso words
-# over pooled FRETISH repairs, fingerprints every node on them, and plans the
-# pair list a later compare phase decides (scripts/fingerprint_members.py).
+# over pooled FRETISH repairs and fingerprints every node on them
+# (scripts/fingerprint_members.py). Overridden the same way.
 FINGERPRINT_CMD = os.environ.get("PEREDUR_FINGERPRINT_CMD",
                                  f"{REMOTE_PYTHON} scripts/fingerprint_members.py")
 # The pooling twin, for a `kind = "pool"` phase: pools a host's subjects into
@@ -141,22 +137,19 @@ FINGERPRINT_CMD = os.environ.get("PEREDUR_FINGERPRINT_CMD",
 # (scripts/pool_members.py).
 POOL_CMD = os.environ.get("PEREDUR_POOL_CMD",
                           f"{REMOTE_PYTHON} scripts/pool_members.py")
-# The two reductions of a `kind = "reduce"` phase, run one after the other on
-# one host over every host's gathered outputs (scripts/pooled_reduce.py, then
-# optionally scripts/joint_measures.py).
+# The reduction of a `kind = "reduce"` phase, run on one host over every
+# host's gathered outputs (scripts/pooled_reduce.py).
 REDUCE_CMD = os.environ.get("PEREDUR_REDUCE_CMD",
                             f"{REMOTE_PYTHON} scripts/pooled_reduce.py")
 # The AuRUS twin, for a `kind = "aurus"` phase: AuRUS over a committed list of
 # TLSF subjects, once per (subject, seed) (scripts/aurus_campaign.py).
 AURUS_CMD = os.environ.get("PEREDUR_AURUS_CMD",
                            f"{REMOTE_PYTHON} scripts/aurus_campaign.py")
-JOINT_SCRIPT = "scripts/joint_measures.py"
-JOINT_CMD = os.environ.get("PEREDUR_JOINT_CMD",
-                           f"{REMOTE_PYTHON} {JOINT_SCRIPT}")
-# Where a compare phase's manifest goes on the host. A fixed directory rather
-# than beside the output CSV, which may sit at any depth: status finds the
-# manifests with one shallow `find` instead of a walk of experiments/.
-COMPARE_MANIFEST_DIR = "experiments/compare-manifests"
+# Where the manifest of a phase that is not a run phase goes on the host. A
+# fixed directory rather than beside the phase's output, which may sit at any
+# depth: status finds the manifests with one shallow `find` instead of a walk
+# of experiments/.
+PHASE_MANIFEST_DIR = "experiments/compare-manifests"
 
 # Rebuilt by stage. The lab machines have no Nix, so this is the incremental
 # build; a campaign overrides it with `build` in campaign.toml.
@@ -230,7 +223,7 @@ while IFS= read -r m; do
   cat "$m"
   echo "@M@ENDFILE"
 done
-echo "@M@COMPAREMANIFESTS"
+echo "@M@PHASEMANIFESTS"
 find @CMPDIR@ -maxdepth 1 -type f -name '*.json' 2>/dev/null |
 while IFS= read -r m; do
   echo "@M@CFILE $m"
@@ -239,7 +232,7 @@ while IFS= read -r m; do
 done
 """ + QUEUE_BLOCK
 # The manifests of the phases that are not run phases sit in one fixed
-# directory, COMPARE_MANIFEST_DIR, so a shallow sweep finds them without
+# directory, PHASE_MANIFEST_DIR, so a shallow sweep finds them without
 # pulling in the per-host manifests archived campaigns keep under their own
 # directories. The sweeps go through `find`, not a glob, because the lab login
 # shell is zsh: its default NOMATCH aborts the whole script where a glob
@@ -249,7 +242,7 @@ done
 def inventory_script(root: str) -> str:
     return render_script(INVENTORY_SCRIPT,
                          ROOT=shlex.quote(root),
-                         CMPDIR=shlex.quote(COMPARE_MANIFEST_DIR),
+                         CMPDIR=shlex.quote(PHASE_MANIFEST_DIR),
                          QUEUE=shlex.quote(QUEUE_DIR))
 
 
@@ -390,7 +383,7 @@ def parse_toml_blocks(text: str, tag: str) -> list:
 
 def parse_inventory(text: str) -> dict:
     """Split the inventory script's marker-delimited output into fields."""
-    out: dict = {"ps": [], "manifests": [], "compare_manifests": [],
+    out: dict = {"ps": [], "manifests": [], "phase_manifests": [],
                  "queue": parse_toml_blocks(text, "QFILE"), "hostname": "?",
                  "epoch": None, "branch": "?", "head": "?", "dirty": None,
                  "error": None}
@@ -403,7 +396,7 @@ def parse_inventory(text: str) -> dict:
         try:
             manifest = json.loads(body)
             manifest["file"] = name
-            out["compare_manifests"].append(manifest)
+            out["phase_manifests"].append(manifest)
         except (json.JSONDecodeError, TypeError):
             pass
     section = None
@@ -475,9 +468,9 @@ def parse_detail(text: str) -> dict:
         if tag == "CAMPAIGN":
             entry: dict = per.setdefault(rest, {})
             if rest.split(":", 1)[0] in MANIFEST_KINDS:
-                # A compare output CSV is this pass's alone, so its length
+                # The phase's progress CSV is this pass's alone, so its length
                 # is the done count rather than a fallback for one.
-                entry["compare_rows"] = True
+                entry["manifest_rows"] = True
             current = entry
         elif current is None:
             continue
@@ -499,7 +492,7 @@ def parse_detail(text: str) -> dict:
             current["plan"] = rest
             current.update(parse_plan_line(rest))
     for entry in per.values():
-        if entry.get("compare_rows"):
+        if entry.get("manifest_rows"):
             entry["rows_done"] = entry.get("csv_rows", 0)
         elif "rows_done_plan" in entry:
             entry["rows_done"] = entry["rows_done_plan"]
@@ -534,10 +527,6 @@ def live_processes(ps_lines: list[str]) -> list[dict]:
                 continue
             found.append({"comm": comm, "profile": profile_of_args(args),
                           "args": args})
-        elif comm.startswith("python") and "compare_pairs.py" in args:
-            found.append({"comm": comm, "profile": None, "kind": "compare",
-                          "manifest": option_of_args(args, "--manifest"),
-                          "args": args})
         elif comm.startswith("python") and "fingerprint_members.py" in args:
             found.append({"comm": comm, "profile": None, "kind": "fingerprint",
                           "manifest": option_of_args(args, "--manifest"),
@@ -550,9 +539,8 @@ def live_processes(ps_lines: list[str]) -> list[dict]:
             found.append({"comm": comm, "profile": None, "kind": "pool",
                           "manifest": option_of_args(args, "--manifest"),
                           "args": args})
-        elif comm.startswith("python") and (
-                "pooled_reduce.py" in args or "joint_measures.py" in args):
-            # Neither takes a manifest. A reduce phase is known by the output
+        elif comm.startswith("python") and "pooled_reduce.py" in args:
+            # It takes no manifest. A reduce phase is known by the output
             # directory, the script's fourth positional argument.
             found.append({"comm": comm, "profile": None, "kind": "reduce",
                           "out": reduce_out_of_args(args), "args": args})
@@ -564,14 +552,14 @@ def live_processes(ps_lines: list[str]) -> list[dict]:
 
 
 def reduce_out_of_args(args: str):
-    """The OUT_DIR of a pooled_reduce.py or joint_measures.py command line:
-    the fourth positional argument after the script."""
+    """The OUT_DIR of a pooled_reduce.py command line: the fourth positional
+    argument after the script."""
     try:
         words = shlex.split(args)
     except ValueError:
         words = args.split()
     script = next((i for i, w in enumerate(words)
-                   if w.endswith(("pooled_reduce.py", "joint_measures.py"))),
+                   if w.endswith("pooled_reduce.py")),
                   None)
     if script is None:
         return None
@@ -628,20 +616,20 @@ def campaigns_from_manifests(manifests: list[dict]) -> list[dict]:
     return out
 
 
-def campaigns_from_compare_manifests(manifests: list[dict]) -> list[dict]:
-    """One record per compare manifest, in the shape the run records take.
+def campaigns_from_phase_manifests(manifests: list[dict]) -> list[dict]:
+    """One record per phase manifest, in the shape the run records take.
 
-    ``profile`` is the manifest's stem prefixed with its kind, ``compare:``
-    or ``fingerprint:``, which keys the detail probe and doubles as the label.
-    Planned is the pair list's length (subjects, for a fingerprint pass) as
-    the pass read it; done is the output CSV's live row count.
+    ``profile`` is the manifest's stem prefixed with its kind, such as
+    ``fingerprint:``, which keys the detail probe and doubles as the label.
+    Planned is the count the pass read (subjects, or a reduce phase's steps);
+    done is the progress CSV's live row count.
     """
     out = []
     for m in manifests:
         git = m.get("git") or {}
-        kind = m.get("kind") if m.get("kind") in MANIFEST_KINDS else "compare"
+        kind = m.get("kind") if m.get("kind") in MANIFEST_KINDS else "?"
         binaries = m.get("binaries") or {}
-        binary = binaries.get("compare") or binaries.get("peredur") or {}
+        binary = binaries.get("peredur") or {}
         label = f"{kind}:{Path(m.get('file', '?')).stem}"
         out.append({
             "kind": kind,
@@ -649,7 +637,6 @@ def campaigns_from_compare_manifests(manifests: list[dict]) -> list[dict]:
             "label": label,
             "manifest": m.get("file", ""),
             "out": str(m.get("out") or ""),
-            "pairs": m.get("pairs", ""),
             "manifest_host": m.get("hostname", "?"),
             "started": m.get("started"),
             "finished": m.get("finished"),
@@ -657,7 +644,7 @@ def campaigns_from_compare_manifests(manifests: list[dict]) -> list[dict]:
             "head": (git.get("head") or "?")[:7],
             "binary_commit": binary.get("commit_short", "?"),
             "dirty_binary": binary.get("dirty") == "1",
-            "rows_planned": m.get("pairs_total", m.get("planned")),
+            "rows_planned": m.get("planned"),
             "seeds": [],
         })
         if kind == "reduce":
@@ -699,7 +686,7 @@ def gather_host(host: str, root: str, only: str | None, want_plan: bool,
         "queue": inv["queue"],
     })
     campaigns = (campaigns_from_manifests(inv["manifests"])
-                 + campaigns_from_compare_manifests(inv["compare_manifests"]))
+                 + campaigns_from_phase_manifests(inv["phase_manifests"]))
     if only:
         campaigns = [c for c in campaigns if c["profile"] == only]
     elif not show_all:
@@ -1104,10 +1091,10 @@ def print_status(reports: list[dict]) -> None:
           f"{human_duration(STALE_RUN_S)}; stuck means the runner is there and "
           "the log is not moving. ETA\nextrapolates rows-so-far over time "
           "since the manifest was written, and is crude by\nconstruction. "
-          "A compare: row is a\npairwise compare pass: ROWS is "
-          "output rows against the pair list's length, from\nits manifest "
-          "under experiments/compare-manifests, and STALE is the output's "
-          "age.")
+          "A row labelled with a phase kind (fingerprint:, pool:, reduce:,\n"
+          "aurus:) reads its manifest under experiments/compare-manifests: "
+          "ROWS is\nitems done against items planned, and STALE is the age "
+          "of its output.")
 
 
 def hosts_or_all(only) -> list:
@@ -1389,8 +1376,8 @@ def collect_outputs(hosts: list, out_name: str, dry_run: bool) -> int:
     ``experiments/<out>/<host>/`` and join nothing.
 
     For passes whose outputs are a directory tree rather than one CSV per run,
-    such as a fingerprint phase and the compare phase after it: the
-    reduction reads each host's copy where it lands. A host that fails or
+    such as a fingerprint or aurus phase: the reduction reads each host's
+    copy where it lands. A host that fails or
     answers with no files is INCOMPLETE, and the exit status says so.
     """
     print(f"Collecting outputs: experiments/{out_name}/ from each host into "
@@ -1529,16 +1516,11 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
 # below. Each kind reads its own keys, and a key from another kind is refused
 # by name.
 #
-# `kind = "compare"` runs `compare` over a pre-planned list of
-# repair pairs (scripts/compare_pairs.py). It is not seed-split: each host runs
-# the pair file its own `pairs` path names, with `{host}` expanded to the host,
-# so it takes neither a profile nor any selection key, and its `hosts` is an
-# array of host names rather than a table of seed ranges.
-#
 # `kind = "fingerprint"` draws lasso words over pooled FRETISH
-# repairs, fingerprints every node on them and plans the word-pruned pair list
-# for a compare phase after it (scripts/fingerprint_members.py). It is not
-# seed-split either: its paths expand `{host}` and its `hosts` is an array.
+# repairs and fingerprints every node on them (scripts/fingerprint_members.py).
+# It is not seed-split: each host runs the subject list its own path names,
+# with `{host}` expanded to the host, so it takes neither a profile nor any
+# selection key, and its `hosts` is an array of host names.
 #
 # `kind = "pool"` pools a host's subjects into the nodes a
 # fingerprint phase reads (scripts/pool_members.py), for subjects whose every
@@ -1547,35 +1529,31 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
 #
 # `kind = "reduce"` runs on the one host its `host` names. It copies
 # every source host's output set into a `<host>/` tree on that host, then runs
-# scripts/pooled_reduce.py and optionally scripts/joint_measures.py over it.
+# scripts/pooled_reduce.py over it.
 #
 # `kind = "aurus"` runs AuRUS over a committed list of TLSF
 # subjects (scripts/aurus_campaign.py). It is split by seed like a run phase,
 # a seed being a repeat index since AuRUS takes none, and is declared only
 # without a hosts table: the AuRUS checkout comes from the hosts file.
-PHASE_KINDS = ("run", "compare", "fingerprint", "pool", "reduce",
-               "aurus")
-UNSEEDED_KINDS = ("compare", "fingerprint", "pool", "reduce")
+PHASE_KINDS = ("run", "fingerprint", "pool", "reduce", "aurus")
+UNSEEDED_KINDS = ("fingerprint", "pool", "reduce")
 RUN_PHASE_KEYS = {"name", "kind", "profile", "jobs", "sweeps", "specs", "hosts",
                   "confine", "seeds"}
 # What `confine` may set for one host: a CPU set and a memory cap on the
-# runner of a run, compare, fingerprint or pool phase, for a campaign that
+# runner of a run, fingerprint, pool or reduce phase, for a campaign that
 # shares a host with other users' jobs.
 CONFINE_KEYS = ("cpus", "memory_max")
 # The kinds split by seed. Every other kind is unseeded.
 SEEDED_KINDS = ("run", "aurus")
 # The kinds whose progress status reads from a manifest under
-# COMPARE_MANIFEST_DIR and one output CSV: rows done against rows planned.
+# PHASE_MANIFEST_DIR and one output CSV: rows done against rows planned.
 MANIFEST_KINDS = (*UNSEEDED_KINDS, "aurus")
 AURUS_PHASE_KEYS = {"name", "kind", "subjects", "out", "seeds", "gato", "jobs",
                     "only_inputs_a", "aurus_commit", "spot_bin", "confine"}
 AURUS_DEFAULTS = {"gato": 7200, "jobs": 10}
-COMPARE_BUDGET_KEYS = ("jobs", "black_timeout", "wall_timeout", "vmem_kb")
-COMPARE_PHASE_KEYS = {"name", "kind", "pairs", "out", "hosts", "confine",
-                      *COMPARE_BUDGET_KEYS}
 FINGERPRINT_BUDGET_KEYS = ("words", "seed", "workers", "black_timeout")
 FINGERPRINT_PATH_KEYS = ("subjects", "members", "work", "out")
-FINGERPRINT_PHASE_KEYS = {"name", "kind", "pairs", "hosts", "design", "confine",
+FINGERPRINT_PHASE_KEYS = {"name", "kind", "hosts", "confine",
                           *FINGERPRINT_PATH_KEYS, *FINGERPRINT_BUDGET_KEYS}
 POOL_PATH_KEYS = ("design", "subjects", "out")
 POOL_PHASE_KEYS = {"name", "kind", "hosts", "copy_from", "confine",
@@ -1583,11 +1561,9 @@ POOL_PHASE_KEYS = {"name", "kind", "hosts", "copy_from", "confine",
 REDUCE_PATH_KEYS = ("design", "members", "outputs", "collected", "out")
 REDUCE_FLAG_KEYS = ("pooled_balls", "pooled_only", "no_balls")
 REDUCE_PHASE_KEYS = {"name", "kind", "host", "sources", "confine", "jobs",
-                     "ball_k", "pooled_draws", "joint", "share_only",
-                     "half_control",
+                     "ball_k", "pooled_draws",
                      *REDUCE_PATH_KEYS, *REDUCE_FLAG_KEYS}
 KIND_PHASE_KEYS = {"run": RUN_PHASE_KEYS,
-                   "compare": COMPARE_PHASE_KEYS,
                    "fingerprint": FINGERPRINT_PHASE_KEYS,
                    "pool": POOL_PHASE_KEYS, "reduce": REDUCE_PHASE_KEYS,
                    "aurus": AURUS_PHASE_KEYS}
@@ -1626,8 +1602,8 @@ def parse_host_split(hosts, where: str, allow_empty: bool = False,
     check runs at both levels.
 
     ``allow_empty`` lets the campaign-level table give a host ``""``: a host
-    that takes part only in phases that are not seed-split, such as a compare
-    phase. load_campaign then refuses any seeded phase that would fall back
+    that takes part only in phases that are not seed-split, such as a
+    fingerprint phase. load_campaign then refuses any seeded phase that would fall back
     on that empty range, so the empty string cannot silently skip a run.
     """
     if not isinstance(hosts, dict) or not hosts:
@@ -2030,8 +2006,7 @@ def load_campaign(name: str, root: Path | None = None,
                                 f"on a {kind} phase; known: "
                                 f"{', '.join(sorted(allowed))}")
         if kind in UNSEEDED_KINDS:
-            normalise = {"compare": normalise_compare_phase,
-                         "fingerprint": normalise_fingerprint_phase,
+            normalise = {"fingerprint": normalise_fingerprint_phase,
                          "pool": normalise_pool_phase,
                          "reduce": normalise_reduce_phase}[kind]
             record = normalise(phase, where, name, seeds_by_host)
@@ -2196,8 +2171,7 @@ def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
             # The normalisers check names against a host list; here that is
             # the hosts file's (or, on a tick, the names the phase uses).
             scope = dict.fromkeys([*(known or []), *named])
-            normalise = {"compare": normalise_compare_phase,
-                         "fingerprint": normalise_fingerprint_phase,
+            normalise = {"fingerprint": normalise_fingerprint_phase,
                          "pool": normalise_pool_phase,
                          "reduce": normalise_reduce_phase}[kind]
             record = normalise(phase, where, name, scope)
@@ -2311,65 +2285,9 @@ def merge_confine(confine: dict, phase: dict, where: str,
     return {h: c for h, c in merged.items() if c}
 
 
-def normalise_compare_phase(phase: dict, where: str, campaign: str,
-                            seeds_by_host: dict) -> dict:
-    """A compare phase's record: its pair list, its output, its budgets.
-
-    ``pairs`` and ``out`` are kept as written, ``{host}`` and all, and
-    expanded per host by expand_host when the command is built. Each budget
-    defaults to compare_pairs.py's own value and is carried explicitly to the
-    command line, as a score phase's are. ``hosts`` narrows the campaign's
-    host list; omitted, the phase runs on every declared host.
-    """
-    import compare_pairs  # noqa: PLC0415
-    record: dict = {"name": phase.get("name"), "kind": "compare",
-                    "campaign": campaign, "profile": None, "jobs": None,
-                    "sweeps": None, "specs": None}
-    for key in ("pairs", "out"):
-        value = phase.get(key)
-        if not isinstance(value, str) or not value:
-            raise CampaignError(
-                f"{where}: a compare phase needs {key} = \"...\", a path on "
-                f"the host (absolute, or relative to the checkout; {{host}} "
-                f"is replaced by the host's name)")
-        try:
-            expand_host(value, "x")
-        except (KeyError, IndexError, ValueError):
-            raise CampaignError(f"{where}: {key} = {value!r} may use only "
-                                f"{{host}} as a placeholder") from None
-        record[key] = value
-    if record["name"] is None:
-        record["name"] = "compare"
-    if not isinstance(record["name"], str) or not record["name"] or any(
-            c in record["name"] for c in "/{} "):
-        raise CampaignError(f"{where}: name must be a non-empty string "
-                            f"without '/', spaces or braces")
-    for key in COMPARE_BUDGET_KEYS:
-        value = phase.get(key, compare_pairs.DEFAULTS[key])
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise CampaignError(f"{where}: {key} must be a positive integer")
-        record[key] = value
-    hosts = phase.get("hosts")
-    if hosts is not None:
-        if (not isinstance(hosts, list) or not hosts
-                or not all(isinstance(h, str) for h in hosts)):
-            raise CampaignError(
-                f"{where}: a compare phase's hosts is an array of host names, "
-                f"e.g. hosts = [\"av1\", \"av2\"]; it is not seed-split")
-        extra = sorted(set(hosts) - set(seeds_by_host))
-        if extra:
-            raise CampaignError(
-                f"{where}: hosts {', '.join(extra)} are not declared at the "
-                f"campaign level. A phase narrows the host list; it cannot "
-                f"add a host, which stage never staged.")
-        hosts = list(dict.fromkeys(hosts))
-    record["hosts"] = hosts
-    return record
-
-
 def normalise_unseeded_paths(phase: dict, where: str, kind: str,
                               required: tuple, optional: tuple = ()) -> dict:
-    """The path keys of a compare or fingerprint phase, kept as written with
+    """The path keys of an unseeded phase, kept as written with
     `{host}` unexpanded, after checking that each is a non-empty string using
     no other placeholder."""
     out: dict = {}
@@ -2394,7 +2312,7 @@ def normalise_unseeded_paths(phase: dict, where: str, kind: str,
 
 def normalise_unseeded_hosts(phase: dict, where: str, kind: str,
                              seeds_by_host: dict):
-    """A compare or fingerprint phase's `hosts` array, narrowing the
+    """An unseeded phase's `hosts` array, narrowing the
     campaign's host list; None runs it on every declared host."""
     hosts = phase.get("hosts")
     if hosts is None:
@@ -2415,8 +2333,8 @@ def normalise_unseeded_hosts(phase: dict, where: str, kind: str,
 
 def normalise_fingerprint_phase(phase: dict, where: str, campaign: str,
                                 seeds_by_host: dict) -> dict:
-    """A fingerprint phase's record: its four paths, an optional joined pair
-    list and pooled design, and its budgets, each defaulting to
+    """A fingerprint phase's record: its four paths and its budgets, each
+    defaulting to
     fingerprint_members.py's own value and carried explicitly to the command
     line."""
     import fingerprint_members  # noqa: PLC0415
@@ -2425,8 +2343,7 @@ def normalise_fingerprint_phase(phase: dict, where: str, campaign: str,
                     "profile": None, "jobs": None, "sweeps": None,
                     "specs": None}
     record.update(normalise_unseeded_paths(phase, where, "fingerprint",
-                                           FINGERPRINT_PATH_KEYS,
-                                           ("pairs", "design")))
+                                           FINGERPRINT_PATH_KEYS))
     if not isinstance(record["name"], str) or any(
             c in record["name"] for c in "/{} "):
         raise CampaignError(f"{where}: name must be a non-empty string "
@@ -2471,8 +2388,8 @@ def normalise_pool_phase(phase: dict, where: str, campaign: str,
 def normalise_reduce_phase(phase: dict, where: str, campaign: str,
                            seeds_by_host: dict) -> dict:
     """A reduce phase's record: the one host it runs on, the hosts whose
-    output sets it gathers, its five paths, and pooled_reduce.py's and
-    joint_measures.py's options, each carried explicitly to the command line.
+    output sets it gathers, its five paths, and pooled_reduce.py's options,
+    each carried explicitly to the command line.
 
     Paths are relative to the checkout: `outputs` is read at the same path in
     every source host's checkout, and `out` sits under experiments/ so that
@@ -2536,7 +2453,7 @@ def normalise_reduce_phase(phase: dict, where: str, campaign: str,
     if paths["out"][0] != "experiments" or len(paths["out"]) < 2:
         raise CampaignError(f"{where}: out = {record['out']!r} must lie under "
                             f"experiments/, where `collect --outputs` reads")
-    for key in (*REDUCE_FLAG_KEYS, "joint", "share_only", "half_control"):
+    for key in REDUCE_FLAG_KEYS:
         value = phase.get(key, False)
         if not isinstance(value, bool):
             raise CampaignError(f"{where}: {key} must be true or false")
@@ -2545,14 +2462,6 @@ def normalise_reduce_phase(phase: dict, where: str, campaign: str,
         raise CampaignError(f"{where}: pooled_balls and pooled_only are "
                             f"exclusive; pooled_only already writes the "
                             f"pooled ball radii, and nothing else")
-    if record["share_only"] and not record["joint"]:
-        raise CampaignError(f"{where}: share_only is a joint_measures.py "
-                            f"option, and joint is false")
-    if record["half_control"] and (record["share_only"]
-                                   or not record["joint"]):
-        raise CampaignError(f"{where}: half_control is joint_measures.py's "
-                            f"reach control, so it needs joint = true and "
-                            f"share_only = false")
     for key, default in (("jobs", 1), ("pooled_draws", None)):
         value = phase.get(key, default)
         if value is not None and (isinstance(value, bool)
@@ -2590,22 +2499,21 @@ def check_reduce_jobs(record: dict, where: str) -> None:
 
 
 def expand_host(path: str, host: str) -> str:
-    """A compare phase's path with ``{host}`` replaced. format() rather than
+    """An unseeded phase's path with ``{host}`` replaced. format() rather than
     replace() so a stray brace or another placeholder fails at load time."""
     return path.format(host=host)
 
 
-def compare_manifest_path(phase: dict) -> str:
-    """Where the host's compare_pairs.py or fingerprint_members.py writes
-    this phase's manifest."""
-    return f"{COMPARE_MANIFEST_DIR}/{phase['campaign']}.{phase['name']}.json"
+def phase_manifest_path(phase: dict) -> str:
+    """Where the host's phase script writes this phase's manifest."""
+    return f"{PHASE_MANIFEST_DIR}/{phase['campaign']}.{phase['name']}.json"
 
 
 def phase_runs_on(phase: dict, host: str, default: list) -> bool:
     """Whether a phase has anything to do on a host.
 
-    A seeded phase runs where it has seeds. A compare or fingerprint phase
-    runs on every host its `hosts` array names, or every declared host when it
+    A seeded phase runs where it has seeds. An unseeded phase runs on every
+    host its `hosts` array names, or every declared host when it
     names none.
     """
     if phase_kind(phase) in UNSEEDED_KINDS:
@@ -2805,11 +2713,9 @@ def phase_args(phase: dict, seeds: list, host: str | None = None) -> list:
     """The runner arguments for one phase over one host's seeds.
 
     The seeds come from the declaration, never from an argument typed at
-    launch time. A compare phase takes no seeds, only the host its paths are
-    expanded for.
+    launch time. An unseeded phase takes no seeds, only the host its paths
+    are expanded for.
     """
-    if phase_kind(phase) == "compare":
-        return compare_phase_args(phase, host or "")
     if phase_kind(phase) == "fingerprint":
         return fingerprint_phase_args(phase, host or "")
     if phase_kind(phase) == "pool":
@@ -2839,30 +2745,17 @@ def aurus_phase_args(phase: dict, seeds: list) -> list:
     for key in ("aurus_root", "aurus_commit", "spot_bin"):
         if phase.get(key):
             args += [f"--{key.replace('_', '-')}", phase[key]]
-    args += ["--manifest", compare_manifest_path(phase)]
+    args += ["--manifest", phase_manifest_path(phase)]
     return args + ["--seeds", *[str(s) for s in seeds]]
 
 
-def compare_phase_args(phase: dict, host: str) -> list:
-    """compare_pairs.py's arguments on one host: its two paths, every budget
-    stated, and the manifest status reads."""
-    args = [expand_host(phase["pairs"], host), expand_host(phase["out"], host)]
-    for key in COMPARE_BUDGET_KEYS:
-        args += [f"--{key.replace('_', '-')}", str(phase[key])]
-    return args + ["--manifest", compare_manifest_path(phase)]
-
-
 def fingerprint_phase_args(phase: dict, host: str) -> list:
-    """fingerprint_members.py's arguments on one host: its four paths, the
-    joined pair list and the design if declared, every budget stated, and the
-    manifest."""
+    """fingerprint_members.py's arguments on one host: its four paths, every
+    budget stated, and the manifest."""
     args = [expand_host(phase[key], host) for key in FINGERPRINT_PATH_KEYS]
-    for key in ("pairs", "design"):
-        if phase.get(key):
-            args += [f"--{key}", expand_host(phase[key], host)]
     for key in FINGERPRINT_BUDGET_KEYS:
         args += [f"--{key.replace('_', '-')}", str(phase[key])]
-    return args + ["--manifest", compare_manifest_path(phase)]
+    return args + ["--manifest", phase_manifest_path(phase)]
 
 
 def pool_phase_args(phase: dict, host: str) -> list:
@@ -2873,7 +2766,7 @@ def pool_phase_args(phase: dict, host: str) -> list:
             "--subjects-file", expand_host(phase["subjects"], host)]
     if phase.get("copy_from"):
         args += ["--copy-from", expand_host(phase["copy_from"], host)]
-    return args + ["--manifest", compare_manifest_path(phase)]
+    return args + ["--manifest", phase_manifest_path(phase)]
 
 
 def reduce_phase_args(phase: dict) -> list:
@@ -2891,29 +2784,14 @@ def reduce_phase_args(phase: dict) -> list:
     return args
 
 
-def joint_phase_args(phase: dict) -> list:
-    """joint_measures.py's arguments: pooled_reduce.py's inputs, and a
-    `joint/` directory under the same output so neither overwrites the
-    other's summary.txt."""
-    args = [phase["design"], phase["members"], phase["collected"],
-            f"{phase['out']}/joint"]
-    return (args + (["--share-only"] if phase.get("share_only") else [])
-            + (["--half-control"] if phase.get("half_control") else []))
-
-
 def reduce_steps(phase: dict) -> list:
     """(step, launcher, arguments) for each reduction, in the order run."""
-    steps = [("reduce", REDUCE_CMD, reduce_phase_args(phase))]
-    if phase.get("joint"):
-        steps.append(("joint", JOINT_CMD, joint_phase_args(phase)))
-    return steps
+    return [("reduce", REDUCE_CMD, reduce_phase_args(phase))]
 
 
 def phase_launcher(phase: dict) -> str:
     """The command a phase's arguments follow: the runner or a phase script."""
     kind = phase_kind(phase)
-    if kind == "compare":
-        return COMPARE_PAIRS_CMD
     if kind == "fingerprint":
         return FINGERPRINT_CMD
     if kind == "pool":
@@ -3689,23 +3567,9 @@ def run_phase(root: Path, phase: dict, seeds: list, log_path: Path,
                     env=confine_env(prefix))
 
 
-def pairs_file_missing(root: Path, phase: dict, host: str):
-    """Why a compare phase cannot run here, or None.
-
-    The pair list is planned elsewhere and copied to each host by hand, so a
-    host can be staged and still lack it. Asked before the attempt is spent,
-    so the entry names the file.
-    """
-    pairs = root / expand_host(phase["pairs"], host)
-    if pairs.is_file():
-        return None
-    return (f"no pair list at {pairs} for compare phase {phase['name']} — "
-            f"copy it to this host, or fix pairs = ... in campaign.toml")
-
-
 def fingerprint_inputs_missing(root: Path, phase: dict, host: str):
     """Why a fingerprint phase cannot run here, or None: its subject list,
-    members directory and design are committed inputs, so their absence means
+    and members directory are committed inputs, so their absence means
     a declaration naming the wrong path, said before an attempt is spent."""
     subjects = root / expand_host(phase["subjects"], host)
     members = root / expand_host(phase["members"], host)
@@ -3715,11 +3579,6 @@ def fingerprint_inputs_missing(root: Path, phase: dict, host: str):
     if not members.is_dir():
         return (f"no members directory at {members} for fingerprint phase "
                 f"{phase['name']} — fix members = ... in campaign.toml")
-    if phase.get("design"):
-        design = root / expand_host(phase["design"], host)
-        if not design.is_file():
-            return (f"no design at {design} for fingerprint phase "
-                    f"{phase['name']} — fix design = ... in campaign.toml")
     return None
 
 
@@ -3741,9 +3600,8 @@ def pool_inputs_missing(root: Path, phase: dict, host: str):
 
 def reduce_inputs_missing(root: Path, phase: dict, host: str):
     """Why a reduce phase cannot run here, or None: the design and members
-    are inputs the checkout must hold, this host's own output set must be
-    there when it is a source, and joint_measures.py must exist when the
-    phase asks for it."""
+    are inputs the checkout must hold, and this host's own output set must be
+    there when it is a source."""
     name = phase["name"]
     if not (root / phase["design"]).is_file():
         return (f"no design at {root / phase['design']} for reduce phase "
@@ -3756,18 +3614,12 @@ def reduce_inputs_missing(root: Path, phase: dict, host: str):
         return (f"no output set at {root / phase['outputs']} for reduce "
                 f"phase {name} — the phases before it have not written it "
                 f"on this host, or outputs = ... names the wrong directory")
-    if (phase.get("joint") and JOINT_CMD.endswith(JOINT_SCRIPT)
-            and not (root / JOINT_SCRIPT).is_file()):
-        return (f"reduce phase {name} sets joint = true, and this checkout "
-                f"has no {JOINT_SCRIPT}")
     return None
 
 
 def phase_inputs_missing(root: Path, phase: dict, host: str):
     """Why an unseeded phase cannot run here, or None."""
     kind = phase_kind(phase)
-    if kind == "compare":
-        return pairs_file_missing(root, phase, host)
     if kind == "pool":
         return pool_inputs_missing(root, phase, host)
     if kind == "reduce":
@@ -4097,7 +3949,7 @@ def tick_entry(entry: dict, campaign: dict, root: Path,
         return 0
     phase = entry_phase(campaign, campaign["phases"][index], entry)
     if phase_kind(phase) in UNSEEDED_KINDS:
-        return tick_compare_phase(entry, campaign, phase, index, root, args)
+        return tick_unseeded_phase(entry, campaign, phase, index, root, args)
     text = entry_phase_seeds(entry, index)
     if not text:
         entry["phase"] = index + 1
@@ -4197,14 +4049,15 @@ def finish_phase(entry: dict, campaign: dict, phase: dict, index: int,
     return 0 if code == 0 else 1
 
 
-def tick_compare_phase(entry: dict, campaign: dict, phase: dict, index: int,
+def tick_unseeded_phase(entry: dict, campaign: dict, phase: dict, index: int,
                        root: Path, args: argparse.Namespace) -> int:
-    """tick_entry for a compare phase, which has no seeds to freeze or skip on.
+    """tick_entry for an unseeded phase, which has no seeds to freeze or skip
+    on.
 
     Whether it runs here is read from the declaration, which the checkout
     holds at the commit the entry froze, so it cannot have moved since the
-    enqueue. compare_pairs.py exits 0 only once every pair in the list has a
-    row, so a killed pass spends an attempt and the next one resumes.
+    enqueue. Each phase script exits 0 only once every subject is done, so a
+    killed pass spends an attempt and the next one resumes.
     """
     host = entry.get("host") or ""
     moved = bool(entry.get("reassigned_from"))
@@ -4237,9 +4090,8 @@ def tick_compare_phase(entry: dict, campaign: dict, phase: dict, index: int,
     log_line(entry, f"phase {index} ({phase['name']}) started"
              + (f" under {' '.join(prefix)}" if prefix else ""))
     write_entry(entry["path"], entry)
-    what = ("pairs" if phase_kind(phase) == "compare" else "subjects")
-    print(f"tick: {entry['file']} phase {index} ({phase['name']}) on {what} "
-          f"{expand_host(phase[what], host)}")
+    print(f"tick: {entry['file']} phase {index} ({phase['name']}) on subjects "
+          f"{expand_host(phase['subjects'], host)}")
     if args.dry_run:
         entry["state"] = "queued"
         log_line(entry, "dry run, phase not executed")
@@ -4348,7 +4200,7 @@ def write_reduce_progress(path: Path, rows: dict) -> None:
     with open(tmp, "w", newline="") as handle:
         writer = csv.DictWriter(handle, REDUCE_PROGRESS_FIELDS)
         writer.writeheader()
-        for step in ("gather", "reduce", "joint"):
+        for step in ("gather", "reduce"):
             if step in rows:
                 writer.writerow({k: rows[step].get(k, "")
                                  for k in REDUCE_PROGRESS_FIELDS})
@@ -4358,9 +4210,9 @@ def write_reduce_progress(path: Path, rows: dict) -> None:
 def write_reduce_manifest(root: Path, phase: dict, entry: dict,
                           steps: list, finished: bool,
                           started: str | None = None) -> str:
-    """The manifest status reads for a reduce phase, beside the compare
+    """The manifest status reads for a reduce phase, beside the other phase
     manifests: planned is the step count, done the progress CSV's rows."""
-    path = root / compare_manifest_path(phase)
+    path = root / phase_manifest_path(phase)
     path.parent.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     _, branch = git_output(["rev-parse", "--abbrev-ref", "HEAD"], root)
@@ -5237,7 +5089,7 @@ def build_parser() -> argparse.ArgumentParser:
     collect.add_argument("--outputs", metavar="NAME",
                          help="Pull each host's experiments/NAME/ into "
                               "experiments/NAME/<host>/ and join nothing, for "
-                              "pool, fingerprint and compare passes whose "
+                              "pool, fingerprint and aurus passes whose "
                               "outputs are a tree. --profile, --csv and --results-dir "
                               "are not read.")
     add_colour_flag(collect)

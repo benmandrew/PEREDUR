@@ -251,7 +251,7 @@ git(repo, "config", "tag.gpgsign", "false")
     "!/experiments/*/PROVENANCE.json\n!/experiments/*/scripts/\n"
     "/experiments/*.csv\n/experiments/*.json\n")
 for name in ("gen_configs.py", "merge_experiments.py", "campaign.py",
-             "common.py", "compare_pairs.py"):
+             "common.py", "notes.py"):
     (repo / "scripts" / name).write_text(f"# {name} v1\n")
 (repo / "scripts" / "run_experiments.py").write_text(
     "import os\nfrom common import thing\n")
@@ -402,7 +402,7 @@ write_csv(rows)
 
 # A commit off main and untagged: print the tag command, write nothing.
 git(repo, "checkout", "-q", "-b", "campaign/x")
-(repo / "scripts" / "compare_pairs.py").write_text("# side\n")
+(repo / "scripts" / "notes.py").write_text("# side\n")
 git(repo, "commit", "-q", "-am", "side")
 c3 = git(repo, "rev-parse", "HEAD")
 git(repo, "checkout", "-q", "main")

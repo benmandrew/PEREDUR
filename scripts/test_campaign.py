@@ -288,7 +288,7 @@ try:
                    f"the inventory script must reach ##END under {shell} "
                    f"with no manifest present")
         check_true("##MANIFESTS" in proc.stdout
-                   and "##COMPAREMANIFESTS" in proc.stdout,
+                   and "##PHASEMANIFESTS" in proc.stdout,
                    f"and still emit every section under {shell}")
 finally:
     shutil.rmtree(empty, ignore_errors=True)
@@ -447,83 +447,83 @@ check_true(any("dirty" in n for n in C.status_notes([live])),
            "and the flag is explained in a note")
 
 
-# ── status for a compare phase ────────────────────────────────────────────────
+# ── status for a fingerprint phase ────────────────────────────────────────────
 #
-# compare_pairs.py writes its manifest under one fixed directory, and the
-# detail probe counts rows in the output CSV it names; the planned count is the
-# pair list's length from the manifest.
+# fingerprint_members.py writes its manifest under one fixed directory, and the
+# detail probe counts rows in the progress CSV it names; the planned count is
+# the subject list's length from the manifest.
 
-COMPARE_MANIFEST = """{
-  "kind": "compare",
+FPRINT_MANIFEST = """{
+  "kind": "fingerprint",
   "hostname": "av1",
   "started": "2026-10-06T10:00:00+0100",
   "finished": null,
-  "pairs": "experiments/pairs-av1.csv",
-  "out": "experiments/out-av1.csv",
-  "pairs_total": 50,
-  "git": {"branch": "campaign/pooled-rq2", "head": "abc1234def"},
-  "binaries": {"compare": {"commit_short": "abc1234", "dirty": "0"}}
+  "out": "experiments/fp/done-s-av1.csv",
+  "planned": 50,
+  "git": {"branch": "campaign/pooled", "head": "abc1234def"},
+  "binaries": {"peredur": {"commit_short": "abc1234", "dirty": "0"}}
 }"""
 
-COMPARE_INVENTORY = f"""##PS
-python3 python3 scripts/compare_pairs.py experiments/pairs-av1.csv experiments/out-av1.csv --jobs 28 --manifest experiments/compare-manifests/rq2.subsumption.json
+FPRINT_INVENTORY = f"""##PS
+python3 python3 scripts/fingerprint_members.py s-av1.txt m w experiments/fp --manifest experiments/compare-manifests/fp.draw.json
 ##HOST
 av1
 1786460000
 ##GIT
-campaign/pooled-rq2
+campaign/pooled
 abc1234
 0
 ##MANIFESTS
-##COMPAREMANIFESTS
-##CFILE experiments/compare-manifests/rq2.subsumption.json
-{COMPARE_MANIFEST}
+##PHASEMANIFESTS
+##CFILE experiments/compare-manifests/fp.draw.json
+{FPRINT_MANIFEST}
 ##ENDCFILE
 ##END
 """
 
 check_true("experiments/compare-manifests -maxdepth 1" in
            C.inventory_script("/r") and "*.json" in C.inventory_script("/r"),
-           "the inventory sweeps the compare manifest directory with find")
-cinv = C.parse_inventory(COMPARE_INVENTORY)
-check(len(cinv["compare_manifests"]), 1, "a compare manifest is parsed")
+           "the inventory sweeps the phase manifest directory with find")
+cinv = C.parse_inventory(FPRINT_INVENTORY)
+check(len(cinv["phase_manifests"]), 1, "a phase manifest is parsed")
 check(cinv["manifests"], [], "and is not mistaken for a run manifest")
 cprocs = C.live_processes(cinv["ps"])
 check((cprocs[0].get("kind"), cprocs[0].get("manifest")),
-      ("compare", "experiments/compare-manifests/rq2.subsumption.json"),
-      "compare_pairs.py is read as a comparer naming its manifest")
-crec = C.campaigns_from_compare_manifests(cinv["compare_manifests"])
+      ("fingerprint", "experiments/compare-manifests/fp.draw.json"),
+      "fingerprint_members.py is read as a fingerprint pass naming its "
+      "manifest")
+crec = C.campaigns_from_phase_manifests(cinv["phase_manifests"])
 cr = crec[0]
 check((cr["kind"], cr["label"], cr["out"], cr["rows_planned"],
        cr["binary_commit"]),
-      ("compare", "compare:rq2.subsumption", "experiments/out-av1.csv", 50,
-       "abc1234"),
-      "one record per manifest, planned from the pair list's length")
+      ("fingerprint", "fingerprint:fp.draw", "experiments/fp/done-s-av1.csv",
+       50, "abc1234"),
+      "one record per manifest, planned from the subject count")
 cdetail = C.detail_script("/r", crec)
-check_true("##CAMPAIGN compare:rq2.subsumption" in cdetail
-           and "wc -l < experiments/out-av1.csv" in cdetail
+check_true("##CAMPAIGN fingerprint:fp.draw" in cdetail
+           and "wc -l < experiments/fp/done-s-av1.csv" in cdetail
            and "run_experiments.py" not in cdetail,
-           f"the detail probe counts the output's rows: {cdetail}")
-cparsed = C.parse_detail("##CAMPAIGN compare:rq2.subsumption\n##CSVROWS 21\n"
+           f"the detail probe counts the progress rows: {cdetail}")
+cparsed = C.parse_detail("##CAMPAIGN fingerprint:fp.draw\n##CSVROWS 21\n"
                          "##OUTMTIME 1786459940\n##END\n")[
-    "compare:rq2.subsumption"]
+    "fingerprint:fp.draw"]
 check((cparsed["rows_done"], cparsed.get("rows_from_csv")), (20, None),
       "the header is not a row, and the count is not marked as a fallback")
 cann = dict(cr, **cparsed)
 C.annotate(cann, {"epoch": 1786460000, "processes": cprocs})
-check(cann["state"], "running", "the comparer naming the manifest claims it")
+check(cann["state"], "running", "the pass naming the manifest claims it")
 crow = C.status_rows([{"host": "av1", "reachable": True,
-                       "branch": "campaign/pooled-rq2", "processes": cprocs,
+                       "branch": "campaign/pooled", "processes": cprocs,
                        "campaigns": [cann]}])[0]
-check(crow[1:5], ["compare:rq2.subsumption", "20/50", "40%", "running"],
-      "and status reports rows done against pairs planned")
+check(crow[1:5], ["fingerprint:fp.draw", "20/50", "40%", "running"],
+      "and status reports subjects done against subjects planned")
 cdone = dict(cr, rows_done=50, log_mtime=1786459940)
 C.annotate(cdone, {"epoch": 1786460000, "processes": []})
-check(cdone["state"], "done", "every pair with a row is done")
+check(cdone["state"], "done", "every subject with a row is done")
 check_true(any(kind == "busy" for kind, _ in C.stage_refusals(
     C.HostProbe(branch="b", head="h", binary={"commit": "h", "dirty": "0"},
                 processes=cprocs), "b")),
-           "and a live comparer blocks a stage")
+           "and a live fingerprint pass blocks a stage")
 
 # A pool pass reports as the other unseeded kinds do: subjects finished, from
 # its progress CSV, against the subject list's length in its manifest.
@@ -534,7 +534,7 @@ pprocs = C.live_processes([
 check((pprocs[0].get("kind"), pprocs[0].get("manifest")),
       ("pool", "experiments/compare-manifests/pooled.pool.json"),
       "pool_members.py is read as a pool pass naming its manifest")
-prec = C.campaigns_from_compare_manifests([{
+prec = C.campaigns_from_phase_manifests([{
     "kind": "pool", "file": "experiments/compare-manifests/pooled.pool.json",
     "hostname": "av2", "started": "2026-11-09T10:00:00+0000",
     "out": "experiments/pm/done-s-av2.csv", "planned": 9,
@@ -546,32 +546,31 @@ pann = dict(prec, rows_done=4, log_mtime=1786459940)
 C.annotate(pann, {"epoch": 1786460000, "processes": pprocs})
 check(pann["state"], "running", "and the pool pass naming it claims it")
 
-# A reduce pass reports steps done (gather, reduce, joint) from its progress
-# CSV. Neither reduction takes a manifest, so a live one is matched by the
-# output directory it writes, and the gather's rsync by its destination.
+# A reduce pass reports steps done (gather, reduce) from its progress CSV.
+# The reduction takes no manifest, so a live one is matched by the output
+# directory it writes, and the gather's rsync by its destination.
 rprocs = C.live_processes([
     "python3 python3 scripts/pooled_reduce.py d.toml m "
     "experiments/x-collected /home/u/c/experiments/x-reduced --jobs 4 "
     "--pooled-balls",
     "rsync rsync -a --delete -e ssh av3:/c/experiments/x/ "
     "/home/u/c/experiments/x-collected/av3/",
-    "python3 python3 scripts/joint_measures.py d.toml m experiments/x-collected "
-    "experiments/other/joint"])
+    "python3 python3 scripts/pooled_reduce.py d.toml m experiments/x-collected "
+    "experiments/other"])
 check([(p.get("kind"), p.get("out")) for p in rprocs],
       [("reduce", "/home/u/c/experiments/x-reduced"), ("gather", None),
-       ("reduce", "experiments/other/joint")],
-      "pooled_reduce.py and joint_measures.py are reductions naming OUT_DIR, "
-      "and rsync a gather")
-rrec = C.campaigns_from_compare_manifests([{
+       ("reduce", "experiments/other")],
+      "pooled_reduce.py is a reduction naming OUT_DIR, and rsync a gather")
+rrec = C.campaigns_from_phase_manifests([{
     "kind": "reduce", "file": "experiments/compare-manifests/pooled.reduce.json",
     "hostname": "av2", "started": "2026-11-20T10:00:00+0000",
-    "out": "experiments/x-reduced/done.csv", "planned": 3,
+    "out": "experiments/x-reduced/done.csv", "planned": 2,
     "reduce_out": "experiments/x-reduced",
     "collected": "experiments/x-collected",
     "log": "experiments/queue/004-pooled.log",
     "git": {"branch": "b", "head": "abc1234def"}}])[0]
 check((rrec["kind"], rrec["label"], rrec["out"], rrec["rows_planned"]),
-      ("reduce", "reduce:pooled.reduce", "experiments/x-reduced/done.csv", 3),
+      ("reduce", "reduce:pooled.reduce", "experiments/x-reduced/done.csv", 2),
       "a reduce manifest is one record, planned from its step count")
 rdetail = C.detail_script("/r", [rrec])
 check_true("wc -l < experiments/x-reduced/done.csv" in rdetail
@@ -584,7 +583,7 @@ for procs, want, why in (
     rann = dict(rrec, rows_done=1, log_mtime=1786459940)
     C.annotate(rann, {"epoch": 1786460000, "processes": procs})
     check(rann["state"], want, why)
-rann = dict(rrec, rows_done=3, log_mtime=1786459940)
+rann = dict(rrec, rows_done=2, log_mtime=1786459940)
 C.annotate(rann, {"epoch": 1786460000, "processes": []})
 check(rann["state"], "done", "every step recorded is done")
 
@@ -711,8 +710,7 @@ try:
 
     # ── collect --outputs ─────────────────────────────────────────────────────
     #
-    # A fingerprint pass and the compare pass after it leave a tree, not one
-    # CSV per run: each host's directory comes across whole and nothing is
+    # A fingerprint or aurus pass leaves a tree, not one CSV per run: each host's directory comes across whole and nothing is
     # joined. A host with nothing there is INCOMPLETE.
     for h in ("h1", "h2"):
         tree = hosts[h] / "experiments" / "analysis-fixture" / "fp" / f"s-{h}"
@@ -942,7 +940,8 @@ phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
 """)
         check_true(want in got, f"confine = {bad} must be refused with "
                                 f"{want!r} ({got!r})")
-    # The unseeded kinds take confine too, so a compare pass can share a host.
+    # The unseeded kinds take confine too, so a fingerprint pass can share a
+    # host.
     write_declaration(decl_root, "confunseeded", """
 name = "confunseeded"
 branch = "feat/x"
@@ -964,10 +963,12 @@ out = "o"
 confine = { av3 = { cpus = "16-23" } }
 
 [[phases]]
-kind = "compare"
-pairs = "p-{host}.csv"
-out = "c-{host}.csv"
-jobs = 16
+kind = "fingerprint"
+name = "again"
+subjects = "s-{host}.txt"
+members = "m"
+work = "w2"
+out = "o2"
 confine = { av2 = { cpus = "0-7" }, av3 = {} }
 """)
     pool_p, fp_p, cmp_p = C.load_campaign("confunseeded", decl_root)["phases"]
@@ -982,10 +983,10 @@ confine = { av2 = { cpus = "0-7" }, av3 = {} }
           "a fingerprint phase's own table replaces the campaign's entry")
     check((C.confine_prefix(cmp_p, "av2", unit), C.confine_prefix(cmp_p, "av3", unit)),
           (["taskset", "-c", "0-7"], []),
-          "a compare phase's table confines av2 and frees av3")
+          "a phase's table confines av2 and frees av3")
     check(C.phase_command(cmp_p, [], "av2", prefix=C.confine_prefix(cmp_p, "av2", unit))
           .startswith("taskset -c 0-7 " + C.phase_launcher(cmp_p)),
-          True, "and the compare launch starts with the prefix")
+          True, "and the launch starts with the prefix")
 
     # Every profile the phases name, not only the campaign-level default: the
     # second phase's configs directory is the one nothing else would check.
@@ -1075,98 +1076,12 @@ phases = [ { profile = "no-such-profile", jobs = 1 } ]
     check_true("no campaign declaration" in missing,
                "and a campaign with no declaration at all names the path")
 
-    # ── a compare phase ───────────────────────────────────────────────────────
-    #
-    # Not seed-split: each host runs its own pair list, named by a path with
-    # {host} in it. The campaign-level table may give a host "" for that, and
-    # av1 is a host like the other two.
-    write_declaration(decl_root, "pairs", """
-name = "pairs"
-branch = "campaign/pooled-rq2"
-hosts = { av1 = "", av2 = "", av3 = "" }
-
-[[phases]]
-name = "subsumption"
-kind = "compare"
-pairs = "experiments/pairs/pairs-{host}.csv"
-out = "/abs/out-{host}.csv"
-jobs = 28
-""")
-    pairs = C.load_campaign("pairs", decl_root)
-    check(pairs["hosts"], {"av1": [], "av2": [], "av3": []},
-          "av1 is accepted, and \"\" declares a host with no seeds")
-    cmp_phase = pairs["phases"][0]
-    check((cmp_phase["kind"], cmp_phase["name"], cmp_phase["jobs"],
-           cmp_phase["black_timeout"], cmp_phase["wall_timeout"],
-           cmp_phase["vmem_kb"], cmp_phase["hosts"]),
-          ("compare", "subsumption", 28, 300, 700, 8000000, None),
-          "a compare phase parses, its budgets defaulting to compare_pairs.py's")
-    check(pairs["config_dirs"], [], "and reads no configs directory")
-    check(C.phase_args(cmp_phase, [], "av1"),
-          ["experiments/pairs/pairs-av1.csv", "/abs/out-av1.csv",
-           "--jobs", "28", "--black-timeout", "300", "--wall-timeout", "700",
-           "--vmem-kb", "8000000",
-           "--manifest", "experiments/compare-manifests/pairs.subsumption.json"],
-          "{host} is expanded per host, and every budget is stated")
-    check(C.phase_command(cmp_phase, [], "av3"),
-          C.COMPARE_PAIRS_CMD + " experiments/pairs/pairs-av3.csv "
-          "/abs/out-av3.csv --jobs 28 --black-timeout 300 --wall-timeout 700 "
-          "--vmem-kb 8000000 --manifest "
-          "experiments/compare-manifests/pairs.subsumption.json",
-          "and its command is compare_pairs.py's")
-    check(C.phase_seeds(cmp_phase, "av1", [0, 1]), [],
-          "a compare phase takes no seeds")
-    check_true(all(C.phase_runs_on(cmp_phase, h, []) for h in C.host_names()),
-               "and runs on every declared host when it narrows none")
-    av1_entry = C.new_entry(pairs, "av1", 3, "a" * 40)
-    check((av1_entry["seeds"], av1_entry["phase_seeds"]), ("", [""]),
-          "an entry for it freezes no seeds")
-
-    write_declaration(decl_root, "narrowpairs", """
-name = "narrowpairs"
-branch = "b"
-hosts = { av1 = "", av2 = "0-9" }
-phases = [ { kind = "compare", pairs = "p.csv", out = "o.csv", hosts = ["av1"] },
-           { profile = "journal-subject", jobs = 1, hosts = { av2 = "0-9" } } ]
-""")
-    narrow = C.load_campaign("narrowpairs", decl_root)
-    check((C.phase_runs_on(narrow["phases"][0], "av1", []),
-           C.phase_runs_on(narrow["phases"][0], "av2", list(range(10)))),
-          (True, False), "a compare phase's hosts array narrows the host list")
-    check(narrow["phases"][0]["name"], "compare", "and the name defaults")
-
-    for body, expect_in, why in (
-        ('pairs = "p.csv", out = "o.csv", bogus = 1', "unknown key(s) bogus",
-         "an unknown key"),
-        ('pairs = "p.csv", out = "o.csv", profile = "full"',
-         "unknown key(s) profile", "a profile"),
-        ('pairs = "p.csv", out = "o.csv", sweeps = ["A"], specs = ["x"]',
-         "unknown key(s) specs, sweeps", "selection keys"),
-        ('out = "o.csv"', "needs pairs", "a missing pair list"),
-        ('pairs = "p.csv"', "needs out", "a missing output"),
-        ('pairs = "p-{seed}.csv", out = "o.csv"', "only {host}",
-         "a placeholder other than {host}"),
-        ('pairs = "p.csv", out = "o.csv", jobs = 0', "positive integer",
-         "a job count of zero"),
-        ('pairs = "p.csv", out = "o.csv", wall_timeout = true',
-         "positive integer", "a flag for a budget"),
-        ('pairs = "p.csv", out = "o.csv", hosts = { av1 = "0-1" }',
-         "array of host names", "a seed table for hosts"),
-        ('pairs = "p.csv", out = "o.csv", hosts = ["av3"]',
-         "not declared at the campaign level", "a host the campaign lacks"),
-    ):
-        got = declaration_error(decl_root, "badpairs", f"""
-name = "badpairs"
-branch = "b"
-hosts = {{ av1 = "", av2 = "" }}
-phases = [ {{ kind = "compare", {body} }} ]
-""")
-        check_true(expect_in in got, f"{why} must be refused ({got!r})")
-
     # ── a fingerprint phase ───────────────────────────────────────────────────
     #
-    # Not seed-split either: four paths and an optional joined pair list, all
-    # expanding {host}, and budgets defaulting to fingerprint_members.py's.
+    # Not seed-split: each host runs its own subject list, named by a path
+    # with {host} in it, and budgets default to fingerprint_members.py's. The
+    # campaign-level table may give a host "" for that, and av1 is a host like
+    # the other two.
     write_declaration(decl_root, "fprint", """
 name = "fprint"
 branch = "campaign/fp"
@@ -1179,16 +1094,11 @@ subjects = "experiments/fprint/subjects-{host}.txt"
 members = "experiments/fprint/members"
 work = "experiments/fp-work"
 out = "experiments/fp-out/fp"
-pairs = "experiments/fp-work/pairs-{host}.csv"
 workers = 4
-
-[[phases]]
-name = "subsumption"
-kind = "compare"
-pairs = "experiments/fp-work/pairs-{host}.csv"
-out = "experiments/fp-out/subsumption-{host}.csv"
 """)
     fprint = C.load_campaign("fprint", decl_root)
+    check(fprint["hosts"], {"av1": [], "av2": [], "av3": []},
+          "av1 is accepted, and \"\" declares a host with no seeds")
     fp_phase = fprint["phases"][0]
     check((fp_phase["kind"], fp_phase["name"], fp_phase["words"],
            fp_phase["seed"], fp_phase["workers"], fp_phase["black_timeout"],
@@ -1200,7 +1110,6 @@ out = "experiments/fp-out/subsumption-{host}.csv"
     check(C.phase_args(fp_phase, [], "av2"),
           ["experiments/fprint/subjects-av2.txt", "experiments/fprint/members",
            "experiments/fp-work", "experiments/fp-out/fp",
-           "--pairs", "experiments/fp-work/pairs-av2.csv",
            "--words", "32768", "--seed", "3", "--workers", "4",
            "--black-timeout", "30",
            "--manifest", "experiments/compare-manifests/fprint.draw.json"],
@@ -1211,31 +1120,46 @@ out = "experiments/fp-out/subsumption-{host}.csv"
     check((C.phase_seeds(fp_phase, "av1", [0]),
            all(C.phase_runs_on(fp_phase, h, []) for h in C.host_names())),
           ([], True), "it takes no seeds and runs on every declared host")
-    check(C.new_entry(fprint, "av3", 4, "b" * 40)["phase_seeds"], ["", ""],
-          "an entry for the chain freezes no seeds for either phase")
+    check(C.new_entry(fprint, "av3", 4, "b" * 40)["phase_seeds"], [""],
+          "an entry for it freezes no seeds")
 
-    write_declaration(decl_root, "fpnopairs", """
-name = "fpnopairs"
+    write_declaration(decl_root, "fpnarrow", """
+name = "fpnarrow"
 branch = "b"
 hosts = { av1 = "", av2 = "" }
 phases = [ { kind = "fingerprint", subjects = "s.txt", members = "m", work = "w", out = "o", hosts = ["av2"], seed = 0 } ]
 """)
-    nop = C.load_campaign("fpnopairs", decl_root)["phases"][0]
-    check((nop["pairs"], nop["seed"], C.phase_runs_on(nop, "av1", []),
-           "--pairs" in C.phase_args(nop, [], "av2")),
-          (None, 0, False, False),
-          "pairs is optional, seed may be 0, and hosts narrows the list")
+    nop = C.load_campaign("fpnarrow", decl_root)["phases"][0]
+    check((nop["seed"], nop["name"], C.phase_runs_on(nop, "av1", []),
+           C.phase_runs_on(nop, "av2", [])),
+          (0, "fingerprint", False, True),
+          "seed may be 0, the name defaults, and hosts narrows the list")
 
-    write_declaration(decl_root, "fpdesign", """
-name = "fpdesign"
+    paths = 'subjects = "s.txt", members = "m", work = "w", out = "o"'
+    for body, expect_in, why in (
+        (paths + ", bogus = 1", "unknown key(s) bogus", "an unknown key"),
+        (paths + ', profile = "full"', "unknown key(s) profile", "a profile"),
+        (paths + ', sweeps = ["A"], specs = ["x"]',
+         "unknown key(s) specs, sweeps", "selection keys"),
+        (paths + ', pairs = "p.csv"', "unknown key(s) pairs", "a pair list"),
+        ('members = "m", work = "w", out = "o"', "needs subjects",
+         "a missing subject list"),
+        ('subjects = "s-{seed}.txt", members = "m", work = "w", out = "o"',
+         "only {host}", "a placeholder other than {host}"),
+        (paths + ", workers = 0", "at least 1", "a worker count of zero"),
+        (paths + ', hosts = { av1 = "0-1" }', "array of host names",
+         "a seed table for hosts"),
+        (paths + ', hosts = ["av3"]', "not declared at the campaign level",
+         "a host the campaign lacks"),
+    ):
+        got = declaration_error(decl_root, "badfp", f"""
+name = "badfp"
 branch = "b"
-hosts = { av1 = "", av2 = "" }
-phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", work = "w", out = "o", design = "d/design.toml" } ]
+hosts = {{ av1 = "", av2 = "" }}
+phases = [ {{ kind = "fingerprint", {body} }} ]
 """)
-    dph = C.load_campaign("fpdesign", decl_root)["phases"][0]
-    dargs = C.phase_args(dph, [], "av1")
-    check(dargs[dargs.index("--design") + 1], "d/design.toml",
-          "a declared design is handed to fingerprint_members.py")
+        check_true(expect_in in got, f"{why} must be refused ({got!r})")
+
     write_declaration(decl_root, "pooling", """
     name = "pooling"
     branch = "b"
@@ -1296,7 +1220,7 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
         check_true("no design at" in (C.pool_inputs_missing(
             pool_root, pool_ph, "av1") or ""),
                    "a pool phase without its design is refused before an attempt")
-        (pool_root / "x" / "design.toml").write_text("draws = 1\n")
+        (pool_root / "x" / "design.toml").write_text("# design\n")
         check_true("no subject list at" in (C.pool_inputs_missing(
             pool_root, pool_ph, "av1") or "")
                    and "subjects-av1.txt" in C.pool_inputs_missing(
@@ -1321,9 +1245,11 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
     confine = { av2 = { cpus = "0-13", memory_max = "28G" } }
 
     [[phases]]
-    kind = "compare"
-    pairs = "p-{host}.csv"
-    out = "experiments/x/sub-{host}.csv"
+    kind = "fingerprint"
+    subjects = "s-{host}.txt"
+    members = "x/members"
+    work = "w"
+    out = "experiments/x/fp"
 
     [[phases]]
     kind = "reduce"
@@ -1336,7 +1262,6 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
     jobs = 4
     pooled_balls = true
     ball_k = [3]
-    joint = true
     """)
     reducing = C.load_campaign("reducing", decl_root)
     red = reducing["phases"][1]
@@ -1353,15 +1278,8 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
           [("reduce", C.REDUCE_CMD,
             ["x/design.toml", "x/members", "experiments/x-collected",
              "experiments/x-reduced-av2", "--jobs", "4", "--pooled-balls",
-             "--ball-k", "3"]),
-           ("joint", C.JOINT_CMD,
-            ["x/design.toml", "x/members", "experiments/x-collected",
-             "experiments/x-reduced-av2/joint"])],
-          "pooled_reduce.py then joint_measures.py, on one gathered tree, the "
-          "joint tables in a directory of their own")
-    check(C.joint_phase_args({**red, "half_control": True})[-1],
-          "--half-control",
-          "half_control = true passes joint_measures.py --half-control")
+             "--ball-k", "3"])],
+          "pooled_reduce.py on one gathered tree, every option stated")
     check_true(C.phase_command(red, [], "av2").startswith(C.REDUCE_CMD + " "),
                "and its command is pooled_reduce.py's")
     check(C.confine_prefix(red, "av2", "u"),
@@ -1412,15 +1330,8 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
          'pooled_balls = true, pooled_only = true',
          "exclusive", "pooled_balls with pooled_only"),
         ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
-         'collected = "experiments/c", out = "experiments/r", share_only = true',
-         "joint is false", "share_only without joint"),
-        ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
-         'collected = "experiments/c", out = "experiments/r", half_control = true',
-         "needs joint = true", "half_control without joint"),
-        ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
-         'collected = "experiments/c", out = "experiments/r", joint = true, '
-         'share_only = true, half_control = true',
-         "needs joint = true", "half_control with share_only"),
+         'collected = "experiments/c", out = "experiments/r", joint = true',
+         "unknown key(s) joint", "a joint pass"),
         ('host = "av2", design = "d", members = "m", outputs = "experiments/o", '
          'collected = "experiments/c", out = "experiments/r", jobs = 0',
          "jobs must be a positive integer", "zero jobs"),
@@ -1448,7 +1359,7 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
                    "a reduce phase without its design is refused before an "
                    "attempt")
         (red_root / "x").mkdir()
-        (red_root / "x" / "design.toml").write_text("draws = 1\n")
+        (red_root / "x" / "design.toml").write_text("# design\n")
         check_true("no members directory" in (C.reduce_inputs_missing(
             red_root, red, "av2") or ""), "as is one without its members")
         (red_root / "x" / "members").mkdir()
@@ -1456,29 +1367,10 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
             red_root, red, "av2") or ""),
                    "and one whose own host never wrote its output set")
         (red_root / "experiments" / "x").mkdir(parents=True)
-        check_true("has no scripts/joint_measures.py" in (
-            C.phase_inputs_missing(red_root, red, "av2") or ""),
-                   "joint = true needs joint_measures.py in the checkout")
-        (red_root / "scripts").mkdir()
-        (red_root / "scripts" / "joint_measures.py").write_text("")
         check(C.phase_inputs_missing(red_root, red, "av2"), None,
               "which its inputs in place satisfy")
     finally:
         shutil.rmtree(red_root, ignore_errors=True)
-
-    design_root = Path(tempfile.mkdtemp(prefix="fpdesign-"))
-    try:
-        (design_root / "s-av1.txt").write_text("fsm\n")
-        (design_root / "m").mkdir()
-        check_true("no design at" in (C.fingerprint_inputs_missing(
-            design_root, dph, "av1") or ""),
-                   "and a missing design file is refused before an attempt")
-        (design_root / "d").mkdir()
-        (design_root / "d" / "design.toml").write_text("draws = 1\n")
-        check(C.fingerprint_inputs_missing(design_root, dph, "av1"), None,
-              "which a present one satisfies")
-    finally:
-        shutil.rmtree(design_root, ignore_errors=True)
 
     for body, expect_in, why in (
         ('members = "m", work = "w", out = "o"', "needs subjects",
@@ -1486,7 +1378,7 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
         ('subjects = "s", members = "m", out = "o"', "needs work",
          "a missing work directory"),
         ('subjects = "s", members = "m", work = "w", out = "o", jobs = 2',
-         "unknown key(s) jobs", "a compare budget"),
+         "unknown key(s) jobs", "another kind's budget"),
         ('subjects = "s", members = "m", work = "w", out = "o", profile = "x"',
          "unknown key(s) profile", "a profile"),
         ('subjects = "s-{seed}", members = "m", work = "w", out = "o"',
@@ -2771,96 +2663,16 @@ os.execvp(args[i], args[i:])
     def last_entry() -> dict:
         return C.queue_entries(repo)[-1]
 
-    # ── a compare phase in the queue ──────────────────────────────────────────
+    # ── a fingerprint phase in the queue ──────────────────────────────────────
     #
-    # Not seed-split: the host's own pair list, {host} expanded to the entry's
-    # host, refused by name where that list is not on the host.
-    cmp_dir = queue_root / "comparer"
-    cmp_dir.mkdir()
-    stub_cmp = cmp_dir / "stub_compare_pairs.py"
-    stub_cmp.write_text(STUB_RUNNER)
-    cmp_calls = cmp_dir / "calls.txt"
-    C.COMPARE_PAIRS_CMD = f"{sys.executable} {stub_cmp}"
-    git(repo, "checkout", "-q", "-b", "feat/compared")
-    write_declaration(repo, "compared", """
-name = "compared"
-branch = "feat/compared"
-build = "true"
-hosts = { local = "" }
-
-[[phases]]
-kind = "compare"
-name = "sub"
-pairs = "experiments/p-{host}.csv"
-out = "experiments/o-{host}.csv"
-jobs = 2
-wall_timeout = 9
-""")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "--no-verify", "-m", "compared campaign")
-    enqueued = io.StringIO()
-    with contextlib.redirect_stdout(enqueued):
-        code = C.cmd_enqueue(argparse.Namespace(
-            campaign="compared", host=["local"], max_attempts=3, again=False,
-            dry_run=False))
-    check(code, 0, f"a campaign of a compare phase alone is enqueued: "
-                   f"{enqueued.getvalue()}")
-    check((last_entry()["seeds"], last_entry()["phase_seeds"]), ("", [""]),
-          "with no seeds frozen")
-
-    want_args = ("experiments/p-local.csv experiments/o-local.csv --jobs 2 "
-                 "--black-timeout 300 --wall-timeout 9 --vmem-kb 8000000 "
-                 "--manifest experiments/compare-manifests/compared.sub.json")
-    code, printed = tick(dry_run=True)
-    check(code, 0, f"a dry run of the compare phase exits 0: {printed}")
-    check_true(f"would run: {C.COMPARE_PAIRS_CMD} {want_args}" in printed,
-               f"printing the command it would run: {printed!r}")
-    check_true("blocked: no pair list" in printed,
-               "and the missing pair list that blocks it")
-    check((last_entry()["state"], last_entry()["attempts"]), ("queued", 0),
-          "without spending an attempt")
-
-    code, printed = tick()
-    check(code, 1, "a compare phase whose pair list is missing fails fast")
-    entry = last_entry()
-    check_true("no pair list" in entry["last_error"]
-               and "p-local.csv" in entry["last_error"],
-               f"naming the expanded path: {entry['last_error']!r}")
-    check((entry["state"], entry["attempts"], entry["phase"]),
-          ("queued", 1, 0), "costing an attempt")
-    check_true(not cmp_calls.exists(), "with compare_pairs.py never reached")
-
-    (repo / "experiments" / "p-local.csv").write_text("id,a_path,b_path\n")
-    code, printed = tick()
-    check(code, 0, f"with the pair list in place the phase runs: {printed}")
-    check(last_entry()["state"], "done", "and finishes the entry")
-    check(cmp_calls.read_text().strip(), want_args,
-          "compare_pairs.py got the host's paths and every budget")
-
-    (cmp_dir / "exit-code").write_text("1")
-    entry = last_entry()
-    entry.update({"state": "queued", "phase": 0, "attempts": 0})
-    C.write_entry(entry["path"], entry)
-    code, printed = tick()
-    check((code, last_entry()["state"], last_entry()["phase"]),
-          (1, "queued", 0),
-          "a pass that exits non-zero, as a partial one does, is not done")
-    (cmp_dir / "exit-code").unlink()
-
-    # ── a fingerprint phase, then the compare phase it plans ─────────────────
-    #
-    # The fingerprint phase is refused by name where its committed inputs are
-    # missing, and its pair list is what unblocks the compare phase after it.
+    # Not seed-split: the host's own subject list, {host} expanded to the
+    # entry's host, refused by name where a committed input is missing.
     fp_dir = queue_root / "fingerprinter"
     fp_dir.mkdir()
     stub_fp = fp_dir / "stub_fingerprint_members.py"
     stub_fp.write_text(STUB_RUNNER)
     fp_calls = fp_dir / "calls.txt"
     C.FINGERPRINT_CMD = f"{sys.executable} {stub_fp}"
-    cmp_calls.unlink()
-    entry = last_entry()
-    entry.update({"state": "done"})
-    C.write_entry(entry["path"], entry)
     git(repo, "checkout", "-q", "-b", "feat/fingerprinted")
     write_declaration(repo, "fingerprinted", """
 name = "fingerprinted"
@@ -2875,14 +2687,7 @@ subjects = "experiments/fingerprinted/subjects-{host}.txt"
 members = "experiments/fingerprinted/members"
 work = "experiments/fpw"
 out = "experiments/fpo"
-pairs = "experiments/fpw/pairs-{host}.csv"
 words = 64
-
-[[phases]]
-kind = "compare"
-name = "sub"
-pairs = "experiments/fpw/pairs-{host}.csv"
-out = "experiments/fpo/sub-{host}.csv"
 """)
     git(repo, "add", "experiments/fingerprinted/campaign.toml")
     git(repo, "commit", "-q", "--no-verify", "-m", "fingerprinted campaign")
@@ -2891,15 +2696,34 @@ out = "experiments/fpo/sub-{host}.csv"
         code = C.cmd_enqueue(argparse.Namespace(
             campaign="fingerprinted", host=["local"], max_attempts=3,
             again=False, dry_run=False))
-    check(code, 0, f"a fingerprint-then-compare chain is enqueued: "
+    check(code, 0, f"a campaign of a fingerprint phase alone is enqueued: "
                    f"{enqueued.getvalue()}")
+    check((last_entry()["seeds"], last_entry()["phase_seeds"]), ("", [""]),
+          "with no seeds frozen")
+
+    want_args = ("experiments/fingerprinted/subjects-local.txt "
+                 "experiments/fingerprinted/members experiments/fpw "
+                 "experiments/fpo --words 64 --seed 3 --workers 8 "
+                 "--black-timeout 30 "
+                 "--manifest experiments/compare-manifests/"
+                 "fingerprinted.draw.json")
+    code, printed = tick(dry_run=True)
+    check(code, 0, f"a dry run of the fingerprint phase exits 0: {printed}")
+    check_true(f"would run: {C.FINGERPRINT_CMD} {want_args}" in printed,
+               f"printing the command it would run: {printed!r}")
+    check_true("blocked: no subject list" in printed,
+               "and the missing subject list that blocks it")
+    check((last_entry()["state"], last_entry()["attempts"]), ("queued", 0),
+          "without spending an attempt")
+
     code, printed = tick()
     check(code, 1, "a fingerprint phase with no subject list fails fast")
     entry = last_entry()
     check_true("no subject list" in entry["last_error"]
                and "subjects-local.txt" in entry["last_error"],
                f"naming the expanded path: {entry['last_error']!r}")
-    check((entry["attempts"], entry["phase"]), (1, 0), "costing an attempt")
+    check((entry["state"], entry["attempts"], entry["phase"]),
+          ("queued", 1, 0), "costing an attempt")
     check_true(not fp_calls.exists(), "with the driver never reached")
 
     (repo / "experiments" / "fingerprinted" / "members").mkdir(parents=True)
@@ -2908,27 +2732,19 @@ out = "experiments/fpo/sub-{host}.csv"
     code, printed = tick()
     check(code, 0, f"with its inputs in place the fingerprint phase runs: "
                    f"{printed}")
-    check((last_entry()["state"], last_entry()["phase"]), ("queued", 1),
-          "and the entry moves on to the compare phase")
-    check(fp_calls.read_text().strip(),
-          "experiments/fingerprinted/subjects-local.txt "
-          "experiments/fingerprinted/members experiments/fpw experiments/fpo "
-          "--pairs experiments/fpw/pairs-local.csv --words 64 --seed 3 "
-          "--workers 8 --black-timeout 30 "
-          "--manifest experiments/compare-manifests/fingerprinted.draw.json",
+    check(last_entry()["state"], "done", "and finishes the entry")
+    check(fp_calls.read_text().strip(), want_args,
           "the driver got the host's paths and every budget")
+
+    (fp_dir / "exit-code").write_text("1")
+    entry = last_entry()
+    entry.update({"state": "queued", "phase": 0, "attempts": 0})
+    C.write_entry(entry["path"], entry)
     code, printed = tick()
-    check((code, "no pair list" in last_entry()["last_error"]), (1, True),
-          "the compare phase waits on the pair list the stub never wrote")
-    (repo / "experiments" / "fpw").mkdir(parents=True)
-    (repo / "experiments" / "fpw" / "pairs-local.csv").write_text(
-        "id,a_path,b_path,dirs\n")
-    code, printed = tick()
-    check((code, last_entry()["state"]), (0, "done"),
-          f"and runs once it is there, finishing the chain: {printed}")
-    check_true("experiments/fpw/pairs-local.csv experiments/fpo/sub-local.csv"
-               in cmp_calls.read_text(),
-               "with the pair list the fingerprint phase names")
+    check((code, last_entry()["state"], last_entry()["phase"]),
+          (1, "queued", 0),
+          "a pass that exits non-zero, as a partial one does, is not done")
+    (fp_dir / "exit-code").unlink()
 
     pool_dir = queue_root / "pooler"
     pool_dir.mkdir()
@@ -2966,7 +2782,7 @@ out = "experiments/pooled-members"
            pool_calls.exists()), (1, True, False),
           "a pool phase without its design fails fast, the driver unreached")
     (repo / "experiments" / "pooled" / "members").mkdir(parents=True)
-    (repo / "experiments" / "pooled" / "design.toml").write_text("draws = 1\n")
+    (repo / "experiments" / "pooled" / "design.toml").write_text("# design\n")
     (repo / "experiments" / "pooled" / "subjects-local.txt").write_text("fsm\n")
     code, printed = tick()
     check((code, last_entry()["state"]), (0, "done"),
@@ -2979,18 +2795,14 @@ out = "experiments/pooled-members"
           "the driver got the host's paths and the manifest")
 
     # A reduce phase: waits for the other host, gathers both output sets into
-    # <collected>/<host>/, runs both reductions, and repeats nothing on rerun.
+    # <collected>/<host>/, runs the reduction, and repeats nothing on rerun.
     # The peer is a second local tree: its queue is read through run_shell and
     # its outputs pulled through source_root, the two seams to a lab host.
     red_dir = queue_root / "reducer"
     red_dir.mkdir()
     (red_dir / "stub_reduce.py").write_text(STUB_RUNNER)
-    joint_dir = queue_root / "jointer"
-    joint_dir.mkdir()
-    (joint_dir / "stub_joint.py").write_text(STUB_RUNNER)
-    red_calls, joint_calls = red_dir / "calls.txt", joint_dir / "calls.txt"
+    red_calls = red_dir / "calls.txt"
     C.REDUCE_CMD = f"{sys.executable} {red_dir / 'stub_reduce.py'}"
-    C.JOINT_CMD = f"{sys.executable} {joint_dir / 'stub_joint.py'}"
     peer = queue_root / "peer"
     (peer / "experiments" / "rx" / "fp" / "s2").mkdir(parents=True)
     (peer / "experiments" / "rx" / "fp" / "s2" / "fp.tsv").write_text("1\n")
@@ -3025,7 +2837,6 @@ collected = "experiments/rx-collected"
 out = "experiments/rx-reduced"
 jobs = 2
 pooled_balls = true
-joint = true
 """)
         git(repo, "add", "experiments/reduced/campaign.toml")
         git(repo, "commit", "-q", "--no-verify", "-m", "reduced campaign")
@@ -3037,10 +2848,9 @@ joint = true
         check(code, 0, f"a reduce campaign is enqueued: {enqueued.getvalue()}")
         (repo / "experiments" / "reduced" / "members").mkdir(parents=True)
         (repo / "experiments" / "reduced" / "design.toml").write_text(
-            "draws = 1\n")
+            "# design\n")
         (repo / "experiments" / "rx" / "fp" / "s1").mkdir(parents=True)
         (repo / "experiments" / "rx" / "fp" / "s1" / "fp.tsv").write_text("1\n")
-        (repo / "scripts" / "joint_measures.py").parent.mkdir(exist_ok=True)
         code, printed = tick()
         check((code, last_entry()["phase"]), (0, 1),
               f"the pool phase, narrowed to the peer, is skipped here: {printed}")
@@ -3055,9 +2865,9 @@ joint = true
         code, printed = tick(dry_run=True)
         check_true(code == 0 and "not ready: av2 has no entry" in printed
                    and "would gather: rsync -a --delete" in printed
-                   and "would run: " + C.JOINT_CMD in printed
+                   and "would run: " + C.REDUCE_CMD in printed
                    and not red_calls.exists(),
-                   f"a dry run names the wait, the gathers and both steps, "
+                   f"a dry run names the wait, the gathers and the reduction, "
                    f"and runs none: {printed}")
 
         peer_entry = C.new_entry(C.load_campaign("reduced", repo), "av2", 3,
@@ -3092,20 +2902,16 @@ joint = true
               "experiments/rx-collected experiments/rx-reduced --jobs 2 "
               "--pooled-balls",
               "pooled_reduce.py reads the gathered tree")
-        check(joint_calls.read_text().strip(),
-              "experiments/reduced/design.toml experiments/reduced/members "
-              "experiments/rx-collected experiments/rx-reduced/joint",
-              "and joint_measures.py runs after it")
         progress = C.read_reduce_progress(
             repo / "experiments" / "rx-reduced" / "done.csv")
-        check(sorted(progress), ["gather", "joint", "reduce"],
+        check(sorted(progress), ["gather", "reduce"],
               "each finished step has a progress row")
-        manifest = json.loads((repo / C.COMPARE_MANIFEST_DIR
+        manifest = json.loads((repo / C.PHASE_MANIFEST_DIR
                                / "reduced.reduce.json").read_text())
         check((manifest["kind"], manifest["planned"], manifest["out"],
                bool(manifest["finished"])),
-              ("reduce", 3, "experiments/rx-reduced/done.csv", True),
-              "and the manifest status reads plans three steps")
+              ("reduce", 2, "experiments/rx-reduced/done.csv", True),
+              "and the manifest status reads plans two steps")
 
         def rerun() -> tuple:
             again = last_entry()
@@ -3115,8 +2921,7 @@ joint = true
 
         code, printed = rerun()
         check((code, last_entry()["state"],
-               len(red_calls.read_text().splitlines()),
-               len(joint_calls.read_text().splitlines())), (0, "done", 1, 1),
+               len(red_calls.read_text().splitlines())), (0, "done", 1),
               f"a rerun over unchanged inputs repeats no reduction: {printed}")
 
         (peer / "experiments" / "rx" / "fp" / "s2" / "more.tsv").write_text("2\n")
@@ -3127,15 +2932,13 @@ joint = true
               f"a failing reduction spends an attempt: {printed}")
         check_true("reduce exited 3" in entry["last_error"],
                    f"naming the step: {entry['last_error']!r}")
-        check((len(red_calls.read_text().splitlines()),
-               len(joint_calls.read_text().splitlines())), (2, 1),
-              "new peer output reran the reduction, and the joint step waited")
+        check(len(red_calls.read_text().splitlines()), 2,
+              "new peer output reran the reduction")
         (red_dir / "exit-code").unlink()
         code, printed = tick()
         check((code, last_entry()["state"],
-               len(red_calls.read_text().splitlines()),
-               len(joint_calls.read_text().splitlines())), (0, "done", 3, 2),
-              f"the retry runs both steps over the new inputs: {printed}")
+               len(red_calls.read_text().splitlines())), (0, "done", 3),
+              f"the retry reduces the new inputs: {printed}")
         check_true((collected / "av2" / "fp" / "s2" / "more.tsv").is_file(),
                    "with the peer's new file gathered")
 
@@ -3548,11 +3351,10 @@ check_true(C.build_parser().parse_args(
 
 # ── Archived declarations ─────────────────────────────────────────────────────
 #
-# Every tracked campaign.toml written before the hosts file binds seeds to
-# av1, av2 or av3 by name, and must load as before so an archived campaign
-# reproduces. One with a top-level `seeds` names no host and loads as such.
-archived = sorted((C.REPO_ROOT / "experiments").glob("*/campaign.toml"))
-check_true(len(archived) >= 10, "the archive holds declarations to check")
+# The journal campaign's declarations must load from the current code. An
+# older declaration loads only from the commit its provenance records.
+archived = sorted((C.REPO_ROOT / "experiments").glob("*journal*/campaign.toml"))
+check_true(len(archived) >= 4, "the journal declarations are found")
 for path in archived:
     style = ("seeds" if "seeds" in C.tomllib.loads(path.read_text())
              else "split")
@@ -3651,20 +3453,24 @@ phases = [ { profile = "journal-subject", seeds = "0-4" } ]
 name = "split"
 branch = "feat/split"
 [[phases]]
-kind = "compare"
-pairs = "p-{host}.csv"
-out = "o-{host}.csv"
+kind = "fingerprint"
+subjects = "s-{host}.txt"
+members = "m"
+work = "w"
+out = "o-{host}"
 hosts = ["av2", "av7"]
 """)
     check_true("unknown host(s) av7" in got,
-               f"a compare phase's hosts are checked against the file ({got!r})")
+               f"a fingerprint phase's hosts are checked against the file ({got!r})")
     write_declaration(seeds_root, "split", """
 name = "split"
 branch = "feat/split"
 [[phases]]
-kind = "compare"
-pairs = "p-{host}.csv"
-out = "o-{host}.csv"
+kind = "fingerprint"
+subjects = "s-{host}.txt"
+members = "m"
+work = "w"
+out = "o-{host}"
 hosts = ["av2"]
 """)
     check(C.load_campaign("split", seeds_root)["phases"][0]["hosts"], ["av2"],
@@ -3907,7 +3713,7 @@ phases = [ { profile = "journal-subject", jobs = 1 } ]
             "path": flow_root / "x.toml", "state": "queued"}
     cmp_phase = {"kind": "compare", "name": "cmp", "hosts": None}
     with contextlib.redirect_stdout(io.StringIO()):
-        C.tick_compare_phase(skip, {"phases": [cmp_phase]}, cmp_phase, 0,
+        C.tick_unseeded_phase(skip, {"phases": [cmp_phase]}, cmp_phase, 0,
                              repo, argparse.Namespace(dry_run=False))
     check((skip["state"], "reassigned entry" in skip["log"][-1]),
           ("done", True), "a reassigned entry skips an unseeded phase")
@@ -4043,8 +3849,8 @@ gato = 60
     check_true("--aurus-root" not in C.phase_command(ran, [0], "h1"),
                "a host with no aurus key leaves it to $PEREDUR_AURUS_ROOT")
 
-    # Status reads the phase from its manifest, like a compare phase.
-    record = C.campaigns_from_compare_manifests([{
+    # Status reads the phase from its manifest, like a fingerprint phase.
+    record = C.campaigns_from_phase_manifests([{
         "file": "experiments/compare-manifests/aurus-x.baseline.json",
         "kind": "aurus", "out": "experiments/aurus-x-out/aurus_results.csv",
         "planned": 8, "hostname": "h1", "git": {"branch": "b", "head": "h"},

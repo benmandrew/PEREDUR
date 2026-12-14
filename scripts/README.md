@@ -13,15 +13,13 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `run_experiments.py` | Runs one phase of a sweep on one host and appends rows to the results CSV. Vendored into every campaign archive. |
 | `score_curves.py` | Scores one finished run's accumulated repairs as curves over time (solutions, ideal, maximal and maximal-ideal, plus time to first repair). |
 | `climb_free.py` | Rebuilds the run a run with `[filters] climb_output` on would have been with the climb off: its output from `accumulated/maximal-preclimb.tsv`, its index without the climb's rows, and its wall time and `ltlsynt` execs from `run.json` (schema 88 and later), so `score_curves.py` reads the climb-free curves. `--against` compares the rebuild with a real climb-free run. |
-| `compare_pairs.py` | Runs `compare` once per row of a planned pair list, under a memory and wall cap. What a `kind = "compare"` phase runs. |
 | `pool_members.py` | Pools each subject's repairs over its seeds and arms into distinct nodes. Run locally after `collect`, or on a host by a `kind = "pool"` phase. |
-| `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words and plans the pairs a compare phase decides. What a `kind = "fingerprint"` phase runs. |
+| `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words. What a `kind = "fingerprint"` phase runs. |
 | `draw_black.py` | Draws lasso words that satisfy random repairs through `black`. `fingerprint_members.py` calls it. |
 | `fpdraw.cpp` | Source of the `fpdraw` tool that `fingerprint_members.py` calls to write and evaluate words. It is outside the default build: `cmake --build build-release --target fpdraw`. |
 | `catalogue.py` | Checks and renders `experiments/catalogue.toml`, which records what each result set under `experiments/` is: the paper it serves, the question, whether it is cited or superseded, and where it lives. `check` fails on an uncatalogued entry; `render` writes `experiments/CATALOGUE.md`. |
-| `pooled_design.py` | Reads the TOML design of a pooled pass (arms, seeds, contrasts) that `pool_members.py`, `fingerprint_members.py` and `pooled_reduce.py` share. |
-| `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints and verdicts to strength and ball-radii tables, with Holm-corrected signed-rank tests. Run locally, or on a host by a `kind = "reduce"` phase. |
-| `joint_measures.py` | Computes accepted-trace share and joint-front reach from the same inputs as `pooled_reduce.py`, with signed-rank tests and Hodges–Lehmann shifts, and with `--half-control` each arm's odd-against-even seed-half reach control. Run locally, or on a host by a `kind = "reduce"` phase with `joint = true`. |
+| `pooled_design.py` | Reads the TOML design of a pooled pass (arms, seeds, contrasts) that `pool_members.py` and `pooled_reduce.py` share. |
+| `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints to ball-radii tables, with Holm-corrected signed-rank tests. Run locally, or on a host by a `kind = "reduce"` phase. |
 | `gen_configs.py` | Writes the config tree a sweep runs over. Vendored likewise. |
 | `merge_experiments.py` | Joins per-host CSVs on `KEY_FIELDS`, keeping one row per key. Vendored likewise. |
 | `common.py` | Helpers several scripts share: `write_manifest`, `git_field`, `load_nodes` and `lean_output`. A script vendored into a campaign archive takes it along. |
@@ -64,7 +62,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_archive_campaign.py` | Covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell. |
 | `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
-| `test_pooled.py` | Covers the pooled pass: `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
+| `test_pooled.py` | Covers the pooled pass: `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
 | `test_score_curves.py` | Covers `score_curves.py`'s reading of a run directory, with `compare` and `maximal` stubbed. |
 | `test_climb_free.py` | Covers `climb_free.py` against hand-written climbed and climb-free run directories. |
 | `test_experiment_paths.py` | Covers the profiles, the resume key, the provenance columns and the run harness in `run_experiments.py`, and the sweeps of `gen_configs.py`. |
@@ -376,34 +374,11 @@ root = "/home/benandrew/projects/counter"
 confine = { cpus = "0-15", memory_max = "24G" }
 ```
 
-`cpus` is a `taskset -c` list (`"0-15"`, `"0-7,16-23"`; no strides) and `memory_max` a systemd size (a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix, or a percentage such as `"50%"`). Either may be given alone. The tick then launches the runner as `systemd-run --user --scope -q --collect --unit peredur-<entry>-p<phase> -p MemoryMax=24G -p MemorySwapMax=0 taskset -c 0-15 python3 scripts/run_experiments.py …`, with only the parts whose key is set, so the cap covers the runner and every engine process under it with no swap. A host without the key launches exactly as before. Compare, fingerprint, pool and reduce phases are confined the same way, so a compare pass can share a host; their `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py` or, for a reduce phase, its rsync, `pooled_reduce.py` and `joint_measures.py` take the runner's place in the command. Any of these phases may carry its own flat `confine` table, which replaces the host's on whichever host runs it; `confine = {}` runs that phase unconfined. The load refuses an unknown key and a malformed or zero value. `enqueue` freezes the host's confine into the entry.
+`cpus` is a `taskset -c` list (`"0-15"`, `"0-7,16-23"`; no strides) and `memory_max` a systemd size (a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix, or a percentage such as `"50%"`). Either may be given alone. The tick then launches the runner as `systemd-run --user --scope -q --collect --unit peredur-<entry>-p<phase> -p MemoryMax=24G -p MemorySwapMax=0 taskset -c 0-15 python3 scripts/run_experiments.py …`, with only the parts whose key is set, so the cap covers the runner and every engine process under it with no swap. A host without the key launches exactly as before. Fingerprint, pool and reduce phases are confined the same way, so such a pass can share a host; their `fingerprint_members.py`, `pool_members.py` or, for a reduce phase, its rsync and `pooled_reduce.py` take the runner's place in the command. Any of these phases may carry its own flat `confine` table, which replaces the host's on whichever host runs it; `confine = {}` runs that phase unconfined. The load refuses an unknown key and a malformed or zero value. `enqueue` freezes the host's confine into the entry.
 
 The CPU set goes through `taskset`, not `-p AllowedCPUs=`, because the lab hosts' user systemd managers have no cpuset controller: `AllowedCPUs` is accepted and silently ignored there, and the runner still sees every CPU.
 
-A phase's `kind` is `run`, the default, `aurus`, `compare`, `fingerprint`, `pool` or `reduce`.
-
-A `compare` phase runs `compare` over a pair list planned in advance, through
-`compare_pairs.py`. It is not seed-split: each host runs the pair file its own
-`pairs` path names, so it refuses `profile`, `sweeps`, `specs` and every other
-key not shown here. `{host}` in `pairs` or `out` becomes the host's name, and
-either path may be absolute or relative to the checkout:
-
-```toml
-[[phases]]
-name = "subsumption"                      # default: compare
-kind = "compare"
-pairs = "experiments/rq2/pairs-{host}.csv"   # id,a_path,b_path
-out = "experiments/rq2/subsumption-{host}.csv"
-jobs = 28              # pairs in flight
-black_timeout = 300    # compare --timeout, per solver call
-wall_timeout = 700     # outer timeout per pair
-vmem_kb = 8000000      # ulimit -v per pair
-hosts = ["av1", "av3"] # optional; an array of host names from the hosts file
-```
-
-A campaign of compare phases alone declares no seeds and runs on the hosts
-`enqueue --host` names. The budgets default to `compare_pairs.DEFAULTS`
-and are always stated on the command line.
+A phase's `kind` is `run`, the default, `aurus`, `fingerprint`, `pool` or `reduce`.
 
 A declaration written before the hosts file binds seeds to hosts by name instead, with `hosts = { av2 = "0-99", av3 = "100-199" }` at the top level, a host-keyed `confine = { av2 = { cpus = "0-15" } }`, and an optional `hosts` table per phase. It loads and runs as before, provided the hosts file names every host it uses; mixing that table with `seeds` keys is refused by name. The rest of this paragraph and the next describe that form.
 
@@ -457,37 +432,8 @@ stage also refuses a checkout ahead of the pushed commit.
 
 ### Launching
 
-A campaign is launched by `enqueue`, described under the queue below. `enqueue` takes no seed range except through `--split`: it splits the seeds `campaign.toml` declares over the hosts it is given, and records the split in `experiments/<name>/assignment.toml`. A compare phase runs
-as a `compare_pairs.py` command over that host's pair list; `tick --dry-run`
-prints it.
-
-### Comparing planned pairs
-
-```sh
-# What a compare phase runs on av1
-python3 scripts/compare_pairs.py experiments/rq2/pairs-av1.csv \
-    experiments/rq2/subsumption-av1.csv --jobs 28 --black-timeout 300 \
-    --wall-timeout 700 --vmem-kb 8000000 \
-    --manifest experiments/compare-manifests/<campaign>.subsumption.json
-```
-
-One `compare --repairs <a> --ideals <b> --timeout <black>` call per pair
-(`--timeout` is seconds per solver direction, default 20), each
-through two temporary directories of one symlink, under `ulimit -v` and
-`timeout <wall>`. It appends `id,relation,rc,secs` per pair, where `relation`
-is `a` relative to `b` (`weaker` means `b` strictly implies `a`), `undecided`
-for a solver or wall timeout, and `error` where no relation was printed. An id
-already in the output is skipped. It exits 0 only when every id in the pair
-list has a row, so a killed or partial pass is retried rather than marked done.
-`compare` and the black and Spot paths default to this checkout's
-`build-release`, which is the build the tick has just verified. A tick refuses
-the phase by name where the host's pair list is missing.
-`PEREDUR_COMPARE_PAIRS_CMD` overrides the command, for a test.
-
-A fourth pair-list column, `dirs` (`fwd`, `rev` or `both`), is passed to
-`compare` as `COMPARE_DIRECTIONS` and adds `a_implies_b,b_implies_a` to the
-output: `1` or `0` from compare's `DIR` line, `?` for a queried direction
-with no answer, `0` for one not queried.
+A campaign is launched by `enqueue`, described under the queue below. `enqueue` takes no seed range except through `--split`: it splits the seeds `campaign.toml` declares over the hosts it is given, and records the split in `experiments/<name>/assignment.toml`. An unseeded
+phase runs its script over that host's inputs; `tick --dry-run` prints it.
 
 ### Fingerprinting pooled members
 
@@ -495,26 +441,18 @@ with no answer, `0` for one not queried.
 # What a fingerprint phase runs on av2
 python3 scripts/fingerprint_members.py experiments/x/subjects-av2.txt \
     experiments/x/members experiments/x-work experiments/x-out/fp \
-    --pairs experiments/x-work/pairs-av2.csv --words 32768 --seed 3 \
-    --workers 8 --black-timeout 30 --design experiments/x/design.toml \
+    --words 32768 --seed 3 --workers 8 --black-timeout 30 \
     --manifest experiments/compare-manifests/<campaign>.fingerprint.json
 ```
 
 Per subject: node files and the members' LTL go under the work directory,
 black's lasso words (`scripts/draw_black.py`, through `build-release/fpdraw ltl`) and
-every node's fingerprint (`fpdraw eval`) under the output directory, and the
-word-pruned pair list `<work>/<subject>/pairs.csv` with a `dirs` column for
-the compare phase after it. Progress is one row per finished subject in
-`<out>/done-<subjects stem>.csv`, and a rerun resumes from it. It exits 0 only
-when every subject is done. `PEREDUR_FINGERPRINT_CMD` overrides the command,
+every node's fingerprint (`fpdraw eval`) into `<out>/<subject>/fp.tsv`.
+Progress is one row per finished subject in `<out>/done-<subjects stem>.csv`.
+A subject is done once its `fp.tsv` exists, so a rerun resumes at the first
+subject without one. It exits 0 only when every subject is done. `PEREDUR_FINGERPRINT_CMD` overrides the command,
 for a test. The `kind = "fingerprint"` declaration is in
 `docs/dev/campaigns.md`.
-
-`--design` reads a pooled design (`scripts/pooled_design.py` documents the
-TOML) and narrows each subject's plan to the pairs its contrasts need. A
-sampled subject's draw orders are written to
-`<out>/<subject>/order-<scheme>__<level>.txt`. Without it, every pair with an
-open direction is planned.
 
 ### Pooling members and reducing a pooled pass
 
@@ -552,14 +490,9 @@ the output. Each finished subject appends a row to
 exit is 1 if any subject failed. `PEREDUR_POOL_CMD` overrides the command, for
 a test; the `kind = "pool"` declaration is in `docs/dev/campaigns.md`.
 
-`pooled_reduce.py` refuses a subject whose verdict rows differ from the plan it
-re-derives from the design and the fingerprints. It writes
-`strength/contrasts.csv` (frontier sizes and net subsumption under the
-`decided`, `imp` and `non` readings of an undecided direction, or ratio
-estimates with 95% half-widths for a sampled subject), `strength/relations.csv`,
-`strength/summary.txt` (an exact signed-rank test per contrast over subjects,
-Holm-corrected within each `family`) and, unless `--no-balls`,
-`ball-radii/prc-k<K>.csv` and `report-k<K>.txt`. `--match` seeds the
+`pooled_reduce.py` reads each subject's `fp.tsv` and, unless `--no-balls` or
+`--pooled-only`, writes `ball-radii/prc-k<K>.csv` and `report-k<K>.txt`, with
+an exact signed-rank test per contrast over subjects. `--match` seeds the
 subsampling of a ball unit's groups to its smallest one.
 
 The per-run ball radii read one run's members as a group, and a group with K
@@ -574,8 +507,7 @@ one's size, `--pooled-draws` times, with the contrast and controls on the same
 samples in each draw. `pooled.csv` holds the mean and SD over draws of `b_in_a` (the share of
 b inside a's region), `a_in_b` and both controls, per subject, contrast and K;
 `report-k<K>.txt` tests each over subjects, Holm-corrected within a family.
-`--pooled-only` writes that directory alone and skips strength and the
-per-run radii. `--jobs` runs the (subject, contrast) tasks in parallel.
+`--pooled-only` writes that directory alone and skips the per-run radii. `--jobs` runs the (subject, contrast) tasks in parallel.
 
 ### The queue
 
@@ -727,10 +659,10 @@ from the checkout's current branch is flagged with `!`, and one launched off a
 binary built dirty — which needs `--allow-stale-binary`, so its rows name a
 commit they did not come from — is flagged with `*` on BINARY.
 
-A compare phase is a `compare:<campaign>.<phase>` row, read from its manifest
-under `experiments/compare-manifests/`. ROWS is the output CSV's rows against
-the pair list's length, STALE is the output's age, BINARY is `compare`'s commit,
-and a `compare_pairs.py` naming that manifest counts as running.
+A fingerprint, pool, reduce or aurus phase is a `<kind>:<campaign>.<phase>`
+row, read from its manifest under `experiments/compare-manifests/`. ROWS is
+its progress against the plan, and a phase script naming that manifest counts
+as running.
 
 An unreachable host prints a row saying so rather than aborting the poll, and
 sets a non-zero exit status, so a wrapper can tell a full poll from a partial
@@ -761,7 +693,7 @@ With no `--host`, `collect` pulls from every host in the hosts file. It also app
 `collect --outputs NAME` reads none of `--profile`, `--csv` or
 `--results-dir`. It pulls each host's `experiments/NAME/` whole into
 `experiments/NAME/<host>/` and joins nothing, for fingerprint
-and compare passes whose outputs are a tree. A host with no files is
+and aurus passes whose outputs are a tree. A host with no files is
 INCOMPLETE.
 
 `collect` rsyncs each host's per-run tree and results CSV back and merges them
@@ -824,7 +756,7 @@ python3 scripts/archive_campaign.py close --check experiments/<campaign> [--no-o
 ```sh
 python scripts/test_campaign.py
 python scripts/test_archive_campaign.py
-python scripts/test_pooled.py           # the pool, fingerprint and compare phases
+python scripts/test_pooled.py           # the pool, fingerprint and reduce phases
 ```
 
 A plain script with no pytest dependency, like `test_experiment_paths.py`. It

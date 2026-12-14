@@ -17,7 +17,7 @@ Detail lives in `docs/dev/`. Read the file covering an area before changing it. 
 | `docs/dev/psp.md` | Language, What the language leaves out, The chain patterns, Lowering, Against the Dwyer table, Precedence after Q, File format, Measured orders, Implication rule, Operators, Gutting, Mechanisms on PSP, Corpus (Hand-written subjects, SYNTECH17, Seeded corpus), Lean proofs, Out of scope |
 | `docs/dev/performance.md` | Cache keys, Scoring dispatch, Per-generation gate, Implication prefilter, Implication residual query, Implication model probe, Satisfiability route, Decomposition re-ask, Controller-store gate, Tool subprocesses, Spot fork server, Symbolic realizability backend, Solver calls by mechanism, Profiling |
 | `docs/dev/config-and-provenance.md` | Config keys, Commit provenance, Run manifest schema versions, Where the campaign records are, Config vintage (including retired keys) |
-| `docs/dev/campaigns.md` | Campaigns (the operating manual for `scripts/campaign.py`), The declaration (Declared arms), Staging a host, Launching, Compare phases, Fingerprint phases, Reduce phases, Reading a run, The binary freshness gate, The queue, A tick stages its own branch, Collecting and closing, Large outputs, Testing this |
+| `docs/dev/campaigns.md` | Campaigns (the operating manual for `scripts/campaign.py`), The declaration (Declared arms), Staging a host, Launching, Fingerprint phases, Reduce phases, Reading a run, The binary freshness gate, The queue, A tick stages its own branch, Collecting and closing, Large outputs, Testing this |
 | `docs/dev/testing.md` | Tests, Python tests, Fuzzing, Coverage |
 | `docs/dev/tooling.md` | Build, Lint & Format, Docs |
 | `docs/dev/packaging.md` | External tools, Packaging |
