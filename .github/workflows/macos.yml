@@ -12,10 +12,21 @@ name: macOS
 # 2026-12, where at 16-24 minutes it was two to three times the slowest Linux
 # job and so set the wait for every pull request it ran on. On the push, a
 # Darwin break is found one merge late rather than one week late.
+#
+# A pull request that changes the compile flags runs it too. Apple clang reads
+# warnings its own way, and under -Werror a new flag breaks this build alone:
+# #362 added -Wcast-qual, which macOS's WIFEXITED trips, and the break was
+# found only on main. Such pull requests are rare, so the wait stays rare.
 on:
   schedule:
     - cron: "0 4 * * 0"
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "cmake/**"
+      - ".github/workflows/macos.yml"
   push:
     branches: [main]
     paths:

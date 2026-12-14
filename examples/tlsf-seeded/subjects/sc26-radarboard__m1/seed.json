@@ -1,0 +1,15 @@
+{
+  "base": "sc26-radarboard",
+  "cluster": "tsl_paper/radarboard",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[2] ;; GUARANTEE[10] ;; GUARANTEE[3] ;; GUARANTEE[13]",
+  "edits": "swap-signal,swap-signal,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((p0p0eq0counter0f1dinc0f1denemycount1b1b) <-> (u0xcoord0f1dinccoord0xcoord1b)) ;; G((p0p0eq0counter0f1dinc0f1denemycount1b1b) <-> (u0outy0ycoord)) ;; G(((p0p0eq0counter0f1dinc0f1denemycount1b1b) & (p0p0eq0xcoord0f1ddec0f1dsizex1b1b)) <-> (u0ycoord0f1dinccoord0ycoord1b)) ;; G(((p0p0eq0counter0f1dinc0f1denemycount1b1b) & (!(p0p0ismiddel0xcoord0ycoord))) <-> (u0color0tmpcolor))",
+  "after": "G((p0p0eq0counter0f1dinc0f1denemycount1b1b) <-> (u0tmpcolor0buffercolor)) ;; G((p0p0eq0counter0f1dinc0f1denemycount1b1b) <-> (u0xcoord0f1dinccoord0xcoord1b)) ;; G(((p0p0eq0counter0f1dinc0f1denemycount1b1b) & (!(p0p0eq0xcoord0f1ddec0f1dsizex1b1b))) <-> (u0ycoord0f1dinccoord0ycoord1b)) ;; G(((p0p0eq0counter0f1dinc0f1denemycount1b1b) & (!(p0p0ismiddel0xcoord0ycoord))) <-> (!(u0color0tmpcolor)))",
+  "base_path": "examples/syntcomp26/lowered/radarboard.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -8,22 +8,24 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "genetic/pipeline.hpp"
 #include "genetic/random_source.hpp"
+
+struct Config;
 
 namespace tlsf {
 
 /// Runs the TLSF genetic-repair pipeline on the specification at @p input_path.
 ///
 /// Parses the input (a basic-TLSF document), evolves a population of
-/// `cfg.population_size` candidates for `cfg.generations` rounds under the TLSF
-/// fitness, filters, and genetic operators, collects the realizable survivors
-/// (deduplicated), and writes each to `<output_dir>/repair_N.tlsf` with a
-/// sidecar `<output_dir>/repair_N.fitness.json` recording its fitness. Progress
-/// and a summary line are printed to stdout. A final implication pass reduces
-/// the survivors to the maximal ones before they are written, unless
-/// `cfg.run_implication_filter` is unset.
+/// `cfg.genetic.population_size` candidates for `cfg.genetic.generations`
+/// rounds under the TLSF fitness, filters, and genetic operators, collects the
+/// realizable survivors (deduplicated), and writes each to
+/// `<output_dir>/repair_N.tlsf` with a sidecar
+/// `<output_dir>/repair_N.fitness.json` recording its fitness. Progress and a
+/// summary line are printed to stdout. A final implication pass reduces the
+/// survivors to the maximal ones before they are written, unless
+/// `cfg.filters.run_implication` is unset.
 ///
 /// @param input_path    Path to the input TLSF file.
 /// @param output_dir    Existing directory for the repair outputs.

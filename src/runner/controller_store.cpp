@@ -375,7 +375,7 @@ std::optional<std::string> RealizabilityChecker::assumption_automaton(
     const ReuseQuery& query) {
     const std::string key = ids_key(query.m_assumptions);
     {
-        std::scoped_lock lock(m_reuse_mutex);
+        const std::scoped_lock lock(m_reuse_mutex);
         const auto found = m_assumption_automata.find(key);
         if (found != m_assumption_automata.end()) {
             return found->second;
@@ -397,7 +397,7 @@ std::optional<std::string> RealizabilityChecker::assumption_automaton(
                result.m_output.rfind("HOA:", 0) == 0) {
         automaton = result.m_output;
     }
-    std::scoped_lock lock(m_reuse_mutex);
+    const std::scoped_lock lock(m_reuse_mutex);
     record_exec<ControllerReuseStats>(result, SolverTool::ControllerCheck);
     ControllerReuseStats::n_execs++;
     SolverCallStats::record_call(SolverTool::ControllerCheck);
@@ -413,7 +413,7 @@ std::optional<std::string> RealizabilityChecker::assumption_automaton(
 std::optional<std::string> RealizabilityChecker::negation_automaton(
     const std::string& formula) {
     {
-        std::scoped_lock lock(m_reuse_mutex);
+        const std::scoped_lock lock(m_reuse_mutex);
         const auto found = m_negation_automata.find(formula);
         if (found != m_negation_automata.end()) {
             return found->second;
@@ -429,7 +429,7 @@ std::optional<std::string> RealizabilityChecker::negation_automaton(
         result.m_output.rfind("HOA:", 0) == 0) {
         automaton = result.m_output;
     }
-    std::scoped_lock lock(m_reuse_mutex);
+    const std::scoped_lock lock(m_reuse_mutex);
     record_exec<ControllerReuseStats>(result, SolverTool::ControllerCheck);
     ControllerReuseStats::n_execs++;
     SolverCallStats::record_call(SolverTool::ControllerCheck);
@@ -446,7 +446,7 @@ RealizabilityChecker::product_for(
     const ReuseQuery& query) {
     const std::string key = ids_key(query.m_assumptions);
     {
-        std::scoped_lock lock(m_reuse_mutex);
+        const std::scoped_lock lock(m_reuse_mutex);
         const auto found = controller->m_products.find(key);
         if (found != controller->m_products.end()) {
             return found->second;
@@ -466,7 +466,7 @@ RealizabilityChecker::product_for(
             {autfilt_path(), "--product=" + controller->m_path, "-"},
             *assumptions, reuse_exec_budget());
         {
-            std::scoped_lock lock(m_reuse_mutex);
+            const std::scoped_lock lock(m_reuse_mutex);
             record_exec<ControllerReuseStats>(result,
                                               SolverTool::ControllerCheck);
             ControllerReuseStats::n_execs++;
@@ -482,7 +482,7 @@ RealizabilityChecker::product_for(
             return nullptr;
         }
     }
-    std::scoped_lock lock(m_reuse_mutex);
+    const std::scoped_lock lock(m_reuse_mutex);
     if (controller->m_products.size() >= k_products_per_controller) {
         controller->m_products.clear();
     }
@@ -493,7 +493,7 @@ RealizabilityChecker::product_for(
 
 std::vector<std::shared_ptr<RealizabilityChecker::StoredController>>
 RealizabilityChecker::reuse_candidates(const ReuseQuery& query) {
-    std::scoped_lock lock(m_reuse_mutex);
+    const std::scoped_lock lock(m_reuse_mutex);
     const auto bucket = m_controllers.find(query.m_scope);
     if (bucket == m_controllers.end()) {
         return {};
@@ -531,7 +531,7 @@ bool RealizabilityChecker::product_meets(ControllerProduct& product,
                                          int guarantee,
                                          const std::string& formula) {
     {
-        std::scoped_lock lock(m_reuse_mutex);
+        const std::scoped_lock lock(m_reuse_mutex);
         const auto found = product.m_verdicts.find(guarantee);
         if (found != product.m_verdicts.end()) {
             ControllerReuseStats::n_verdict_hits++;
@@ -554,7 +554,7 @@ bool RealizabilityChecker::product_meets(ControllerProduct& product,
     const bool decided = !result.m_timed_out && result.m_exit_code == 0 &&
                          result.m_output.rfind('<', 0) == 0;
     const bool empty = decided && result.m_output == "<>\n";
-    std::scoped_lock lock(m_reuse_mutex);
+    const std::scoped_lock lock(m_reuse_mutex);
     record_exec<ControllerReuseStats>(result, SolverTool::ControllerCheck);
     ControllerReuseStats::n_execs++;
     SolverCallStats::record_call(SolverTool::ControllerCheck);
@@ -591,7 +591,7 @@ bool RealizabilityChecker::controller_realizes(const ReuseQuery& query) {
                 return product_meets(*product, query.m_guarantees[position],
                                      query.m_guarantee_formulas[position]);
             })) {
-            std::scoped_lock lock(m_reuse_mutex);
+            const std::scoped_lock lock(m_reuse_mutex);
             ControllerReuseStats::n_hits++;
             return true;
         }
@@ -619,7 +619,7 @@ void RealizabilityChecker::store_controller(const ReuseQuery& query,
     if (controller->m_path.empty() || !write_file(controller->m_path, hoa)) {
         return;
     }
-    std::scoped_lock lock(m_reuse_mutex);
+    const std::scoped_lock lock(m_reuse_mutex);
     auto& bucket = m_controllers[query.m_scope];
     bucket.push_back(std::move(controller));
     if (bucket.size() > k_controllers_per_scope) {
@@ -631,7 +631,7 @@ void RealizabilityChecker::store_controller(const ReuseQuery& query,
 bool RealizabilityChecker::settled_by_controller(const ReuseQuery& query,
                                                  const std::string& cache_key) {
     const bool realized = controller_realizes(query);
-    std::scoped_lock lock(m_cache_mutex);
+    const std::scoped_lock lock(m_cache_mutex);
     if (!realized) {
         n_cache_misses++;
         SolverCallStats::record_call(SolverTool::Ltlsynt);
@@ -652,10 +652,12 @@ RealizabilityChecker::ReuseQuery RealizabilityChecker::reuse_query(
     const std::vector<int>& guarantees) const {
     ReuseQuery query{scope, assumptions, guarantees, {}, {}};
     for (const int conjunct_id : assumptions) {
-        query.m_assumption_formulas.push_back(m_conjunct_formulas[conjunct_id]);
+        query.m_assumption_formulas.push_back(
+            m_conjunct_formulas[static_cast<std::size_t>(conjunct_id)]);
     }
     for (const int conjunct_id : guarantees) {
-        query.m_guarantee_formulas.push_back(m_conjunct_formulas[conjunct_id]);
+        query.m_guarantee_formulas.push_back(
+            m_conjunct_formulas[static_cast<std::size_t>(conjunct_id)]);
     }
     return query;
 }

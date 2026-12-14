@@ -1,0 +1,15 @@
+{
+  "base": "st-ParkingModule_ParkingSpec_168",
+  "cluster": "ParkingModule",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[0] ;; asm[0] ;; gar[1] ;; gar[0]",
+  "edits": "flip-literal,drop-assumption,change-value,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(((mode = PARKING) & (driveMotor = STOP)) & (steeringMotor = STRAIGHT)) ;; (((status = PARALLEL) & (sideStatus = NONE)) & (color != GREEN)) ;; GF (mode = PARKED) ;; (((mode = PARKING) & (driveMotor != STOP)) & (steeringMotor = STRAIGHT))",
+  "after": "(((mode = PARKING) & (driveMotor != STOP)) & (steeringMotor = STRAIGHT)) ;; (dropped) ;; GF (mode = PARKING) ;; (((mode = PARKING) & (steeringMotor != STOP)) & (steeringMotor = STRAIGHT))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/ParkingModule_ParkingSpec_168.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,9 @@
+{
+  "off_warnlight_intent": "p0p0off02warnlight29intent",
+  "on_warnlight_intent": "p0p0on02warnlight29intent",
+  "warnlight_off": "p0b02warnlight29off",
+  "warnlight_on": "p0b02warnlight29on",
+  "warnlight_control_warnlight_turn_off": "u02warnlight29control0f1d2warnlight29turn2off1b",
+  "warnlight_control_warnlight_turn_on": "u02warnlight29control0f1d2warnlight29turn2on1b",
+  "warnlight_control_warnlight_control": "u02warnlight29control02warnlight29control"
+}

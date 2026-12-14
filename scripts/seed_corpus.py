@@ -1,23 +1,42 @@
 #!/usr/bin/env python3
-"""Seed unrealisable TLSF or PSP mutants from realisable bases.
+"""Seed unrealisable TLSF, PSP or Spectra mutants from realisable bases.
 
 The corpora follow the FRETISH sideways corpus
 (``experiments/2026-11-13-seeded-corpus``: ``seed.py --sideways``,
 ``probe.py`` and ``choose.py``). Each mutant O is a base B with 2 to 4 faults
 composed by ``sample-mutants --edit-sizes``: each step drops an assumption
 with odds 0.1, or else edits a guarantee slot drawn uniformly, and edits can
-stack on one slot. The faults are ``tlsf::seeded_edits`` for ``--lang tlsf``
-and ``psp::seeded_edits`` for ``--lang psp``. The filters run cheapest first:
+stack on one slot. With ``--assumptions-only`` (Spectra alone) every step
+instead edits an assumption slot drawn uniformly (``spectra::assumption_edits``:
+weakened, moved sideways or dropped), for the GR(1) repair tools, which only
+add assumptions; a base then needs one ``asm`` or more, and the default
+``--seed`` is ``ASSUMPTIONS_ONLY_SEED``, so this stratum's draws are
+independent of the guarantee stratum's. Its default ``--out`` and ``--work``
+are ``examples/spectra-assumption-seeded`` and
+``build-spectra-assumption-seeded``, so it never overwrites the guarantee
+stratum's corpus. A step is labelled by its slot in the base, even after an
+earlier step dropped an assumption. The faults are
+``tlsf::seeded_edits`` for ``--lang tlsf``,
+``psp::seeded_edits`` for ``--lang psp`` and ``spectra::seeded_edits`` for
+``--lang spectra``, whose mutants stay GR(1) ``.spectra`` files so that the
+GR(1) repair tools can read them. The filters run cheapest first:
 ``compare`` finds O strictly stronger than B or incomparable with it under the
 pair order (``--order pair``, the ``filters.implication_order`` default); O is
 unrealisable; every live guarantee-side conjunct of O is realisable alone
 under O's assumptions, so the conflict needs two or more; and the conjunction
 of O's sections or requirements is satisfiable. B is then O's known repair.
+For Spectra a guarantee is a ``gar`` constraint, not a TLSF conjunct of the
+lowering: a single keeps one ``gar`` and every ``asm``, monitor and define,
+so the entries the reader locks survive, and the conjunction is of the
+sections ``ltl`` lowers O to.
 
-The bases are the lines of ``bases.tsv`` in the corpus
-(``examples/<lang>-seeded``): id, path, cluster and source. A cluster is a
-system, whose bases are not independent. A base is seeded when it has 3 to 20
-live guarantee-side conjuncts, as in the FRETISH corpus, and gets
+The bases are the lines of ``--bases``, by default ``bases.tsv`` in the
+corpus (``examples/tlsf-seeded``; PSP and Spectra have no tracked corpus, so
+``--lang psp`` and ``--lang spectra`` need ``--bases``): id, path, cluster and
+source. A cluster is a system, whose bases are not independent. A base is
+seeded when it has ``--min-guarantees`` (TLSF 2, PSP 3 as in the FRETISH
+corpus, Spectra 2) to 20 live guarantee-side conjuncts (``gar`` constraints
+for Spectra), and gets
 ``--per-base`` candidates, each drawn with a seed derived from ``--seed`` and
 its id.
 
@@ -53,6 +72,7 @@ import csv
 import gzip
 import io
 import json
+import os
 import random
 import re
 import shutil
@@ -197,6 +217,135 @@ def psp_guarantees(path: Path, tools: Tools, timeout: int,
     return len(psp_live(json.loads(path.read_text())))
 
 
+# --- Spectra ----------------------------------------------------------------
+
+GAR = re.compile(r"\b(?:asm|assumption|gar|guarantee)\b[^;]*;")
+
+
+def spectra_blank(text: str) -> str:
+    """@p text with its comments and strings blanked to spaces, line breaks
+    kept, so that offsets still index @p text. The comments are those
+    ``src/spectra/parser.cpp`` removes, in its order: ``/* */``, then ``//``
+    and ``--`` to the end of the line."""
+    out = list(text)
+
+    def blank(start: int, end: int) -> None:
+        for k in range(start, end):
+            if out[k] != "\n":
+                out[k] = " "
+
+    pos = 0
+    while (start := text.find("/*", pos)) != -1:
+        end = text.find("*/", start + 2)
+        if end == -1:
+            break
+        blank(start, end + 2)
+        pos = end + 2
+    for marker in ("//", "--"):
+        line = "".join(out)
+        for m in re.finditer(re.escape(marker) + r"[^\n]*", line):
+            blank(m.start(), m.end())
+    for m in re.finditer(r'"[^"\n]*"', "".join(out)):
+        blank(m.start(), m.end())
+    return "".join(out)
+
+
+def spectra_imports(text: str) -> list[tuple[int, int, str]]:
+    """Each ``import "path"`` of @p text outside a comment: the span of the
+    quoted path, quotes included, and the path."""
+    out = []
+    path = re.compile(r'\s*"([^"\n]*)"')
+    for m in re.finditer(r"\bimport\b", spectra_blank(text)):
+        q = path.match(text, m.end())
+        if q:
+            out.append((q.start(1) - 1, q.end(), q.group(1)))
+    return out
+
+
+def spectra_rehome_imports(path: Path, base: Path) -> None:
+    """Points each import of @p path at the file the same import of @p base
+    names. SYNTECH files import their pattern library by a path relative to
+    their own directory, which a copy elsewhere would break: the Spectra
+    tools resolve it, though PEREDUR's reader only checks its name."""
+    targets = [(base.parent / p).resolve()
+               for _, _, p in spectra_imports(base.read_text())]
+    for t in targets:
+        if not t.is_file():
+            raise FileNotFoundError(f"{base} imports {t}, which is missing")
+    text = path.read_text()
+    spans = spectra_imports(text)
+    if len(spans) != len(targets):
+        raise ValueError(f"{path} has {len(spans)} imports, its base "
+                         f"{base} {len(targets)}")
+    for (a, b, _), t in reversed(list(zip(spans, targets))):
+        text = text[:a] + f'"{os.path.relpath(t, path.parent)}"' + text[b:]
+    path.write_text(text)
+
+
+def spectra_constraints(text: str) -> list[tuple[bool, int, int]]:
+    """Each ``asm`` or ``gar`` constraint of @p text: whether it is a
+    guarantee, and its span from the keyword to the closing ``;``."""
+    return [(m.group(0).split(None, 1)[0].startswith("g"), m.start(), m.end())
+            for m in GAR.finditer(spectra_blank(text))]
+
+
+def spectra_with_guarantee(text: str, keep: int) -> str:
+    """@p text with every ``gar`` dropped but the @p keep-th."""
+    gars = [(a, b) for g, a, b in spectra_constraints(text) if g]
+    out, pos = [], 0
+    for j, (a, b) in enumerate(gars):
+        if j != keep:
+            out.append(text[pos:a])
+            pos = b
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def spectra_singles(mutant: Path, work: Path) -> list[Path]:
+    text = mutant.read_text()
+    paths = []
+    for j in range(sum(g for g, _, _ in spectra_constraints(text))):
+        p = work / f"single{j}.spectra"
+        p.write_text(spectra_with_guarantee(text, j))
+        paths.append(p)
+    return paths
+
+
+def ltl_sections(out: str) -> dict[str, list[str]]:
+    """The conjuncts of each section, as ``ltl`` prints a TLSF or Spectra
+    file."""
+    secs: dict[str, list[str]] = {s: [] for s in SECTIONS}
+    section = None
+    for ln in out.splitlines():
+        if ln.startswith("    ") and section in secs:
+            secs[section].append(ln.strip())
+        elif ln.startswith("  "):
+            section = ln.strip().rstrip(":")
+    return secs
+
+
+def spectra_conjunction(mutant: Path, tools: Tools, timeout: int,
+                        pin: list[str]) -> str | bool:
+    """The conjunction of the sections ``ltl`` lowers @p mutant to; True
+    when it has none, False when ``ltl`` fails."""
+    out = run([tools.driver("ltl"), mutant], timeout, pin=pin)
+    if out is None or out.returncode != 0:
+        return False
+    secs = ltl_sections(out.stdout)
+    parts = [f"G({f})" if s in ("REQUIRE", "ASSERT") else f"({f})"
+             for s in SECTIONS for f in secs[s]]
+    return " & ".join(parts) if parts else True
+
+
+def spectra_guarantees(path: Path, tools: Tools, timeout: int,
+                       pin: list[str]) -> int | None:
+    return sum(g for g, _, _ in spectra_constraints(path.read_text()))
+
+
+def spectra_assumptions(path: Path) -> int:
+    return sum(not g for g, _, _ in spectra_constraints(path.read_text()))
+
+
 # --- The languages -----------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -204,6 +353,9 @@ class Lang:
     ext: str
     seed: int
     per_base: int
+    # The fewest guarantee-side conjuncts of a seeded base. Two is the least
+    # that can pass the single-conjunct filter.
+    min_guarantees: int
     singles: Callable[[Path, Path], list[Path]]
     conjunction: Callable[..., str | bool]
     guarantees: Callable[..., int | None]
@@ -212,15 +364,48 @@ class Lang:
 
 
 # per_base: about as many candidates as the FRETISH corpus's 1,680 (112 bases
-# at 15): TLSF has 109 bases in range, PSP 22.
+# at 15) when the corpora were first built, with 109 TLSF bases in range and 22
+# PSP. The TLSF corpus kept 15 when its SYNTCOMP 2026 bases raised it to 236.
+# Spectra takes TLSF's 15.
 LANGS = {
-    "tlsf": Lang(ext="tlsf", seed=20261204, per_base=15,
+    "tlsf": Lang(ext="tlsf", seed=20261204, per_base=15, min_guarantees=2,
                  singles=tlsf_singles, conjunction=tlsf_conjunction,
                  guarantees=tlsf_guarantees, atom_prefix=""),
-    "psp": Lang(ext="psp", seed=20261120, per_base=75,
+    "psp": Lang(ext="psp", seed=20261120, per_base=75, min_guarantees=3,
                 singles=psp_singles, conjunction=psp_conjunction,
                 guarantees=psp_guarantees, atom_prefix="iap_"),
+    "spectra": Lang(ext="spectra", seed=20261210, per_base=15,
+                    min_guarantees=2, singles=spectra_singles,
+                    conjunction=spectra_conjunction,
+                    guarantees=spectra_guarantees, atom_prefix=""),
 }
+# The default --seed of a Spectra run with --assumptions-only: not the
+# guarantee stratum's, so the two strata draw independently.
+ASSUMPTIONS_ONLY_SEED = 20261211
+
+
+def default_dirs(lang: str, assumptions_only: bool) -> tuple[Path, Path]:
+    """The default --out and --work: the assumption stratum has its own, so
+    that a run of it never overwrites the guarantee stratum's corpus."""
+    name = (f"{lang}-assumption-seeded" if assumptions_only
+            else f"{lang}-seeded")
+    return REPO / "examples" / name, REPO / f"build-{name}"
+
+
+def sampler_command(args, lang: Lang, sampler: Path, base_path: Path,
+                    cand: Path, seed: int) -> list:
+    """The ``sample-mutants`` run that draws one base's candidates."""
+    return ([sampler, base_path, f"--{lang.ext}-seeded"]
+            + (["--assumptions-only"] if args.assumptions_only else [])
+            + ["--out", cand, "--edit-sizes", args.edit_sizes, "--max",
+               str(args.per_base), "--seed", str(seed)])
+
+
+def assumption_skip(args, base_id: str, base_path: Path) -> str | None:
+    """Why a base cannot be seeded with ``--assumptions-only``, or None."""
+    if args.assumptions_only and spectra_assumptions(base_path) == 0:
+        return f"{base_id}: no assumptions, skipped"
+    return None
 
 
 # --- Shared -----------------------------------------------------------------
@@ -380,12 +565,14 @@ def prepare_tasks(args, lang: Lang, bases: list[dict], tools: Tools,
         if not args.min_guarantees <= n <= args.max_guarantees:
             print(f"{b['id']}: {n} guarantees, skipped", file=sys.stderr)
             return None, []
+        skip = assumption_skip(args, b["id"], base_path)
+        if skip:
+            print(skip, file=sys.stderr)
+            return None, []
         cand = args.work / b["id"] / "candidates"
         shutil.rmtree(cand, ignore_errors=True)
         seed = (args.seed ^ zlib.crc32(b["id"].encode())) & 0x7FFFFFFF
-        out = run([sampler, base_path, f"--{lang.ext}-seeded", "--out", cand,
-                   "--edit-sizes", args.edit_sizes, "--max",
-                   str(args.per_base), "--seed", str(seed)],
+        out = run(sampler_command(args, lang, sampler, base_path, cand, seed),
                   SAMPLER_TIMEOUT, pin=pin)
         if out is None or out.returncode != 0:
             return f"{b['id']}: sample-mutants failed", []
@@ -443,6 +630,9 @@ def seed(args, lang: Lang, tasks: list[dict], tools: Tools,
         (d / "fixes").mkdir(parents=True, exist_ok=True)
         shutil.copy(mutant, d / f"spec.{lang.ext}")
         shutil.copy(base_path, d / "fixes" / f"base.{lang.ext}")
+        if lang.ext == "spectra":
+            for f in (d / "spec.spectra", d / "fixes" / "base.spectra"):
+                spectra_rehome_imports(f, base_path)
         meta = {k: row[k] for k in SEED_JSON}
         meta["base_path"] = str(base_path.relative_to(REPO))
         (d / "seed.json").write_text(json.dumps(meta, indent=2) + "\n")
@@ -467,6 +657,15 @@ def merge(args) -> int:
             rows += list(csv.DictReader(fh))
         for d in sorted((run_dir / "subjects").iterdir()):
             shutil.copytree(d, subjects / d.name)
+            if args.lang == "spectra":
+                # A run directory may have been written on another host, or
+                # moved: resolve each import afresh from the base in-tree.
+                base = REPO / json.loads(
+                    (d / "seed.json").read_text())["base_path"]
+                copy = subjects / d.name
+                for f in (copy / "spec.spectra",
+                          copy / "fixes" / "base.spectra"):
+                    spectra_rehome_imports(f, base)
     ids = [r["id"] for r in rows]
     if len(ids) != len(set(ids)):
         print("merge: the runs share candidates", file=sys.stderr)
@@ -520,9 +719,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--lang", choices=sorted(LANGS), required=True)
     ap.add_argument("--bases", type=Path, default=None,
-                    help="default: examples/<lang>-seeded/bases.tsv")
+                    help="default: examples/tlsf-seeded/bases.tsv; "
+                         "required with --lang psp and --lang spectra")
     ap.add_argument("--out", type=Path, default=None,
-                    help="default: examples/<lang>-seeded")
+                    help="default: examples/<lang>-seeded, or "
+                         "examples/spectra-assumption-seeded with "
+                         "--assumptions-only")
     ap.add_argument("--bin", type=Path, default=REPO / "build-release",
                     help="build directory holding realize, compare, ltl "
                          "and sample-mutants; ltlfilt comes from its Spot")
@@ -530,8 +732,10 @@ def main() -> int:
                     help="faults composed into a candidate, one size drawn "
                          "uniformly per candidate")
     ap.add_argument("--per-base", type=int, default=None,
-                    help="candidates drawn per base (TLSF 15, PSP 75)")
-    ap.add_argument("--min-guarantees", type=int, default=3)
+                    help="candidates drawn per base (TLSF 15, PSP 75, "
+                         "Spectra 15)")
+    ap.add_argument("--min-guarantees", type=int, default=None,
+                    help="default: TLSF 2, PSP 3, Spectra 2")
     ap.add_argument("--max-guarantees", type=int, default=20)
     ap.add_argument("--cap", type=int, default=40,
                     help="headline subjects per cluster")
@@ -539,8 +743,13 @@ def main() -> int:
                     help="headline subjects in all; 0 for every capped one")
     ap.add_argument("--trivial", type=int, default=10,
                     help="trivially reverted subjects kept as controls")
+    ap.add_argument("--assumptions-only", action="store_true",
+                    help="--lang spectra: compose faults of assumptions "
+                         "alone, and skip a base without one")
     ap.add_argument("--seed", type=int, default=None,
-                    help="default: TLSF 20261204, PSP 20261120")
+                    help="default: TLSF 20261204, PSP 20261120, "
+                         "Spectra 20261210, Spectra --assumptions-only "
+                         f"{ASSUMPTIONS_ONLY_SEED}")
     ap.add_argument("--jobs", type=int, default=2,
                     help="concurrent tool runs, each pinned to one CPU")
     ap.add_argument("--timeout", type=int, default=300,
@@ -549,7 +758,9 @@ def main() -> int:
                     help="seed only these base ids")
     ap.add_argument("--work", type=Path, default=None,
                     help="directory for candidates and scratch files "
-                         "(default: build-<lang>-seeded)")
+                         "(default: build-<lang>-seeded, or "
+                         "build-spectra-assumption-seeded with "
+                         "--assumptions-only)")
     ap.add_argument("--merge", type=Path, nargs="+", default=None,
                     metavar="DIR",
                     help="merge the outputs of runs over disjoint --only "
@@ -558,12 +769,22 @@ def main() -> int:
     args = ap.parse_args()
 
     lang = LANGS[args.lang]
-    args.out = args.out or REPO / "examples" / f"{args.lang}-seeded"
+    if args.assumptions_only and args.lang != "spectra":
+        ap.error("--assumptions-only needs --lang spectra")
+    out, work = default_dirs(args.lang, args.assumptions_only)
+    args.out = args.out or out
+    if args.bases is None and args.lang != "tlsf":
+        ap.error(f"--lang {args.lang} needs --bases: no such corpus is "
+                 "tracked")
     args.bases = args.bases or \
         REPO / "examples" / f"{args.lang}-seeded" / "bases.tsv"
-    args.work = args.work or REPO / f"build-{args.lang}-seeded"
-    args.seed = lang.seed if args.seed is None else args.seed
+    args.work = args.work or work
+    if args.seed is None:
+        args.seed = (ASSUMPTIONS_ONLY_SEED if args.assumptions_only
+                     else lang.seed)
     args.per_base = args.per_base or lang.per_base
+    if args.min_guarantees is None:
+        args.min_guarantees = lang.min_guarantees
 
     if args.merge:
         return merge(args)

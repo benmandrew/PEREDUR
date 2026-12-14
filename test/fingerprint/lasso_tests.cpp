@@ -192,9 +192,9 @@ TEST(test_agrees_with_ltlfilt) {
     for (const std::string& text : formulae) {
         for (const LassoWord& word : words) {
             const std::string rendered = spot_word(word);
-            const ProcessResult result = execute_and_capture(
-                {ltlfilt_path(), "-f", text, "--accept-word=" + rendered},
-                std::chrono::seconds(30));
+            const ProcessResult result = execute_and_capture_with_input(
+                {ltlfilt_path(), "-F", "-", "--accept-word=" + rendered},
+                text + "\n", std::chrono::seconds(30));
             std::string where = text;
             where += " / ";
             where += rendered;

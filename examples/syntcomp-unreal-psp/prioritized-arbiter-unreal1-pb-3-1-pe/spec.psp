@@ -1,0 +1,66 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!request_m"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(grant_0 & grant_1) & !(grant_0 & grant_2) & !(grant_1 & grant_2)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_0)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_1)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_m & grant_2)"
+    },
+    {
+      "fixed": "G((request_0) -> X((request_1) -> ((grant_0) & (grant_1))))"
+    },
+    {
+      "fixed": "G((request_0) -> X((request_2) -> ((grant_0) & (grant_2))))"
+    },
+    {
+      "fixed": "G((request_1) -> X((request_2) -> ((grant_1) & (grant_2))))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_0",
+      "s": "grant_0"
+    },
+    {
+      "pattern": "response",
+      "p": "request_1",
+      "s": "grant_1"
+    },
+    {
+      "pattern": "response",
+      "p": "request_2",
+      "s": "grant_2"
+    },
+    {
+      "fixed": "(G ((request_m) -> (X ((((! (grant_0)) & (! (grant_1))) & (! (grant_2))) U (grant_m)))))"
+    }
+  ],
+  "in_atoms": [
+    "request_m",
+    "request_0",
+    "request_1",
+    "request_2"
+  ],
+  "out_atoms": [
+    "grant_m",
+    "grant_0",
+    "grant_1",
+    "grant_2"
+  ]
+}

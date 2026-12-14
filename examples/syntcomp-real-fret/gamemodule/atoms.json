@@ -1,0 +1,10 @@
+{
+  "on_gameover": "p0p0on0gameover",
+  "isscoremode_gamemode": "p0p0isscoremode0gamemode",
+  "isradarmode_gamemode": "p0p0isradarmode0gamemode",
+  "iscockpitmode_gamemode": "p0p0iscockpitmode0gamemode",
+  "outpoint_scoreboardpoint": "u0outpoint0scoreboardpoint",
+  "outpoint_radarboardpoint": "u0outpoint0radarboardpoint",
+  "outpoint_outpoint": "u0outpoint0outpoint",
+  "outpoint_cockpitboardpoint": "u0outpoint0cockpitboardpoint"
+}

@@ -218,7 +218,10 @@ void run_bounded_async(std::size_t n_items, std::size_t max_in_flight,
 
     auto collect_one = [&queue, &on_complete] {
         PEREDUR_PROFILE_SCOPE("dispatch/collect-one-ready");
-        typename Queue::Entry entry = queue->pop();
+        // Moved from below unless the result is void, the one instantiation
+        // misc-const-correctness sees.
+        typename Queue::Entry entry =  // NOLINT(misc-const-correctness)
+            queue->pop();
         if (entry.m_error) {
             std::rethrow_exception(entry.m_error);
         }
@@ -231,13 +234,19 @@ void run_bounded_async(std::size_t n_items, std::size_t max_in_flight,
 
     // Waits out every task still running, discarding results. Used only when
     // unwinding, so that no worker outlives the data it borrowed.
-    struct DrainGuard {
-        std::shared_ptr<Queue> queue;
+    const struct DrainGuard {
+        explicit DrainGuard(std::shared_ptr<Queue> drained)
+            : queue(std::move(drained)) {}
+        DrainGuard(const DrainGuard&) = delete;
+        DrainGuard& operator=(const DrainGuard&) = delete;
+        DrainGuard(DrainGuard&&) = delete;
+        DrainGuard& operator=(DrainGuard&&) = delete;
         ~DrainGuard() {
             while (queue->in_flight() > 0) {
                 (void)queue->pop();
             }
         }
+        std::shared_ptr<Queue> queue;
     } drain_guard{queue};
 
     for (std::size_t slot = 0; slot < n_items; ++slot) {

@@ -6,6 +6,21 @@ Checks: >
   readability-*,
   google-*,
   portability-restrict-system-includes,
+  clang-analyzer-*,
+  -clang-analyzer-optin.performance.Padding,
+  concurrency-mt-unsafe,
+  misc-const-correctness,
+  misc-unused-using-decls,
+  misc-unused-parameters,
+  misc-redundant-expression,
+  misc-misplaced-const,
+  misc-definitions-in-headers,
+  cppcoreguidelines-special-member-functions,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-prefer-member-initializer,
+  cppcoreguidelines-slicing,
+  cppcoreguidelines-virtual-class-destructor,
+  cppcoreguidelines-rvalue-reference-param-not-moved,
   -modernize-use-trailing-return-type,
   -readability-magic-numbers,
   -bugprone-easily-swappable-parameters
@@ -18,3 +33,8 @@ CheckOptions:
   # std::regex compiles and matches far slower than hand-written scans, and
   # trips gcc 15's -Wmaybe-uninitialized under the sanitizers.
   portability-restrict-system-includes.Includes: "*,-regex"
+  # glibc's list of functions that are not thread-safe; the default "any"
+  # also flags POSIX functions that glibc makes safe.
+  concurrency-mt-unsafe.FunctionSet: glibc
+  # A class that deletes copy has no implicit move either, which is what it means.
+  cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true

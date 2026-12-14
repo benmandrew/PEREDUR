@@ -1,0 +1,40 @@
+INFO {
+  TITLE:       "Simple Arbiter (binary encoded version)"
+  DESCRIPTION: "This variant of the simple arbiter avoids the linear rise
+in the number of inputs with increasing number of clients. To this
+end, a client request is encoded in binary using only logarithmically
+many bits. This way only one request can be made per time step, which
+is answerd by a respective binary encoded grant the same way. As a
+consequence, without further restrictions, every request could be
+answered immediately. Hence, to complicate the situation again, the
+output player is forced to repeate the same grant for one time step
+once at a while. This way, it can be possible for the input player to
+open multiple requests faster than they can be answered."
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    request_0;
+    request_1;
+    request_2;
+  }
+  OUTPUTS {
+    grant_0;
+    grant_1;
+    grant_2;
+    grant_3;
+  }
+  GUARANTEE {
+    G(F((((grant_0) <-> (X(grant_0))) && ((grant_1) <-> (X(grant_1)))) && ((grant_2) <-> (X(grant_2)))));
+    G (((((true) && (!(request_2))) && (!(request_1))) && (!(request_0))) -> (G(((((true) && (!(grant_3))) && (!(grant_2))) && (!(grant_1))) && (!(grant_0)))));
+    G (((((true) && (!(request_2))) && (!(request_1))) && (request_0)) -> (F(((((true) && (!(grant_3))) && (!(grant_2))) && (!(grant_1))) && (grant_0))));
+    G (F(((((true) && (!(grant_3))) && (!(grant_2))) && (grant_1)) && (!(grant_0))));
+    G (((((true) && (!(request_2))) && (request_1)) && (request_0)) -> (F(((((true) && (!(grant_3))) && (!(grant_2))) && (grant_1)) && (grant_0))));
+    G (((((true) && (request_2)) && (!(request_1))) && (!(request_0))) -> (F(((((true) && (!(grant_3))) && (grant_2)) && (!(grant_1))) && (!(grant_0)))));
+    G (((((true) && (request_2)) && (!(request_1))) && (request_0)) -> (G(((((true) && (!(grant_3))) && (grant_2)) && (!(grant_1))) && (grant_0))));
+    G (((((true) && (request_2)) && (request_1)) && (!(request_0))) -> (F(((((true) && (!(grant_3))) && (grant_2)) && (grant_1)) && (!(grant_0)))));
+    G (((((true) && (request_2)) && (request_1)) && (request_0)) -> (F(((((true) && (!(grant_3))) && (grant_2)) && (grant_1)) && (grant_0))));
+  }
+}

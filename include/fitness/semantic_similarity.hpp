@@ -9,9 +9,10 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "fitness/transfer_matrix.hpp"
 #include "requirement.hpp"
+
+struct ModelCountingConfig;
 
 /// The three trace counts a requirement pair yields over a shared atom
 /// universe and bound. @c m_conjunction_count counts traces satisfying both
@@ -122,7 +123,7 @@ double semantic_similarity(const Specification& specification,
 /// @return                    A semantic similarity score in [0, 1]
 double semantic_similarity(const Specification& specification,
                            const Specification& other_specification,
-                           const Config& cfg);
+                           const ModelCountingConfig& cfg);
 
 /// One requirement pair that differs between two specifications: slot
 /// @c m_slot of the assumptions (@c m_is_guarantee false) or the guarantees.

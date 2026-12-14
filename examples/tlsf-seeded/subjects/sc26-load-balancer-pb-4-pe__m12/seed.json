@@ -1,0 +1,15 @@
+{
+  "base": "sc26-load-balancer-pb-4-pe",
+  "cluster": "load_balancer",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[3] ;; GUARANTEE[3]",
+  "edits": "always-to-eventually,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "!(F(G((request_3) & (X(!(grant_3)))))) ;; !(F(F((request_3) & (X(!(grant_3))))))",
+  "after": "!(F(F((request_3) & (X(!(grant_3)))))) ;; !(F(F((request_1) & (X(!(grant_3))))))",
+  "base_path": "examples/syntcomp26/lowered/load-balancer-pb-4-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

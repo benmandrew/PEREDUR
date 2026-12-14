@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "config.hpp"
 #include "genetic/monotone.hpp"
 #include "genetic/mutation.hpp"
 #include "prop_formula.hpp"
@@ -326,7 +327,7 @@ std::vector<Section*> side_sections(tlsf::Specification& spec,
 // 2026-08-14-aurus-h2h corpus shows the result: 15 INITIALLY entries carrying a
 // temporal operator and 8 PRESET entries carrying an input, against none in any
 // of the 25 inputs. Those repairs are outside the format they are written in.
-using tlsf::internal::live_slots;
+using tlsf::internal::editable_slots;
 using tlsf::internal::Slot;
 
 // The initial-condition section admits neither a temporal operator nor a
@@ -489,7 +490,7 @@ tlsf::Specification tlsf_add_assumption(const tlsf::Specification& spec,
     //
     // The probability is read before the RandomSource is touched, so at 0 the
     // clone costs no draw and the stream is what it was before it existed.
-    if (cfg.tlsf_p_clone_assumption > 0.0) {
+    if (cfg.tlsf.mutation.p_clone_assumption > 0.0) {
         std::vector<std::size_t> live;
         for (std::size_t index = 0; index < spec.m_assume.size(); ++index) {
             if (!spec.m_assume[index].m_removed) {
@@ -497,7 +498,7 @@ tlsf::Specification tlsf_add_assumption(const tlsf::Specification& spec,
             }
         }
         if (!live.empty() &&
-            random_source.next_real() < cfg.tlsf_p_clone_assumption) {
+            random_source.next_real() < cfg.tlsf.mutation.p_clone_assumption) {
             tlsf::Specification cloned = spec;
             const std::size_t choice = random_source.next_index(live.size());
             cloned.m_assume.push_back(spec.m_assume[live[choice]]);
@@ -512,7 +513,7 @@ tlsf::Specification tlsf_add_assumption(const tlsf::Specification& spec,
     }
     tlsf::Specification mutated = spec;
     const Formula body = draw_literal(spec.m_inputs, random_source);
-    if (random_source.next_real() >= cfg.p_conditional_assumption) {
+    if (random_source.next_real() >= cfg.mutation.p_conditional_assumption) {
         mutated.m_assume.emplace_back(Formula::make_unary(
             Formula::Kind::Globally,
             Formula::make_unary(Formula::Kind::Eventually, body)));
@@ -566,7 +567,7 @@ tlsf::Specification tlsf_remove_guarantee(const tlsf::Specification& spec,
                                           const RandomSource& random_source) {
     tlsf::Specification mutated = spec;
     const auto sections = tlsf::mutable_guarantee_sections_of(mutated);
-    const std::vector<Slot> slots = live_slots(sections);
+    const std::vector<Slot> slots = editable_slots(sections);
     assert(!slots.empty());
     const Slot& slot = slots[random_source.next_index(slots.size())];
     (*slot.m_section)[slot.m_index].m_removed = true;
@@ -576,6 +577,16 @@ tlsf::Specification tlsf_remove_guarantee(const tlsf::Specification& spec,
 // Both sides take inputs ∪ outputs, so an assumption-side rewrite can keep or
 // introduce an output atom (letting a guard drawn by tlsf_add_assumption be
 // reshaped rather than overwritten).
+std::size_t count_editable_guarantees(const tlsf::Specification& spec) {
+    std::size_t total = 0;
+    for (const Section* section : tlsf::guarantee_sections_of(spec)) {
+        for (const tlsf::SectionEntry& entry : *section) {
+            total += entry.m_removed || entry.m_locked ? 0 : 1;
+        }
+    }
+    return total;
+}
+
 std::vector<std::string> side_atom_pool(const tlsf::Specification& spec) {
     std::vector<std::string> pool = spec.m_inputs;
     pool.insert(pool.end(), spec.m_outputs.begin(), spec.m_outputs.end());
@@ -594,27 +605,129 @@ std::vector<std::string> section_atom_pool(const tlsf::Specification& spec,
     return side_atom_pool(spec);
 }
 
+// The index of @p slot in its side's slot list, which reads the side's three
+// sections in order with tombstones included: the numbering of
+// tlsf::assumption_slots, tlsf::guarantee_slots and the refused set.
+std::size_t flat_index(const std::vector<Section*>& sections,
+                       const Slot& slot) {
+    std::size_t offset = slot.m_index;
+    for (std::size_t i = 0; i < slot.m_section_index; ++i) {
+        offset += sections[i]->size();
+    }
+    return offset;
+}
+
+// The slots of @p slots whose conjunct differs from the one at the
+// same section and position of @p original, or has none there: the pairing
+// tlsf::steps_towards reads.
+std::vector<Slot> slots_differing(const std::vector<Slot>& slots,
+                                  const std::vector<const Section*>& original) {
+    std::vector<Slot> differing;
+    for (const Slot& slot : slots) {
+        const Section& theirs = *original[slot.m_section_index];
+        if (slot.m_index >= theirs.size() || theirs[slot.m_index].m_removed ||
+            !((*slot.m_section)[slot.m_index].m_formula ==
+              theirs[slot.m_index].m_formula)) {
+            differing.push_back(slot);
+        }
+    }
+    return differing;
+}
+
+std::vector<const Section*> original_side(const tlsf::Specification& original,
+                                          bool assumption_side) {
+    if (assumption_side) {
+        const auto sections = tlsf::assumption_sections_of(original);
+        return {sections[0], sections[1], sections[2]};
+    }
+    const auto sections = tlsf::guarantee_sections_of(original);
+    return {sections[0], sections[1], sections[2]};
+}
+
+// Under blame_targeted_slots, narrows @p slots, the live slots of the side
+// @p assumption_side names, to those the parent's status aims at, switching
+// the side where only the other one has any. Draws nothing.
+void narrow_by_blame(tlsf::Specification& mutated,
+                     const ParentContextT<tlsf::Specification>* parent,
+                     const Config& cfg, bool& assumption_side,
+                     std::vector<Section*>& sections,
+                     std::vector<Slot>& slots) {
+    if (!cfg.mutation.blame_targeted_slots || parent == nullptr ||
+        !parent->status.has_value()) {
+        return;
+    }
+    if (!parent->realizable) {
+        // Strengthening any assumption can help, so the assumption side keeps
+        // every slot. An empty refused set means the walk never graded the
+        // parent, so it says nothing about where the conflict lies.
+        if (assumption_side || parent->refused_guarantees.empty()) {
+            return;
+        }
+        std::vector<Slot> refused;
+        for (const Slot& slot : slots) {
+            if (std::binary_search(parent->refused_guarantees.begin(),
+                                   parent->refused_guarantees.end(),
+                                   flat_index(sections, slot))) {
+                refused.push_back(slot);
+            }
+        }
+        if (!refused.empty() && refused.size() < slots.size()) {
+            SlotTargetingStats::n_targeted++;
+            slots = std::move(refused);
+        }
+        return;
+    }
+    if (!cfg.mutation.blame_realizable || parent->original == nullptr) {
+        return;
+    }
+    const tlsf::Specification& original = *parent->original;
+    std::vector<Slot> differing =
+        slots_differing(slots, original_side(original, assumption_side));
+    if (!differing.empty()) {
+        if (differing.size() < slots.size()) {
+            SlotTargetingStats::n_targeted++;
+            slots = std::move(differing);
+        }
+        return;
+    }
+    // Only a slot that differs can step back towards the original, so the
+    // other side is taken where it holds one and the drawn side does not.
+    std::vector<Section*> other = side_sections(mutated, !assumption_side);
+    differing = slots_differing(editable_slots(other),
+                                original_side(original, !assumption_side));
+    if (differing.empty()) {
+        return;
+    }
+    SlotTargetingStats::n_targeted++;
+    assumption_side = !assumption_side;
+    sections = std::move(other);
+    slots = std::move(differing);
+}
+
 }  // namespace
 
-tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
-                                const RandomSource& random_source,
-                                const Config& cfg) {
+tlsf::Specification tlsf_mutate(
+    const tlsf::Specification& spec, const RandomSource& random_source,
+    const Config& cfg, const ParentContextT<tlsf::Specification>* parent) {
     // Low-probability structural action: add a new environment assumption.
     // Available whenever the assumption atom pool (inputs ∪ outputs) is
     // non-empty, so a spec with outputs but no inputs can still gain one.
     const bool have_assumption_pool =
         !spec.m_inputs.empty() || !spec.m_outputs.empty();
     if (have_assumption_pool &&
-        random_source.next_real() < cfg.p_add_assumption) {
+        random_source.next_real() < cfg.mutation.p_add_assumption) {
         return tlsf_add_assumption(spec, random_source, cfg);
     }
-    // The mirror action: delete a guarantee-side conjunct. Never the last live
-    // one, since a specification with nothing left to guarantee is realizable
-    // by doing nothing and is no repair. The probability is read before the
-    // draw so that a zero costs no draw at all, which is what lets a config set
-    // it to 0 and reproduce a run from before the operator existed.
-    if (cfg.p_remove_guarantee > 0.0 && tlsf::count_live_guarantees(spec) > 1 &&
-        random_source.next_real() < cfg.p_remove_guarantee) {
+    // The mirror action: delete a guarantee-side conjunct. Never the last
+    // unlocked live one, since a specification with nothing left to guarantee
+    // but the locked definitions of its encoding is realizable by doing
+    // nothing and is no repair. Without locks this counts the live ones. The
+    // probability is read before the draw so that a zero costs no draw at all,
+    // which is what lets a config set it to 0 and reproduce a run from before
+    // the operator existed.
+    if (cfg.mutation.p_remove_guarantee > 0.0 &&
+        count_editable_guarantees(spec) > 1 &&
+        random_source.next_real() < cfg.mutation.p_remove_guarantee) {
         return tlsf_remove_guarantee(spec, random_source);
     }
     tlsf::Specification mutated = spec;
@@ -623,20 +736,21 @@ tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
     // of RandomSource draws does not depend on the config -- the determinism
     // goldens pin that stream.
     const double side_draw = random_source.next_real();
-    bool assumption_side = side_draw < cfg.tlsf_p_assumption;
+    bool assumption_side = side_draw < cfg.tlsf.mutation.p_assumption;
     std::vector<Section*> sections = side_sections(mutated, assumption_side);
-    std::vector<Slot> slots = live_slots(sections);
+    std::vector<Slot> slots = editable_slots(sections);
     if (slots.empty()) {
         // Fall back to the other side when the chosen one has nothing left to
         // rewrite, whether because it is absent or because every conjunct on it
         // has been deleted.
         assumption_side = !assumption_side;
         sections = side_sections(mutated, assumption_side);
-        slots = live_slots(sections);
+        slots = editable_slots(sections);
     }
     if (slots.empty()) {
         return spec;
     }
+    narrow_by_blame(mutated, parent, cfg, assumption_side, sections, slots);
 
     // The atom pool follows the *section*, so the slot is drawn before the
     // pool can be built.
@@ -659,7 +773,8 @@ tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
     // It is safe in an initial condition without a special case: the rules
     // that introduce a temporal operator fire only at a node that already
     // carries one, and an initial condition has none.
-    if (cfg.p_monotone > 0.0 && random_source.next_real() < cfg.p_monotone) {
+    if (cfg.mutation.p_monotone > 0.0 &&
+        random_source.next_real() < cfg.mutation.p_monotone) {
         // A fair coin rather than a side-aligned direction. Repairing
         // unrealizability does mean weakening the guarantee side and
         // strengthening the assumption side, but a search that can only move
@@ -686,7 +801,8 @@ tlsf::Specification tlsf_mutate(const tlsf::Specification& spec,
     const bool initial_condition =
         is_initial_condition_section(slot.m_section_index);
     const bool temporal =
-        !initial_condition && random_source.next_real() < cfg.tlsf_p_temporal;
+        !initial_condition &&
+        random_source.next_real() < cfg.tlsf.mutation.p_temporal;
     entry.m_formula =
         temporal
             ? mutate_temporal(entry.m_formula, pool, random_source)
@@ -698,8 +814,9 @@ tlsf::Specification tlsf_simplify(tlsf::Specification spec) {
     for (tlsf::Section* section : tlsf::mutable_sections_of(spec)) {
         for (tlsf::SectionEntry& entry : *section) {
             // Deleted conjuncts are left as they are. Nothing reads their
-            // content again, so rewriting it buys nothing.
-            if (entry.m_removed) {
+            // content again, so rewriting it buys nothing. Locked ones keep
+            // the form their reader wrote.
+            if (entry.m_removed || entry.m_locked) {
                 continue;
             }
             entry.m_formula.simplify();

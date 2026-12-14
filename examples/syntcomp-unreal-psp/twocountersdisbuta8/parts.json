@@ -1,0 +1,150 @@
+{
+ "lift_assume": [
+  {
+   "source": [
+    0
+   ],
+   "fret": [
+    "assumptions 0"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    1
+   ],
+   "fret": [
+    "assumptions 1"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    2
+   ],
+   "fret": [
+    "assumptions 2"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    3
+   ],
+   "fret": [
+    "assumptions 3"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    4
+   ],
+   "fret": [
+    "assumptions 4"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    5
+   ],
+   "fret": [
+    "assumptions 5"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    6
+   ],
+   "fret": [
+    "assumptions 6",
+    "assumptions 7"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    7
+   ],
+   "fret": [
+    "assumptions 8",
+    "assumptions 9"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    8
+   ],
+   "fret": [
+    "assumptions 10"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    9
+   ],
+   "fret": [
+    "assumptions 11"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    10
+   ],
+   "fret": [
+    "assumptions 12"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    11
+   ],
+   "fret": [
+    "assumptions 13"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    12
+   ],
+   "fret": [
+    "assumptions 14"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    13
+   ],
+   "fret": [
+    "assumptions 15"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    14
+   ],
+   "fret": [
+    "assumptions 16"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    15
+   ],
+   "fret": [
+    "assumptions 17"
+   ],
+   "context": []
+  }
+ ]
+}

@@ -11,12 +11,13 @@ The release and bench presets set no `CMAKE_CXX_FLAGS`. Their former `-Wall -Wer
 ## Lint & Format
 
 ```sh
-cmake --build build --target lint          # cpplint + clang-tidy + cppcheck + config parity
+cmake --build build --target lint          # cpplint + clang-tidy + cppcheck + config parity + ast-grep
 cmake --build build --target lint-cpplint
 cmake --build build --target lint-clang-tidy
 cmake --build build --target lint-cppcheck
 cmake --build build --target lint-config-schema
 cmake --build build --target lint-solver-entry   # drivers go through start_solvers
+cmake --build build --target lint-ast-grep       # project rules in tools/ast-grep/rules/
 
 cmake --build build --target format        # apply clang-format in-place
 cmake --build build --target format-ci     # dry-run (fails if unformatted)
@@ -25,6 +26,16 @@ cmake --build build --target format-ci     # dry-run (fails if unformatted)
 clang-tidy results are cached through ctcache whenever it is on PATH, as the dev shell puts it. The cache lives in `<build-dir>/ctcache`, gitignored and per preset; `CTCACHE_DIR` overrides it, which CI sets so `actions/cache` can restore it.
 
 ctcache's hash leaves out the clang-tidy binary, so CI's cache key and its restore prefix both carry the clang-tidy version, read from the dev shell. Without it a toolchain bump would replay the old version's clean results for every unchanged translation unit. The cached path is all of `.ctcache`, so it still matches when results are filed under a per-version subdirectory.
+
+`lint-ast-grep` runs `ast-grep test` then `ast-grep scan` from the repository root, reading `sgconfig.yml`. The rules in `tools/ast-grep/rules/` enforce the "Rules that fail silently" in `CLAUDE.md` that a syntax tree can show: two `RandomSource` draws whose order the compiler chooses (call arguments, arithmetic operands), raw `pipe`/`pipe2` outside `make_cloexec_pipe`, `fork`/`posix_spawn`/`system`/`popen` outside `src/runner/process.cpp` (plus the crash handler, the fork server and the process tests), `"-f"` string literals (formulas go on stdin), `std::rand`/`std::random_device` outside the seeding site in `src/repair/driver.cpp`, best fitness read as `population[0]` outside tests, and `\r` or escape codes not guarded by `stdout_is_tty()` or `stderr_is_tty()`.
+
+Each rule has valid and invalid cases in `tools/ast-grep/rule-tests/`, so a rule that stops matching fails the target. Rules at severity `error` fail the scan; `warning` rules report only. A change to `sgconfig.yml` or `tools/ast-grep/` promotes CI to a full lint sweep, as a change to `.clang-tidy` does.
+
+clang-tidy also runs `clang-analyzer-*` (minus `optin.performance.Padding`, which flags only the single `Config` instance), `concurrency-mt-unsafe` (glibc set), and selected `misc-*` and `cppcoreguidelines-*` checks; `.clang-tidy` lists them. `misc-const-correctness` reads one template instantiation, so a variable mutated only under `if constexpr`, or moved only in another instantiation, needs restructuring or a `NOLINT` with the reason. `cppcoreguidelines-missing-std-forward` is off, because every hit was a callable invoked repeatedly.
+
+`cmake/warnings.cmake` adds `-Wconversion -Wsign-conversion -Wnon-virtual-dtor -Wold-style-cast -Wcast-qual -Wformat=2 -Wimplicit-fallthrough -Wnull-dereference` to every compiler, `-Wshadow` on clang only (GCC's flags a scoped enumerator that shares a type's name), and `-Wduplicated-cond` on GCC. Three GCC flags stay out. `-Wduplicated-branches` hangs under `-fsanitize=undefined` on long `<<` chains (GCC PR 82952, exponential in chain length: an 18-link chain took 38 s under `-fsanitize=vptr`). `-Wlogical-op` flags `errno == EAGAIN || errno == EWOULDBLOCK`. `-Wuseless-cast` flags casts needed where `uint64_t` or `pid_t` differ (macOS).
+
+The `debug` preset defines `_GLIBCXX_ASSERTIONS`, which bounds-checks `operator[]`, `front()` and `back()` in libstdc++. libc++ needs no define: the Nix clang wrapper already sets `_LIBCPP_HARDENING_MODE` to the fast mode, and defining it again fails `-Wmacro-redefined`.
 
 CI runs on Linux. `.github/workflows/macos.yml` runs `cmake --workflow --preset debug` under `nix develop` on `macos-latest` once a week, on manual dispatch, and on a push to `main` that touches the build files, `flake.*` or `src/runner/`, and is the only CI coverage of the Darwin branches. Pull requests run CI's `debug` and `tsan` legs and no macOS, Docker or `release` job; those three run after the merge. CI's third-party cache entries hold only the installed tools: `scripts/prune_third_party.sh` deletes `downloads/`, any leftover `spot_src` or `work/` directory, and `*.a` and `*.la` files as each job's last step, keeping the install prefixes and their markers. It keeps Spot's `libspot.a` and `libbddx.a`, which `tools/symgame` links, and the archives under `spot/forkserver/`, which `tools/spot-forkserver` links; `cmake/spot.cmake` rebuilds Spot when any of them is missing. `actions/cache` cannot do this with `!` patterns, because it hands `tar` the directories it matched and `tar` recurses into them. Their keys hash `flake.lock` and `flake.nix` as well as the three tool modules and `cmake/third_party.cmake`.
 

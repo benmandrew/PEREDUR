@@ -210,7 +210,7 @@ TEST(test_simplify_negated_constants) {
 
 TEST(test_simplify_compound) {
     // (A & A) -> A  =>  A -> A  =>  true
-    Formula inner = Formula::make_binary(
+    const Formula inner = Formula::make_binary(
         Formula::Kind::And, Formula::make_atom("A"), Formula::make_atom("A"));
     Formula fml = Formula::make_binary(Formula::Kind::Implies, inner,
                                        Formula::make_atom("A"));
@@ -274,7 +274,7 @@ TEST(test_simplify_with_false) {
 TEST(test_simplify_pointless_weakening) {
     // A guarantee p weakened to !(!p <-> p) is semantically true, a pointless
     // weakening that the simplifier must fold to the literal true.
-    Formula iff = Formula::make_binary(
+    const Formula iff = Formula::make_binary(
         Formula::Kind::Iff,
         Formula::make_unary(Formula::Kind::Not, Formula::make_atom("p")),
         Formula::make_atom("p"));
@@ -288,10 +288,10 @@ TEST(test_simplify_cascade) {
     // that constant ripple through every ancestor: (A & !A) reduces to false
     // and (B | !B) to true, so (false <-> true) is false and the outer negation
     // is true.
-    Formula contradiction = Formula::make_binary(
+    const Formula contradiction = Formula::make_binary(
         Formula::Kind::And, Formula::make_atom("A"),
         Formula::make_unary(Formula::Kind::Not, Formula::make_atom("A")));
-    Formula tautology = Formula::make_binary(
+    const Formula tautology = Formula::make_binary(
         Formula::Kind::Or, Formula::make_atom("B"),
         Formula::make_unary(Formula::Kind::Not, Formula::make_atom("B")));
     Formula fml = Formula::make_unary(
@@ -303,7 +303,7 @@ TEST(test_simplify_cascade) {
 
     // A rule whose output is itself reducible (A -> false yields !A) must not
     // leave a residual double negation: ((A -> false) -> false) is A.
-    Formula inner = Formula::make_binary(
+    const Formula inner = Formula::make_binary(
         Formula::Kind::Implies, Formula::make_atom("A"), Formula("false"));
     Formula outer =
         Formula::make_binary(Formula::Kind::Implies, inner, Formula("false"));
@@ -525,7 +525,7 @@ TEST(test_rewrite_subtrees_is_linear_on_deep_formulae) {
             std::size_t occurrences = 0;
             deep.visit_post_order(
                 [&occurrences](Kind, const std::string* name) {
-                    occurrences += name != nullptr && *name == "a3" ? 1 : 0;
+                    occurrences += name != nullptr && *name == "a3" ? 1U : 0U;
                 });
             expect(occurrences > 0 && renamed.n_subformulae() ==
                                           deep.n_subformulae() + occurrences,

@@ -1,0 +1,45 @@
+INFO {
+  TITLE:       "n-ary mux"
+  DESCRIPTION: "selects the output out of a set of inputs according to a given
+ binary encoded input"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    in_0;
+    in_1;
+    in_2;
+    in_3;
+    in_4;
+    in_5;
+    in_6;
+    in_7;
+    in_8;
+    in_9;
+    in_10;
+    in_11;
+    select_0;
+    select_1;
+    select_2;
+    select_3;
+  }
+  OUTPUTS {
+    out;
+  }
+  GUARANTEE {
+    G ((((((true) && (!(select_3))) && (!(select_2))) && (!(select_1))) && (!(select_0))) -> ((out) <-> (in_0)));
+    G ((((((true) && (!(select_3))) && (!(select_2))) && (!(select_1))) && (select_0)) -> ((out) <-> (in_1)));
+    G ((((((true) && (!(select_3))) && (!(select_2))) && (select_1)) && (!(select_0))) -> ((out) <-> (in_2)));
+    G ((((((true) && (!(select_3))) && (select_2)) && (select_1)) && (!(select_0))) -> ((out) <-> (in_3)));
+    G ((((((true) && (!(select_3))) && (select_2)) && (!(select_1))) && (!(select_0))) -> ((out) <-> (in_4)));
+    G ((((((true) && (!(select_3))) && (select_2)) && (!(select_1))) && (select_0)) -> ((out) <-> (in_5)));
+    G ((((((true) && (!(select_3))) && (select_2)) && (select_1)) && (!(select_0))) -> ((out) <-> (in_6)));
+    G ((((((true) && (!(select_3))) && (select_2)) && (select_1)) && (select_0)) -> ((out) <-> (in_7)));
+    G ((((((true) && (select_3)) && (!(select_2))) && (!(select_1))) && (!(select_0))) -> ((out) <-> (in_8)));
+    G ((((((true) && (select_3)) && (!(select_2))) && (!(select_1))) && (select_0)) -> ((out) <-> (in_9)));
+    G ((((((true) && (select_3)) && (!(select_2))) && (select_1)) && (!(select_0))) -> ((out) <-> (in_10)));
+    G ((((((true) && (select_3)) && (!(select_2))) && (select_1)) && (select_0)) -> ((out) <-> (in_11)));
+  }
+}

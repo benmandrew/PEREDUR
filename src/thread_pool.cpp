@@ -54,7 +54,7 @@ ThreadPool::ThreadPool(std::size_t n_workers) {
 
 ThreadPool::~ThreadPool() {
     {
-        std::scoped_lock lock(m_mutex);
+        const std::scoped_lock lock(m_mutex);
         m_stop = true;
     }
     m_cv.notify_all();

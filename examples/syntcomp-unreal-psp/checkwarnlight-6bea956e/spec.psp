@@ -1,0 +1,35 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "warnlight_on <-> !warnlight_off"
+    },
+    {
+      "fixed": "G(((control_turn_on) & (!(control_turn_off))) -> X(warnlight_on))"
+    },
+    {
+      "fixed": "G(((control_turn_off) & (!(control_turn_on))) -> X(warnlight_of))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(control_turn_off | control_turn_on | control_keep) & !(control_turn_off & control_turn_on) & !(control_turn_off & control_keep) & !(control_turn_on & control_keep)"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "warnlight_on",
+    "warnlight_off",
+    "warnlight_of"
+  ],
+  "out_atoms": [
+    "control_turn_off",
+    "control_turn_on",
+    "control_keep"
+  ]
+}

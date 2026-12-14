@@ -14,7 +14,7 @@ Algorithm flow
 
 3. **Seed** a *random number generator* (RNG) from ``--seed`` or ``std::random_device``, and register crash metadata so a signal handler can record the seed in the crash log.
 
-4. **Evolve** for ``Config::generations`` rounds, each round running the generation pipeline described below.
+4. **Evolve** for ``GeneticConfig::generations`` rounds, each round running the generation pipeline described below.
 
 5. **Collect** the realisable survivors from the final population, re-checked with ``black`` + ``ltlsynt``.
 
@@ -61,7 +61,7 @@ Breeding is a single stage by design. Crossover and mutation interleave per offs
 Selection
 ---------
 
-``stage_select`` follows ``Config::selection_scheme``. The default, ``Nsga2Apportion``, ranks candidates by non-dominated sorting and crowding distance over the individual objectives (``include/genetic/nsga2.hpp``), pools parents with offspring, deduplicates the pool and apportions the slots over the distinct survivors. ``WeightedAverage`` ranks by the aggregate scalar instead; it converges prematurely on the FRETISH corpus, and on TLSF it trades repair quality for yield — see :doc:`configuration`.
+``stage_select`` follows ``GeneticConfig::selection_scheme``. The default, ``Nsga2Apportion``, ranks candidates by non-dominated sorting and crowding distance over the individual objectives (``include/genetic/nsga2.hpp``), pools parents with offspring, deduplicates the pool and apportions the slots over the distinct survivors. ``WeightedAverage`` ranks by the aggregate scalar instead; it converges prematurely on the FRETISH corpus, and on TLSF it trades repair quality for yield — see :doc:`configuration`.
 
 Every scheme carries both the per-objective vector and the weighted scalar on each ``Scored<Spec>``, so outputs stay comparable across runs. :doc:`configuration` gives the measured differences between the three.
 
@@ -133,7 +133,7 @@ Binaries
   Compares a directory of repairs against a directory of known-ideal ones, under the assume-guarantee implication order.
 
 ``mucs``
-  Extracts a minimal unrealisable core from a TLSF specification.  TLSF only.
+  Extracts a minimal unrealisable core from a TLSF specification, or a Spectra one read as TLSF.  No FRETISH or PSP.
 
 ``maximal``
   Reports which specifications in a set are maximal under the implication order, then quotients the survivors by mutual implication.  Takes any directory of specification files, so a foreign tool's output can be measured on the definition ``peredur`` applies to its own.  Both front ends, selected by the extension present as ``compare`` selects, since a maximality curve over a FRETISH campaign reads the same accumulated candidates a TLSF one does.  The two oracles ask the same question under one ``implication_order``: the pair order compares the two sides apart (on TLSF, section by section), and the implication order lowers a whole specification to one formula and asks a complete query. A count from one format is comparable with a count from the other only under the same order.

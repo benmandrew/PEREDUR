@@ -11,7 +11,6 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"

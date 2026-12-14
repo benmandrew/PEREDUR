@@ -1,0 +1,34 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "(room_warnlight_on) <-> (!(room_warnlight_off))"
+    },
+    {
+      "pattern": "universality",
+      "s": "room_warnlight_on"
+    },
+    {
+      "pattern": "universality",
+      "s": "room_warnlight_off"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((room_warnlight_control_turn_on) & (!((room_warnlight_control_turn_off) | (room_warnlight_control_room_warnlight_control)))) <-> ((!(((room_warnlight_control_turn_off) & (!(room_warnlight_control_room_warnlight_control))) <-> ((room_warnlight_control_room_warnlight_control) & (!(room_warnlight_control_turn_off))))) & (!(room_warnlight_control_turn_on))))"
+    },
+    {
+      "fixed": "false"
+    }
+  ],
+  "in_atoms": [
+    "room_warnlight_off",
+    "room_warnlight_on"
+  ],
+  "out_atoms": [
+    "room_warnlight_control_room_warnlight_control",
+    "room_warnlight_control_turn_off",
+    "room_warnlight_control_turn_on"
+  ]
+}

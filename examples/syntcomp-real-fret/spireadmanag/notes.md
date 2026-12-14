@@ -1,0 +1,4 @@
+Translated by the lift class: the guarantee is `g0 & (A -> G1)`. A's conjuncts become assumptions and g0's + G1's conjuncts become guarantees (`lift.json` records A, g0, G1 in the original atom names). All of A and almost all of G1 are representable; the one blocker is a single fixed guarantee.
+
+Fixed guarantee (1):
+- `G(((do_read_read_control) & (eqz_counter)) -> ((cs_low) U (eq_counter_thirtyfour)))` — a strong until `U` under a condition. No single FRETISH timing is a strong until: the `Until` timing lowers to the weak `r W s`. Since `r U s == (r W s) & F s`, an exact translation needs two requirements (continual (do_read & eqz_counter), Until stop=eq_counter_thirtyfour, cs_low; and continual (do_read & eqz_counter), Eventually eq_counter_thirtyfour), i.e. a combination. Kept as one fixed entry rather than a combination.

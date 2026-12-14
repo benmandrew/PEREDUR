@@ -1,0 +1,4 @@
+{
+ "conjunct": "GUARANTEE G((allfinished) -> (X((!(allfinished)) W (finished_0))))",
+ "reason": "no weakenable guarantee: every guarantee conjunct is a fixed raw-LTL entry, so no weakening can repair it"
+}

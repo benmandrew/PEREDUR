@@ -1,0 +1,12 @@
+{
+ "zero_users": "p0p0zero0users",
+ "exit_event_top": "p0p0exit2event0top",
+ "enter_event_bottom": "p0p0enter2event0bottom",
+ "users_inc_users": "u0users0f1dinc0users1b",
+ "users_dec_users": "u0users0f1ddec0users1b",
+ "users_reset_to_zero": "u0users0f1dreset2to2zero1b",
+ "users_users": "u0users0users",
+ "steps_stop": "u0steps0f1dstop1b",
+ "steps_move": "u0steps0f1dmove1b",
+ "steps_steps": "u0steps0steps"
+}

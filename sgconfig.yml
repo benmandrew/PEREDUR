@@ -1,0 +1,8 @@
+# Project rules from "Rules that fail silently" in CLAUDE.md that a syntactic
+# match can enforce. Run with `cmake --build build --target lint-ast-grep`.
+ruleDirs:
+  - tools/ast-grep/rules
+utilDirs:
+  - tools/ast-grep/utils
+testConfigs:
+  - testDir: tools/ast-grep/rule-tests

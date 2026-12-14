@@ -141,11 +141,11 @@ DEFAULTS: dict = {
     # a sweep overrides it (see make_toml), like p_add_assumption. At 0 it costs
     # no draw, so a run reproduces one from before the operator existed.
     "p_remove_guarantee": 0.05,
-    # FRETISH only: aim mutation's slot draw by the parent's status. Emitted
-    # into [mutation] only when a sweep overrides it (see make_toml), so
-    # existing grids stay byte-identical.
-    "blame_targeted_slots": False,
-    # FRETISH only, under blame_targeted_slots: narrow a realizable parent too.
+    # Aim mutation's slot draw by the parent's status. Emitted into
+    # [mutation] only when a sweep overrides it (see make_toml), so an
+    # archived config that omits it ran with blame off.
+    "blame_targeted_slots": True,
+    # Under blame_targeted_slots: narrow a realizable parent too.
     # Emitted into [mutation] only when a sweep overrides it (see make_toml).
     "blame_realizable": True,
     # FRETISH only: gate mutation's direction on the parent's status. Emitted
@@ -258,6 +258,10 @@ DEFAULTS: dict = {
     # screen gate at 150 ms (see _final_sweep).
     "controller_reuse_min_guarantees": 10,
     "controller_reuse_min_screen_ms": 40,
+    # The engine that decides realizability queries, mirroring config.hpp.
+    # Emitted into [runtime] only when a sweep overrides it or --pin-vintage
+    # writes it (see make_toml); it is in VINTAGE_KEYS.
+    "realizability_backend": "escalate",
     # Scoring thread pool size. 0 is make_toml's "emit nothing" sentinel rather
     # than a mirror of config.hpp, whose default is available_parallelism() and
     # so has no literal to track. Emitted into [runtime] only when positive, so
@@ -383,6 +387,8 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         [f"controller_reuse_min_screen_ms = "
          f"{d['controller_reuse_min_screen_ms']}"]
         if "controller_reuse_min_screen_ms" in overrides else []) + (
+        [f'realizability_backend = "{d["realizability_backend"]}"']
+        if "realizability_backend" in overrides else []) + (
         [f"ltlsynt_timeout_ms = {d['ltlsynt_timeout_ms']}"]
         if d.get("ltlsynt_timeout_ms") else []) + (
         [f"ltl2tgba_timeout_ms = {d['ltl2tgba_timeout_ms']}"]
@@ -480,13 +486,26 @@ ORDER_PAIRS: list[tuple[str, str]] = [
 ]
 
 
+# A feature key's value with the feature off, where the binary's default has
+# since moved to on. The ablation sweeps read "off" from here before DEFAULTS,
+# so a moved default cannot turn a feature on in a base or no-<f> arm.
+FEATURE_OFF: dict = {
+    "climb_output": False,          # default on since 2026-12-07
+    "blame_targeted_slots": False,  # default on since 2026-12-08
+}
+
+
+def _off(key: str):
+    return FEATURE_OFF.get(key, DEFAULTS[key])
+
+
 def _order_sweep() -> list[tuple[str, dict]]:
     full: dict = {}
     for _, on in ORDER_FEATURES:
         full.update(on)
     # Every key is written in every arm, off as well as on, so no arm inherits
     # a default that a later commit may move.
-    base = {k: DEFAULTS[k] for k in full}
+    base = {k: _off(k) for k in full}
     levels: list[tuple[str, dict]] = [("base", dict(base)), ("full", dict(full))]
     for name, on in ORDER_FEATURES:
         levels.append((f"no-{name}", {**full, **{k: base[k] for k in on}}))
@@ -609,7 +628,7 @@ def _final_sweep() -> list[tuple[str, dict]]:
                   "controller_reuse_min_screen_ms": 150})
     full = {**fixed, **full, **fixed}
     on = {k: v for f in feats.values() for k, v in f.items()}
-    base = {**full, **{k: DEFAULTS[k] for k in on}}
+    base = {**full, **{k: _off(k) for k in on}}
     levels: list[tuple[str, dict]] = [("base", dict(base)), ("full", dict(full))]
     for name, keys in FINAL_FEATURES:
         levels.append((f"no-{name}", {**full, **{k: base[k] for k in keys}}))
@@ -632,6 +651,7 @@ SWEEP_F: list[tuple[str, dict]] = _final_sweep()
 VINTAGE_KEYS: tuple[str, ...] = (
     "status_grading", "mrs_admission_order",
     "p_condition_type", "p_scope", "p_monotone", "gate_realizable",
+    "realizability_backend",
 )
 
 

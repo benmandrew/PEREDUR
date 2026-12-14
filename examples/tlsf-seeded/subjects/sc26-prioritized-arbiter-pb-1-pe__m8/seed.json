@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-pb-1-pe",
+  "cluster": "prioritized_arbiter",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; ASSERT[0]",
+  "edits": "drop-antecedent,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G((r_0) -> (F(g_0))) ;; !((g_m) & (g_0))",
+  "after": "G(F(g_0)) ;; !((g_m) & (g_m))",
+  "base_path": "examples/syntcomp26/lowered/prioritized-arbiter-pb-1-pe.tlsf",
+  "stratum": "trivial",
+  "p1": 0.011,
+  "p2": 0.0036
+}

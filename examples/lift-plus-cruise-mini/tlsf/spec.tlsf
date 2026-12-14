@@ -1,0 +1,85 @@
+// Written by scripts/write_tlsf.py from examples/lift-plus-cruise-mini/spec.json.
+// ASSUME item i is source assumption i, and GUARANTEE item j source guarantee j.
+INFO {
+  TITLE:       "lift-plus-cruise-mini"
+  DESCRIPTION: "Written from examples/lift-plus-cruise-mini/spec.json"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+  }
+  OUTPUTS {
+    lm_tb;
+    lm_stb;
+    lm_swb;
+    lm_wb;
+    hc;
+    rearprop;
+    cr;
+    dr;
+    fcs;
+    kgs_gt_20;
+    kias_ge_30;
+    kias_ge_40;
+    kias_ge_50;
+    kias_ge_60;
+    kias_ge_70;
+    kias_ge_80;
+    kias_ge_90;
+    kias_ge_100;
+    kias_ge_110;
+    kias_ge_120;
+  }
+  GUARANTEE {
+    G(((!(cr)) && (kias_ge_90)) -> X(!(cr)));
+    G(((cr) && (!(kias_ge_110))) -> X(cr));
+    G((!((cr) && (kias_ge_110)) && X((cr) && (kias_ge_110))) -> X(X(!(cr)))) && (((cr) && (kias_ge_110)) -> X(!(cr)));
+    G((!((!(cr)) && (!(kias_ge_90))) && X((!(cr)) && (!(kias_ge_90)))) -> X(X(cr))) && (((!(cr)) && (!(kias_ge_90))) -> X(cr));
+    G(((!(dr)) && (kias_ge_60)) -> X(!(dr)));
+    G(((dr) && (!(kias_ge_80))) -> X(dr));
+    G((!((dr) && (kias_ge_80)) && X((dr) && (kias_ge_80))) -> X(X(!(dr)))) && (((dr) && (kias_ge_80)) -> X(!(dr)));
+    G((!((!(dr)) && (!(kias_ge_60))) && X((!(dr)) && (!(kias_ge_60)))) -> X(X(dr))) && (((!(dr)) && (!(kias_ge_60))) -> X(dr));
+    G(((!(fcs)) && (!(kias_ge_50))) -> X(!(fcs)));
+    G(((fcs) && (kias_ge_30)) -> X(fcs));
+    G((!((fcs) && (!(kias_ge_30))) && X((fcs) && (!(kias_ge_30)))) -> X(X(!(fcs)))) && (((fcs) && (!(kias_ge_30))) -> X(!(fcs)));
+    G((!((!(fcs)) && (kias_ge_50)) && X((!(fcs)) && (kias_ge_50))) -> X(X(fcs))) && (((!(fcs)) && (kias_ge_50)) -> X(fcs));
+    (true) -> (kias_ge_120);
+    (true) -> ((lm_wb) <-> (kias_ge_90));
+    G((kias_ge_40) -> X(kias_ge_30));
+    G((kias_ge_50) -> X(kias_ge_40));
+    G((kias_ge_60) -> X(kias_ge_50));
+    G((kias_ge_70) -> X(kias_ge_60));
+    G((kias_ge_80) -> X(kias_ge_70));
+    G((kias_ge_90) -> X(kias_ge_80));
+    G((kias_ge_100) -> X(kias_ge_90));
+    G((kias_ge_110) -> X(kias_ge_100));
+    G((kias_ge_120) -> X(kias_ge_110));
+    G((!(kias_ge_30)) -> X(!(kias_ge_40)));
+    G((!(kias_ge_40)) -> X(!(kias_ge_50)));
+    G((!(kias_ge_50)) -> X(!(kias_ge_60)));
+    G((!(kias_ge_60)) -> X(!(kias_ge_70)));
+    G((!(kias_ge_70)) -> X(!(kias_ge_80)));
+    G((!(kias_ge_80)) -> X(!(kias_ge_90)));
+    G((!(kias_ge_90)) -> X(!(kias_ge_100)));
+    G((!(kias_ge_100)) -> X(!(kias_ge_110)));
+    G((!(kias_ge_110)) -> X(!(kias_ge_120)));
+    G((true) -> G((kgs_gt_20) <-> (kias_ge_30)));
+    G((true) -> G((((lm_tb) || (lm_stb)) || (lm_swb)) || (lm_wb)));
+    (true) -> ((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb) || X((lm_tb))))))))))));
+    G((true) -> G(!((rearprop) <-> (hc))));
+    G((((lm_stb) && (!(kias_ge_50))) && ((kgs_gt_20) || (!(hc)))) -> X(lm_stb));
+    G((!((lm_stb) && (kias_ge_50)) && X((lm_stb) && (kias_ge_50))) -> X(X(lm_swb))) && (((lm_stb) && (kias_ge_50)) -> X(lm_swb));
+    G((!(((lm_stb) && (hc)) && (!(kgs_gt_20))) && X(((lm_stb) && (hc)) && (!(kgs_gt_20)))) -> X(X(lm_tb))) && ((((lm_stb) && (hc)) && (!(kgs_gt_20))) -> X(lm_tb));
+    G((((lm_swb) && (!(kias_ge_110))) && (kias_ge_40)) -> X(lm_swb));
+    G((!((lm_swb) && (!(kias_ge_40))) && X((lm_swb) && (!(kias_ge_40)))) -> X(X(lm_stb))) && (((lm_swb) && (!(kias_ge_40))) -> X(lm_stb));
+    G((!((lm_swb) && (kias_ge_110)) && X((lm_swb) && (kias_ge_110))) -> X(X(lm_wb))) && (((lm_swb) && (kias_ge_110)) -> X(lm_wb));
+    G((((lm_tb) && (!(kgs_gt_20))) && (hc)) -> X(lm_tb));
+    G((!((lm_tb) && ((!(hc)) || (kgs_gt_20))) && X((lm_tb) && ((!(hc)) || (kgs_gt_20)))) -> X(X(lm_stb))) && (((lm_tb) && ((!(hc)) || (kgs_gt_20))) -> X(lm_stb));
+    G(((lm_wb) && (kias_ge_100)) -> X(lm_wb));
+    G((!((lm_wb) && (!(kias_ge_100))) && X((lm_wb) && (!(kias_ge_100)))) -> X(X(lm_swb))) && (((lm_wb) && (!(kias_ge_100))) -> X(lm_swb));
+    G((true) -> G((((((!((lm_tb) && (lm_stb))) && (!((lm_tb) && (lm_swb)))) && (!((lm_tb) && (lm_wb)))) && (!((lm_stb) && (lm_swb)))) && (!((lm_stb) && (lm_wb)))) && (!((lm_swb) && (lm_wb)))));
+    G((true) -> G((((((((((kias_ge_40) -> (kias_ge_30)) && ((kias_ge_50) -> (kias_ge_40))) && ((kias_ge_60) -> (kias_ge_50))) && ((kias_ge_70) -> (kias_ge_60))) && ((kias_ge_80) -> (kias_ge_70))) && ((kias_ge_90) -> (kias_ge_80))) && ((kias_ge_100) -> (kias_ge_90))) && ((kias_ge_110) -> (kias_ge_100))) && ((kias_ge_120) -> (kias_ge_110))));
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-heatingmin-d6c5ac79",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[1] ;; GUARANTEE[0]",
+  "edits": "flip-literal,reverse-implication,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!(((u0room29heating29ctrl0f1dturn2off1b) & (!((u0room29heating29ctrl0f1dturn2on1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2on1b) & (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2on1b))))) & (!(u0room29heating29ctrl0f1dturn2off1b))))) ;; (G((u0room29heating29ctrl0f1dturn2off1b) -> (F((u0room29heating29ctrl0f1dturn2on1b) R (p0b0room29heating29off))))) -> (G((p0p0gt0outside29temperature0room29temperature) -> (F(p0b0room29heating29off)))) ;; G(!(((u0room29heating29ctrl0f1dturn2off1b) & (!((u0room29heating29ctrl0f1dturn2on1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2on1b) & (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2on1b))))) & (u0room29heating29ctrl0f1dturn2off1b))))",
+  "after": "G(!(((u0room29heating29ctrl0f1dturn2off1b) & (!((u0room29heating29ctrl0f1dturn2on1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2on1b) & (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2on1b))))) & (u0room29heating29ctrl0f1dturn2off1b)))) ;; (G((p0p0gt0outside29temperature0room29temperature) -> (F(p0b0room29heating29off)))) -> (G((u0room29heating29ctrl0f1dturn2off1b) -> (F((u0room29heating29ctrl0f1dturn2on1b) R (p0b0room29heating29off))))) ;; G(!(((u0room29heating29ctrl0f1dturn2off1b) & (!((u0room29heating29ctrl0f1dturn2on1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2on1b) & (u0room29heating29ctrl0room29heating29ctrl)) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2on1b))))) & (u0room29heating29ctrl0f1dturn2off1b))))",
+  "base_path": "examples/syntcomp26/lowered/heatingmin-d6c5ac79.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0002,
+  "p2": 0.011
+}

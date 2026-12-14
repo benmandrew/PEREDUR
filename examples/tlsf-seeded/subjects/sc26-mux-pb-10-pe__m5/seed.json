@@ -1,0 +1,15 @@
+{
+  "base": "sc26-mux-pb-10-pe",
+  "cluster": "mux",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[0] ;; ASSERT[4] ;; ASSERT[0] ;; ASSERT[8]",
+  "edits": "widen-literal,swap-signal,drop-conjunct,widen-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "(((((true) & (!(select_3))) & (!(select_2))) & (!(select_1))) & (!(select_0))) -> ((out) <-> (in_0)) ;; (((((true) & (!(select_3))) & (select_2)) & (!(select_1))) & (!(select_0))) -> ((out) <-> (in_4)) ;; (((((true) & (!(select_3))) & (!(select_2))) & ((!(select_1)) | (out))) & (!(select_0))) -> ((out) <-> (in_0)) ;; (((((true) & (select_3)) & (!(select_2))) & (!(select_1))) & (!(select_0))) -> ((out) <-> (in_8))",
+  "after": "(((((true) & (!(select_3))) & (!(select_2))) & ((!(select_1)) | (out))) & (!(select_0))) -> ((out) <-> (in_0)) ;; (((((true) & (!(select_0))) & (select_2)) & (!(select_1))) & (!(select_0))) -> ((out) <-> (in_4)) ;; (((!(select_2)) & ((!(select_1)) | (out))) & (!(select_0))) -> ((out) <-> (in_0)) ;; (((((true) & ((select_3) | (in_0))) & (!(select_2))) & (!(select_1))) & (!(select_0))) -> ((out) <-> (in_8))",
+  "base_path": "examples/syntcomp26/lowered/mux-pb-10-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

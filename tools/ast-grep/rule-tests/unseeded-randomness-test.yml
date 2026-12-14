@@ -1,0 +1,6 @@
+id: unseeded-randomness
+valid:
+  - "void f() { auto rng = make_random_source_from_seed(7); }"
+invalid:
+  - "void f() { int x = std::rand(); }"
+  - "void f() { std::random_device dev; }"

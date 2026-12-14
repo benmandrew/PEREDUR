@@ -10,6 +10,7 @@
 #include "correctness_filter.hpp"
 #include "filter/implication.hpp"
 #include "genetic/generation.hpp"
+#include "genetic/mutation.hpp"
 #include "genetic/random_source.hpp"
 #include "prop_formula.hpp"
 #include "test_registry.hpp"
@@ -91,8 +92,10 @@ bool contains_kind(const Formula& formula, Formula::Kind kind) {
 
 TEST(test_mutation_preserves_temporal_skeleton) {
     Config cfg;
-    cfg.tlsf_p_temporal = 0.0;  // isolate the skeleton-preserving rewrite
-    cfg.p_monotone = 0.0;  // ... which the monotone arm is offered ahead of
+    cfg.tlsf.mutation.p_temporal =
+        0.0;  // isolate the skeleton-preserving rewrite
+    cfg.mutation.p_monotone =
+        0.0;  // ... which the monotone arm is offered ahead of
     const tlsf::Specification original = parse_main(
         "INPUTS { req; } OUTPUTS { grant; } GUARANTEE { G(req -> F "
         "grant); }");
@@ -116,8 +119,8 @@ TEST(test_mutation_preserves_temporal_skeleton) {
     }
 }
 
-// tlsf_p_assumption is the probability of picking the assumption side; the
-// guarantee side takes the complement. Both sides hold formulae here, so
+// tlsf.mutation.p_assumption is the probability of picking the assumption side;
+// the guarantee side takes the complement. Both sides hold formulae here, so
 // neither can be reached by the empty-side fallback and the probability alone
 // decides.
 TEST(test_mutation_side_probability_selects_side) {
@@ -134,9 +137,9 @@ TEST(test_mutation_side_probability_selects_side) {
     constexpr std::size_t k_seeds = 200;
     auto changed_counts = [&spec](double p_assumption) {
         Config cfg;
-        cfg.p_add_assumption = 0.0;  // isolate the rewrite path
-        cfg.p_remove_guarantee = 0.0;
-        cfg.tlsf_p_assumption = p_assumption;
+        cfg.mutation.p_add_assumption = 0.0;  // isolate the rewrite path
+        cfg.mutation.p_remove_guarantee = 0.0;
+        cfg.tlsf.mutation.p_assumption = p_assumption;
         std::pair<std::size_t, std::size_t> counts{0, 0};
         for (std::size_t seed = 0; seed < k_seeds; ++seed) {
             const RandomSource rng = make_random_source_from_seed(seed);
@@ -167,15 +170,16 @@ TEST(test_mutation_side_probability_selects_side) {
 }
 
 TEST(test_temporal_mutation_changes_skeleton) {
-    // With tlsf_p_temporal forced to 1, the chosen formula is rewritten by the
-    // Brizzio-style operator, which is allowed to insert/drop/swap temporal
-    // operators. Over a range of seeds the temporal skeleton must actually
-    // change at least once, and every result must stay well-formed.
+    // With tlsf.mutation.p_temporal forced to 1, the chosen formula is
+    // rewritten by the Brizzio-style operator, which is allowed to
+    // insert/drop/swap temporal operators. Over a range of seeds the temporal
+    // skeleton must actually change at least once, and every result must stay
+    // well-formed.
     Config cfg;
-    cfg.tlsf_p_temporal = 1.0;
-    cfg.p_monotone = 0.0;        // the monotone arm is offered ahead of it
-    cfg.p_add_assumption = 0.0;  // isolate the rewrite path
-    cfg.p_remove_guarantee = 0.0;
+    cfg.tlsf.mutation.p_temporal = 1.0;
+    cfg.mutation.p_monotone = 0.0;  // the monotone arm is offered ahead of it
+    cfg.mutation.p_add_assumption = 0.0;  // isolate the rewrite path
+    cfg.mutation.p_remove_guarantee = 0.0;
     const tlsf::Specification original = parse_main(
         "INPUTS { req; } OUTPUTS { grant; } GUARANTEE { G(req -> F "
         "grant); }");
@@ -209,10 +213,10 @@ TEST(test_temporal_mutation_can_emit_an_implication) {
     // from a biconditional with no implication anywhere in it, some seed must
     // produce one.
     Config cfg;
-    cfg.tlsf_p_temporal = 1.0;
-    cfg.p_monotone = 0.0;  // the monotone arm is offered ahead of it
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.tlsf.mutation.p_temporal = 1.0;
+    cfg.mutation.p_monotone = 0.0;  // the monotone arm is offered ahead of it
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     const tlsf::Specification original =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { G(g <-> X r); }");
     expect(!contains_kind(original.m_guarantee.front().m_formula,
@@ -246,10 +250,10 @@ tlsf::Specification connective_subject() {
 
 Config connective_config() {
     Config cfg;
-    cfg.tlsf_p_temporal = 1.0;
-    cfg.p_monotone = 0.0;  // the monotone arm is offered ahead of it
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 0.0;
+    cfg.tlsf.mutation.p_temporal = 1.0;
+    cfg.mutation.p_monotone = 0.0;  // the monotone arm is offered ahead of it
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
     return cfg;
 }
 
@@ -283,7 +287,7 @@ TEST(test_add_assumption_forms) {
                                    "GUARANTEE { G (req -> F grant); }")
                             .m_guarantee.front()};
     Config cfg;
-    cfg.p_add_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
     for (std::size_t seed = 0; seed < 20; ++seed) {
         const RandomSource rng = make_random_source_from_seed(seed);
         const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
@@ -311,8 +315,8 @@ TEST(test_add_assumption_never_obliges_an_output) {
                                    "GUARANTEE { G (req -> F grant); }")
                             .m_guarantee.front()};
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.p_conditional_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 1.0;
     for (std::size_t seed = 0; seed < 40; ++seed) {
         const RandomSource rng = make_random_source_from_seed(seed);
         const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
@@ -337,8 +341,8 @@ TEST(test_add_assumption_can_clone_an_existing_one) {
         "ASSUME { G (req -> F (!(req))); } "
         "GUARANTEE { G (req -> F grant); }");
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.tlsf_p_clone_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.tlsf.mutation.p_clone_assumption = 1.0;
     for (std::size_t seed = 0; seed < 20; ++seed) {
         const RandomSource rng = make_random_source_from_seed(seed);
         const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
@@ -362,8 +366,8 @@ TEST(test_clone_assumption_falls_back_to_the_template) {
                             .m_guarantee.front()};
     spec.m_assume = {tlsf::SectionEntry(Formula("req"), /*removed=*/true)};
     Config cfg;
-    cfg.p_add_assumption = 1.0;
-    cfg.tlsf_p_clone_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.tlsf.mutation.p_clone_assumption = 1.0;
     for (std::size_t seed = 0; seed < 20; ++seed) {
         const RandomSource rng = make_random_source_from_seed(seed);
         const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
@@ -387,8 +391,8 @@ TEST(test_remove_guarantee_tombstones_in_place) {
         "ASSERT { !(grant); } "
         "GUARANTEE { G (req -> F grant); }");
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     bool saw_assert_deleted = false;
     bool saw_guarantee_deleted = false;
     for (std::size_t seed = 0; seed < 20; ++seed) {
@@ -416,8 +420,8 @@ TEST(test_remove_guarantee_keeps_the_last_live_conjunct) {
         "INPUTS { req; } OUTPUTS { grant; } "
         "GUARANTEE { G (req -> F grant); }");
     Config cfg;
-    cfg.p_add_assumption = 0.0;
-    cfg.p_remove_guarantee = 1.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 1.0;
     for (std::size_t seed = 0; seed < 10; ++seed) {
         const tlsf::Specification mutated =
             tlsf_mutate(spec, make_random_source_from_seed(seed), cfg);
@@ -439,7 +443,7 @@ TEST(test_add_assumption_can_reference_output) {
                                    "GUARANTEE { G (req -> F grant); }")
                             .m_guarantee.front()};
     Config cfg;
-    cfg.p_add_assumption = 1.0;
+    cfg.mutation.p_add_assumption = 1.0;
     bool saw_output = false;
     for (std::size_t seed = 0; seed < 60; ++seed) {
         const RandomSource rng = make_random_source_from_seed(seed);
@@ -463,8 +467,8 @@ TEST(test_assumption_rewrite_can_reference_output) {
     // is what lets a G F <output> or G(c -> F <output>) grow a weak-until
     // hold-until form over successive generations.
     Config cfg;
-    cfg.p_add_assumption = 0.0;  // isolate the rewrite path
-    cfg.p_remove_guarantee = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;  // isolate the rewrite path
+    cfg.mutation.p_remove_guarantee = 0.0;
     tlsf::Specification spec;
     spec.m_inputs = {"a", "c"};
     spec.m_outputs = {"bout"};
@@ -490,11 +494,13 @@ TEST(test_weak_until_over_output_is_reachable) {
     // tlsf_add_assumption creates (G(r -> F g)), a temporal rewrite can yield
     // an assumption with a `... W ...` node referencing the output g.
     Config cfg;
-    cfg.p_add_assumption = 0.0;  // isolate the rewrite path
-    cfg.p_remove_guarantee = 0.0;
-    cfg.tlsf_p_assumption = 1.0;  // always mutate the assumption side
-    cfg.tlsf_p_temporal = 1.0;    // always the temporal (skeleton) rewrite
-    cfg.p_monotone = 0.0;         // which the monotone arm is offered ahead of
+    cfg.mutation.p_add_assumption = 0.0;  // isolate the rewrite path
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.tlsf.mutation.p_assumption = 1.0;  // always mutate the assumption side
+    cfg.tlsf.mutation.p_temporal =
+        1.0;  // always the temporal (skeleton) rewrite
+    cfg.mutation.p_monotone =
+        0.0;  // which the monotone arm is offered ahead of
     tlsf::Specification seed_spec;
     seed_spec.m_inputs = {"r"};
     seed_spec.m_outputs = {"g"};
@@ -684,11 +690,11 @@ TEST(test_crossover_keeps_initial_sections_propositional) {
 
 TEST(test_end_to_end_evolution) {
     Config cfg;
-    cfg.population_size = 4;
-    cfg.default_model_counting_bound = 3;
-    cfg.parallel = 1;
-    cfg.crossover_rate = 0.5;
-    cfg.mutation_rate = 1.0;
+    cfg.genetic.population_size = 4;
+    cfg.model_counting.default_bound = 3;
+    cfg.runtime.parallel = 1;
+    cfg.genetic.crossover_rate = 0.5;
+    cfg.genetic.mutation_rate = 1.0;
 
     // A Mealy spec requiring the output to predict the next input:
     // unrealizable.
@@ -699,7 +705,7 @@ TEST(test_end_to_end_evolution) {
     const std::size_t target_size = 4;
     const std::vector<tlsf::Specification> seed_pop(target_size, original);
     std::vector<Scored<tlsf::Specification>> population =
-        score_population(cfg, seed_pop, fitness);
+        score_population(cfg.runtime, seed_pop, fitness);
 
     const std::vector<FilterFunctionT<tlsf::Specification>> filters = {
         make_dedup_filter<tlsf::Specification>(),
@@ -753,8 +759,8 @@ TEST(test_mutation_and_crossover_survive_a_deep_guarantee) {
     run_on_small_stack(std::size_t{256} * 1024, [&] {
         for (const double p_temporal : {0.0, 1.0}) {
             Config cfg;
-            cfg.tlsf_p_temporal = p_temporal;
-            cfg.p_monotone = 0.0;
+            cfg.tlsf.mutation.p_temporal = p_temporal;
+            cfg.mutation.p_monotone = 0.0;
             for (std::size_t seed = 0; seed < 4; ++seed) {
                 const RandomSource rng = make_random_source_from_seed(seed);
                 const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
@@ -775,6 +781,138 @@ TEST(test_mutation_and_crossover_survive_a_deep_guarantee) {
                    "deep crossover: the guarantee survives");
         }
     });
+}
+
+// Three GUARANTEE conjuncts and one ASSUME conjunct, for blame narrowing.
+tlsf::Specification blame_subject() {
+    tlsf::Specification spec;
+    spec.m_inputs = {"a"};
+    spec.m_outputs = {"b"};
+    spec.m_assume = {Formula("G F a")};
+    spec.m_guarantee = {Formula("G b"), Formula("G (a -> b)"),
+                        Formula("G F b")};
+    return spec;
+}
+
+Config blame_config(double p_assumption) {
+    Config cfg;
+    cfg.mutation.blame_targeted_slots = true;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    cfg.tlsf.mutation.p_assumption = p_assumption;
+    return cfg;
+}
+
+TEST(test_blame_mutates_only_the_refused_guarantee) {
+    const tlsf::Specification spec = blame_subject();
+    const Config cfg = blame_config(0.0);
+    ParentContextT<tlsf::Specification> parent;
+    parent.status = 1.0 / 3.0;
+    parent.refused_guarantees = {1};
+    bool reached = false;
+    for (std::size_t seed = 0; seed < 40; ++seed) {
+        const tlsf::Specification mutated =
+            tlsf_mutate(spec, make_random_source_from_seed(seed), cfg, &parent);
+        expect(mutated.m_guarantee[0] == spec.m_guarantee[0] &&
+                   mutated.m_guarantee[2] == spec.m_guarantee[2],
+               "blame: seed " + std::to_string(seed) +
+                   " rewrote a guarantee the walk kept");
+        reached = reached || !(mutated.m_guarantee[1] == spec.m_guarantee[1]);
+    }
+    expect(reached, "blame: the refused guarantee should be rewritten");
+}
+
+TEST(test_blame_mutates_only_slots_off_the_original) {
+    const tlsf::Specification original = blame_subject();
+    tlsf::Specification spec = original;
+    spec.m_guarantee[2] = Formula("F b");
+    ParentContextT<tlsf::Specification> parent;
+    parent.status = 1.0;
+    parent.realizable = true;
+    parent.original = &original;
+    // Under p_assumption = 1 the drawn side holds no slot off the original,
+    // so the narrowing takes the guarantee side.
+    for (const double p_assumption : {0.0, 1.0}) {
+        const Config cfg = blame_config(p_assumption);
+        for (std::size_t seed = 0; seed < 40; ++seed) {
+            const tlsf::Specification mutated = tlsf_mutate(
+                spec, make_random_source_from_seed(seed), cfg, &parent);
+            expect(mutated.m_assume == spec.m_assume &&
+                       mutated.m_guarantee[0] == spec.m_guarantee[0] &&
+                       mutated.m_guarantee[1] == spec.m_guarantee[1],
+                   "blame: seed " + std::to_string(seed) +
+                       " rewrote a slot equal to the original's");
+        }
+    }
+}
+
+// A subject whose ASSERT is locked, as the Spectra reader locks an integer's
+// range, beside one unlocked guarantee.
+tlsf::Specification locked_subject() {
+    tlsf::Specification spec = parse_main(
+        "INPUTS { req; } OUTPUTS { grant; busy; } "
+        "ASSUME { G F req; } "
+        "ASSERT { !(grant && busy); } "
+        "GUARANTEE { G (req -> F grant); }");
+    spec.m_assert[0].m_locked = true;
+    return spec;
+}
+
+TEST(test_mutation_never_touches_a_locked_conjunct) {
+    const tlsf::Specification spec = locked_subject();
+    for (const double p_remove : {0.0, 1.0}) {
+        Config cfg;
+        cfg.mutation.p_add_assumption = 0.0;
+        cfg.mutation.p_remove_guarantee = p_remove;
+        for (std::size_t seed = 0; seed < 60; ++seed) {
+            const tlsf::Specification mutated =
+                tlsf_mutate(spec, make_random_source_from_seed(seed), cfg);
+            expect(mutated.m_assert[0] == spec.m_assert[0],
+                   "lock: seed " + std::to_string(seed) +
+                       " rewrote or removed a locked conjunct");
+            expect(!mutated.m_guarantee[0].m_removed,
+                   "lock: the last unlocked guarantee was removed");
+        }
+    }
+}
+
+TEST(test_crossover_never_touches_a_locked_conjunct) {
+    const tlsf::Specification parent_a = locked_subject();
+    tlsf::Specification parent_b = locked_subject();
+    parent_b.m_assert[0] = tlsf::SectionEntry(Formula("busy"), false, true);
+    for (std::size_t seed = 0; seed < 40; ++seed) {
+        const tlsf::Specification child = tlsf_crossover(
+            parent_a, parent_b, make_random_source_from_seed(seed));
+        expect(child.m_assert[0] == parent_a.m_assert[0],
+               "lock: a locked conjunct was the target of a merge");
+        expect(child.m_guarantee[0].m_formula.to_string().find("busy") ==
+                   std::string::npos,
+               "lock: a locked conjunct was a donor");
+    }
+}
+
+TEST(test_simplify_leaves_a_locked_conjunct) {
+    tlsf::Specification spec = parse_main(
+        "INPUTS { req; } OUTPUTS { grant; } "
+        "ASSERT { grant && true; } GUARANTEE { grant && true; }");
+    spec.m_assert[0].m_locked = true;
+    const tlsf::Specification simplified = tlsf_simplify(spec);
+    expect(simplified.m_assert[0] == spec.m_assert[0],
+           "lock: simplify rewrote a locked conjunct");
+    expect(!(simplified.m_guarantee[0] == spec.m_guarantee[0]),
+           "lock: simplify should still rewrite an unlocked conjunct");
+}
+
+TEST(test_lock_joins_identity) {
+    const tlsf::Specification locked = locked_subject();
+    tlsf::Specification unlocked = locked;
+    unlocked.m_assert[0].m_locked = false;
+    expect(!(locked == unlocked), "lock: the flag is part of equality");
+    expect(unlocked.m_assert[0] < locked.m_assert[0],
+           "lock: an unlocked entry orders before its locked twin");
+    expect(std::hash<tlsf::Specification>{}(locked) !=
+               std::hash<tlsf::Specification>{}(unlocked),
+           "lock: the flag is part of the hash");
 }
 
 }  // namespace

@@ -1,0 +1,56 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "response",
+      "p": "grant_0",
+      "s": "request_0 | !grant_0"
+    },
+    {
+      "fixed": "G((!(!(grant_0)) & X(!(grant_0))) -> X(((request_0) R (!(grant_0))))) & ((!(grant_0)) -> ((request_0) R (!(grant_0))))"
+    },
+    {
+      "pattern": "response",
+      "p": "grant_1",
+      "s": "request_1 | !grant_1"
+    },
+    {
+      "fixed": "G((!(!(grant_1)) & X(!(grant_1))) -> X(((request_1) R (!(grant_1))))) & ((!(grant_1)) -> ((request_1) R (!(grant_1))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(grant_0 & grant_1)"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_1)))"
+    },
+    {
+      "pattern": "precedence",
+      "p": "grant_0",
+      "s": "(request_0) & (!(grant_0))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_0",
+      "s": "grant_0"
+    },
+    {
+      "pattern": "precedence",
+      "p": "grant_1",
+      "s": "(request_1) & (!(grant_1))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_1",
+      "s": "grant_1"
+    }
+  ],
+  "in_atoms": [
+    "request_0",
+    "request_1"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1"
+  ]
+}

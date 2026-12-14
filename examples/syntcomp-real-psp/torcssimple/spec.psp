@@ -1,0 +1,65 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "!((gt_rpm_con55_3_3) & (lt_rpm_con3_3_3_3))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((gt_rpm_con55_3_3) & (lt_rpm_con3_3_3_3))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((accel_con_3) & (!((accel_con_3p8) | (accel_accel)))) <-> ((!(((accel_con_3p8) & (!(accel_accel))) <-> ((accel_accel) & (!(accel_con_3p8))))) & (!(accel_con_3))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((gear_max_con_4_sub_gear_con_4) & (!((gear_min_con6_add_gear_con_4) | (gear_gear)))) <-> ((!(((gear_min_con6_add_gear_con_4) & (!(gear_gear))) <-> ((gear_gear) & (!(gear_min_con6_add_gear_con_4))))) & (!(gear_max_con_4_sub_gear_con_4))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((steer_steer) & (!(steer_steering_angle_trackpos))) <-> ((steer_steering_angle_trackpos) & (!(steer_steer))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "steer_steering_angle_trackpos"
+    },
+    {
+      "pattern": "universality",
+      "s": "(lt_speed_sub_target_speed_multp_abs_steer_con_4888) -> (accel_con_3p8)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(lt_speed_sub_target_speed_multp_abs_steer_con_4888)) -> (accel_con_3)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(gt_rpm_con55_3_3) -> (gear_min_con6_add_gear_con_4)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(lt_rpm_con3_3_3_3) -> (gear_max_con_4_sub_gear_con_4)"
+    },
+    {
+      "pattern": "universality",
+      "s": "((!(gt_rpm_con55_3_3)) & (!(lt_rpm_con3_3_3_3))) -> (gear_gear)"
+    }
+  ],
+  "in_atoms": [
+    "gt_rpm_con55_3_3",
+    "lt_rpm_con3_3_3_3",
+    "lt_speed_sub_target_speed_multp_abs_steer_con_4888"
+  ],
+  "out_atoms": [
+    "accel_accel",
+    "accel_con_3",
+    "accel_con_3p8",
+    "gear_gear",
+    "gear_max_con_4_sub_gear_con_4",
+    "gear_min_con6_add_gear_con_4",
+    "steer_steer",
+    "steer_steering_angle_trackpos"
+  ]
+}

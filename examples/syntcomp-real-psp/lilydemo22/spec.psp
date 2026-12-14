@@ -1,0 +1,51 @@
+{
+  "assumptions": [
+    {
+      "fixed": "!(godown)"
+    },
+    {
+      "fixed": "!(goup)"
+    },
+    {
+      "fixed": "!(ws)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((godown) & (goup))"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "!(ws)"
+    },
+    {
+      "fixed": "G(((!(ws)) & (ss)) -> (X(!(ws))))"
+    },
+    {
+      "fixed": "G((ws) -> (X((!(ws)) | (X((!(ws)) | (X((!(ws)) | (X(!(ws))))))))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "fixed": "G(!((ws) & (X(ss))))"
+    },
+    {
+      "pattern": "response",
+      "p": "goup",
+      "s": "!(ss)"
+    },
+    {
+      "pattern": "response",
+      "p": "godown",
+      "s": "ss"
+    }
+  ],
+  "in_atoms": [
+    "godown",
+    "goup",
+    "ws"
+  ],
+  "out_atoms": [
+    "ss"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((!(((c_m_ctrl_c_m_make_coffee) & (!(c_m_ctrl_c_m_ctrl))) <-> ((c_m_ctrl_c_m_ctrl) & (!(c_m_ctrl_c_m_make_coffee))))) & (!((c_m_ctrl_c_m_turn_off) | (c_m_ctrl_c_m_turn_on)))) <-> ((!(((c_m_ctrl_c_m_turn_off) & (!(c_m_ctrl_c_m_turn_on))) <-> ((c_m_ctrl_c_m_turn_on) & (!(c_m_ctrl_c_m_turn_off))))) & (!((c_m_ctrl_c_m_make_coffee) | (c_m_ctrl_c_m_ctrl)))))"
+  },
+  {
+   "fixed": "(((((((((((((G(((c_m_ready) | (c_m_standby)) | (c_m_busy))) & (G((c_m_ready) -> ((!(c_m_standby)) & (!(c_m_busy)))))) & (G((c_m_standby) -> ((!(c_m_busy)) & (!(c_m_ready)))))) & (G((c_m_busy) -> ((!(c_m_ready)) & (!(c_m_standby)))))) & (G(((c_m_ctrl_c_m_turn_on) & (c_m_standby)) -> (X((c_m_busy) U (((c_m_ctrl_c_m_make_coffee) | (c_m_ctrl_c_m_turn_off)) R (c_m_ready))))))) & (G(((c_m_ctrl_c_m_turn_off) & (c_m_ready)) -> (X((c_m_busy) U ((c_m_ctrl_c_m_turn_on) R (c_m_standby))))))) & (G(((c_m_ctrl_c_m_make_coffee) & (c_m_ready)) -> (X((c_m_busy) U ((c_m_finished) & (((c_m_ctrl_c_m_make_coffee) | (c_m_ctrl_c_m_turn_off)) R (c_m_ready)))))))) & (F((c_m_standby) | (c_m_ready)))) & (G((room_empty) -> (!(room_switch_toggled))))) & (G((room_somebody_enters) -> ((!(room_empty)) W ((room_somebody_leaves) & (room_empty)))))) & (G(((room_somebody_leaves) & (room_empty)) -> ((room_empty) W (room_somebody_enters))))) & (G((room_bed_occupied) -> (!(room_empty))))) & (((!(room_empty)) W ((room_somebody_leaves) & (room_empty))) | ((room_empty) W (room_somebody_enters)))) -> (G((room_somebody_enters) -> (F((c_m_ready) W ((room_somebody_leaves) & (room_empty))))))"
+  }
+ ],
+ "in_atoms": [
+  "room_bed_occupied",
+  "room_somebody_leaves",
+  "room_somebody_enters",
+  "room_switch_toggled",
+  "room_empty",
+  "c_m_finished",
+  "c_m_busy",
+  "c_m_standby",
+  "c_m_ready"
+ ],
+ "out_atoms": [
+  "c_m_ctrl_c_m_turn_off",
+  "c_m_ctrl_c_m_make_coffee",
+  "c_m_ctrl_c_m_turn_on",
+  "c_m_ctrl_c_m_ctrl"
+ ]
+}

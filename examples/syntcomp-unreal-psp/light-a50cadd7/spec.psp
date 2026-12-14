@@ -1,0 +1,29 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((!(((u0room29light0f1dtoggle1b) & (!(u0room29light0room29light))) <-> ((u0room29light0room29light) & (!(u0room29light0f1dtoggle1b))))) & (!((u0room29light0f1dturn2off1b) | (u0room29light0f1dturn2on1b)))) <-> ((!(((u0room29light0f1dturn2off1b) & (!(u0room29light0f1dturn2on1b))) <-> ((u0room29light0f1dturn2on1b) & (!(u0room29light0f1dturn2off1b))))) & (!((u0room29light0f1dtoggle1b) | (u0room29light0room29light)))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((p0b0room29light29on) <-> (p0b0room29light29off))"
+    },
+    {
+      "fixed": "G(((u0room29light0f1dturn2on1b) | ((u0room29light0f1dtoggle1b) & (p0b0room29light29off))) -> (X(F(((u0room29light0f1dturn2off1b) | (u0room29light0f1dtoggle1b)) R (p0b0room29light29on)))))"
+    },
+    {
+      "fixed": "G(((u0room29light0f1dturn2off1b) | ((u0room29light0f1dtoggle1b) & (p0b0room29light29on))) -> (X(F(((u0room29light0f1dturn2on1b) | (u0room29light0f1dtoggle1b)) R (p0b0room29light29off)))))"
+    }
+  ],
+  "in_atoms": [
+    "p0b0room29light29off",
+    "p0b0room29light29on"
+  ],
+  "out_atoms": [
+    "u0room29light0f1dturn2off1b",
+    "u0room29light0f1dtoggle1b",
+    "u0room29light0f1dturn2on1b",
+    "u0room29light0room29light"
+  ]
+}

@@ -253,4 +253,35 @@ TEST(test_undecided_count_is_zero_when_decided) {
            "ltlsynt decides every arbiter probe when no timeout is set");
 }
 
+// A locked guarantee is part of every candidate and never part of the core.
+TEST(test_locked_guarantee_stays_out_of_the_core) {
+    tlsf::Specification spec;
+    spec.m_inputs = {"x"};
+    spec.m_outputs = {"y"};
+    spec.m_guarantee = {Formula::make_atom("a"), Formula::make_atom("b"),
+                        Formula::make_atom("c")};
+    spec.m_guarantee[0].m_locked = true;
+    const tlsf::RealizabilityOracle oracle =
+        [](const tlsf::Specification& probe) {
+            return !(has_atom(probe, "a") && has_atom(probe, "b"));
+        };
+    const tlsf::MinimalUnrealizableCore muc = tlsf::extract_muc(spec, oracle);
+    expect(core_atoms(muc) == std::set<std::string>({"b"}),
+           "core is {b}, the locked a sitting in the background");
+    expect(has_atom(muc.spec, "a") && !has_atom(muc.spec, "c"),
+           "rebuilt core spec keeps the locked guarantee");
+}
+
+TEST(test_locked_guarantees_alone_give_an_empty_core) {
+    tlsf::Specification spec;
+    spec.m_inputs = {"x"};
+    spec.m_outputs = {"y"};
+    spec.m_guarantee = {Formula::make_atom("a"), Formula::make_atom("c")};
+    spec.m_guarantee[0].m_locked = true;
+    const tlsf::RealizabilityOracle oracle =
+        [](const tlsf::Specification& probe) { return !has_atom(probe, "a"); };
+    const tlsf::MinimalUnrealizableCore muc = tlsf::extract_muc(spec, oracle);
+    expect(muc.formulae.empty(), "the locked conflict leaves nothing to blame");
+}
+
 }  // namespace

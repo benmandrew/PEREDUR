@@ -1,0 +1,15 @@
+{
+  "base": "st-roboticarm_Robot_234",
+  "cluster": "roboticarm",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[3] ;; asm[9] ;; gar[3]",
+  "edits": "flip-literal,drop-assumption,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G (((task = HANOI) & hanoiDone) -> !hanoiIsMoving) ;; G ((task = HANOI) -> noRepeats) ;; G (((task != HANOI) & hanoiDone) -> !hanoiIsMoving)",
+  "after": "G (((task != HANOI) & hanoiDone) -> !hanoiIsMoving) ;; (dropped) ;; G (((task != HANOI) & (hanoiDone | (t0 != EMPTY))) -> !hanoiIsMoving)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/roboticarm_Robot_234.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

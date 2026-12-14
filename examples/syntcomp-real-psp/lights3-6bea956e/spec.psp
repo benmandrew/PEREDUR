@@ -1,0 +1,48 @@
+{
+ "assumptions": [
+  {
+   "pattern": "universality",
+   "s": "(room_empty) -> (!(switch_toggled))"
+  },
+  {
+   "fixed": "G((room_somebody_enters) -> ((!(room_empty)) W (room_somebody_leaves)))"
+  },
+  {
+   "fixed": "G(((room_somebody_leaves) & (room_empty)) -> ((room_empty) W (room_somebody_enters)))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((room_light_on) <-> (room_light_off))"
+  },
+  {
+   "fixed": "G(((room_light_turn_on) | ((room_light_toggle) & (room_light_off))) -> (X(F(((room_light_turn_off) | (room_light_toggle)) R (room_light_on)))))"
+  },
+  {
+   "fixed": "G(((room_light_turn_off) | ((room_light_toggle) & (room_light_on))) -> (X(F(((room_light_turn_on) | (room_light_toggle)) R (room_light_off)))))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((!(((room_light_toggle) & (!(room_light_room_light))) <-> ((room_light_room_light) & (!(room_light_toggle))))) & (!((room_light_turn_off) | (room_light_turn_on)))) <-> ((!(((room_light_turn_off) & (!(room_light_turn_on))) <-> ((room_light_turn_on) & (!(room_light_turn_off))))) & (!((room_light_toggle) | (room_light_room_light)))))"
+  },
+  {
+   "fixed": "G((bright_outside_brightness) -> (((switch_toggled) & (room_light_off)) -> (X(F((room_light_on) W ((switch_toggled) | (room_empty)))))))"
+  }
+ ],
+ "in_atoms": [
+  "bright_outside_brightness",
+  "room_light_off",
+  "room_light_on",
+  "room_somebody_leaves",
+  "room_somebody_enters",
+  "switch_toggled",
+  "room_empty"
+ ],
+ "out_atoms": [
+  "room_light_turn_off",
+  "room_light_toggle",
+  "room_light_turn_on",
+  "room_light_room_light"
+ ]
+}

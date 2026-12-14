@@ -46,13 +46,13 @@ RandomSource counting_source(std::size_t seed,
 
 Config individuals_config(std::size_t max_individuals) {
     Config cfg;
-    cfg.termination = TerminationMode::Individuals;
-    cfg.max_individuals = max_individuals;
+    cfg.genetic.termination = TerminationMode::Individuals;
+    cfg.genetic.max_individuals = max_individuals;
     // Every slot recombines and mutates, so a slot that leaves its offspring
     // equal to the parent -- which the budget deliberately does not count -- is
     // rare enough not to decide the assertions below.
-    cfg.crossover_rate = 1.0;
-    cfg.mutation_rate = 1.0;
+    cfg.genetic.crossover_rate = 1.0;
+    cfg.genetic.mutation_rate = 1.0;
     return cfg;
 }
 
@@ -61,10 +61,10 @@ Config individuals_config(std::size_t max_individuals) {
 void drive(const Config& cfg, SearchBudget& budget, std::size_t seed) {
     const AggregateWeightedFitnessFunction fns = constant_fitness();
     std::vector<ScoredSpecification> pop =
-        score_population(cfg, distinct_specs(), fns);
+        score_population(cfg.runtime, distinct_specs(), fns);
     const auto counter = std::make_shared<std::size_t>(0);
     const RandomSource source = counting_source(seed, counter);
-    for (std::size_t gen = 0; gen < cfg.generations; ++gen) {
+    for (std::size_t gen = 0; gen < cfg.genetic.generations; ++gen) {
         if (budget.active() && budget.exhausted()) {
             break;
         }
@@ -77,7 +77,7 @@ void drive(const Config& cfg, SearchBudget& budget, std::size_t seed) {
 // The default configuration must not be able to end a run early, since every
 // archived campaign's config omits these keys and inherits whatever they mean.
 TEST(test_default_config_budget_is_inactive) {
-    const SearchBudget budget(Config{}, SearchBudget::Clock::now());
+    const SearchBudget budget(GeneticConfig{}, SearchBudget::Clock::now());
     expect(!budget.active(),
            "termination: the default configuration should leave the budget "
            "inactive");
@@ -92,14 +92,14 @@ TEST(test_inactive_budget_costs_no_draw) {
     const Config cfg;
     const AggregateWeightedFitnessFunction fns = constant_fitness();
     const std::vector<ScoredSpecification> pop =
-        score_population(cfg, distinct_specs(), fns);
+        score_population(cfg.runtime, distinct_specs(), fns);
 
     const auto without = std::make_shared<std::size_t>(0);
     const std::vector<ScoredSpecification> no_budget = evolve_generation(
         cfg, pop, k_target_size, 0, fns, {}, counting_source(7, without),
         nullptr, nullptr, nullptr);
 
-    SearchBudget inactive(cfg, SearchBudget::Clock::now());
+    SearchBudget inactive(cfg.genetic, SearchBudget::Clock::now());
     const auto with = std::make_shared<std::size_t>(0);
     const std::vector<ScoredSpecification> idle_budget = evolve_generation(
         cfg, pop, k_target_size, 0, fns, {}, counting_source(7, with), nullptr,
@@ -123,8 +123,8 @@ TEST(test_inactive_budget_costs_no_draw) {
 // rather than overshooting it by the rest of the generation.
 TEST(test_individual_cap_stops_the_run) {
     Config cfg = individuals_config(2);
-    cfg.generations = 6;
-    SearchBudget budget(cfg, SearchBudget::Clock::now());
+    cfg.genetic.generations = 6;
+    SearchBudget budget(cfg.genetic, SearchBudget::Clock::now());
     drive(cfg, budget, 11);
 
     expect(
@@ -135,7 +135,7 @@ TEST(test_individual_cap_stops_the_run) {
            "termination: a spent individual cap should read as exhausted");
     expect(budget.reason(StopReason::Generations) == StopReason::Individuals,
            "termination: a spent individual cap should report Individuals");
-    expect(budget.generations() < cfg.generations,
+    expect(budget.generations() < cfg.genetic.generations,
            "termination: the run should stop before its generation cap, ran " +
                std::to_string(budget.generations()));
 }
@@ -145,11 +145,11 @@ TEST(test_individual_cap_stops_the_run) {
 // !chromosome.equals(mutated).
 TEST(test_offspring_equal_to_parent_is_not_counted) {
     Config cfg = individuals_config(4);
-    cfg.generations = 3;
+    cfg.genetic.generations = 3;
     // Neither operator fires, so every slot returns its parent verbatim.
-    cfg.crossover_rate = 0.0;
-    cfg.mutation_rate = 0.0;
-    SearchBudget budget(cfg, SearchBudget::Clock::now());
+    cfg.genetic.crossover_rate = 0.0;
+    cfg.genetic.mutation_rate = 0.0;
+    SearchBudget budget(cfg.genetic, SearchBudget::Clock::now());
     drive(cfg, budget, 3);
 
     expect(budget.bred() == 0,
@@ -158,7 +158,7 @@ TEST(test_offspring_equal_to_parent_is_not_counted) {
                std::to_string(budget.bred()));
     expect(!budget.exhausted(),
            "termination: a budget nothing counted against should not be spent");
-    expect(budget.generations() == cfg.generations,
+    expect(budget.generations() == cfg.genetic.generations,
            "termination: the run should have used its whole generation cap");
 }
 
@@ -168,13 +168,13 @@ TEST(test_deadline_stops_the_run_under_either_mode) {
     for (const TerminationMode mode :
          {TerminationMode::Generations, TerminationMode::Individuals}) {
         Config cfg = individuals_config(1000);
-        cfg.termination = mode;
-        cfg.generations = 4;
-        cfg.max_wall_s = 1;
+        cfg.genetic.termination = mode;
+        cfg.genetic.generations = 4;
+        cfg.genetic.max_wall_s = 1;
         // Started in the past, so the deadline is already behind the run at its
         // first check rather than the test having to wait out a real second.
         SearchBudget budget(
-            cfg, SearchBudget::Clock::now() - std::chrono::seconds(30));
+            cfg.genetic, SearchBudget::Clock::now() - std::chrono::seconds(30));
         drive(cfg, budget, 5);
 
         expect(budget.exhausted(),
@@ -192,9 +192,9 @@ TEST(test_deadline_stops_the_run_under_either_mode) {
 // second, so a run that trips both reports the same criterion on both sides.
 TEST(test_individuals_reported_before_deadline) {
     Config cfg = individuals_config(1);
-    cfg.generations = 4;
-    cfg.max_wall_s = 1;
-    SearchBudget budget(cfg,
+    cfg.genetic.generations = 4;
+    cfg.genetic.max_wall_s = 1;
+    SearchBudget budget(cfg.genetic,
                         SearchBudget::Clock::now() - std::chrono::seconds(30));
     budget.count_offspring();
     expect(budget.reason(StopReason::Generations) == StopReason::Individuals,
@@ -205,9 +205,9 @@ TEST(test_individuals_reported_before_deadline) {
 // archived config omitting the key has to keep meaning.
 TEST(test_zero_deadline_never_fires) {
     Config cfg;
-    cfg.max_wall_s = 0;
+    cfg.genetic.max_wall_s = 0;
     const SearchBudget budget(
-        cfg, SearchBudget::Clock::now() - std::chrono::seconds(3600));
+        cfg.genetic, SearchBudget::Clock::now() - std::chrono::seconds(3600));
     expect(!budget.active(),
            "termination: max_wall_s = 0 should leave the budget inactive");
     expect(!budget.exhausted(),
@@ -218,8 +218,8 @@ TEST(test_zero_deadline_never_fires) {
 // whether or not a budget is capable of firing.
 TEST(test_generations_counted_without_a_budget) {
     Config cfg;
-    cfg.generations = 3;
-    SearchBudget budget(cfg, SearchBudget::Clock::now());
+    cfg.genetic.generations = 3;
+    SearchBudget budget(cfg.genetic, SearchBudget::Clock::now());
     drive(cfg, budget, 2);
     expect(budget.generations() == 3,
            "termination: an unbudgeted run should still count its generations, "

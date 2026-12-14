@@ -28,8 +28,8 @@ WeightedFitnessFunctionT<Spec> status_objective(const Spec& original,
     // scored. Under MrsAdmissionOrder::Spec it costs nothing and stays
     // empty, which the walk reads as index order.
     std::vector<std::size_t> order;
-    if (cfg.status_grading == StatusGrading::Mrs &&
-        cfg.mrs_admission_order == MrsAdmissionOrder::Degree) {
+    if (cfg.fitness.status_grading == StatusGrading::Mrs &&
+        cfg.fitness.mrs_admission_order == MrsAdmissionOrder::Degree) {
         // The walk's own queries over the original, counted as its scoring.
         const SolverCallScope scope(SolverMechanism::ScoringStatus);
         order = Scorers::admission_order(original);
@@ -102,7 +102,7 @@ WeightedFitnessFunctionT<Spec> status_objective(const Spec& original,
         };
         return work;
     };
-    WeightedFitnessFunctionT<Spec> objective{status, cfg.fitness_weight_status,
+    WeightedFitnessFunctionT<Spec> objective{status, cfg.fitness.weight_status,
                                              "status", split};
     objective.function_with_refused = std::move(status_with_refused);
     return objective;
@@ -139,7 +139,7 @@ AggregateWeightedFitnessFunctionT<Spec> make_fitness_function(
     // The similarity objectives are defined by their parts alone; the serial
     // path runs those parts in order and folds them, so it scores exactly what
     // a split scoring region does.
-    if (cfg.fitness_weight_syntactic > 0.0) {
+    if (cfg.fitness.weight_syntactic > 0.0) {
         // One part, and the cheapest kind there is: this objective never leaves
         // the process, so splitting its arithmetic across workers would cost
         // more in dispatch than it could save. It is still declared rather than
@@ -157,9 +157,9 @@ AggregateWeightedFitnessFunctionT<Spec> make_fitness_function(
             return work;
         };
         functions.push_back(
-            {nullptr, cfg.fitness_weight_syntactic, "syntactic", split});
+            {nullptr, cfg.fitness.weight_syntactic, "syntactic", split});
     }
-    if (cfg.fitness_weight_semantic > 0.0) {
+    if (cfg.fitness.weight_semantic > 0.0) {
         // One part per changed slot, each three bounded model counts over a
         // formula pair independent of every other slot's. The slots that need
         // no count reach the fold as a fixed sum.
@@ -179,9 +179,9 @@ AggregateWeightedFitnessFunctionT<Spec> make_fitness_function(
             return work;
         };
         functions.push_back(
-            {nullptr, cfg.fitness_weight_semantic, "semantic", split});
+            {nullptr, cfg.fitness.weight_semantic, "semantic", split});
     }
-    if (cfg.fitness_weight_status > 0.0) {
+    if (cfg.fitness.weight_status > 0.0) {
         functions.push_back(status_objective<Spec, Scorers>(original, cfg));
     }
     return AggregateWeightedFitnessFunctionT<Spec>(std::move(functions));

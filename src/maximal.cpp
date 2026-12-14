@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "config/filters.hpp"
 #include "driver_support.hpp"
 #include "filter/implication.hpp"
 #include "filter/implication_relation.hpp"
@@ -19,6 +20,7 @@
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "spec_format.hpp"
+#include "status_line.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/specification.hpp"
 
@@ -48,7 +50,7 @@ namespace {
 
 struct Args {
     std::vector<std::string> paths;
-    ImplicationOrder order{Config{}.implication_order};
+    ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
 
@@ -65,7 +67,8 @@ void print_usage(const char* prog) {
         << "imply A), then quotients the survivors by mutual implication.\n"
         << "The input format is basic-TLSF (.tlsf), PSP (.psp) or FRETISH\n"
         << "JSON (.json), chosen by the extensions present; they cannot be\n"
-        << "mixed.\n"
+        << "mixed. Spectra (.spectra) files are read as TLSF, through the\n"
+        << "native importer, and may sit beside .tlsf ones.\n"
         << "Directory arguments contribute every file of the chosen\n"
         << "extension in them, non-recursively.\n"
         << "\n"
@@ -110,14 +113,14 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
     return args;
 }
 
-std::vector<std::string> expand_paths(const std::vector<std::string>& paths,
-                                      const std::string& extension) {
+template <typename Spec>
+std::vector<std::string> expand_paths(const std::vector<std::string>& paths) {
     std::vector<std::string> files;
     for (const std::string& path : paths) {
         if (std::filesystem::is_directory(path)) {
             for (const auto& entry :
                  std::filesystem::directory_iterator(path)) {
-                if (entry.path().extension() != extension) {
+                if (!SpecFormat<Spec>::accepts(entry.path())) {
                     continue;
                 }
                 // A FRETISH directory of repairs is a run's output directory,
@@ -165,7 +168,7 @@ Corpus<Spec> load_corpus(const std::vector<std::string>& files) {
         }
         Spec spec;
         try {
-            spec = SpecFormat<Spec>::parse(*contents);
+            spec = SpecFormat<Spec>::parse(*contents, file);
         } catch (const std::exception& exc) {
             std::cerr << file << ": " << exc.what() << "\n";
             ++corpus.m_parse_failures;
@@ -256,10 +259,9 @@ void print_report(const std::vector<Spec>& maximal, const Quotient& quotient,
 
 template <typename Spec>
 int run(const Args& args, SatisfiabilityChecker& checker) {
-    const std::vector<std::string> files =
-        expand_paths(args.paths, SpecFormat<Spec>::k_extension);
+    const std::vector<std::string> files = expand_paths<Spec>(args.paths);
     if (files.empty()) {
-        std::cerr << "no " << SpecFormat<Spec>::k_extension << " files found\n";
+        std::cerr << "no " << SpecFormat<Spec>::k_files << " files found\n";
         return 1;
     }
     const Corpus<Spec> corpus = load_corpus<Spec>(files);
@@ -286,11 +288,11 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
         checker, args.order, nullptr,
         [&reported](std::size_t done, std::size_t total) {
             reported = done;
-            if (done % 500 == 0 || done == total) {
+            if (stderr_is_tty() && (done % 500 == 0 || done == total)) {
                 std::cerr << "\r  pairs " << done << "/" << total << std::flush;
             }
         })(corpus.m_distinct);
-    if (reported > 0) {
+    if (reported > 0 && stderr_is_tty()) {
         std::cerr << "\n";
     }
     // The sweep's own counters, on stderr so the report a script parses keeps

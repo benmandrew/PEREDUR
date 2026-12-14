@@ -167,16 +167,16 @@ int replay(const fs::path& run_dir, std::size_t orders, bool formula_sites,
     const auto started = std::chrono::steady_clock::now();
     const nlohmann::json manifest = read_json(run_dir / k_run_manifest_name);
     Config cfg = config_from_toml(run_dir / "config.toml");
-    cfg.climb_output = true;
-    cfg.climb_orders = orders;
-    cfg.climb_formula_sites = formula_sites;
+    cfg.filters.climb_output = true;
+    cfg.filters.climb_orders = orders;
+    cfg.filters.climb_formula_sites = formula_sites;
     // The run's parallel was its share of the host it ran on (run_experiments
     // divides the CPUs among its jobs), not a property of the run, so a
     // replay's pool takes the CPUs it has. The config itself stays as
     // recorded, since the replay checks it against the run's.
     Config solvers = cfg;
-    solvers.parallel = available_parallelism();
-    start_solvers(solvers);
+    solvers.runtime.parallel = available_parallelism();
+    start_solvers(solvers.runtime);
 
     const fs::path spec_path =
         spec_arg.has_value()

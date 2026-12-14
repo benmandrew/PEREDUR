@@ -1,0 +1,53 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((plug_on) <-> (plug_off))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((plug_ctrl_plug_con) -> (X(F((plug_on) W (plug_ctrl_plug_coff)))))"
+  },
+  {
+   "fixed": "G((plug_ctrl_plug_coff) -> (X(F((plug_off) W (plug_ctrl_plug_con)))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((plug_intent_on) <-> (plug_intent_off))",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((plug_ctrl_plug_con) & (!((plug_ctrl_plug_coff) | (plug_ctrl_plug_ctrl)))) <-> ((!(((plug_ctrl_plug_coff) & (!(plug_ctrl_plug_ctrl))) <-> ((plug_ctrl_plug_ctrl) & (!(plug_ctrl_plug_coff))))) & (!(plug_ctrl_plug_con))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((plug_intent_on) -> (F((plug_on) W (!(plug_intent_on)))))"
+  },
+  {
+   "fixed": "G((plug_intent_off) -> (F((plug_off) W (!(plug_intent_off)))))"
+  }
+ ],
+ "in_atoms": [
+  "plug_intent_off",
+  "plug_intent_on",
+  "plug_off",
+  "plug_on"
+ ],
+ "out_atoms": [
+  "plug_ctrl_plug_coff",
+  "plug_ctrl_plug_con",
+  "plug_ctrl_plug_ctrl"
+ ]
+}

@@ -1,0 +1,58 @@
+// Written by scripts/write_tlsf.py from examples/fsm-lmcps/spec.json.
+// ASSUME item i is source assumption i, and GUARANTEE item j source guarantee j.
+INFO {
+  TITLE:       "fsm-lmcps"
+  DESCRIPTION: "Written from examples/fsm-lmcps/spec.json"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    standby;
+    apfail;
+    supported;
+    limits;
+    good;
+    request;
+    mode;
+    state_transition;
+    state_nominal;
+    state_maneuver;
+    state_standby;
+    senstate_nominal;
+    senstate_transition;
+    senstate_fault;
+  }
+  OUTPUTS {
+    pullup;
+    STATE_TRANSITION;
+    STATE_NOMINAL;
+    STATE_MANEUVER;
+    STATE_STANDBY;
+    SENSTATE_NOMINAL;
+    SENSTATE_TRANSITION;
+    SENSTATE_FAULT;
+  }
+  ASSUME {
+    G((true) -> G((((((((((state_transition) || (state_nominal)) || (state_maneuver)) || (state_standby)) && (!((state_transition) && (state_nominal)))) && (!((state_transition) && (state_maneuver)))) && (!((state_transition) && (state_standby)))) && (!((state_nominal) && (state_maneuver)))) && (!((state_nominal) && (state_standby)))) && (!((state_maneuver) && (state_standby)))));
+    G((true) -> G((((((senstate_nominal) || (senstate_transition)) || (senstate_fault)) && (!((senstate_nominal) && (senstate_transition)))) && (!((senstate_nominal) && (senstate_fault)))) && (!((senstate_transition) && (senstate_fault)))));
+  }
+  GUARANTEE {
+    (true) -> G(((((limits) && (!(standby))) && (!(apfail))) && (supported)) -> (pullup));
+    (true) -> G(((standby) && (state_transition)) -> (STATE_STANDBY));
+    (true) -> G((((state_transition) && (good)) && (supported)) -> (STATE_NOMINAL));
+    (true) -> G(((!(good)) && (state_nominal)) -> (STATE_MANEUVER));
+    (true) -> G(((state_nominal) && (standby)) -> (STATE_STANDBY));
+    (true) -> G((((state_maneuver) && (standby)) && (good)) -> (STATE_STANDBY));
+    (true) -> G((((state_maneuver) && (supported)) && (good)) -> (STATE_TRANSITION));
+    (true) -> G(((state_standby) && (!(standby))) -> (STATE_TRANSITION));
+    (true) -> G(((state_standby) && (apfail)) -> (STATE_MANEUVER));
+    (true) -> G(((senstate_nominal) && (limits)) -> (SENSTATE_FAULT));
+    (true) -> G(((senstate_nominal) && (!(request))) -> (SENSTATE_TRANSITION));
+    (true) -> G((((senstate_fault) && (!(request))) && (!(limits))) -> (SENSTATE_TRANSITION));
+    (true) -> G((((senstate_transition) && (request)) && (mode)) -> (SENSTATE_NOMINAL));
+    G((true) -> G((((((((((STATE_TRANSITION) || (STATE_NOMINAL)) || (STATE_MANEUVER)) || (STATE_STANDBY)) && (!((STATE_TRANSITION) && (STATE_NOMINAL)))) && (!((STATE_TRANSITION) && (STATE_MANEUVER)))) && (!((STATE_TRANSITION) && (STATE_STANDBY)))) && (!((STATE_NOMINAL) && (STATE_MANEUVER)))) && (!((STATE_NOMINAL) && (STATE_STANDBY)))) && (!((STATE_MANEUVER) && (STATE_STANDBY)))));
+    G((true) -> G((((((SENSTATE_NOMINAL) || (SENSTATE_TRANSITION)) || (SENSTATE_FAULT)) && (!((SENSTATE_NOMINAL) && (SENSTATE_TRANSITION)))) && (!((SENSTATE_NOMINAL) && (SENSTATE_FAULT)))) && (!((SENSTATE_TRANSITION) && (SENSTATE_FAULT)))));
+  }
+}

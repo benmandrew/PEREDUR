@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 
 // The one spelling of each enumerator, shared by the TOML parser (string to
 // enum) and the run manifest (enum to string), so the two cannot drift and a
@@ -68,10 +68,11 @@ struct EnumNames<ImplicationOrder> {
 
 template <>
 struct EnumNames<RealizabilityBackend> {
-    static constexpr std::array<std::pair<RealizabilityBackend, const char*>, 3>
+    static constexpr std::array<std::pair<RealizabilityBackend, const char*>, 4>
         k_names{{{RealizabilityBackend::Ltlsynt, "ltlsynt"},
                  {RealizabilityBackend::Symbolic, "symbolic"},
-                 {RealizabilityBackend::Shadow, "shadow"}}};
+                 {RealizabilityBackend::Shadow, "shadow"},
+                 {RealizabilityBackend::Escalate, "escalate"}}};
 };
 
 template <typename Enum>

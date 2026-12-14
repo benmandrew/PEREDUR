@@ -1,0 +1,15 @@
+{
+  "base": "sc26-enemeymodule",
+  "cluster": "tsl_paper/enemeymodule",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[0] ;; GUARANTEE[3]",
+  "edits": "flip-literal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(u0color0incolor) ;; G(((!(((u0angle0angle) & (!(u0angle0resetangle))) <-> ((u0angle0resetangle) & (!(u0angle0angle))))) & (!(((u0color0color) & (!(u0color0incolor))) <-> ((u0color0incolor) & (!(u0color0color)))))) & (!(((u0radius0f1dstartradius1b) & (!((u0radius0f1ddec0radius1b) | (u0radius0radius)))) <-> ((!(((u0radius0f1ddec0radius1b) & (!(u0radius0radius))) <-> ((u0radius0radius) & (!(u0radius0f1ddec0radius1b))))) & (!(u0radius0f1dstartradius1b)))))) ;; G((p0p0on0reset) <-> (u0angle0resetangle))",
+  "after": "G(!(u0color0incolor)) ;; G(((!(((u0angle0angle) & (u0angle0resetangle)) <-> ((u0angle0resetangle) & (!(u0angle0angle))))) & (!(((u0color0color) & (!(u0color0incolor))) <-> ((u0color0incolor) & (!(u0color0color)))))) & (!(((u0radius0f1dstartradius1b) & (!((u0radius0f1ddec0radius1b) | (u0radius0radius)))) <-> ((!(((u0radius0f1ddec0radius1b) & (!(u0radius0radius))) <-> ((u0radius0radius) & (!(u0radius0f1ddec0radius1b))))) & (!(u0radius0f1dstartradius1b)))))) ;; G((p0p0on0clock) <-> (u0angle0resetangle))",
+  "base_path": "examples/syntcomp26/lowered/enemeymodule.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

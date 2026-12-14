@@ -273,16 +273,18 @@ SYNTCOMP_UNREAL_SPECS: dict[str, dict[str, Path]] = {
 } if SYNTCOMP_UNREAL_DIR.is_dir() else {}
 
 # The FRETISH translations of those specs (examples/syntcomp-unreal-fret,
-# README.md there): 279 of the 413, each named as its TLSF source with the
-# prefix "scf-". A directory holding only unrepresentable.json has no
-# translation and is left out. The 47 equivalent-after-lift translations state
-# A -> (g0 & g1), which is weaker than the source's g0 & (A -> g1), so they
-# need not be unrealisable: realize finds scf-checkdoor-c2b9e44d realisable.
-# Like the TLSF specs, none has an ideal.
+# README.md there), each named as its TLSF source with the prefix "scf-". A
+# directory holding only unrepresentable.json has no translation, and one with
+# unverified.json is equivalent to its source only by parts; both are left out.
+# The equivalent-after-lift translations state A -> (g0 & g1), which is weaker
+# than the source's g0 & (A -> g1), so they need not be unrealisable: realize
+# finds scf-checkdoor-c2b9e44d realisable. Like the TLSF specs, none has an
+# ideal.
 SYNTCOMP_FRET_DIR = EXAMPLES_DIR / "syntcomp-unreal-fret"
 SYNTCOMP_FRET_SPECS: dict[str, dict[str, Path]] = {
     f"scf-{d.name}": {"input": d / "spec.json", "ideals_dir": d / "fixes"}
-    for d in sorted(SYNTCOMP_FRET_DIR.iterdir()) if (d / "spec.json").is_file()
+    for d in sorted(SYNTCOMP_FRET_DIR.iterdir())
+    if (d / "spec.json").is_file() and not (d / "unverified.json").exists()
 } if SYNTCOMP_FRET_DIR.is_dir() else {}
 
 # PSP specifications (.psp). The hand-written subjects come from the PSP
@@ -304,62 +306,57 @@ PSP_SPECS: dict[str, dict[str, Path]] = {
     )
 }
 
-# The unrealisable SYNTECH17 imports (examples/psp-syntech, written by
-# scripts/import_spectra.py; manifest.csv). None has an ideal, and none uses
-# an event-delimited scope.
-SYNTECH_DIR = EXAMPLES_DIR / "psp-syntech"
-PSP_SYNTECH_UNREALISABLE: tuple[str, ...] = (
-    "SimpleVehicle_VehicleSpec_79",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_177",
-    "SimpleVehicle_VehicleSpec_31",
-    "SimpleVehicle_VehicleSpec_78",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_182",
-    "Elevator_cmp_Elevator_88",
-    "SimpleVehicle_VehicleSpec_134",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_183",
-    "AirportShuttleProject_AirportShuttle1_AirportShuttle_176",
-)
-PSP_SYNTECH_SPECS: dict[str, dict[str, Path]] = {
-    "syntech-" + name: {"input": SYNTECH_DIR / "specs" / f"{name}.psp",
-                        "ideals_dir": SYNTECH_DIR / "fixes" / name}
-    for name in PSP_SYNTECH_UNREALISABLE
-}
-# An import with fewer than two weakenable guarantee slots gives repair too
-# little to choose between, so import_spectra.py marks only the rest
-# eval_candidate. Since the importer lifts state constraints to patterns, all
-# 9 unrealisable imports qualify.
-with (SYNTECH_DIR / "manifest.csv").open(newline="") as _f:
-    PSP_SYNTECH_EVAL: tuple[str, ...] = tuple(
-        "syntech-" + r["spec"] for r in csv.DictReader(_f)
-        if r["eval_candidate"] == "True"
-        and "syntech-" + r["spec"] in PSP_SYNTECH_SPECS)
-
-# The PSP seeded corpus (examples/psp-seeded, written by scripts/seed_corpus.py):
-# each subject is a realisable base with 2 to 4 composed faults
-# (sample-mutants --psp-seeded --edit-sizes), with the base as its one ideal,
-# as in the FRETISH sideways corpus. Unlike the FRETISH corpora it is tracked;
-# selected.txt names the subjects to run, the headline ones and 10 trivially
-# reverted controls, as the FRETISH choose.py selects them.
-PSP_SEEDED_DIR = EXAMPLES_DIR / "psp-seeded"
-PSP_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
-    PSP_SEEDED_DIR, ext="psp")
-
 # The TLSF seeded corpus (examples/tlsf-seeded, written by
-# scripts/seed_corpus.py): each subject is a realisable base (a TLSF ideal or a
-# SYNTCOMP 2019 realisable instance) with 2 to 4 composed faults
-# (sample-mutants --tlsf-seeded --edit-sizes), with the base as its one ideal.
-# Tracked and selected like the PSP corpus. Names carry the prefix "ts-",
-# since a base id repeats a TLSF family's name.
+# scripts/seed_corpus.py): each subject is a realisable base (a SYNTCOMP 2026
+# v2 instance with 2 to 20 live guarantee-side conjuncts) with 2 to 4 composed
+# faults (sample-mutants --tlsf-seeded --edit-sizes), with the base as its one
+# ideal. Tracked; selected.txt names the subjects to run. Names carry the prefix
+# "ts-", so that none clashes with a name in another table.
 TLSF_SEEDED_DIR = EXAMPLES_DIR / "tlsf-seeded"
 TLSF_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
     TLSF_SEEDED_DIR, prefix="ts-", ext="tlsf")
+
+# The Spectra seeded corpus (examples/spectra-seeded, written by
+# scripts/seed_corpus.py --lang spectra): each subject is a realisable SYNTECH
+# specification with 2 to 4 composed faults that keep it in GR(1)
+# (sample-mutants --spectra-seeded --edit-sizes), with the base as its one
+# ideal. Tracked; selected.txt names the subjects to run. Names carry the
+# prefix "ss-", so that none clashes with a name in another table.
+SPECTRA_SEEDED_DIR = EXAMPLES_DIR / "spectra-seeded"
+SPECTRA_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
+    SPECTRA_SEEDED_DIR, prefix="ss-", ext="spectra")
+
+# The SYNTECH specifications (examples/spectra-syntech, vendored from
+# spectra-specs), read natively from .spectra. They serve only to compare the
+# GR(1) repair tools with PEREDUR, so only the unrealisable ones are subjects:
+# each row of manifest.csv there whose folder label and `realize` verdict are
+# both "unrealizable". Names carry the prefix "st-". None has an ideal.
+SYNTECH_DIR = EXAMPLES_DIR / "spectra-syntech"
+
+
+def _syntech_specs() -> dict[str, dict[str, Path]]:
+    manifest = SYNTECH_DIR / "manifest.csv"
+    if not manifest.is_file():
+        return {}
+    with manifest.open(newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    return {
+        f"st-{Path(row['file']).stem}": {
+            "input": SYNTECH_DIR / row["file"],
+            "ideals_dir": SYNTECH_DIR / "fixes" / Path(row["file"]).stem}
+        for row in rows
+        if row["label"] == "unrealizable" and row["verdict"] == "unrealizable"
+    }
+
+
+SYNTECH_SPECS: dict[str, dict[str, Path]] = _syntech_specs()
 
 SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **SIDEWAYS_SPECS, **TLSF_SPECS,
                                      **SYNTCOMP_UNREAL_SPECS,
                                      **SYNTCOMP_FRET_SPECS, **PSP_SPECS,
-                                     **PSP_SYNTECH_SPECS, **PSP_SEEDED_SPECS,
-                                     **TLSF_SEEDED_SPECS}
+                                     **TLSF_SEEDED_SPECS, **SYNTECH_SPECS,
+                                     **SPECTRA_SEEDED_SPECS}
 
 # The corpus registry (examples/registry/<language>.csv, written by
 # scripts/build_registry.py): every specification of the evaluation with its

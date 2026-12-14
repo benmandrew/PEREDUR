@@ -1,0 +1,37 @@
+{
+ "assumptions": [
+  {
+   "fixed": "G((enter_event_bottom) -> ((G(F((steps_move_up) & ((!(steps_move_down)) W (exit_event_top))))) -> (F(exit_event_top))))"
+  },
+  {
+   "fixed": "G((enter_event_top) -> ((G(F((steps_move_down) & ((!(steps_move_up)) W (exit_event_bottom))))) -> (F(exit_event_bottom))))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((steps_move_down) & (!((steps_move_up) | (steps_steps)))) <-> ((!(((steps_move_up) & (!(steps_steps))) <-> ((steps_steps) & (!(steps_move_up))))) & (!(steps_move_down))))"
+  },
+  {
+   "pattern": "response",
+   "p": "enter_event_bottom",
+   "s": "exit_event_top"
+  },
+  {
+   "pattern": "response",
+   "p": "enter_event_top",
+   "s": "exit_event_bottom"
+  }
+ ],
+ "in_atoms": [
+  "exit_event_top",
+  "exit_event_bottom",
+  "enter_event_top",
+  "enter_event_bottom"
+ ],
+ "out_atoms": [
+  "steps_move_up",
+  "steps_move_down",
+  "steps_steps"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "bright_outside_brightness": "p0p0bright0outside29brightness",
+ "room_light_off": "p0b0room29light29off",
+ "room_light_on": "p0b0room29light29on",
+ "room_somebody_leaves": "p0b0room29somebody2leaves",
+ "room_somebody_enters": "p0b0room29somebody2enters",
+ "switch_toggled": "p0b0switch29toggled",
+ "room_empty": "p0b0room29empty",
+ "room_light_turn_off": "u0room29light0f1dturn2off1b",
+ "room_light_toggle": "u0room29light0f1dtoggle1b",
+ "room_light_turn_on": "u0room29light0f1dturn2on1b",
+ "room_light_room_light": "u0room29light0room29light"
+}

@@ -1,0 +1,99 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(leave_app_sys) -> ((!(play_button_sys)) & (!(pause_button_sys)))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((play_button_sys) & (pause_button_sys))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((leave_app_sys) & (resume_app_sys))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((ctrl_play_tr_track_pos_mp) -> (X((music_playing_mp) W (ctrl_pause_mp))))"
+  },
+  {
+   "fixed": "G((ctrl_pause_mp) -> (X((!(music_playing_mp)) W (ctrl_play_tr_track_pos_mp))))"
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((ctrl_pause_mp) & (!((ctrl_play_tr_track_pos_mp) | (ctrl_ctrl)))) <-> ((!(((ctrl_play_tr_track_pos_mp) & (!(ctrl_ctrl))) <-> ((ctrl_ctrl) & (!(ctrl_play_tr_track_pos_mp))))) & (!(ctrl_pause_mp))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(play_button_sys) -> (ctrl_play_tr_track_pos_mp)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(pause_button_sys) -> (ctrl_pause_mp)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(ctrl_pause_mp) -> ((leave_app_sys) | (pause_button_sys))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(ctrl_play_tr_track_pos_mp) -> (!(leave_app_sys))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(((ctrl_pause_mp) & (pause_button_sys)) -> (!(ctrl_play_tr_track_pos_mp))) | (play_button_sys)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((music_playing_mp) & (leave_app_sys)) -> ((!((ctrl_pause_mp) & ((!((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp))) W (((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp)) & (!(leave_app_sys)))))) W (((ctrl_pause_mp) & ((!((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp))) W (((!(pause_button_sys)) -> (ctrl_play_tr_track_pos_mp)) & (!(leave_app_sys))))) & (leave_app_sys))))"
+  }
+ ],
+ "in_atoms": [
+  "resume_app_sys",
+  "play_button_sys",
+  "pause_button_sys",
+  "music_playing_mp",
+  "leave_app_sys"
+ ],
+ "out_atoms": [
+  "ctrl_play_tr_track_pos_mp",
+  "ctrl_pause_mp",
+  "ctrl_ctrl"
+ ]
+}

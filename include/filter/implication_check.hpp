@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
 

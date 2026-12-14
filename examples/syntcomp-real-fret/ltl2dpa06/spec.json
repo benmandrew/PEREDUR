@@ -1,0 +1,25 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(p0) <-> (!(p1))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "(G(((a) | (b)) | (c))) <-> (G(F(p0)))"
+  }
+ ],
+ "in_atoms": [
+  "c",
+  "b",
+  "a"
+ ],
+ "out_atoms": [
+  "p1",
+  "p0"
+ ]
+}

@@ -1,0 +1,7 @@
+# lights2-f1477cc5 — fixed entries
+
+2 weakenable guarantee(s) (universality over the source's propositional safety conjuncts); 1 fixed entry.
+
+1. `(((((((((G((u02timer29start2new2timer0f1d2timer29min25231b) -> (F(p0b02timer29timeout)))) & (G((u02timer29start2new2timer0f1d2timer29hour241b) -> (F(p0b02timer29timeout))))) & (G((u02timer29start2new2timer0f1d2timer29hour251b) -> (F(p0b02timer29timeout))))) & (G(!((p0b02roomlight29on) <-> (p0b02roomlight29off))))) & (G(((u02roomlight29light0f1d2roomlight29turn2on1b) | ((u02roomlight29light0f1d2roomlight29toggle1b) & (p0b02roomlight29off))) -> (X(F(((u02roomlight29light0f1d2roomlight29turn2off1b) | (u02roomlight29light0f1d2roomlight29toggle1b)) R (p0b02roomlight29on))))))) & (G(((u02roomlight29light0f1d2roomlight29turn2off1b) | ((u02roomlight29light0f1d2roomlight29toggle1b) & (p0b02roomlight29on))) -> (X(F(((u02roomlight29light0f1d2roomlight29turn2on1b) | (u02roomlight29light0f1d2roomlight29toggle1b)) R (p0b02roomlight29off))))))) & (G((p0b02room29empty) -> (!(p0b02room29switch29toggled))))) & (G((p0b02room29somebody2enters) -> ((!(p0b02room29empty)) W (p0b02room29somebody2leaves))))) & (G(((p0b02room29somebody2leaves) & (p0b02room29empty)) -> ((p0b02room29empty) W (p0b02room29somebody2enters))))) -> (G(((p0b02room29somebody2leaves) & (p0b02room29empty)) -> ((u02timer29start2new2timer0f1d2timer29hour251b) & (F((p0b02room29somebody2enters) | ((p0b02timer29timeout) & (F((p0b02room2light29off) W (p0b02room29somebody2enters)))))))))`
+   — a biconditional between temporal formulas.
+

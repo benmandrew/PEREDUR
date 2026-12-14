@@ -6,7 +6,7 @@ Status: built on 2026-11-16, as described under "What was built" at the end. Wri
 
 An external tool call can throw from four kinds of place. Only one of them handles it.
 
-Fitness functions run inside the scoring pool, and `score_population` collects their errors and tolerates up to `Config::max_scoring_failure_rate` of the population — 0.15 — before aborting with "the fitness tooling is broken rather than the formulae". Seven call sites are covered this way.
+Fitness functions run inside the scoring pool, and `score_population` collects their errors and tolerates up to `RuntimeConfig::max_scoring_failure_rate` of the population — 0.15 — before aborting with "the fitness tooling is broken rather than the formulae". Seven call sites are covered this way.
 
 Filters have no equivalent. Neither does the final survivor gate. The input screen had none until #119. A throw from any of them reaches the driver's outermost handler, which prints `fatal:` and returns 1, discarding every generation already paid for.
 

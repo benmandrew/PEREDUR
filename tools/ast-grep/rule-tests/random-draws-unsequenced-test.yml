@@ -1,0 +1,11 @@
+id: random-draws-unsequenced
+valid:
+  - "void f() { const auto a = rng.next_index(3); const auto b = rng.next_index(4); g(a, b); }"
+  - "void f() { g(rng.next_index(3), 4); }"
+  - "void f() { const bool b = rng.next_bool() && rng.next_bool(); }"
+  - "void f() { h(rng.next_bool()); h(rng.next_bool()); }"
+invalid:
+  - "void f() { g(rng.next_index(3), rng.next_index(4)); }"
+  - "void f() { g(1, h(rng.next_bool()), rng.next_real()); }"
+  - "void f() { const auto x = rng.next_index(3) + rng.next_index(4); }"
+  - "void f() { m_s.emplace(m_rng.next_index(n), other.next_bool()); }"

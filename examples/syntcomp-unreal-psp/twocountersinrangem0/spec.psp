@@ -1,0 +1,81 @@
+{
+  "assumptions": [
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "in_range_first & in_range_second"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(first_selected & second_selected)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(button_up & button_down)"
+    },
+    {
+      "fixed": "G(((in_range_second) & (second_keep)) -> X(in_range_second))"
+    },
+    {
+      "fixed": "G(((in_range_inc_first) & (first_inc)) -> X(in_range_first))"
+    },
+    {
+      "fixed": "G(((in_range_dec_first) & (first_dec)) -> X(in_range_first))"
+    },
+    {
+      "fixed": "G(((in_range_inc_second) & (second_inc)) -> X(in_range_second))"
+    },
+    {
+      "fixed": "G(((in_range_dec_second) & (second_dec)) -> X(in_range_second))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "((first_dec | first_inc | first_keep) & !(first_dec & first_inc) & !(first_dec & first_keep) & !(first_inc & first_keep)) & ((second_dec | second_inc | second_keep) & !(second_dec & second_inc) & !(second_dec & second_keep) & !(second_inc & second_keep)) & (selected_keep <-> !selected_toggle)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(first_selected) -> (((button_up & in_range_inc_first) <-> first_inc) & ((button_down & in_range_dec_first) <-> first_dec))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(second_selected) -> (((button_up & in_range_inc_second) <-> second_inc) & ((button_down & in_range_dec_second) <-> second_dec))"
+    },
+    {
+      "pattern": "universality",
+      "s": "button_switch <-> selected_toggle"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_first"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_second"
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "in_range_inc_second",
+    "in_range_inc_first",
+    "in_range_dec_second",
+    "in_range_dec_first",
+    "in_range_second",
+    "in_range_first",
+    "first_selected",
+    "button_up",
+    "button_switch",
+    "button_down"
+  ],
+  "out_atoms": [
+    "selected_toggle",
+    "selected_keep",
+    "second_inc",
+    "second_dec",
+    "second_keep",
+    "first_inc",
+    "first_dec",
+    "first_keep"
+  ]
+}

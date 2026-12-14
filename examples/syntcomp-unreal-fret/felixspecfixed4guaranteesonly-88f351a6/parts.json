@@ -1,0 +1,100 @@
+{
+ "parts": [
+  {
+   "tlsf": "GUARANTEE 0",
+   "fret": [
+    "guarantees 0",
+    "guarantees 1",
+    "guarantees 2",
+    "guarantees 3",
+    "guarantees 4",
+    "guarantees 5"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 1",
+   "fret": [
+    "guarantees 6"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 2",
+   "fret": [
+    "guarantees 7"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 3",
+   "fret": [
+    "guarantees 8"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 4",
+   "fret": [
+    "guarantees 9"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 5",
+   "fret": [
+    "guarantees 10"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 6",
+   "fret": [
+    "guarantees 11"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 7",
+   "fret": [
+    "guarantees 12"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 8",
+   "fret": [
+    "guarantees 13"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 9",
+   "fret": [
+    "guarantees 14"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 10",
+   "fret": [
+    "guarantees 15"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 11",
+   "fret": [
+    "guarantees 16"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 12",
+   "fret": [
+    "guarantees 17"
+   ],
+   "context": []
+  }
+ ]
+}

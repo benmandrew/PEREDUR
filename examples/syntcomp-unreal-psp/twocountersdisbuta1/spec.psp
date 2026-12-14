@@ -1,0 +1,121 @@
+{
+  "assumptions": [
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "in_range_first_counter"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "in_range_second_counter"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "!button_pressed_up"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "!button_pressed_down"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(first_selected & second_selected)"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(button_pressed_up & button_pressed_down)"
+    },
+    {
+      "fixed": "G((window_disable_button_up) -> X((window_disable_button_up) -> (!(button_pressed_up))))"
+    },
+    {
+      "fixed": "(((!(window_disable_button_up & X(!window_disable_button_up))) U ((window_disable_button_up & X(!window_disable_button_up)) & X(G((!(!(window_disable_button_up)) & X(!(window_disable_button_up))) -> X(((window_enable_button_up) R (!(button_pressed_up))))) & ((!(window_disable_button_up)) -> ((window_enable_button_up) R (!(button_pressed_up))))))) | G(!(window_disable_button_up & X(!window_disable_button_up))))"
+    },
+    {
+      "fixed": "G((window_disable_button_down) -> X((window_disable_button_down) -> (!(button_pressed_down))))"
+    },
+    {
+      "fixed": "(((!(window_disable_button_down & X(!window_disable_button_down))) U ((window_disable_button_down & X(!window_disable_button_down)) & X(G((!(!(window_disable_button_down)) & X(!(window_disable_button_down))) -> X(((window_enable_button_down) R (!(button_pressed_down))))) & ((!(window_disable_button_down)) -> ((window_enable_button_down) R (!(button_pressed_down))))))) | G(!(window_disable_button_down & X(!window_disable_button_down))))"
+    },
+    {
+      "fixed": "G(((in_range_first_counter) & (first_counter_keep)) -> X(in_range_first_counter))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(window_enable_button_up | window_enable_button_down | window_disable_button_up | window_disable_button_down | window_keep) & !(window_enable_button_up & window_enable_button_down) & !(window_enable_button_up & window_disable_button_up) & !(window_enable_button_up & window_disable_button_down) & !(window_enable_button_up & window_keep) & !(window_enable_button_down & window_disable_button_up) & !(window_enable_button_down & window_disable_button_down) & !(window_enable_button_down & window_keep) & !(window_disable_button_up & window_disable_button_down) & !(window_disable_button_up & window_keep) & !(window_disable_button_down & window_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(selected_toggle | selected_keep) & !(selected_toggle & selected_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(second_counter_increment | second_counter_decrement | second_counter_keep) & !(second_counter_increment & second_counter_decrement) & !(second_counter_increment & second_counter_keep) & !(second_counter_decrement & second_counter_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(first_counter_increment | first_counter_decrement | first_counter_keep) & !(first_counter_increment & first_counter_decrement) & !(first_counter_increment & first_counter_keep) & !(first_counter_decrement & first_counter_keep)"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((first_selected & in_range_increment_first_counter)) | ((second_selected & in_range_increment_second_counter)))) -> window_enable_button_up"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((first_selected & in_range_decrement_first_counter)) | ((second_selected & in_range_decrement_second_counter)))) -> window_enable_button_down"
+    },
+    {
+      "pattern": "universality",
+      "s": "first_selected -> ((((button_pressed_up <-> first_counter_increment)) & ((button_pressed_down <-> first_counter_decrement))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "second_selected -> ((((button_pressed_up <-> second_counter_increment)) & ((button_pressed_down <-> second_counter_decrement))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "button_pressed_switch <-> selected_toggle"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_first_counter"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_second_counter"
+    }
+  ],
+  "in_atoms": [
+    "second_selected",
+    "in_range_increment_second_counter",
+    "in_range_increment_first_counter",
+    "in_range_decrement_second_counter",
+    "in_range_decrement_first_counter",
+    "in_range_second_counter",
+    "in_range_first_counter",
+    "first_selected",
+    "button_pressed_up",
+    "button_pressed_switch",
+    "button_pressed_down"
+  ],
+  "out_atoms": [
+    "window_enable_button_up",
+    "window_enable_button_down",
+    "window_disable_button_up",
+    "window_disable_button_down",
+    "window_keep",
+    "selected_toggle",
+    "selected_keep",
+    "second_counter_increment",
+    "second_counter_decrement",
+    "second_counter_keep",
+    "first_counter_increment",
+    "first_counter_decrement",
+    "first_counter_keep"
+  ]
+}

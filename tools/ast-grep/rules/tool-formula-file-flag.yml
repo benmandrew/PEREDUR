@@ -1,0 +1,8 @@
+id: tool-formula-file-flag
+language: cpp
+severity: error
+message: Pass formulas on stdin with `-F -`, not as a `-f` argument
+note: One argv string over 128 KiB fails the exec with E2BIG.
+rule:
+  kind: string_literal
+  regex: '^"-f"$'

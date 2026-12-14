@@ -1,0 +1,9 @@
+{
+ "reason": "no weakenable guarantee: every guarantee conjunct needs a fixed raw-LTL entry, so no pattern slot can be weakened and the specification cannot be repaired (addendum, 2026-12-07).",
+ "guarantee_conjuncts": [
+  {
+   "conjunct": "((((G(F(p_0))) | (F(G(p_1)))) & ((G(F(p_1))) | (F(G(p_2))))) & (G(F(p_2)))) <-> (G(F(acc)))",
+   "blocker": "temporal biconditional `A <-> B`; both sides are temporal, so neither implication of the split is a weakenable pattern or sentence and no propositional part can be moved out"
+  }
+ ]
+}

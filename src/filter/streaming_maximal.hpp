@@ -37,7 +37,8 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
+#include "config/filters.hpp"
+#include "config/runtime.hpp"
 #include "filter/antichain.hpp"
 #include "filter/implication.hpp"
 #include "fingerprint/lasso.hpp"
@@ -47,8 +48,8 @@
 
 // Whether @p cfg streams the implication filter: whenever the filter runs at
 // all, since the accumulator always feeds it.
-inline bool implication_streams(const Config& cfg) {
-    return cfg.run_implication_filter;
+inline bool implication_streams(const FilterConfig& cfg) {
+    return cfg.run_implication;
 }
 
 // The listing, beside `maximal.tsv`, of the maximal set the output climb
@@ -87,7 +88,8 @@ class StreamingMaximalFilter {
     // writes no listing. With @p stats at Reset, ImplicationFilterStats from
     // here on count this filter's sweep alone; at Keep, this sweep adds to
     // what they already hold.
-    StreamingMaximalFilter(const Config& cfg, MaximalStreamRules<Spec> rules,
+    StreamingMaximalFilter(const RuntimeConfig& cfg,
+                           MaximalStreamRules<Spec> rules,
                            std::string listing_path,
                            MaximalStreamStats stats = MaximalStreamStats::Reset)
         : m_rules(std::move(rules)), m_listing_path(std::move(listing_path)) {

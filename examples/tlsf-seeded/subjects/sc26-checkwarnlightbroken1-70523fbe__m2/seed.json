@@ -1,0 +1,15 @@
+{
+  "base": "sc26-checkwarnlightbroken1-70523fbe",
+  "cluster": "tsl_smart_home_jarvis/warnlight",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[0] ;; GUARANTEE[1]",
+  "edits": "widen-literal,flip-literal,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(((G((p0b0room29warnlight29on) <-> (!(p0b0room29warnlight29off)))) & (G(((u0room29warnlight29control0f1dturn2on1b) -> (u0room29warnlight29control0f1dturn2off1b)) R (p0b0room29warnlight29on)))) & (G(((u0room29warnlight29control0f1dturn2off1b) -> (u0room29warnlight29control0f1dturn2on1b)) R (p0b0room29warnlight29off)))) -> (false) ;; G(!(((u0room29warnlight29control0f1dturn2on1b) & (!((u0room29warnlight29control0f1dturn2off1b) | (u0room29warnlight29control0room29warnlight29control)))) <-> ((!(((u0room29warnlight29control0f1dturn2off1b) & (!(u0room29warnlight29control0room29warnlight29control))) <-> ((u0room29warnlight29control0room29warnlight29control) & (!(u0room29warnlight29control0f1dturn2off1b))))) & (!(u0room29warnlight29control0f1dturn2on1b))))) ;; (((G((p0b0room29warnlight29on) <-> (!(p0b0room29warnlight29off)))) & (G(((u0room29warnlight29control0f1dturn2on1b) -> (u0room29warnlight29control0f1dturn2off1b)) R (p0b0room29warnlight29on)))) & (G(((u0room29warnlight29control0f1dturn2off1b) -> (u0room29warnlight29control0f1dturn2on1b)) R ((p0b0room29warnlight29off) | (!(u0room29warnlight29control0f1dturn2on1b)))))) -> (false)",
+  "after": "(((G((p0b0room29warnlight29on) <-> (!(p0b0room29warnlight29off)))) & (G(((u0room29warnlight29control0f1dturn2on1b) -> (u0room29warnlight29control0f1dturn2off1b)) R (p0b0room29warnlight29on)))) & (G(((u0room29warnlight29control0f1dturn2off1b) -> (u0room29warnlight29control0f1dturn2on1b)) R ((p0b0room29warnlight29off) | (!(u0room29warnlight29control0f1dturn2on1b)))))) -> (false) ;; G(!(((u0room29warnlight29control0f1dturn2on1b) & (!((u0room29warnlight29control0f1dturn2off1b) | (!(u0room29warnlight29control0room29warnlight29control))))) <-> ((!(((u0room29warnlight29control0f1dturn2off1b) & (!(u0room29warnlight29control0room29warnlight29control))) <-> ((u0room29warnlight29control0room29warnlight29control) & (!(u0room29warnlight29control0f1dturn2off1b))))) & (!(u0room29warnlight29control0f1dturn2on1b))))) ;; (((G((p0b0room29warnlight29on) <-> (!(p0b0room29warnlight29off)))) & (G(((u0room29warnlight29control0f1dturn2on1b) -> (u0room29warnlight29control0f1dturn2off1b)) R (p0b0room29warnlight29on)))) & (G(((u0room29warnlight29control0f1dturn2off1b) -> (u0room29warnlight29control0f1dturn2on1b)) R (((p0b0room29warnlight29off) | (u0room29warnlight29control0room29warnlight29control)) | (!(u0room29warnlight29control0f1dturn2on1b)))))) -> (false)",
+  "base_path": "examples/syntcomp26/lowered/checkwarnlightbroken1-70523fbe.tlsf",
+  "stratum": "trivial",
+  "p1": 0.005,
+  "p2": 0.0192
+}

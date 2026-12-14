@@ -1,0 +1,15 @@
+{
+  "base": "sc26-heating-b02056d6",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G(!(((u0room29heating29ctrl0f1dturn2on1b) & (!((u0room29heating29ctrl0f1dturn2off1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) & (!(u0room29heating29ctrl0room29heating29ctrl))) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2off1b))))) & (!(u0room29heating29ctrl0f1dturn2on1b))))) ;; G(!(((u0room29heating29ctrl0f1dturn2on1b) & (!((u0room29heating29ctrl0f1dturn2off1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) & (u0room29heating29ctrl0room29heating29ctrl)) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2off1b))))) & (!(u0room29heating29ctrl0f1dturn2on1b)))))",
+  "after": "G(!(((u0room29heating29ctrl0f1dturn2on1b) & (!((u0room29heating29ctrl0f1dturn2off1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) & (u0room29heating29ctrl0room29heating29ctrl)) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2off1b))))) & (!(u0room29heating29ctrl0f1dturn2on1b))))) ;; G(!(((u0room29heating29ctrl0f1dturn2on1b) & (!((u0room29heating29ctrl0f1dturn2off1b) | (u0room29heating29ctrl0room29heating29ctrl)))) <-> ((!(((u0room29heating29ctrl0f1dturn2off1b) & (u0room29heating29ctrl0room29heating29ctrl)) <-> ((u0room29heating29ctrl0room29heating29ctrl) & (!(u0room29heating29ctrl0f1dturn2off1b))))) & (!(u0room29heating29ctrl0room29heating29ctrl)))))",
+  "base_path": "examples/syntcomp26/lowered/heating-b02056d6.tlsf",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0004
+}

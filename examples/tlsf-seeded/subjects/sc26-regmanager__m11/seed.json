@@ -1,0 +1,15 @@
+{
+  "base": "sc26-regmanager",
+  "cluster": "tsl_paper/regmanager",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[4] ;; GUARANTEE[1]",
+  "edits": "swap-signal,reverse-implication,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((p0p0firsthalf0reg2manager2cmd) <-> (u0buffer0f1dextract2dat0reg2manager2cmd1b)) ;; G((p0p0secondhalf0reg2manager2cmd) -> (u0reg2data0f1dmerge2reg0f1dextract2dat0reg2manager2cmd1b0buffer1b)) ;; G((p0p0firsthalf0reg2manager2cmd) <-> (u0reg2data0reg2data))",
+  "after": "G((p0p0firsthalf0reg2manager2cmd) <-> (u0reg2data0reg2data)) ;; G((u0reg2data0f1dmerge2reg0f1dextract2dat0reg2manager2cmd1b0buffer1b) -> (p0p0secondhalf0reg2manager2cmd)) ;; G((!(p0p0firsthalf0reg2manager2cmd)) <-> (u0reg2data0reg2data))",
+  "base_path": "examples/syntcomp26/lowered/regmanager.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

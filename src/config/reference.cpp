@@ -45,15 +45,16 @@ constexpr const char* k_example_header =
 
 // A key with no constant default, which the template leaves commented out.
 bool has_fixed_default(const ConfigKey& entry) {
-    return !(entry.member == ConfigMember{&Config::parallel});
+    return !(entry.member ==
+             ConfigMember{
+                 config_field<&Config::runtime, &RuntimeConfig::parallel>()});
 }
 
 ordered_json key_schema(const ConfigKey& entry, const nlohmann::json& value) {
     ordered_json node;
     std::visit(
         [&](auto member) {
-            using Field =
-                std::decay_t<decltype(std::declval<Config>().*member)>;
+            using Field = typename decltype(member)::value_type;
             if constexpr (std::is_same_v<Field, double>) {
                 node["type"] = "number";
             } else if constexpr (std::is_same_v<Field, bool>) {
@@ -167,7 +168,7 @@ std::string example_text() {
 }
 
 std::string read_file(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
+    const std::ifstream file(path, std::ios::binary);
     std::ostringstream text;
     text << file.rdbuf();
     return text.str();

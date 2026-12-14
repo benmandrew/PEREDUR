@@ -30,7 +30,8 @@ std::optional<bool> check_realizability(const Specification& spec);
 /// related only within one section, and no step crosses a chain, so the
 /// climb takes each step whole. The breeding traits (pools,
 /// join, meet, keyword similarity) are left out: TLSF breeds through
-/// tlsf_mutate and tlsf_crossover, not through the order-directed operators.
+/// tlsf_mutate and tlsf_crossover, not through the order-directed operators,
+/// and tlsf_mutate does its own blame narrowing.
 template <>
 struct OrderedLanguage<tlsf::Specification> {
     using Requirement = tlsf::OrderedSlot;

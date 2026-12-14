@@ -673,10 +673,14 @@ TEST_IN("driver_peredur", test_peredur_survives_a_killed_ltlf2dfa) {
     const std::filesystem::path out = dir.path() / "out";
     std::filesystem::create_directories(out);
 
+    // No other thread reads the environment here.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     setenv("PEREDUR_SPOT_BIN_DIR", bin.c_str(), 1);
     const DriverRun run =
         run_driver("peredur", {"--input", input, "--output-dir", out.string(),
                                "--config", config, "--seed", "5"});
+    // No other thread reads the environment here.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     unsetenv("PEREDUR_SPOT_BIN_DIR");
     expect(run.m_exit_code == 0,
            "peredur: a run whose ltlf2dfa is killed exits zero");
@@ -1866,6 +1870,53 @@ TEST_IN("driver_realize", test_realize_decides_fretish) {
            "realize: the failure names the file that did not parse");
 }
 
+// When unused codes named no value and a domain constraint in REQUIRE
+// excluded them, the environment could move to one at t+1, which broke the
+// assumptions only at t+1 while a guarantee owed at t still read the code.
+// Spectra has no such move, and each of these is realisable there. Now every
+// code decodes as a value. The second reads the code two steps on, through a
+// PREV shift.
+TEST_IN("driver_realize", test_realize_keeps_spectra_codes_valid) {
+    const TempDir dir("e2e_realize_spectra_domain");
+    const std::string copy =
+        write_text(dir.path() / "copy.spectra",
+                   "module Copy\ntype T = {A, B, C};\nenv T e;\nsys T s;\n"
+                   "gar G next(s) = next(e);\n")
+            .string();
+    const std::string shifted =
+        write_text(dir.path() / "shifted.spectra",
+                   "module Shifted\ntype T = {A, B, C};\nenv T e;\nsys T s;\n"
+                   "gar G PREV(true) -> next(s) = next(e);\n")
+            .string();
+    std::string robot = read_text(std::filesystem::path(PEREDUR_EXAMPLES_DIR) /
+                                  "spectra-syntech/SYNTECH17/all_realizable/"
+                                  "roboticarm_Robot_234.spectra");
+    const auto replace = [&robot](const std::string& from,
+                                  const std::string& into) {
+        const std::size_t pos = robot.find(from);
+        expect(pos != std::string::npos, "realize: the base holds " + from);
+        if (pos != std::string::npos) {
+            robot.replace(pos, from.size(), into);
+        }
+    };
+    replace("asm G next(task) = HANOI;", "asm G (next(task) = EXCHANGE);");
+    replace("asm G !hanoiIsMoving -> hanoiSaveAll;",
+            "asm G (!hanoiIsMoving -> (hanoiSaveAll | (t2 != BLUE)));");
+    const std::string edited =
+        write_text(dir.path() / "robot.spectra", robot).string();
+
+    const DriverRun run = run_driver("realize", {copy, shifted, edited});
+    expect(
+        run.m_exit_code == 0 && contains(run.m_output, copy + ": REALIZABLE"),
+        "realize: copying an env enumeration one step on is realisable: " +
+            run.m_output);
+    expect(contains(run.m_output, shifted + ": REALIZABLE"),
+           "realize: copying it two steps on is realisable: " + run.m_output);
+    expect(contains(run.m_output, edited + ": REALIZABLE"),
+           "realize: the edited roboticarm_Robot_234 is realisable: " +
+               run.m_output);
+}
+
 TEST_IN("driver_realize", test_realize_refuses_unsafe_atoms) {
     const TempDir dir("e2e_realize_atoms");
     const std::string upper =
@@ -2197,6 +2248,56 @@ TEST_IN("driver_lint_ideals", test_lint_ideals_checks_a_psp_subject) {
     expect(run.m_exit_code == 0 && contains(run.m_output, "weak.psp") &&
                contains(run.m_output, "0 ideal(s) failed at least one check"),
            "lint-ideals: a PSP subject whose ideal passes exits zero");
+}
+
+// A Spectra pair, read through the TLSF path: `G grant` implies `GF grant`.
+constexpr const char* k_spectra_strong =
+    "module strong\nenv boolean req;\nsys boolean grant;\n"
+    "asm GF req;\ngar G grant;\n";
+constexpr const char* k_spectra_weak =
+    "module weak\nenv boolean req;\nsys boolean grant;\n"
+    "asm GF req;\ngar GF grant;\n";
+
+// Directories of .spectra files are scanned as TLSF ones are; the scan once
+// kept .tlsf files alone, so every comparison of the Spectra seeded corpus
+// failed with "No .tlsf files found".
+TEST_IN("driver_compare", test_compare_reads_spectra_directories) {
+    const TempDir dir("e2e_compare_spectra");
+    const std::filesystem::path repairs = dir.path() / "repairs";
+    const std::filesystem::path ideals = dir.path() / "ideals";
+    write_text(repairs / "m0.spectra", k_spectra_strong);
+    write_text(ideals / "base.spectra", k_spectra_weak);
+    const DriverRun run = run_driver("compare", {"--repairs", repairs.string(),
+                                                 "--ideals", ideals.string()});
+    // Under the strict semantics `G grant` is an ASSERT conjunct and
+    // `GF grant` a GUARANTEE one, so the pair order finds them incomparable;
+    // what matters here is that both files are read.
+    expect(run.m_exit_code == 0 && contains(run.m_output, "m0.spectra") &&
+               contains(run.m_output, "Summary: ") &&
+               !contains(run.m_output, "No "),
+           "compare: a Spectra repair is ordered against its ideal: " +
+               run.m_output);
+}
+
+TEST_IN("driver_maximal", test_maximal_reads_a_spectra_directory) {
+    const TempDir dir("e2e_maximal_spectra");
+    write_text(dir.path() / "strong.spectra", k_spectra_strong);
+    write_text(dir.path() / "weak.spectra", k_spectra_weak);
+    const DriverRun run = run_driver("maximal", {dir.path().string()});
+    expect(run.m_exit_code == 0 && contains(run.m_output, "files      2") &&
+               !contains(run.m_output, "parse error"),
+           "maximal: a Spectra directory is read: " + run.m_output);
+}
+
+TEST_IN("driver_lint_ideals", test_lint_ideals_checks_a_spectra_subject) {
+    const TempDir dir("e2e_lint_ideals_spectra");
+    const std::filesystem::path subject = dir.path() / "subject";
+    write_text(subject / "spec.spectra", k_spectra_strong);
+    write_text(subject / "fixes" / "base.spectra", k_spectra_weak);
+    const DriverRun run = run_driver("lint-ideals", {subject.string()});
+    expect(contains(run.m_output, "(1 ideals)") &&
+               contains(run.m_output, "base.spectra"),
+           "lint-ideals: a Spectra subject's ideal is linted: " + run.m_output);
 }
 
 // Registered after each driver's own tests, so each suite checks --version

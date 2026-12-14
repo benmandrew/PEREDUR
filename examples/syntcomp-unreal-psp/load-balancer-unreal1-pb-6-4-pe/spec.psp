@@ -1,0 +1,141 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "idle"
+    },
+    {
+      "fixed": "G(((idle) & (X((((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (!(grant_3))) & (!(grant_4))) & (!(grant_5))))) -> (X(idle)))"
+    },
+    {
+      "fixed": "G((X(!(grant_0))) | (X(((!(request_0)) & (!(idle))) U ((!(request_0)) & (idle)))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "fixed": "G(X(((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & ((((!(grant_3)) & (!(grant_4))) & (true)) | ((((!(grant_3)) & (true)) | ((true) & (!(grant_4)))) & (!(grant_5))))) | (((((!(grant_0)) & (!(grant_1))) & (true)) | ((((!(grant_0)) & (true)) | ((true) & (!(grant_1)))) & (!(grant_2)))) & (((!(grant_3)) & (!(grant_4))) & (!(grant_5))))))"
+    },
+    {
+      "fixed": "G((X(grant_0)) -> (request_0))"
+    },
+    {
+      "fixed": "G((X(grant_1)) -> (request_1))"
+    },
+    {
+      "fixed": "G((X(grant_2)) -> (request_2))"
+    },
+    {
+      "fixed": "G((X(grant_3)) -> (request_3))"
+    },
+    {
+      "fixed": "G((X(grant_4)) -> (request_4))"
+    },
+    {
+      "fixed": "G((X(grant_5)) -> (request_5))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_1)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_2)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_3)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_4)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_5)"
+    },
+    {
+      "fixed": "G((!(idle)) -> (X((((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (!(grant_3))) & (!(grant_4))) & (!(grant_5)))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_1))) -> (X(X(X(X((grant_0) & (grant_1)))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_2))) -> (X(X(X(X((grant_0) & (grant_2)))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_3))) -> (X(X(X(X((grant_0) & (grant_3)))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_4))) -> (X(X(X(X((grant_0) & (grant_4)))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_5))) -> (X(X(X(X((grant_0) & (grant_5)))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_2))) -> (X(X(X(X((grant_1) & (grant_2)))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_3))) -> (X(X(X(X((grant_1) & (grant_3)))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_4))) -> (X(X(X(X((grant_1) & (grant_4)))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_5))) -> (X(X(X(X((grant_1) & (grant_5)))))))"
+    },
+    {
+      "fixed": "G(((request_2) & (X(request_3))) -> (X(X(X(X((grant_2) & (grant_3)))))))"
+    },
+    {
+      "fixed": "G(((request_2) & (X(request_4))) -> (X(X(X(X((grant_2) & (grant_4)))))))"
+    },
+    {
+      "fixed": "G(((request_2) & (X(request_5))) -> (X(X(X(X((grant_2) & (grant_5)))))))"
+    },
+    {
+      "fixed": "G(((request_3) & (X(request_4))) -> (X(X(X(X((grant_3) & (grant_4)))))))"
+    },
+    {
+      "fixed": "G(((request_3) & (X(request_5))) -> (X(X(X(X((grant_3) & (grant_5)))))))"
+    },
+    {
+      "fixed": "G(((request_4) & (X(request_5))) -> (X(X(X(X((grant_4) & (grant_5)))))))"
+    },
+    {
+      "fixed": "!(F(G((request_0) & (X(!(grant_0))))))"
+    },
+    {
+      "fixed": "!(F(G((request_1) & (X(!(grant_1))))))"
+    },
+    {
+      "fixed": "!(F(G((request_2) & (X(!(grant_2))))))"
+    },
+    {
+      "fixed": "!(F(G((request_3) & (X(!(grant_3))))))"
+    },
+    {
+      "fixed": "!(F(G((request_4) & (X(!(grant_4))))))"
+    },
+    {
+      "fixed": "!(F(G((request_5) & (X(!(grant_5))))))"
+    }
+  ],
+  "in_atoms": [
+    "idle",
+    "request_0",
+    "request_1",
+    "request_2",
+    "request_3",
+    "request_4",
+    "request_5"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1",
+    "grant_2",
+    "grant_3",
+    "grant_4",
+    "grant_5"
+  ]
+}

@@ -454,7 +454,7 @@ std::string rename_atoms(
 std::string renamed_canonical(
     const Formula& formula,
     const std::unordered_map<std::string, std::string>& map) {
-    std::string text = rename_atoms(formula, map);
+    const std::string text = rename_atoms(formula, map);
     const std::optional<Formula> reparsed = Formula::try_parse(text);
     return reparsed ? reparsed->canonical().to_string() : text;
 }

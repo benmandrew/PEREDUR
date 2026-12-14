@@ -1,0 +1,29 @@
+{
+  "assumptions": [
+    {
+      "fixed": "G(((alarm_on) & (!(alarm_off))) -> X(alarm))"
+    },
+    {
+      "fixed": "G(((alarm_off) & (!(alarm_on))) -> X(!(alarm)))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(alarm_on | alarm_off | alarm_keep) & !(alarm_on & alarm_off) & !(alarm_on & alarm_keep) & !(alarm_off & alarm_keep)"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "alarm"
+  ],
+  "out_atoms": [
+    "alarm_off",
+    "alarm_on",
+    "alarm_keep"
+  ]
+}

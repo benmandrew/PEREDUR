@@ -9,7 +9,25 @@
 if(MSVC)
     set(PEREDUR_WARNING_FLAGS /W4 /permissive-)
 else()
-    set(PEREDUR_WARNING_FLAGS -Wall -Wextra -Wpedantic -Werror)
+    set(PEREDUR_WARNING_FLAGS -Wall -Wextra -Wpedantic -Werror
+        -Wconversion -Wsign-conversion -Wnon-virtual-dtor -Wold-style-cast
+        -Wcast-qual -Wformat=2 -Wimplicit-fallthrough)
+    # GCC's -Wshadow also flags a scoped enumerator that shares a name with a
+    # type (RequirementField::Timing), which shadows nothing. GCC's
+    # -Wnull-dereference runs after inlining, so at -O3 GCC 13 reports false
+    # positives inside libstdc++ (vector::resize, streambuf) that move with
+    # every change to the inliner; Clang's checks the source as written.
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        list(APPEND PEREDUR_WARNING_FLAGS -Wshadow -Wnull-dereference)
+    endif()
+    # Left out on GCC: -Wduplicated-branches, which under -fsanitize=undefined
+    # hangs on long `<<` chains (GCC PR 82952); -Wlogical-op, which flags
+    # `errno == EAGAIN || errno == EWOULDBLOCK` because the two are equal on
+    # Linux; and -Wuseless-cast, which flags casts that are needed where
+    # uint64_t or pid_t is a different type (macOS).
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        list(APPEND PEREDUR_WARNING_FLAGS -Wduplicated-cond)
+    endif()
 endif()
 
 function(peredur_apply_warnings dir)

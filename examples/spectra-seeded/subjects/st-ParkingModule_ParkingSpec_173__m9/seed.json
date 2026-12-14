@@ -1,0 +1,15 @@
+{
+  "base": "st-ParkingModule_ParkingSpec_173",
+  "cluster": "ParkingModule",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[0] ;; gar[6] ;; gar[2] ;; gar[1]",
+  "edits": "flip-literal,change-value,swap-signal,change-value",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(((mode = PARKING) & (driveMotor = STOP)) & (steeringMotor = STRAIGHT)) ;; G (valid_parking_spot <-> next((mode = PARKED))) ;; G (((((driveMotor != HARD_LEFT) & (driveMotor != LIGHT_LEFT)) & (driveMotor != STRAIGHT)) & (driveMotor != LIGHT_RIGHT)) & (driveMotor != HARD_RIGHT)) ;; G (((steeringMotor != FWD) & (steeringMotor != BWD)) & (steeringMotor != STOP))",
+  "after": "(((mode = PARKING) & (driveMotor != STOP)) & (steeringMotor = STRAIGHT)) ;; G (valid_parking_spot <-> next((mode = SEARCHING))) ;; G (((((driveMotor != HARD_LEFT) & (driveMotor != LIGHT_LEFT)) & (driveMotor != STRAIGHT)) & (steeringMotor != LIGHT_RIGHT)) & (driveMotor != HARD_RIGHT)) ;; G (((steeringMotor != FWD) & (steeringMotor != LIGHT_RIGHT)) & (steeringMotor != STOP))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/ParkingModule_ParkingSpec_173.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

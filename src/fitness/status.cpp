@@ -42,8 +42,8 @@ bool all_components_satisfiable(const std::vector<std::string>& components,
         });
 }
 
-// Set once at startup from Config::mrs_lookahead_kill_grace, read by every
-// lookahead task, hence atomic.
+// Set once at startup from RuntimeConfig::mrs_lookahead_kill_grace, read by
+// every lookahead task, hence atomic.
 std::atomic<std::int64_t> g_lookahead_kill_grace_ms{2'000};
 
 // Past this the tree of lookahead sets costs more to enumerate each step than
@@ -127,8 +127,8 @@ class WalkLookahead {
         // the walk is waiting for.
         std::atomic<bool> m_kill{false};
         // Set once the walk settles the node's branch the other way. Its exec
-        // is killed only past Config::mrs_lookahead_kill_grace, so a query
-        // nearly done still lands in the caches for later candidates.
+        // is killed only past RuntimeConfig::mrs_lookahead_kill_grace, so a
+        // query nearly done still lands in the caches for later candidates.
         std::atomic<bool> m_abandon{false};
         // Written before m_state turns Done, and read only after.
         bool m_answered = false;

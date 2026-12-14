@@ -256,6 +256,20 @@ def test_write_and_check():
         assert B.write_registry(root, rows, check=True)
 
 
+def test_psp_mechanism_reads_as_class():
+    assert B.check_class({"spec": "a", "class": ""}) == ""
+    assert B.check_class({"spec": "a", "mechanism": "strict"}) == "equivalent"
+    assert B.check_class({"spec": "a", "mechanism": "lift"}) == \
+        "equivalent-after-lift"
+    assert B.check_class({"spec": "a", "mechanism": "unverified"}) == \
+        "unverified"
+    try:
+        B.check_class({"spec": "a", "mechanism": "maybe"})
+    except SystemExit:
+        return
+    raise AssertionError("an unknown mechanism was accepted")
+
+
 def test_run_experiments_selection():
     import run_experiments as R
     saved = R.REGISTRY_ROLES

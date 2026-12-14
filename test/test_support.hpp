@@ -167,7 +167,7 @@ inline std::filesystem::path write_text(const std::filesystem::path& path,
 
 /// The whole of the file at `path`, empty when it cannot be read.
 inline std::string read_text(const std::filesystem::path& path) {
-    std::ifstream file(path);
+    const std::ifstream file(path);
     std::ostringstream contents;
     contents << file.rdbuf();
     return contents.str();

@@ -58,7 +58,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 93;
+constexpr int k_schema_version = 94;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -145,7 +145,7 @@ nlohmann::json config_json(const Config& cfg) {
         nlohmann::json& slot = (*section)[entry.key];
         std::visit(
             [&](auto member) {
-                const auto& field = cfg.*member;
+                const auto& field = member.cref(cfg);
                 using Field = std::decay_t<decltype(field)>;
                 if constexpr (std::is_same_v<Field,
                                              std::chrono::milliseconds>) {
@@ -324,7 +324,14 @@ nlohmann::json caches_json() {
                {"errors", SymbolicStats::n_errors},
                {"shadow_agreements", SymbolicStats::n_shadow_agreements},
                {"total_s", SymbolicStats::total_time_s},
-               {"total_cpu_s", SymbolicStats::total_cpu_s}}},
+               {"total_cpu_s", SymbolicStats::total_cpu_s},
+               // Escalate backend: queries put to symgame after ltlsynt's
+               // short attempt, those it decided, and whether (and after how
+               // many) escalation stopped for the rest of the run.
+               {"escalations", SymbolicStats::n_escalations},
+               {"escalations_decided", SymbolicStats::n_escalations_decided},
+               {"escalation_stopped", SymbolicStats::escalation_stopped},
+               {"escalations_at_stop", SymbolicStats::n_escalations_at_stop}}},
              {"controller_reuse",
               {{"attempts", ControllerReuseStats::n_attempts},
                {"hits", ControllerReuseStats::n_hits},
@@ -564,7 +571,8 @@ void write_run_manifest(const std::string& output_dir,
         // Zero whenever the key is off.
         {"n_targeted_mutations", SlotTargetingStats::n_targeted.load()},
         // Every FRETISH and PSP mutation, and those that reached the slot draw,
-        // which n_targeted_mutations is a subset of. Zero on the TLSF path.
+        // which their n_targeted_mutations is a subset of. Zero on the TLSF
+        // path, which counts n_targeted_mutations alone.
         {"n_mutations", MutationStats::n_mutations.load()},
         {"n_slot_draws", MutationStats::n_slot_draws.load()},
         // Candidates maximality demotion moved one front down at survivor

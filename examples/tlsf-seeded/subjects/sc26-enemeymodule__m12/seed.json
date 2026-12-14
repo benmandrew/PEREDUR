@@ -1,0 +1,15 @@
+{
+  "base": "sc26-enemeymodule",
+  "cluster": "tsl_paper/enemeymodule",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[1]",
+  "edits": "narrow-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "G(u0color0incolor) ;; G((u0color0incolor) & (u0color0color))",
+  "after": "G((u0color0incolor) & (u0color0color)) ;; G((u0color0incolor) & (u0angle0resetangle))",
+  "base_path": "examples/syntcomp26/lowered/enemeymodule.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0114,
+  "p2": 0.006
+}

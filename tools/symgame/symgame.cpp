@@ -129,7 +129,8 @@ Query read_query(std::istream& input) {
             throw symgame::MalformedQuery("not a \"<role> <ltl>\" line: " +
                                           line);
         }
-        spot::parsed_formula parsed = spot::parse_infix_psl(line.substr(2));
+        const spot::parsed_formula parsed =
+            spot::parse_infix_psl(line.substr(2));
         if (!parsed.errors.empty() || !parsed.f.is_ltl_formula()) {
             throw symgame::MalformedQuery("not an LTL formula: " +
                                           line.substr(2));

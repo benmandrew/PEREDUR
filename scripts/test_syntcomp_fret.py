@@ -168,7 +168,7 @@ def test_report_classes():
         C.report(args)
         rows = {ln.split(",")[0]: ln.split(",")[1]
                 for ln in (tmp / "out.csv").read_text().splitlines()[1:]}
-        assert rows == {"eq": "equivalent", "byparts": "equivalent-by-parts",
+        assert rows == {"eq": "equivalent", "byparts": "unverified",
                         "badpart": "timed-out", "notmin": "not-minimal",
                         "dropopen": "timed-out", "failed": "failed",
                         "unrep": "unrepresentable"}, rows
@@ -233,7 +233,7 @@ def test_report_settles_a_lift_query_by_parts():
         C.report(args)
         rows = {ln.split(",")[0]: ln.split(",")[1]
                 for ln in (tmp / "out.csv").read_text().splitlines()[1:]}
-        assert rows == {"lp": "equivalent-by-parts", "lpopen": "timed-out",
+        assert rows == {"lp": "unverified", "lpopen": "timed-out",
                         "lpwrong": "failed"}, rows
 
 

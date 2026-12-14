@@ -1,0 +1,27 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((!(((u02device29light0f1d2device29toggle1b) & (!(u02device29light02device29light))) <-> ((u02device29light02device29light) & (!(u02device29light0f1d2device29toggle1b))))) & (!((u02device29light0f1d2device29turn2off1b) | (u02device29light0f1d2device29turn2on1b)))) <-> ((!(((u02device29light0f1d2device29turn2off1b) & (!(u02device29light0f1d2device29turn2on1b))) <-> ((u02device29light0f1d2device29turn2on1b) & (!(u02device29light0f1d2device29turn2off1b))))) & (!((u02device29light0f1d2device29toggle1b) | (u02device29light02device29light)))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "(((G(!((p0b02device29on) <-> (p0b02device29off)))) & (G(((u02device29light0f1d2device29turn2on1b) | ((u02device29light0f1d2device29toggle1b) & (p0b02device29off))) -> (X(F(((u02device29light0f1d2device29turn2off1b) | (u02device29light0f1d2device29toggle1b)) R (p0b02device29on))))))) & (G(((u02device29light0f1d2device29turn2off1b) | ((u02device29light0f1d2device29toggle1b) & (p0b02device29on))) -> (X(F(((u02device29light0f1d2device29turn2on1b) | (u02device29light0f1d2device29toggle1b)) R (p0b02device29off))))))) -> (false)"
+    }
+  ],
+  "in_atoms": [
+    "p0b02device29off",
+    "p0b02device29on"
+  ],
+  "out_atoms": [
+    "u02device29light0f1d2device29turn2off1b",
+    "u02device29light0f1d2device29toggle1b",
+    "u02device29light0f1d2device29turn2on1b",
+    "u02device29light02device29light"
+  ],
+  "modes": []
+}

@@ -1,0 +1,6 @@
+{
+ "alarm": "p0b0alarm",
+ "alarm_control_turn_off": "u0alarm29control0f1dturn2off1b",
+ "alarm_control_turn_on": "u0alarm29control0f1dturn2on1b",
+ "alarm_control_alarm_control": "u0alarm29control0alarm29control"
+}

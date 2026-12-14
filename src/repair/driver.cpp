@@ -51,16 +51,16 @@ std::string format_crash_metadata(std::size_t seed,
     out << "Input:            " << input_path << "\n";
     out << "Config:\n";
     out << "  Seed:           " << seed << "\n";
-    out << "  Generations:    " << cfg.generations << "\n";
-    out << "  Population:     " << cfg.population_size << "\n";
-    out << "  Crossover rate: " << cfg.crossover_rate << "\n";
-    out << "  Mutation rate:  " << cfg.mutation_rate << "\n";
-    out << "  p_trigger:      " << cfg.p_trigger << "\n";
-    out << "  p_response:     " << cfg.p_response << "\n";
-    out << "  p_timing:       " << cfg.p_timing << "\n";
-    out << "  Weight syn:     " << cfg.fitness_weight_syntactic << "\n";
-    out << "  Weight sem:     " << cfg.fitness_weight_semantic << "\n";
-    out << "  Weight status:  " << cfg.fitness_weight_status;
+    out << "  Generations:    " << cfg.genetic.generations << "\n";
+    out << "  Population:     " << cfg.genetic.population_size << "\n";
+    out << "  Crossover rate: " << cfg.genetic.crossover_rate << "\n";
+    out << "  Mutation rate:  " << cfg.genetic.mutation_rate << "\n";
+    out << "  p_trigger:      " << cfg.mutation.p_trigger << "\n";
+    out << "  p_response:     " << cfg.mutation.p_response << "\n";
+    out << "  p_timing:       " << cfg.mutation.p_timing << "\n";
+    out << "  Weight syn:     " << cfg.fitness.weight_syntactic << "\n";
+    out << "  Weight sem:     " << cfg.fitness.weight_semantic << "\n";
+    out << "  Weight status:  " << cfg.fitness.weight_status;
     return out.str();
 }
 
@@ -107,11 +107,11 @@ void end_run(const Config& cfg, const std::vector<FilterRunStats>& filter_stats,
              const std::string& input_path, const std::string& output_dir,
              std::size_t seed, const SearchBudget& budget, RepairInput input) {
     print_scoring_report();
-    if (cfg.report_diagnostics) {
+    if (cfg.report.diagnostics) {
         print_filter_report(filter_stats);
         print_diagnostics_report();
     }
-    if (cfg.report_cpu_timing) {
+    if (cfg.report.cpu_timing) {
         print_cpu_report(budget.elapsed_s());
     }
     // The per-tool rows say how long each tool took; the scope profile says
@@ -135,7 +135,7 @@ int run_tlsf_repair(const Config& cfg, const std::string& input_path,
     // Measured from process start, the same origin as the run's reported
     // wall_s: a deadline the manifest's own clock disagrees with would put a
     // run over its cap and record it under.
-    SearchBudget budget(cfg, std::chrono::steady_clock::now());
+    SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
     const std::size_t effective_seed =
         begin_run(cfg, input_path, seed, RepairInput::Tlsf);
     const RandomSource random_source =
@@ -179,16 +179,17 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
             cfg)) {
         return 1;
     }
-    AggregateWeightedFitnessFunction fitness_function =
+    const AggregateWeightedFitnessFunction fitness_function =
         get_fitness_function(original_spec, cfg);
     const std::vector<FilterFunction> filter_functions = get_filter_functions(
-        original_spec, global_sat_checker(), cfg.max_scoring_failure_rate,
-        cfg.assumption_vacuity);
+        original_spec, global_sat_checker(),
+        cfg.runtime.max_scoring_failure_rate, cfg.filters.assumption_vacuity);
     std::vector<ScoredSpecification> population =
-        cfg.spread_init ? spread_population(original_spec, fitness_function,
-                                            cfg, random_source)
-                        : original_population(original_spec, fitness_function,
-                                              cfg.population_size);
+        cfg.genetic.spread_init
+            ? spread_population(original_spec, fitness_function, cfg,
+                                random_source)
+            : original_population(original_spec, fitness_function,
+                                  cfg.genetic.population_size);
 
     announce_seed(effective_seed);
 
@@ -196,7 +197,7 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
     // startRunningTime is set on entry to evolve(count), after the initial
     // population has been built and scored, so neither tool's deadline is
     // charged for loading its input.
-    SearchBudget budget(cfg, std::chrono::steady_clock::now());
+    SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
     try {
         // Null unless the implication filter is on, and then the final screens
         // run while the search does; destroyed unfinished if anything below
@@ -215,12 +216,12 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
             cfg, std::move(population), fitness_function, filter_functions,
             random_source, accumulator, budget, &original_spec);
         if (const std::optional<std::size_t> status_index =
-                status_objective_index(cfg)) {
+                status_objective_index(cfg.fitness)) {
             DemotionStats::final_front =
                 final_front_gutting(evolved.population, *status_index);
         }
         RepairTransform<Specification> climb;
-        if (cfg.climb_output) {
+        if (cfg.filters.climb_output) {
             // Every climb result passed the output gate, so it is accumulated
             // like any other gate-passing candidate: it gets a file, an index
             // row stamped with the time the climb ended, and a name in the
@@ -234,9 +235,9 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
                      accepts = climb_gate(
                          cfg, status_objective_of(fitness_function))](
                         const std::vector<Specification>& repairs) {
-                std::vector<Specification> climbed =
-                    climb_repairs(repairs, original_spec, accepts,
-                                  cfg.climb_orders, cfg.climb_formula_sites);
+                std::vector<Specification> climbed = climb_repairs(
+                    repairs, original_spec, accepts, cfg.filters.climb_orders,
+                    cfg.filters.climb_formula_sites);
                 const std::size_t generation = budget.generations() + 1;
                 for (const Specification& spec : climbed) {
                     accumulator.insert(spec, generation);
@@ -250,8 +251,8 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
                           make_maximal_screen(original_spec, cfg), climb);
         write_specifications(output.repairs, fitness_function, output_dir);
         print_repair_summary(output.n_realizable, output.repairs.size(),
-                             cfg.run_implication_filter, output_dir);
-        if (cfg.report_repair_summary) {
+                             cfg.filters.run_implication, output_dir);
+        if (cfg.report.repair_summary) {
             print_repair_changes(original_spec, output.repairs);
         }
         end_run(cfg, output.filter_stats, input_path, output_dir,
@@ -286,20 +287,20 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
             cfg)) {
         return 1;
     }
-    AggregateWeightedFitnessFunctionT<psp::Specification> fitness_function =
-        psp::get_fitness_function(original_spec, cfg);
+    const AggregateWeightedFitnessFunctionT<psp::Specification>
+        fitness_function = psp::get_fitness_function(original_spec, cfg);
     const std::vector<FilterFunctionT<psp::Specification>> filter_functions =
         get_filter_functions(original_spec, global_sat_checker(),
-                             cfg.max_scoring_failure_rate,
-                             cfg.assumption_vacuity);
+                             cfg.runtime.max_scoring_failure_rate,
+                             cfg.filters.assumption_vacuity);
     std::vector<Scored<psp::Specification>> population =
         psp::original_population(original_spec, fitness_function,
-                                 cfg.population_size);
+                                 cfg.genetic.population_size);
 
     announce_seed(effective_seed);
 
     // Started after the seed population is scored, as on FRETISH.
-    SearchBudget budget(cfg, std::chrono::steady_clock::now());
+    SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
     try {
         const std::unique_ptr<StreamingMaximalFilter<psp::Specification>>
             stream = make_maximal_stream(original_spec, cfg, output_dir);
@@ -311,21 +312,21 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
             cfg, std::move(population), fitness_function, filter_functions,
             random_source, accumulator, budget, &original_spec);
         if (const std::optional<std::size_t> status_index =
-                status_objective_index(cfg)) {
+                status_objective_index(cfg.fitness)) {
             DemotionStats::final_front =
                 final_front_gutting(evolved.population, *status_index);
         }
         RepairTransform<psp::Specification> climb;
-        if (cfg.climb_output) {
+        if (cfg.filters.climb_output) {
             // As on FRETISH: each climb result is accumulated like any other
             // gate-passing candidate.
             climb = [&cfg, &original_spec, &accumulator, &budget,
                      accepts = climb_gate<psp::Specification>(
                          cfg, status_objective_of(fitness_function))](
                         const std::vector<psp::Specification>& repairs) {
-                std::vector<psp::Specification> climbed =
-                    climb_repairs(repairs, original_spec, accepts,
-                                  cfg.climb_orders, cfg.climb_formula_sites);
+                std::vector<psp::Specification> climbed = climb_repairs(
+                    repairs, original_spec, accepts, cfg.filters.climb_orders,
+                    cfg.filters.climb_formula_sites);
                 const std::size_t generation = budget.generations() + 1;
                 for (const psp::Specification& spec : climbed) {
                     accumulator.insert(spec, generation);
@@ -340,8 +341,8 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
         psp::write_repairs(output.repairs, original_spec, fitness_function,
                            output_dir);
         print_repair_summary(output.n_realizable, output.repairs.size(),
-                             cfg.run_implication_filter, output_dir);
-        if (cfg.report_repair_summary) {
+                             cfg.filters.run_implication, output_dir);
+        if (cfg.report.repair_summary) {
             psp::print_repair_changes(original_spec, output.repairs);
         }
         end_run(cfg, output.filter_stats, input_path, output_dir,

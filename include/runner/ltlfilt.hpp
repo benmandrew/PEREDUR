@@ -45,7 +45,7 @@ std::string ltlfilt_path();
 /// returns true. Zero disables the timeout. Unlike the other tool budgets this
 /// defaults to a non-zero value, because ltlfilt's passes can blow up on deep
 /// nested-X conjunctions and an abandoned call costs one undecided query. Set
-/// once at startup from Config::ltlfilt_timeout.
+/// once at startup from RuntimeConfig::ltlfilt_timeout.
 void set_ltlfilt_timeout(std::chrono::milliseconds timeout);
 
 /// Whether `formula` carries a weak-until (`W`) or strong-release (`M`)

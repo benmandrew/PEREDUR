@@ -8,8 +8,8 @@
 #include <system_error>
 #include <vector>
 
-#include "config.hpp"
 #include "config/enum_names.hpp"
+#include "config/enums.hpp"
 #include "driver_support.hpp"
 #include "filter/implication_check.hpp"
 #include "filter/vacuity.hpp"
@@ -20,6 +20,7 @@
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
 #include "serialisation.hpp"
+#include "tlsf/document.hpp"
 #include "tlsf/filter.hpp"
 #include "tlsf/parser.hpp"
 #include "tlsf/specification.hpp"
@@ -70,10 +71,15 @@ inline constexpr const char* k_order_usage =
 
 template <>
 struct SpecFormat<Specification> {
-    static constexpr const char* k_extension = ".json";
+    // The files a directory scan reads, and their name in messages.
+    static constexpr const char* k_files = ".json";
+    static bool accepts(const std::filesystem::path& path) {
+        return path.extension() == ".json";
+    }
     static constexpr const char* k_alphabet = "atom alphabets";
 
-    static Specification parse(const std::string& text) {
+    static Specification parse(const std::string& text,
+                               const std::string& /*path*/) {
         return parse_specification_json(text);
     }
 
@@ -103,17 +109,24 @@ struct SpecFormat<Specification> {
 
 template <>
 struct SpecFormat<tlsf::Specification> {
-    static constexpr const char* k_extension = ".tlsf";
+    // Every document tlsf::parse_document reads, as selects_tlsf routes
+    // them: a directory of .spectra files is as much TLSF as one of .tlsf.
+    static constexpr const char* k_files = ".tlsf or .spectra";
+    static bool accepts(const std::filesystem::path& path) {
+        return tlsf::is_document(path);
+    }
     static constexpr const char* k_alphabet = "signal alphabets";
 
-    static tlsf::Specification parse(const std::string& text) {
-        return tlsf::parse(text);
+    // @p path chooses the reader, as in load.
+    static tlsf::Specification parse(const std::string& text,
+                                     const std::string& path) {
+        return tlsf::parse_document(text, path);
     }
 
     // Throws "<unreadable>: <path>" when @p path cannot be read.
     static tlsf::Specification load(const std::string& path,
                                     const char* unreadable) {
-        return tlsf::parse(read_file_or_throw(path, unreadable));
+        return tlsf::parse_document(read_file_or_throw(path, unreadable), path);
     }
 
     static bool same_alphabet(const tlsf::Specification& lhs,
@@ -136,10 +149,14 @@ struct SpecFormat<tlsf::Specification> {
 
 template <>
 struct SpecFormat<psp::Specification> {
-    static constexpr const char* k_extension = ".psp";
+    static constexpr const char* k_files = ".psp";
+    static bool accepts(const std::filesystem::path& path) {
+        return path.extension() == ".psp";
+    }
     static constexpr const char* k_alphabet = "atom alphabets";
 
-    static psp::Specification parse(const std::string& text) {
+    static psp::Specification parse(const std::string& text,
+                                    const std::string& /*path*/) {
         return psp::parse_specification(text);
     }
 
@@ -194,19 +211,19 @@ inline bool selects_psp(const std::vector<std::string>& paths) {
     return selects_extension(paths, ".psp");
 }
 
-// Route by input format. A .tlsf extension on any path, or any .tlsf file in
-// any directory path, selects TLSF; otherwise FRETISH JSON. Mixing the formats
-// is not supported, and the FRETISH side then finds no .json files and says so.
+// Route by input format. A .tlsf or .spectra extension on any path, or any
+// such file in any directory path, selects TLSF; otherwise FRETISH JSON. Mixing
+// the formats is not supported, and the FRETISH side then finds no .json files
+// and says so.
 inline bool selects_tlsf(const std::vector<std::string>& paths) {
     return std::any_of(paths.begin(), paths.end(), [](const std::string& path) {
-        if (std::filesystem::path(path).extension() == ".tlsf") {
+        if (tlsf::is_document(path)) {
             return true;
         }
         std::error_code err_code;
         const std::filesystem::directory_iterator iter(path, err_code);
-        return std::any_of(std::filesystem::begin(iter),
-                           std::filesystem::end(iter), [](const auto& entry) {
-                               return entry.path().extension() == ".tlsf";
-                           });
+        return std::any_of(
+            std::filesystem::begin(iter), std::filesystem::end(iter),
+            [](const auto& entry) { return tlsf::is_document(entry.path()); });
     });
 }

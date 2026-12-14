@@ -1,0 +1,15 @@
+{
+  "base": "sc26-escalatorsmart",
+  "cluster": "tsl_paper/escalator",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(!(((u0steps0f1dmove2down1b) & (!((u0steps0f1dmove2up1b) | (u0steps0steps)))) <-> ((!(((u0steps0f1dmove2up1b) & (!(u0steps0steps))) <-> ((u0steps0steps) & (!(u0steps0f1dmove2up1b))))) & (!(u0steps0f1dmove2down1b))))) ;; G(!(((u0steps0f1dmove2down1b) & (!((u0steps0f1dmove2up1b) | (u0steps0steps)))) <-> ((!(((u0steps0f1dmove2down1b) & (!(u0steps0steps))) <-> ((u0steps0steps) & (!(u0steps0f1dmove2up1b))))) & (!(u0steps0f1dmove2down1b)))))",
+  "after": "G(!(((u0steps0f1dmove2down1b) & (!((u0steps0f1dmove2up1b) | (u0steps0steps)))) <-> ((!(((u0steps0f1dmove2down1b) & (!(u0steps0steps))) <-> ((u0steps0steps) & (!(u0steps0f1dmove2up1b))))) & (!(u0steps0f1dmove2down1b))))) ;; G(!(((u0steps0f1dmove2down1b) & (!((u0steps0f1dmove2up1b) | (u0steps0steps)))) <-> ((!(((u0steps0f1dmove2down1b) & (!(u0steps0steps))) <-> ((u0steps0steps) & (!(u0steps0f1dmove2up1b))))) & (u0steps0f1dmove2down1b))))",
+  "base_path": "examples/syntcomp26/lowered/escalatorsmart.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

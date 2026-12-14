@@ -1,0 +1,15 @@
+{
+  "base": "sc26-plugcontroller-fa4d4ce3",
+  "cluster": "tsl_smart_home_jarvis/plugcontroller",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[0]",
+  "edits": "widen-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "((((G(!((p0b02plug29on) <-> (p0b02plug29off)))) & (G((u02plug29ctrl0f1d2plug29con1b) -> (X(F((p0b02plug29on) W (u02plug29ctrl0f1d2plug29coff1b))))))) & (G((u02plug29ctrl0f1d2plug29coff1b) -> (X(F((p0b02plug29off) W (u02plug29ctrl0f1d2plug29con1b))))))) & (G(!((p0b02plug29intent29on) <-> (p0b02plug29intent29off))))) -> ((G((p0b02plug29intent29on) -> (F((p0b02plug29on) W (!(p0b02plug29intent29on)))))) & (G((p0b02plug29intent29off) -> (F((p0b02plug29off) W (!(p0b02plug29intent29off))))))) ;; G(!(((u02plug29ctrl0f1d2plug29con1b) & (!((u02plug29ctrl0f1d2plug29coff1b) | (u02plug29ctrl02plug29ctrl)))) <-> ((!(((u02plug29ctrl0f1d2plug29coff1b) & (!(u02plug29ctrl02plug29ctrl))) <-> ((u02plug29ctrl02plug29ctrl) & (!(u02plug29ctrl0f1d2plug29coff1b))))) & (!(u02plug29ctrl0f1d2plug29con1b)))))",
+  "after": "((((G(!((p0b02plug29on) <-> (p0b02plug29off)))) & (G((u02plug29ctrl0f1d2plug29con1b) -> (X(F(((p0b02plug29on) | (u02plug29ctrl0f1d2plug29coff1b)) W (u02plug29ctrl0f1d2plug29coff1b))))))) & (G((u02plug29ctrl0f1d2plug29coff1b) -> (X(F((p0b02plug29off) W (u02plug29ctrl0f1d2plug29con1b))))))) & (G(!((p0b02plug29intent29on) <-> (p0b02plug29intent29off))))) -> ((G((p0b02plug29intent29on) -> (F((p0b02plug29on) W (!(p0b02plug29intent29on)))))) & (G((p0b02plug29intent29off) -> (F((p0b02plug29off) W (!(p0b02plug29intent29off))))))) ;; G(!(((u02plug29ctrl0f1d2plug29con1b) & (!((u02plug29ctrl0f1d2plug29coff1b) | (u02plug29ctrl02plug29ctrl)))) <-> ((!(((u02plug29ctrl02plug29ctrl) & (!(u02plug29ctrl02plug29ctrl))) <-> ((u02plug29ctrl02plug29ctrl) & (!(u02plug29ctrl0f1d2plug29coff1b))))) & (!(u02plug29ctrl0f1d2plug29con1b)))))",
+  "base_path": "examples/syntcomp26/lowered/plugcontroller-fa4d4ce3.tlsf",
+  "stratum": "headline",
+  "p1": 0.0008,
+  "p2": 0.0006
+}

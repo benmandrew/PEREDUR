@@ -1,0 +1,50 @@
+// Written by scripts/write_tlsf.py from examples/valu3s-uc6/spec.json.
+// ASSUME item i is source assumption i, and GUARANTEE item j source guarantee j.
+INFO {
+  TITLE:       "valu3s-uc6"
+  DESCRIPTION: "Written from examples/valu3s-uc6/spec.json"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    authentication;
+    comm_request;
+    imu_fail;
+    manual_mode_requestd;
+    parallel_guidance_requested;
+    rc_connect_request;
+    rc_connected;
+    rc_disconnect_detected;
+    unrecoverabl_error;
+    unwanted_manual_mode_requested;
+    unwanted_parallel_guidance_request;
+  }
+  OUTPUTS {
+    check_gps;
+    check_imu_connection;
+    communication;
+    control_cycle;
+    driving_cycle_complete;
+    drop_request;
+    manual_mode;
+    parallel_guidance_mode;
+    rc_disconnected_warning;
+    stop;
+  }
+  GUARANTEE {
+    G((!(parallel_guidance_requested) && X(parallel_guidance_requested)) -> X(F((check_imu_connection) -> (parallel_guidance_mode)))) && ((parallel_guidance_requested) -> F((check_imu_connection) -> (parallel_guidance_mode)));
+    G((!(imu_fail) && X(imu_fail)) -> X(F(stop))) && ((imu_fail) -> F(stop));
+    G((!(manual_mode_requestd) && X(manual_mode_requestd)) -> X(F((stop) -> (manual_mode)))) && ((manual_mode_requestd) -> F((stop) -> (manual_mode)));
+    (true) -> ((control_cycle) || X((control_cycle)));
+    (true) -> ((driving_cycle_complete) || X((driving_cycle_complete) || X((driving_cycle_complete))));
+    G((!(unwanted_manual_mode_requested) && X(unwanted_manual_mode_requested)) -> X(F(drop_request))) && ((unwanted_manual_mode_requested) -> F(drop_request));
+    G((!(rc_disconnect_detected) && X(rc_disconnect_detected)) -> X(F(rc_disconnected_warning))) && ((rc_disconnect_detected) -> F(rc_disconnected_warning));
+    G((!(unrecoverabl_error) && X(unrecoverabl_error)) -> X(F(stop))) && ((unrecoverabl_error) -> F(stop));
+    G((!(unwanted_parallel_guidance_request) && X(unwanted_parallel_guidance_request)) -> X(F(drop_request))) && ((unwanted_parallel_guidance_request) -> F(drop_request));
+    (true) -> G(((rc_connected) || ((!(rc_connected)) && (rc_connect_request))) -> (rc_connected));
+    G((!(comm_request) && X(comm_request)) -> X(F((authentication) -> (communication)))) && ((comm_request) -> F((authentication) -> (communication)));
+    G((!(parallel_guidance_requested) && X(parallel_guidance_requested)) -> X(F((check_gps) -> (parallel_guidance_mode)))) && ((parallel_guidance_requested) -> F((check_gps) -> (parallel_guidance_mode)));
+  }
+}

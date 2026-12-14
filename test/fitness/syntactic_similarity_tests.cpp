@@ -4,7 +4,6 @@
 #include <utility>
 #include <vector>
 
-#include "config.hpp"
 #include "fitness/syntactic_similarity.hpp"
 #include "fixtures.hpp"
 #include "prop_formula.hpp"

@@ -25,8 +25,7 @@ class TseitinEncoder {
 
     prop_formula_internal::DimacsCnf encode() {
         assert(!m_nodes.empty());
-        const int root_literal =
-            encode_node(static_cast<std::size_t>(m_nodes.size() - 1));
+        const int root_literal = encode_node(m_nodes.size() - 1);
         m_clauses.push_back({root_literal});
         return prop_formula_internal::DimacsCnf{m_next_variable_id - 1,
                                                 m_clauses};

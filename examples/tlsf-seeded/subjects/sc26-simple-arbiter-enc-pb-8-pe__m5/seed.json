@@ -1,0 +1,15 @@
+{
+  "base": "sc26-simple-arbiter-enc-pb-8-pe",
+  "cluster": "simple_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[0] ;; ASSERT[2] ;; ASSERT[5]",
+  "edits": "eventually-to-always,drop-antecedent,eventually-to-always",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) -> (F(((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0)))) ;; ((((true) & (!(request_2))) & (request_1)) & (!(request_0))) -> (F(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0)))) ;; ((((true) & (request_2)) & (!(request_1))) & (request_0)) -> (F(((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant_0)))",
+  "after": "((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) -> (G(((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0)))) ;; F(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0))) ;; ((((true) & (request_2)) & (!(request_1))) & (request_0)) -> (G(((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant_0)))",
+  "base_path": "examples/syntcomp26/lowered/simple-arbiter-enc-pb-8-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

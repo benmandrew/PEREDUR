@@ -75,7 +75,7 @@ class Ltl2tgbaAbandoned : public std::runtime_error {
 /// and raised as an error, so the offending individual is dropped rather than
 /// stalling the run on an unbounded deterministic-automaton blowup. Zero (the
 /// default) disables the timeout. Set once at startup from
-/// Config::ltl2tgba_timeout.
+/// RuntimeConfig::ltl2tgba_timeout.
 void set_ltl2tgba_timeout(std::chrono::milliseconds timeout);
 
 struct Ltl2tgbaStats {
@@ -98,6 +98,8 @@ struct Ltl2tgbaStats {
     /// kernel's out-of-memory kill. Memoised like a timeout.
     inline static std::size_t n_killed = 0;
 };
+
+struct ProcessResult;
 
 /// The two conjunct sets a specification formula was built from: those whose
 /// strengthening weakens the formula, and those whose strengthening
@@ -180,6 +182,17 @@ struct SymbolicStats {
     inline static std::size_t n_runs = 0;
     inline static double total_time_s = 0.0;
     inline static double total_cpu_s = 0.0;
+    /// Escalate backend only: queries ltlsynt had not decided within
+    /// `runtime.symbolic_escalate_after_ms` that were put to symgame. Each also
+    /// counts above as a run, a decline not sent, or a cached decline.
+    inline static std::size_t n_escalations = 0;
+    /// Of those, the queries symgame decided, so that no further ltlsynt
+    /// exec ran.
+    inline static std::size_t n_escalations_decided = 0;
+    /// Whether escalation stopped for the rest of the run, symgame having
+    /// decided too few of the first escalations, and after how many.
+    inline static bool escalation_stopped = false;
+    inline static std::size_t n_escalations_at_stop = 0;
 };
 
 /// What RealizabilityChecker's controller store did: the queries it answered
@@ -365,14 +378,14 @@ class RealizabilityChecker {
     /// reported as undecided — ltlsynt has no internal timeout, and the genetic
     /// search occasionally generates synthesis queries that run for minutes.
     /// Zero (the default) disables the timeout. Set once at startup from
-    /// Config::ltlsynt_timeout.
+    /// RuntimeConfig::ltlsynt_timeout.
     static void set_timeout(std::chrono::milliseconds timeout);
 
     /// How long the first, decomposed ltlsynt attempt may run before the
     /// query is asked again with `--decompose=no` in the rest of the per-call
     /// timeout (process-global, like set_timeout). Zero (the default), or a
     /// budget at or above a non-zero timeout, makes one attempt. Set once at
-    /// startup from Config::ltlsynt_decompose_budget.
+    /// startup from RuntimeConfig::ltlsynt_decompose_budget.
     static void set_decompose_budget(std::chrono::milliseconds budget);
 
     /// Which engine decides queries: ltlsynt alone, the symbolic backend first
@@ -382,6 +395,12 @@ class RealizabilityChecker {
 
     /// Per-call wall-clock budget for the symbolic backend; zero disables it.
     static void set_symbolic_timeout(std::chrono::milliseconds timeout);
+    /// The escalate backend (`runtime.realizability_backend = "escalate"`):
+    /// ltlsynt first, and a query it has not decided after @p after goes to
+    /// symgame for at most @p budget. Off when @p enabled is false.
+    static void set_symbolic_escalation(bool enabled,
+                                        std::chrono::milliseconds after,
+                                        std::chrono::milliseconds budget);
 
     /// Whether a query with no environment inputs goes to the global
     /// SatisfiabilityChecker before ltlsynt. With no inputs the environment
@@ -440,7 +459,27 @@ class RealizabilityChecker {
     std::optional<bool> decide_symbolically(
         const std::vector<std::string>& inputs,
         const std::vector<std::string>& outputs,
-        const SpecificationSides& sides);
+        const SpecificationSides& sides, std::chrono::milliseconds timeout);
+    /// Runs @p command on @p formula_line as run_ltlsynt does, except that
+    /// under the escalate backend a query still undecided after
+    /// `runtime.symbolic_escalate_after_ms` is put to symgame first. Returns
+    /// symgame's verdict when it decided the query; otherwise nullopt, with
+    /// the ltlsynt result in @p result and @p reasked set as run_ltlsynt sets
+    /// it.
+    std::optional<bool> run_ltlsynt_escalating(
+        const std::vector<std::string>& command,
+        const std::string& formula_line, bool have_sides,
+        const std::vector<std::string>& inputs,
+        const std::vector<std::string>& outputs,
+        const SpecificationSides& sides, ProcessResult& result, bool& reasked);
+    /// Whether the escalate backend is on and has not stopped.
+    bool escalation_open();
+    /// Puts a query ltlsynt did not decide in its short attempt to symgame,
+    /// returning symgame's verdict, or nullopt for ltlsynt to resume.
+    std::optional<bool> escalate(const ProcessResult& short_attempt,
+                                 const std::vector<std::string>& inputs,
+                                 const std::vector<std::string>& outputs,
+                                 const SpecificationSides& sides);
     void check_shadow(const std::optional<bool>& symbolic,
                       const std::optional<bool>& engine,
                       const std::string& ltl_formula,
@@ -597,9 +636,9 @@ struct BudgetScreen {
 /// string when there is nothing to say.
 ///
 /// A specification whose own query exceeds @p budget does not lose the 0.1% of
-/// calls the budget was tuned to shed (see Config::ltlsynt_timeout): it loses
-/// all of them. Every candidate scores undecided, so the status objective is a
-/// constant that still costs a full budget per distinct candidate, and the
+/// calls the budget was tuned to shed (see RuntimeConfig::ltlsynt_timeout): it
+/// loses all of them. Every candidate scores undecided, so the status objective
+/// is a constant that still costs a full budget per distinct candidate, and the
 /// final gate rejects even a correct repair. The failure is invisible from
 /// outside -- the run completes, reports no repairs, and reads as a search that
 /// found nothing.

@@ -1,0 +1,301 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(!(eqz_waitcounter))",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((buffer_pin_high) & (!((buffer_pin_low) | (buffer_pin_buffer_pin)))) <-> ((!(((buffer_pin_low) & (!(buffer_pin_buffer_pin))) <-> ((buffer_pin_buffer_pin) & (!(buffer_pin_low))))) & (!(buffer_pin_high))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((color_color) & (!(color_ramout))) <-> ((color_ramout) & (!(color_color))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((color_4_color_4) & (!(color_4_ramout))) <-> ((color_4_ramout) & (!(color_4_color_4))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((color_5_color_5) & (!(color_5_ramout))) <-> ((color_5_ramout) & (!(color_5_color_5))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((coordx_coordx) & (!(coordx_inc_x_coordx))) <-> ((coordx_inc_x_coordx) & (!(coordx_coordx))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((coordy_coordy) & (!(coordy_inc_y_coordy))) <-> ((coordy_inc_y_coordy) & (!(coordy_coordy))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((driver_pin_driver_pin) & (!(driver_pin_low))) <-> ((driver_pin_low) & (!(driver_pin_driver_pin))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((extclock_high) & (!((extclock_low) | (extclock_extclock)))) <-> ((!(((extclock_low) & (!(extclock_extclock))) <-> ((extclock_extclock) & (!(extclock_low))))) & (!(extclock_high))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((!(((rampos_rampos_5_coordx_inc_y_coordy) & (!(rampos_rampos))) <-> ((rampos_rampos) & (!(rampos_rampos_5_coordx_inc_y_coordy))))) & (!((rampos_rampos_r_xcoordinate_ycoordinate) | (rampos_rampos_4_coordx_inc_y_coordy)))) <-> ((!(((rampos_rampos_r_xcoordinate_ycoordinate) & (!(rampos_rampos_4_coordx_inc_y_coordy))) <-> ((rampos_rampos_4_coordx_inc_y_coordy) & (!(rampos_rampos_r_xcoordinate_ycoordinate))))) & (!((rampos_rampos_5_coordx_inc_y_coordy) | (rampos_rampos)))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((ramwrite_writeramnone) & (!((ramwrite_writeram_writecolor_xcoordinate_ycoordinate) | (ramwrite_ramwrite)))) <-> ((!(((ramwrite_writeram_writecolor_xcoordinate_ycoordinate) & (!(ramwrite_ramwrite))) <-> ((ramwrite_ramwrite) & (!(ramwrite_writeram_writecolor_xcoordinate_ycoordinate))))) & (!(ramwrite_writeramnone))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(color_4_ramout)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(color_5_ramout)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(color_ramout)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "extclock_low",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!(rampos_rampos_4_coordx_inc_y_coordy)",
+      "condition-type": "continual",
+      "response": "!(color_4_ramout)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!(rampos_rampos_5_coordx_inc_y_coordy)",
+      "condition-type": "continual",
+      "response": "!(color_5_ramout)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "!(rampos_rampos_r_xcoordinate_ycoordinate)",
+      "condition-type": "continual",
+      "response": "!(color_ramout)",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "extclock_low",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "extclock_low",
+      "condition-type": "continual",
+      "response": "extclock_high",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "fixed": "G((extclock_high) -> ((extclock_high) U (extclock_low)))"
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "color_ramout",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "coordx_inc_x_coordx",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "extclock_high",
+      "condition-type": "continual",
+      "response": "(((color_4_color_4) & (color_5_color_5)) & (coordx_coordx)) & (coordy_coordy)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((coordx_inc_x_coordx) -> (X(X(X(X(X(coordx_inc_x_coordx)))))))"
+    },
+    {
+      "condition": "extclock_low",
+      "condition-type": "continual",
+      "response": "color_4_ramout",
+      "timing": {
+        "type": "Before",
+        "stop": "extclock_high"
+      }
+    },
+    {
+      "condition": "extclock_low",
+      "condition-type": "continual",
+      "response": "color_5_ramout",
+      "timing": {
+        "type": "Before",
+        "stop": "extclock_high"
+      }
+    },
+    {
+      "condition": "extclock_low",
+      "condition-type": "continual",
+      "response": "coordx_inc_x_coordx",
+      "timing": {
+        "type": "Before",
+        "stop": "((((color_4_ramout) | (color_5_ramout)) | (extclock_high)) | (rampos_rampos_4_coordx_inc_y_coordy)) | (rampos_rampos_5_coordx_inc_y_coordy)"
+      }
+    },
+    {
+      "fixed": "G((coordx_inc_x_coordx) -> (X((extclock_high) R (!(coordx_inc_x_coordx)))))"
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((coordx_inc_x_coordx) & (eq_coordx_dec_sizex)) <-> (coordy_inc_y_coordy)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "on_write",
+      "condition-type": "continual",
+      "response": "ramwrite_writeram_writecolor_xcoordinate_ycoordinate",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!(on_write)",
+      "condition-type": "continual",
+      "response": "ramwrite_writeramnone",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((buffer_pin_high) <-> ((X(coordx_inc_x_coordx)) & (eq_coordx_dec_sizex)))"
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(buffer_pin_high) | (buffer_pin_low)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "driver_pin_low",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "eq_coordx_dec_sizex",
+    "eqz_waitcounter",
+    "on_write"
+  ],
+  "out_atoms": [
+    "buffer_pin_buffer_pin",
+    "buffer_pin_high",
+    "buffer_pin_low",
+    "color_4_color_4",
+    "color_4_ramout",
+    "color_5_color_5",
+    "color_5_ramout",
+    "color_color",
+    "color_ramout",
+    "coordx_coordx",
+    "coordx_inc_x_coordx",
+    "coordy_coordy",
+    "coordy_inc_y_coordy",
+    "driver_pin_driver_pin",
+    "driver_pin_low",
+    "extclock_extclock",
+    "extclock_high",
+    "extclock_low",
+    "rampos_rampos",
+    "rampos_rampos_4_coordx_inc_y_coordy",
+    "rampos_rampos_5_coordx_inc_y_coordy",
+    "rampos_rampos_r_xcoordinate_ycoordinate",
+    "ramwrite_ramwrite",
+    "ramwrite_writeram_writecolor_xcoordinate_ycoordinate",
+    "ramwrite_writeramnone"
+  ]
+}

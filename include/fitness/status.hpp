@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
@@ -47,8 +47,8 @@ inline constexpr double k_status_aurus_assumptions_only = 0.10;
 inline constexpr double k_status_aurus_contradictory = 0.20;
 
 /// Scores a candidate on AuRUS's status ladder, selected by
-/// Config::status_grading. It exists so an ablation can cross PEREDUR's own
-/// grading against the design this search is derived from, which means
+/// FitnessConfig::status_grading. It exists so an ablation can cross PEREDUR's
+/// own grading against the design this search is derived from, which means
 /// reproducing the ladder value for value rather than improving on it:
 /// `getStatusFitness` and `compute_status` in
 /// `AutomataBasedModelCountingSpecificationFitness.java`, AuRUS 3f6f01f.
@@ -130,7 +130,7 @@ struct MrsScreenStats {
 };
 
 /// What the MRS walk's lookahead did over a run (see
-/// Config::mrs_speculation_depth). Reported under `--diagnostics` and in
+/// RuntimeConfig::mrs_speculation_depth). Reported under `--diagnostics` and in
 /// run.json.
 struct MrsSpeculationStats {
     /// Lookahead queries submitted to the pool.
@@ -150,13 +150,13 @@ struct MrsSpeculationStats {
 };
 
 /// Sets how long a lookahead query's exec may run once the MRS walk abandons
-/// its branch before it is killed (see Config::mrs_lookahead_kill_grace).
-/// Called once at startup.
+/// its branch before it is killed (see
+/// RuntimeConfig::mrs_lookahead_kill_grace). Called once at startup.
 void set_mrs_lookahead_kill_grace(std::chrono::milliseconds grace);
 
 /// Scores a candidate on the greedy maximal-realizable-subset (MRS) scale,
-/// selected by Config::status_grading. Below realizability the score is the
-/// fraction of the guarantee side that can be kept, which grades a region
+/// selected by FitnessConfig::status_grading. Below realizability the score is
+/// the fraction of the guarantee side that can be kept, which grades a region
 /// the retired three-point scale collapsed to one value: over the 21
 /// specifications in `examples/` that scale read 0.5 for every one, where this
 /// spreads them over 14 distinct values.
@@ -165,8 +165,8 @@ void set_mrs_lookahead_kill_grace(std::chrono::milliseconds grace);
 /// leaves the accumulated subset realizable. Order matters, since greedy
 /// returns a maximal subset rather than a maximum one, so the score is a lower
 /// bound on the true MRS. An empty order means index order, which is what the
-/// walk shipped with; Config::mrs_admission_order selects what the front ends
-/// pass instead.
+/// walk shipped with; FitnessConfig::mrs_admission_order selects what the front
+/// ends pass instead.
 ///
 /// Any order works here so long as it is the *same* order for every candidate
 /// in a run, which is what keeps the score a deterministic function of the
@@ -237,7 +237,7 @@ void set_mrs_lookahead_kill_grace(std::chrono::milliseconds grace);
 /// @param whole             The whole specification as one LTL formula, tested
 ///                          once the components pass; empty skips the query
 /// @param speculation_depth How many steps ahead to query; 0 is the serial
-///                          walk. See Config::mrs_speculation_depth
+///                          walk. See RuntimeConfig::mrs_speculation_depth
 /// @param refused           When not null, cleared and then filled with the
 ///                          parts the walk refused, ascending. It stays empty
 ///                          when the walk does not run: a failed component, an
@@ -331,7 +331,8 @@ std::vector<std::size_t> position_order_from_slots(
 /// and is flagged -- so an order computed once on the input specification still
 /// names the same guarantees after mutation has removed or restored some of
 /// them. Empty means index order. This mapping is untested against a campaign;
-/// the measurements behind Config::mrs_admission_order are TLSF-path only.
+/// the measurements behind FitnessConfig::mrs_admission_order are TLSF-path
+/// only.
 ///
 /// Under StatusGrading::Aurus neither decomposition is used: the ladder asks
 /// about a whole side at a time, so the components are the conjunction of the

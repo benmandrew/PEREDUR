@@ -28,7 +28,7 @@ TEST(test_syntactic_self_similarity_is_one) {
 
 TEST(test_semantic_self_similarity_is_one) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const tlsf::Specification spec =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { G(r -> F g); }");
     bool found = false;
@@ -50,7 +50,7 @@ TEST(test_semantic_self_similarity_is_one) {
 // beside three unchanged slots scoring 1, so both similarities give 3/4.
 TEST(test_similarity_counts_an_added_assumption_as_a_slot) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const std::string guarantees =
         "GUARANTEE { G !(g1 && g2); G (r1 -> g1); G (r2 -> g2); }";
     const tlsf::Specification original =
@@ -95,7 +95,7 @@ double semantic_score(const tlsf::Specification& spec,
 // `a`, and `G (a & X !a)` has none, so the two scores differ.
 TEST(test_semantic_similarity_boxes_the_invariants) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const std::string atoms = "INPUTS { r; } OUTPUTS { a; } ";
     const auto score = [&](const std::string& section,
                            const std::string& original,
@@ -116,11 +116,37 @@ TEST(test_semantic_similarity_boxes_the_invariants) {
         parse_main(atoms + "ASSERT { a; } GUARANTEE { a; }");
     const tlsf::Specification repair =
         parse_main(atoms + "ASSERT { a; } GUARANTEE { a & X !a; }");
-    expect(tlsf_syntactic_similarity(repair, original, cfg) ==
+    expect(tlsf_syntactic_similarity(repair, original, cfg) !=
                tlsf_syntactic_similarity(
                    parse_main(atoms + "ASSERT { a & X !a; } GUARANTEE { a; }"),
                    original, cfg),
-           "syntactic: an ASSERT slot compares entries as written");
+           "syntactic: an ASSERT slot does not compare entries as written");
+}
+
+// The syntactic objective reads a REQUIRE or ASSERT slot as the lowering
+// states it, `G psi`, as the semantic objective does. The extra `G` node
+// differs between `G a` and `G (a & X !a)`, so the boxed pair scores lower than
+// the unboxed one.
+TEST(test_syntactic_similarity_boxes_the_invariants) {
+    const Config cfg;
+    const std::string atoms = "INPUTS { r; } OUTPUTS { a; } ";
+    const auto score = [&](const std::string& section,
+                           const std::string& original,
+                           const std::string& repair) {
+        return tlsf_syntactic_similarity(
+            parse_main(atoms + section + " { " + repair + "; }"),
+            parse_main(atoms + section + " { " + original + "; }"), cfg);
+    };
+    const double asserted = score("ASSERT", "a", "a & X !a");
+    const double required = score("REQUIRE", "a", "a & X !a");
+    const double boxed = score("GUARANTEE", "G a", "G (a & X !a)");
+    const double unboxed = score("GUARANTEE", "a", "a & X !a");
+    expect(asserted == boxed && required == boxed,
+           "syntactic: a REQUIRE or ASSERT slot scores its formula under G");
+    expect(boxed < unboxed,
+           "syntactic: the boxed pair scores below the unboxed one");
+    expect(score("ASSERT", "a & X !a", "a & X !a") == 1.0,
+           "syntactic: an unchanged ASSERT slot still scores 1");
 }
 
 TEST(test_status_realizable_is_one) {
@@ -166,7 +192,7 @@ TEST(test_status_components_box_the_invariants) {
 // must therefore refuse the ASSERT part of the strict specification alone.
 TEST(test_status_mrs_walks_under_strict_semantics) {
     Config cfg;
-    cfg.status_grading = StatusGrading::Mrs;
+    cfg.fitness.status_grading = StatusGrading::Mrs;
     const std::string body =
         "INPUTS { r; } OUTPUTS { g; } REQUIRE { r; } ASSERT { X r; } "
         "GUARANTEE { G (g <-> r); }";
@@ -186,7 +212,7 @@ TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {
     // MRS walk screens the whole specification for satisfiability first, so
     // the pair never reaches the walk.
     Config cfg;
-    cfg.status_grading = StatusGrading::Mrs;
+    cfg.fitness.status_grading = StatusGrading::Mrs;
     const tlsf::Specification spec =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { g; !g; }");
     expect(tlsf_status(spec, cfg) == k_status_component_unsatisfiable,
@@ -200,7 +226,7 @@ TEST(test_status_mrs_jointly_unsatisfiable_guarantees_are_zero) {
 // conjuncts contradict.
 TEST(test_status_aurus_grades_by_which_side_survives) {
     Config cfg;
-    cfg.status_grading = StatusGrading::Aurus;
+    cfg.fitness.status_grading = StatusGrading::Aurus;
     const std::string atoms = "INPUTS { r; } OUTPUTS { g; } ";
     expect(tlsf_status(
                parse_main(atoms + "ASSUME { r; !r; } GUARANTEE { g; !g; }"),
@@ -234,7 +260,7 @@ TEST(test_status_aurus_does_not_penalise_an_ill_separated_spec) {
         "GUARANTEE { G (r -> g); }");
     expect(tlsf_status(spec, cfg) < k_status_realizable,
            "aurus: the MRS walk keeps an ill-separated spec below 1.0");
-    cfg.status_grading = StatusGrading::Aurus;
+    cfg.fitness.status_grading = StatusGrading::Aurus;
     expect(tlsf_status(spec, cfg) == k_status_realizable,
            "aurus: the AuRUS ladder scores an ill-separated but realizable "
            "spec 1.0");
@@ -242,7 +268,7 @@ TEST(test_status_aurus_does_not_penalise_an_ill_separated_spec) {
 
 TEST(test_aggregate_scores_in_unit_interval) {
     Config cfg;
-    cfg.default_model_counting_bound = 4;
+    cfg.model_counting.default_bound = 4;
     const tlsf::Specification spec =
         parse_main("INPUTS { r; } OUTPUTS { g; } GUARANTEE { G(g <-> r); }");
     const auto fitness = tlsf_get_fitness_function(spec, cfg);
@@ -251,6 +277,24 @@ TEST(test_aggregate_scores_in_unit_interval) {
     const double score = fitness(spec);
     expect(score >= 0.0 && score <= 1.0,
            "aggregate: the weighted score stays within [0, 1]");
+}
+
+TEST(test_status_reports_the_refused_conjunct) {
+    // Slot 0 is a tombstone and slot 1 splits into two parts, so parts and
+    // slots disagree. Slot 1 alone is realizable (o held true), and slot 2
+    // lets o hold only with i, which the environment can keep false.
+    const Config cfg;
+    tlsf::Specification spec = parse_main(
+        "INPUTS { i; } OUTPUTS { o; } "
+        "GUARANTEE { o; G(i -> o) & G F o; G(o -> i); }");
+    spec.m_guarantee[0].m_removed = true;
+    std::vector<std::size_t> refused;
+    const double score =
+        tlsf_status(spec, cfg, {}, ComponentCheck::Included, &refused);
+    expect(std::abs(score - (2.0 / 3.0)) < 1e-9,
+           "status: the walk should keep two of three parts");
+    expect(refused == std::vector<std::size_t>{2},
+           "status: the refused set should name guarantee slot 2");
 }
 
 }  // namespace

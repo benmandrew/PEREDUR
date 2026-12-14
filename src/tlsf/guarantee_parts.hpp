@@ -33,7 +33,12 @@ namespace tlsf {
 /// Nothing else is descended into. A part keeps its section tag, and since the
 /// lowering a section applies distributes over conjunction, reassembling every
 /// part of a section reproduces that section's contribution exactly.
-std::vector<CoreFormula> split_guarantee_parts(const Specification& spec);
+///
+/// Where @p owners is given, it is filled with one entry per part: the index
+/// in guarantee_slots() (PRESET, ASSERT, GUARANTEE, tombstones included) of
+/// the conjunct the part was split from.
+std::vector<CoreFormula> split_guarantee_parts(
+    const Specification& spec, std::vector<std::size_t>* owners = nullptr);
 
 /// `spec` with its environment side, atoms, semantics and metadata unchanged,
 /// and only the parts at `indices` on the guarantee side. Indices address the

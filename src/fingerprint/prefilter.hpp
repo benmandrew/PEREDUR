@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "fingerprint/lasso.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"

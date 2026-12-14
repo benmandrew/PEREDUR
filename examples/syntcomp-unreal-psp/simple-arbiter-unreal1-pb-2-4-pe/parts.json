@@ -1,0 +1,34 @@
+{
+ "parts": [
+  {
+   "tlsf": "ASSERT 0",
+   "fret": [
+    "guarantees 0"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 0",
+   "fret": [
+    "guarantees 2"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "GUARANTEE 1",
+   "fret": [
+    "guarantees 3"
+   ],
+   "context": []
+  },
+  {
+   "tlsf": "ASSERT 1",
+   "fret": [
+    "guarantees 1"
+   ],
+   "context": [
+    "ASSERT 0"
+   ]
+  }
+ ]
+}

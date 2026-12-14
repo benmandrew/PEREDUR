@@ -1,0 +1,35 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "device_on <-> !device_off"
+    },
+    {
+      "fixed": "G(((control_turn_on) & (!(control_turn_off))) -> X(device_on))"
+    },
+    {
+      "fixed": "G(((control_turn_off) & (!(control_turn_on))) -> X(device_of))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(control_turn_off | control_turn_on | control_keep) & !(control_turn_off & control_turn_on) & !(control_turn_off & control_keep) & !(control_turn_on & control_keep)"
+    },
+    {
+      "pattern": "precedence",
+      "p": "true",
+      "s": "false"
+    }
+  ],
+  "in_atoms": [
+    "device_on",
+    "device_off",
+    "device_of"
+  ],
+  "out_atoms": [
+    "control_turn_off",
+    "control_turn_on",
+    "control_keep"
+  ]
+}

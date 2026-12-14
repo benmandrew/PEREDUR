@@ -1,0 +1,19 @@
+{
+ "between_t_pm7_t_pm8": "p0p0between0t29pm70t29pm8",
+ "bright_outside_brightness": "p0p0bright0outside29brightness",
+ "bed_exit": "p0b0bed29exit",
+ "bed_enter": "p0b0bed29enter",
+ "alarm": "p0b0alarm",
+ "room_shades_closed": "p0b0room29shades29closed",
+ "room_shades_open": "p0b0room29shades29open",
+ "room_somebody_leaves": "p0b0room29somebody2leaves",
+ "room_somebody_enters": "p0b0room29somebody2enters",
+ "switch_toggled": "p0b0switch29toggled",
+ "room_empty": "p0b0room29empty",
+ "alarm_control_turn_off": "u0alarm29control0f1dturn2off1b",
+ "alarm_control_turn_on": "u0alarm29control0f1dturn2on1b",
+ "alarm_control_alarm_control": "u0alarm29control0alarm29control",
+ "room_shades_ctrl_move_to_percent_3": "u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b",
+ "room_shades_ctrl_move_to_percent_4_3_3": "u0room29shades29ctrl0f1dmove2to0f1dpercent2423231b1b",
+ "room_shades_ctrl_room_shades_ctrl": "u0room29shades29ctrl0room29shades29ctrl"
+}

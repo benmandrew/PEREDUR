@@ -1,0 +1,31 @@
+{
+ "lift_assume": [
+  {
+   "source": [
+    0
+   ],
+   "fret": [
+    "assumptions 0"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    1
+   ],
+   "fret": [
+    "assumptions 1"
+   ],
+   "context": []
+  },
+  {
+   "source": [
+    2
+   ],
+   "fret": [
+    "assumptions 2"
+   ],
+   "context": []
+  }
+ ]
+}

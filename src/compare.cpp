@@ -15,6 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "config/filters.hpp"
 #include "driver_support.hpp"
 #include "filter/implication_relation.hpp"
 #include "psp/specification.hpp"
@@ -30,7 +31,7 @@ namespace {
 struct Args {
     std::string repairs_dir;
     std::string ideals_dir;
-    ImplicationOrder order{Config{}.implication_order};
+    ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
 
@@ -47,8 +48,9 @@ void print_usage(const char* prog) {
         << "repair is equivalent to, strictly stronger than, strictly\n"
         << "weaker than, or incomparable with the ideal, under the order\n"
         << "--order names. Both directories must hold\n"
-        << "the same format: FRETISH JSON (.json), basic-TLSF (.tlsf) or\n"
-        << "PSP (.psp).\n"
+        << "the same format: FRETISH JSON (.json), basic-TLSF (.tlsf),\n"
+        << "Spectra (.spectra) or PSP (.psp). A Spectra directory is read\n"
+        << "as TLSF, through the native importer.\n"
         << "\n"
         << "Each pair's per-direction verdicts go to stderr as\n"
         << "DIR<TAB>repair<TAB>ideal<TAB>fwd<TAB>rev, with ? for undecided.\n"
@@ -144,7 +146,7 @@ template <typename Spec>
 std::vector<Entry<Spec>> load_entries(const std::string& dir, bool repairs) {
     std::vector<Entry<Spec>> entries;
     for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-        if (entry.path().extension() != SpecFormat<Spec>::k_extension) {
+        if (!SpecFormat<Spec>::accepts(entry.path())) {
             continue;
         }
         if (!repairs) {
@@ -184,7 +186,7 @@ bool load_or_report(const std::string& dir, bool repairs,
         return false;
     }
     if (entries.empty()) {
-        std::cerr << "No " << SpecFormat<Spec>::k_extension
+        std::cerr << "No " << SpecFormat<Spec>::k_files
                   << " files found in: " << dir << "\n";
         return false;
     }

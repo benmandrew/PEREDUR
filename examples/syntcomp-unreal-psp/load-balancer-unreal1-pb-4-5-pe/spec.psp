@@ -1,0 +1,90 @@
+{
+  "assumptions": [
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "idle"
+    },
+    {
+      "fixed": "G(((idle) & (X((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (!(grant_3))))) -> (X(idle)))"
+    },
+    {
+      "fixed": "G((X(!(grant_0))) | (X(((!(request_0)) & (!(idle))) U ((!(request_0)) & (idle)))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "fixed": "G(X((((!(grant_0)) & (!(grant_1))) & (((!(grant_2)) & (true)) | ((true) & (!(grant_3))))) | ((((!(grant_0)) & (true)) | ((true) & (!(grant_1)))) & ((!(grant_2)) & (!(grant_3))))))"
+    },
+    {
+      "fixed": "G((X(grant_0)) -> (request_0))"
+    },
+    {
+      "fixed": "G((X(grant_1)) -> (request_1))"
+    },
+    {
+      "fixed": "G((X(grant_2)) -> (request_2))"
+    },
+    {
+      "fixed": "G((X(grant_3)) -> (request_3))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_1)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_2)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(request_0) -> (grant_3)"
+    },
+    {
+      "fixed": "G((!(idle)) -> (X((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (!(grant_3)))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_1))) -> (X(X(X(X(X((grant_0) & (grant_1))))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_2))) -> (X(X(X(X(X((grant_0) & (grant_2))))))))"
+    },
+    {
+      "fixed": "G(((request_0) & (X(request_3))) -> (X(X(X(X(X((grant_0) & (grant_3))))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_2))) -> (X(X(X(X(X((grant_1) & (grant_2))))))))"
+    },
+    {
+      "fixed": "G(((request_1) & (X(request_3))) -> (X(X(X(X(X((grant_1) & (grant_3))))))))"
+    },
+    {
+      "fixed": "G(((request_2) & (X(request_3))) -> (X(X(X(X(X((grant_2) & (grant_3))))))))"
+    },
+    {
+      "fixed": "!(F(G((request_0) & (X(!(grant_0))))))"
+    },
+    {
+      "fixed": "!(F(G((request_1) & (X(!(grant_1))))))"
+    },
+    {
+      "fixed": "!(F(G((request_2) & (X(!(grant_2))))))"
+    },
+    {
+      "fixed": "!(F(G((request_3) & (X(!(grant_3))))))"
+    }
+  ],
+  "in_atoms": [
+    "idle",
+    "request_0",
+    "request_1",
+    "request_2",
+    "request_3"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1",
+    "grant_2",
+    "grant_3"
+  ]
+}

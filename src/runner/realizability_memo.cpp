@@ -18,7 +18,6 @@
 
 using spot_internal::fretish_sides_of;
 using spot_internal::includes_sorted;
-using spot_internal::join_comma;
 using spot_internal::query_scope;
 using spot_internal::signature_of;
 
@@ -123,7 +122,7 @@ std::string query_scope(const SpecificationSides& sides,
 void RealizabilityChecker::record_witness(const std::string& cache_key,
                                           const std::string& scope,
                                           const SpecificationSides& sides) {
-    std::scoped_lock lock(m_cache_mutex);
+    const std::scoped_lock lock(m_cache_mutex);
     if (!m_witness_keys.insert(cache_key).second) {
         return;
     }
@@ -154,7 +153,7 @@ bool RealizabilityChecker::proved_unrealizable(
         guarantee_keys.push_back(conjunct_key(conjunct));
     }
 
-    std::scoped_lock lock(m_cache_mutex);
+    const std::scoped_lock lock(m_cache_mutex);
     const auto bucket = m_witnesses.find(scope);
     if (bucket == m_witnesses.end()) {
         return false;
@@ -237,7 +236,8 @@ std::vector<int> RealizabilityChecker::intern_side(
         }
         // Any requirement lowering to this conjunct stands for all of them,
         // the rules being sound for the formula whichever one is asked.
-        auto& stored = m_conjunct_requirements[conjunct_id];
+        auto& stored =
+            m_conjunct_requirements[static_cast<std::size_t>(conjunct_id)];
         if (!stored.has_value() && requirement != nullptr) {
             stored = *requirement;
         }
@@ -293,8 +293,9 @@ bool RealizabilityChecker::rule_implies(int stronger, int weaker) {
         return found->second;
     }
     const std::optional<Requirement>& strong =
-        m_conjunct_requirements[stronger];
-    const std::optional<Requirement>& weak = m_conjunct_requirements[weaker];
+        m_conjunct_requirements[static_cast<std::size_t>(stronger)];
+    const std::optional<Requirement>& weak =
+        m_conjunct_requirements[static_cast<std::size_t>(weaker)];
     const bool holds = strong.has_value() && weak.has_value() &&
                        requirement_implies(*strong, *weak);
     m_rule_verdicts.emplace(key, holds);

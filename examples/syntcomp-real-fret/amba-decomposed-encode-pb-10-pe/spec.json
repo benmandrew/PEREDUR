@@ -1,0 +1,265 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((((((!(hgrant)) & (!(hgrant_1))) & (!(hgrant_2))) & (!(hgrant_3))) & (!(hgrant_4))) & (((((!(hgrant_5)) & (!(hgrant_6))) & (!(hgrant_7))) & (((!(hgrant_8)) & (true)) | ((true) & (!(hgrant_9))))) | (((((!(hgrant_5)) & (!(hgrant_6))) & (true)) | ((((!(hgrant_5)) & (true)) | ((true) & (!(hgrant_6)))) & (!(hgrant_7)))) & ((!(hgrant_8)) & (!(hgrant_9)))))) | ((((((!(hgrant)) & (!(hgrant_1))) & (!(hgrant_2))) & (((!(hgrant_3)) & (true)) | ((true) & (!(hgrant_4))))) | (((((!(hgrant)) & (!(hgrant_1))) & (true)) | ((((!(hgrant)) & (true)) | ((true) & (!(hgrant_1)))) & (!(hgrant_2)))) & ((!(hgrant_3)) & (!(hgrant_4))))) & (((((!(hgrant_5)) & (!(hgrant_6))) & (!(hgrant_7))) & (!(hgrant_8))) & (!(hgrant_9))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(((((((((hgrant) | (hgrant_1)) | (hgrant_2)) | (hgrant_3)) | (hgrant_4)) | (hgrant_5)) | (hgrant_6)) | (hgrant_7)) | (hgrant_8)) | (hgrant_9)",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "(hready) & (!(hgrant))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (!(hmaster_1))) & (!(hmaster)))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (!(hmaster_1))) & (!(hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_1))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (!(hmaster_1))) & (hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_1)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (!(hmaster_1))) & (hmaster)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_2))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (hmaster_1)) & (!(hmaster)))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_2)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (hmaster_1)) & (!(hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_3))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (hmaster_1)) & (hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_3)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (hmaster_1)) & (hmaster)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_4))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (hmaster_2)) & (!(hmaster_1))) & (!(hmaster)))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_4)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (hmaster_2)) & (!(hmaster_1))) & (!(hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_5))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (hmaster_2)) & (!(hmaster_1))) & (hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_5)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (hmaster_2)) & (!(hmaster_1))) & (hmaster)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_6))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (hmaster_2)) & (hmaster_1)) & (!(hmaster)))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_6)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (hmaster_2)) & (hmaster_1)) & (!(hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_7))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (!(hmaster_3))) & (hmaster_2)) & (hmaster_1)) & (hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_7)",
+   "condition-type": "continual",
+   "response": "((((true) & (!(hmaster_3))) & (hmaster_2)) & (hmaster_1)) & (hmaster)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_8))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (hmaster_3)) & (!(hmaster_2))) & (!(hmaster_1))) & (!(hmaster)))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_8)",
+   "condition-type": "continual",
+   "response": "((((true) & (hmaster_3)) & (!(hmaster_2))) & (!(hmaster_1))) & (!(hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (!(hgrant_9))",
+   "condition-type": "continual",
+   "response": "!(((((true) & (hmaster_3)) & (!(hmaster_2))) & (!(hmaster_1))) & (hmaster))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(hready) & (hgrant_9)",
+   "condition-type": "continual",
+   "response": "((((true) & (hmaster_3)) & (!(hmaster_2))) & (!(hmaster_1))) & (hmaster)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (!(hmaster))",
+   "condition-type": "continual",
+   "response": "!(hmaster)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (hmaster)",
+   "condition-type": "continual",
+   "response": "hmaster",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (!(hmaster_1))",
+   "condition-type": "continual",
+   "response": "!(hmaster_1)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (hmaster_1)",
+   "condition-type": "continual",
+   "response": "hmaster_1",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (!(hmaster_2))",
+   "condition-type": "continual",
+   "response": "!(hmaster_2)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (hmaster_2)",
+   "condition-type": "continual",
+   "response": "hmaster_2",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (!(hmaster_3))",
+   "condition-type": "continual",
+   "response": "!(hmaster_3)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(!(hready)) & (hmaster_3)",
+   "condition-type": "continual",
+   "response": "hmaster_3",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  }
+ ],
+ "in_atoms": [
+  "hready",
+  "hgrant",
+  "hgrant_1",
+  "hgrant_2",
+  "hgrant_3",
+  "hgrant_4",
+  "hgrant_5",
+  "hgrant_6",
+  "hgrant_7",
+  "hgrant_8",
+  "hgrant_9"
+ ],
+ "out_atoms": [
+  "hmaster",
+  "hmaster_1",
+  "hmaster_2",
+  "hmaster_3"
+ ]
+}

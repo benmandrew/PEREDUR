@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-enc-pb-8-pe",
+  "cluster": "prioritized_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "ASSUME[0] ;; ASSERT[1] ;; ASSERT[4] ;; GUARANTEE[0]",
+  "edits": "drop-assumption,widen-literal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G(F(((request_0) | (request_1)) | (request_2))) ;; ((((true) & (!(request_2))) & (request_1)) & (!(request_0))) -> (F(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0)))) ;; ((((true) & (request_2)) & (!(request_1))) & (request_0)) -> (F(((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant_0))) ;; G(F((((grant_0) <-> (X(grant_0))) & ((grant_1) <-> (X(grant_1)))) & ((grant_2) <-> (X(grant_2)))))",
+  "after": "(dropped) ;; ((((true) & (!(request_2))) & (request_1)) & ((!(request_0)) | (grant_3))) -> (F(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0)))) ;; ((((true) & (request_2)) & (!(request_1))) & (request_0)) -> (F(((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (grant_0))) ;; G(F((((grant_0) <-> (X(grant_0))) & ((grant_1) <-> (X(grant_1)))) & ((grant_3) <-> (X(grant_2)))))",
+  "base_path": "examples/syntcomp26/lowered/prioritized-arbiter-enc-pb-8-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

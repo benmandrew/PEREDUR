@@ -107,16 +107,11 @@ std::optional<Polarity> field_polarity(FormulaField field,
 /// pattern_implies under the current scope's class, the scope along
 /// scope_implies in the current pattern's cell, and each formula along its
 /// field_polarity in the current cell. Every order of the steps is tried,
-/// since a step can hold only after another one. Three steps move two fields.
-/// One moves the pattern and T together, where a chain implies another chain
-/// through precedence or response, which read no T, so the two T values are
-/// unrelated. The second moves the pattern and the scope together, from
-/// bounded invariance under globally or after to a pattern it implies under a
-/// scope with a boundary. The third moves the pattern and R together under
-/// after-until, from bounded invariance to a pattern it implies there, with R
-/// weakened. Both pass through the right-open bounded invariance, which the
-/// boundary may cut short. The measurement found no other implication that
-/// needs two fields moved at once.
+/// since a step can hold only after another one. No step moves two fields at
+/// once, so an implication that needs two fields moved together, such as a
+/// chain implying another chain through precedence or response, or bounded
+/// invariance implying a pattern under another scope through the right-open
+/// bounded invariance, is left unproven: the rule is sound but not complete.
 ///
 /// A field that one side does not read takes the other side's value, so it
 /// never needs a step of its own. The propositional steps are decided by

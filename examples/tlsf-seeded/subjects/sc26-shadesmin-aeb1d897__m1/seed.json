@@ -1,0 +1,15 @@
+{
+  "base": "sc26-shadesmin-aeb1d897",
+  "cluster": "tsl_smart_home_jarvis/shades",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[1] ;; GUARANTEE[1] ;; GUARANTEE[0]",
+  "edits": "widen-literal,drop-conjunct,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(G((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) -> (F(((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) & (!(u0room29shades29ctrl0room29shades29ctrl))) R (p0b0room29shades29closed))))) -> (G((p0p0bright0outside29brightness) -> (F(p0b0room29shades29closed)))) ;; (G((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) -> (F(((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) & (!(u0room29shades29ctrl0room29shades29ctrl))) R (p0b0room29shades29closed))))) -> (G(((p0p0bright0outside29brightness) | (p0b0room29shades29closed)) -> (F(p0b0room29shades29closed)))) ;; G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) & (!(u0room29shades29ctrl0room29shades29ctrl)))))",
+  "after": "(G((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) -> (F(((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) & (!(u0room29shades29ctrl0room29shades29ctrl))) R (p0b0room29shades29closed))))) -> (G(((p0p0bright0outside29brightness) | (p0b0room29shades29closed)) -> (F(p0b0room29shades29closed)))) ;; (G((u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b) -> (F((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) R (p0b0room29shades29closed))))) -> (G(((p0p0bright0outside29brightness) | (p0b0room29shades29closed)) -> (F(p0b0room29shades29closed)))) ;; G(!(((u0room29shades29ctrl0room29shades29ctrl) & (!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b))) <-> ((!(u0room29shades29ctrl0f1dmove2to0f1dpercent231b1b)) & (!(u0room29shades29ctrl0room29shades29ctrl)))))",
+  "base_path": "examples/syntcomp26/lowered/shadesmin-aeb1d897.tlsf",
+  "stratum": "trivial",
+  "p1": 0.0128,
+  "p2": 0.0072
+}

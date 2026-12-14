@@ -51,3 +51,7 @@ Some ideals in `fixes/` are the reference repairs from the AuRUS repository, and
 | `ventilator-controller` | The Controller component of the FRET project "Ventilator v0.6.1", from Farrell, Luckcuck, Monahan, Reynolds and Sheridan, "FRETting and Formal Modelling: A Mechanical Lung Ventilator" (ABZ 2024). Its 11 formula-mode scopes, such as `in (PCVMode \| PSVMode)`, are formula modes; before 2026-11-24 each was a fresh `mode_*` output atom with a definition guarantee, which gave 68 guarantees and 63 outputs where there are now 58 and 53. |
 
 The FRET exports were converted with `scripts/import_fret.py`, whose docstring lists every conversion rule.
+
+### TLSF forms of the FRET case studies
+
+`scripts/write_tlsf.py --beside` wrote each FRET case study, and each core of `rad`, as basic TLSF in `tlsf/spec.tlsf` beside its `spec.json`, so that they can join the TLSF pool. Each FRETISH requirement is one `ASSUME` or `GUARANTEE` item, in source order. The specifications written for this project have no TLSF form here. On av3 on 2026-12-07, `write_tlsf.py --check` found the lowering of every one of the 17 files identical to its source's. `realize` gave the source and the TLSF file the same verdict, unrealisable, on 16. On `ventilator-controller` it timed out after 600 s on both, so only its lowering is checked.

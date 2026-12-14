@@ -1,0 +1,8 @@
+{
+ "warnlight_on": "p0b0room29warnlight29on",
+ "warnlight_off": "p0b0room29warnlight29off",
+ "control_turn_off": "u0room29warnlight29control0f1dturn2off1b",
+ "control_turn_on": "u0room29warnlight29control0f1dturn2on1b",
+ "control_keep": "u0room29warnlight29control0room29warnlight29control",
+ "warnlight_of": "p0b0room29warnlight29of"
+}

@@ -1,0 +1,1088 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(grant_0 & grant_1) & !(grant_0 & grant_2) & !(grant_0 & grant_3) & !(grant_0 & grant_4) & !(grant_0 & grant_5) & !(grant_0 & grant_6) & !(grant_0 & grant_7) & !(grant_0 & grant_8) & !(grant_0 & grant_9) & !(grant_0 & grant_10) & !(grant_0 & grant_11) & !(grant_0 & grant_12) & !(grant_0 & grant_13) & !(grant_0 & grant_14) & !(grant_0 & grant_15) & !(grant_0 & grant_16) & !(grant_0 & grant_17) & !(grant_0 & grant_18) & !(grant_0 & grant_19) & !(grant_0 & grant_20) & !(grant_0 & grant_21) & !(grant_0 & grant_22) & !(grant_0 & grant_23) & !(grant_0 & grant_24) & !(grant_1 & grant_2) & !(grant_1 & grant_3) & !(grant_1 & grant_4) & !(grant_1 & grant_5) & !(grant_1 & grant_6) & !(grant_1 & grant_7) & !(grant_1 & grant_8) & !(grant_1 & grant_9) & !(grant_1 & grant_10) & !(grant_1 & grant_11) & !(grant_1 & grant_12) & !(grant_1 & grant_13) & !(grant_1 & grant_14) & !(grant_1 & grant_15) & !(grant_1 & grant_16) & !(grant_1 & grant_17) & !(grant_1 & grant_18) & !(grant_1 & grant_19) & !(grant_1 & grant_20) & !(grant_1 & grant_21) & !(grant_1 & grant_22) & !(grant_1 & grant_23) & !(grant_1 & grant_24) & !(grant_2 & grant_3) & !(grant_2 & grant_4) & !(grant_2 & grant_5) & !(grant_2 & grant_6) & !(grant_2 & grant_7) & !(grant_2 & grant_8) & !(grant_2 & grant_9) & !(grant_2 & grant_10) & !(grant_2 & grant_11) & !(grant_2 & grant_12) & !(grant_2 & grant_13) & !(grant_2 & grant_14) & !(grant_2 & grant_15) & !(grant_2 & grant_16) & !(grant_2 & grant_17) & !(grant_2 & grant_18) & !(grant_2 & grant_19) & !(grant_2 & grant_20) & !(grant_2 & grant_21) & !(grant_2 & grant_22) & !(grant_2 & grant_23) & !(grant_2 & grant_24) & !(grant_3 & grant_4) & !(grant_3 & grant_5) & !(grant_3 & grant_6) & !(grant_3 & grant_7) & !(grant_3 & grant_8) & !(grant_3 & grant_9) & !(grant_3 & grant_10) & !(grant_3 & grant_11) & !(grant_3 & grant_12) & !(grant_3 & grant_13) & !(grant_3 & grant_14) & !(grant_3 & grant_15) & !(grant_3 & grant_16) & !(grant_3 & grant_17) & !(grant_3 & grant_18) & !(grant_3 & grant_19) & !(grant_3 & grant_20) & !(grant_3 & grant_21) & !(grant_3 & grant_22) & !(grant_3 & grant_23) & !(grant_3 & grant_24) & !(grant_4 & grant_5) & !(grant_4 & grant_6) & !(grant_4 & grant_7) & !(grant_4 & grant_8) & !(grant_4 & grant_9) & !(grant_4 & grant_10) & !(grant_4 & grant_11) & !(grant_4 & grant_12) & !(grant_4 & grant_13) & !(grant_4 & grant_14) & !(grant_4 & grant_15) & !(grant_4 & grant_16) & !(grant_4 & grant_17) & !(grant_4 & grant_18) & !(grant_4 & grant_19) & !(grant_4 & grant_20) & !(grant_4 & grant_21) & !(grant_4 & grant_22) & !(grant_4 & grant_23) & !(grant_4 & grant_24) & !(grant_5 & grant_6) & !(grant_5 & grant_7) & !(grant_5 & grant_8) & !(grant_5 & grant_9) & !(grant_5 & grant_10) & !(grant_5 & grant_11) & !(grant_5 & grant_12) & !(grant_5 & grant_13) & !(grant_5 & grant_14) & !(grant_5 & grant_15) & !(grant_5 & grant_16) & !(grant_5 & grant_17) & !(grant_5 & grant_18) & !(grant_5 & grant_19) & !(grant_5 & grant_20) & !(grant_5 & grant_21) & !(grant_5 & grant_22) & !(grant_5 & grant_23) & !(grant_5 & grant_24) & !(grant_6 & grant_7) & !(grant_6 & grant_8) & !(grant_6 & grant_9) & !(grant_6 & grant_10) & !(grant_6 & grant_11) & !(grant_6 & grant_12) & !(grant_6 & grant_13) & !(grant_6 & grant_14) & !(grant_6 & grant_15) & !(grant_6 & grant_16) & !(grant_6 & grant_17) & !(grant_6 & grant_18) & !(grant_6 & grant_19) & !(grant_6 & grant_20) & !(grant_6 & grant_21) & !(grant_6 & grant_22) & !(grant_6 & grant_23) & !(grant_6 & grant_24) & !(grant_7 & grant_8) & !(grant_7 & grant_9) & !(grant_7 & grant_10) & !(grant_7 & grant_11) & !(grant_7 & grant_12) & !(grant_7 & grant_13) & !(grant_7 & grant_14) & !(grant_7 & grant_15) & !(grant_7 & grant_16) & !(grant_7 & grant_17) & !(grant_7 & grant_18) & !(grant_7 & grant_19) & !(grant_7 & grant_20) & !(grant_7 & grant_21) & !(grant_7 & grant_22) & !(grant_7 & grant_23) & !(grant_7 & grant_24) & !(grant_8 & grant_9) & !(grant_8 & grant_10) & !(grant_8 & grant_11) & !(grant_8 & grant_12) & !(grant_8 & grant_13) & !(grant_8 & grant_14) & !(grant_8 & grant_15) & !(grant_8 & grant_16) & !(grant_8 & grant_17) & !(grant_8 & grant_18) & !(grant_8 & grant_19) & !(grant_8 & grant_20) & !(grant_8 & grant_21) & !(grant_8 & grant_22) & !(grant_8 & grant_23) & !(grant_8 & grant_24) & !(grant_9 & grant_10) & !(grant_9 & grant_11) & !(grant_9 & grant_12) & !(grant_9 & grant_13) & !(grant_9 & grant_14) & !(grant_9 & grant_15) & !(grant_9 & grant_16) & !(grant_9 & grant_17) & !(grant_9 & grant_18) & !(grant_9 & grant_19) & !(grant_9 & grant_20) & !(grant_9 & grant_21) & !(grant_9 & grant_22) & !(grant_9 & grant_23) & !(grant_9 & grant_24) & !(grant_10 & grant_11) & !(grant_10 & grant_12) & !(grant_10 & grant_13) & !(grant_10 & grant_14) & !(grant_10 & grant_15) & !(grant_10 & grant_16) & !(grant_10 & grant_17) & !(grant_10 & grant_18) & !(grant_10 & grant_19) & !(grant_10 & grant_20) & !(grant_10 & grant_21) & !(grant_10 & grant_22) & !(grant_10 & grant_23) & !(grant_10 & grant_24) & !(grant_11 & grant_12) & !(grant_11 & grant_13) & !(grant_11 & grant_14) & !(grant_11 & grant_15) & !(grant_11 & grant_16) & !(grant_11 & grant_17) & !(grant_11 & grant_18) & !(grant_11 & grant_19) & !(grant_11 & grant_20) & !(grant_11 & grant_21) & !(grant_11 & grant_22) & !(grant_11 & grant_23) & !(grant_11 & grant_24) & !(grant_12 & grant_13) & !(grant_12 & grant_14) & !(grant_12 & grant_15) & !(grant_12 & grant_16) & !(grant_12 & grant_17) & !(grant_12 & grant_18) & !(grant_12 & grant_19) & !(grant_12 & grant_20) & !(grant_12 & grant_21) & !(grant_12 & grant_22) & !(grant_12 & grant_23) & !(grant_12 & grant_24) & !(grant_13 & grant_14) & !(grant_13 & grant_15) & !(grant_13 & grant_16) & !(grant_13 & grant_17) & !(grant_13 & grant_18) & !(grant_13 & grant_19) & !(grant_13 & grant_20) & !(grant_13 & grant_21) & !(grant_13 & grant_22) & !(grant_13 & grant_23) & !(grant_13 & grant_24) & !(grant_14 & grant_15) & !(grant_14 & grant_16) & !(grant_14 & grant_17) & !(grant_14 & grant_18) & !(grant_14 & grant_19) & !(grant_14 & grant_20) & !(grant_14 & grant_21) & !(grant_14 & grant_22) & !(grant_14 & grant_23) & !(grant_14 & grant_24) & !(grant_15 & grant_16) & !(grant_15 & grant_17) & !(grant_15 & grant_18) & !(grant_15 & grant_19) & !(grant_15 & grant_20) & !(grant_15 & grant_21) & !(grant_15 & grant_22) & !(grant_15 & grant_23) & !(grant_15 & grant_24) & !(grant_16 & grant_17) & !(grant_16 & grant_18) & !(grant_16 & grant_19) & !(grant_16 & grant_20) & !(grant_16 & grant_21) & !(grant_16 & grant_22) & !(grant_16 & grant_23) & !(grant_16 & grant_24) & !(grant_17 & grant_18) & !(grant_17 & grant_19) & !(grant_17 & grant_20) & !(grant_17 & grant_21) & !(grant_17 & grant_22) & !(grant_17 & grant_23) & !(grant_17 & grant_24) & !(grant_18 & grant_19) & !(grant_18 & grant_20) & !(grant_18 & grant_21) & !(grant_18 & grant_22) & !(grant_18 & grant_23) & !(grant_18 & grant_24) & !(grant_19 & grant_20) & !(grant_19 & grant_21) & !(grant_19 & grant_22) & !(grant_19 & grant_23) & !(grant_19 & grant_24) & !(grant_20 & grant_21) & !(grant_20 & grant_22) & !(grant_20 & grant_23) & !(grant_20 & grant_24) & !(grant_21 & grant_22) & !(grant_21 & grant_23) & !(grant_21 & grant_24) & !(grant_22 & grant_23) & !(grant_22 & grant_24) & !(grant_23 & grant_24)"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_1)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_2)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_3)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_5)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_6)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_0) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_2)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_3)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_5)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_6)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_1) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_3)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_5)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_6)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_2) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_4)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_5)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_6)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_3) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_5)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_6)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_4) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_6)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_5) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_7)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_6) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_8)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_7) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_9)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_8) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_10)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_9) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_11)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_10) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_12)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_11) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_13)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_12) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_14)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_13) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_15)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_14) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_16)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_15) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_17)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_16) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_18)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_17) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_18) -> X(!(request_19)))"
+    },
+    {
+      "fixed": "G((request_18) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_18) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_18) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_18) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_18) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_19) -> X(!(request_20)))"
+    },
+    {
+      "fixed": "G((request_19) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_19) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_19) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_19) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_20) -> X(!(request_21)))"
+    },
+    {
+      "fixed": "G((request_20) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_20) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_20) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_21) -> X(!(request_22)))"
+    },
+    {
+      "fixed": "G((request_21) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_21) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_22) -> X(!(request_23)))"
+    },
+    {
+      "fixed": "G((request_22) -> X(!(request_24)))"
+    },
+    {
+      "fixed": "G((request_23) -> X(!(request_24)))"
+    },
+    {
+      "pattern": "response",
+      "p": "request_0",
+      "s": "grant_0"
+    },
+    {
+      "pattern": "response",
+      "p": "request_1",
+      "s": "grant_1"
+    },
+    {
+      "pattern": "response",
+      "p": "request_2",
+      "s": "grant_2"
+    },
+    {
+      "pattern": "response",
+      "p": "request_3",
+      "s": "grant_3"
+    },
+    {
+      "pattern": "response",
+      "p": "request_4",
+      "s": "grant_4"
+    },
+    {
+      "pattern": "response",
+      "p": "request_5",
+      "s": "grant_5"
+    },
+    {
+      "pattern": "response",
+      "p": "request_6",
+      "s": "grant_6"
+    },
+    {
+      "pattern": "response",
+      "p": "request_7",
+      "s": "grant_7"
+    },
+    {
+      "pattern": "response",
+      "p": "request_8",
+      "s": "grant_8"
+    },
+    {
+      "pattern": "response",
+      "p": "request_9",
+      "s": "grant_9"
+    },
+    {
+      "pattern": "response",
+      "p": "request_10",
+      "s": "grant_10"
+    },
+    {
+      "pattern": "response",
+      "p": "request_11",
+      "s": "grant_11"
+    },
+    {
+      "pattern": "response",
+      "p": "request_12",
+      "s": "grant_12"
+    },
+    {
+      "pattern": "response",
+      "p": "request_13",
+      "s": "grant_13"
+    },
+    {
+      "pattern": "response",
+      "p": "request_14",
+      "s": "grant_14"
+    },
+    {
+      "pattern": "response",
+      "p": "request_15",
+      "s": "grant_15"
+    },
+    {
+      "pattern": "response",
+      "p": "request_16",
+      "s": "grant_16"
+    },
+    {
+      "pattern": "response",
+      "p": "request_17",
+      "s": "grant_17"
+    },
+    {
+      "pattern": "response",
+      "p": "request_18",
+      "s": "grant_18"
+    },
+    {
+      "pattern": "response",
+      "p": "request_19",
+      "s": "grant_19"
+    },
+    {
+      "pattern": "response",
+      "p": "request_20",
+      "s": "grant_20"
+    },
+    {
+      "pattern": "response",
+      "p": "request_21",
+      "s": "grant_21"
+    },
+    {
+      "pattern": "response",
+      "p": "request_22",
+      "s": "grant_22"
+    },
+    {
+      "pattern": "response",
+      "p": "request_23",
+      "s": "grant_23"
+    },
+    {
+      "pattern": "response",
+      "p": "request_24",
+      "s": "grant_24"
+    }
+  ],
+  "in_atoms": [
+    "request_0",
+    "request_1",
+    "request_2",
+    "request_3",
+    "request_4",
+    "request_5",
+    "request_6",
+    "request_7",
+    "request_8",
+    "request_9",
+    "request_10",
+    "request_11",
+    "request_12",
+    "request_13",
+    "request_14",
+    "request_15",
+    "request_16",
+    "request_17",
+    "request_18",
+    "request_19",
+    "request_20",
+    "request_21",
+    "request_22",
+    "request_23",
+    "request_24"
+  ],
+  "out_atoms": [
+    "grant_0",
+    "grant_1",
+    "grant_2",
+    "grant_3",
+    "grant_4",
+    "grant_5",
+    "grant_6",
+    "grant_7",
+    "grant_8",
+    "grant_9",
+    "grant_10",
+    "grant_11",
+    "grant_12",
+    "grant_13",
+    "grant_14",
+    "grant_15",
+    "grant_16",
+    "grant_17",
+    "grant_18",
+    "grant_19",
+    "grant_20",
+    "grant_21",
+    "grant_22",
+    "grant_23",
+    "grant_24"
+  ]
+}

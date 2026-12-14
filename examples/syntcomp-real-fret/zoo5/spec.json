@@ -1,0 +1,95 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(activated_toggle)",
+      "timing": {
+        "type": "Until",
+        "stop": "toggle_on"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((clicked_toggle_button) & (clicked_counter_button))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((toggle_on) -> (X((activated_toggle) W (toggle_off))))"
+    },
+    {
+      "fixed": "G((toggle_off) -> (X((!(activated_toggle)) W (toggle_on))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((counter_button_set_label_counter_button_minus_one) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((toggle_off) & (!((toggle_on) | (toggle_toggle)))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((value_value) & (!(value_inc_value))) <-> ((value_inc_value) & (!(value_value))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(!(activated_toggle)) <-> (counter_button_set_label_counter_button_value)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(activated_toggle) <-> (counter_button_set_label_counter_button_minus_one)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((clicked_toggle_button) <-> ((activated_toggle) <-> (X(!(activated_toggle)))))"
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((clicked_counter_button) & (activated_toggle)) <-> (value_inc_value)",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "activated_toggle",
+    "clicked_counter_button",
+    "clicked_toggle_button"
+  ],
+  "out_atoms": [
+    "counter_button_counter_button",
+    "counter_button_set_label_counter_button_minus_one",
+    "counter_button_set_label_counter_button_value",
+    "toggle_off",
+    "toggle_on",
+    "toggle_toggle",
+    "value_inc_value",
+    "value_value"
+  ]
+}

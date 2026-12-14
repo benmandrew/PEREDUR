@@ -242,8 +242,8 @@ Formula rewrite_formula(const Formula& field,
                         std::optional<MonotoneDirection> direction,
                         const Config& cfg, const RandomSource& random_source,
                         bool* free_rewrite) {
-    if (cfg.p_monotone > 0.0 && direction.has_value() && !atoms.empty() &&
-        random_source.next_real() < cfg.p_monotone) {
+    if (cfg.mutation.p_monotone > 0.0 && direction.has_value() &&
+        !atoms.empty() && random_source.next_real() < cfg.mutation.p_monotone) {
         PspMoveStats::n_monotone++;
         return monotone_rewrite(field, *direction, atoms, random_source);
     }
@@ -257,17 +257,17 @@ Formula rewrite_formula(const Formula& field,
 double field_rate(const Config& cfg, FormulaField field) {
     switch (field) {
         case FormulaField::P:
-            return cfg.psp_p_p;
+            return cfg.psp.p_p;
         case FormulaField::S:
-            return cfg.psp_p_s;
+            return cfg.psp.p_s;
         case FormulaField::Q:
-            return cfg.psp_p_q;
+            return cfg.psp.p_q;
         case FormulaField::R:
-            return cfg.psp_p_r;
+            return cfg.psp.p_r;
         case FormulaField::T:
-            return cfg.psp_p_t;
+            return cfg.psp.p_t;
         case FormulaField::Z:
-            return cfg.psp_p_z;
+            return cfg.psp.p_z;
     }
     assert(false);
     __builtin_unreachable();
@@ -450,8 +450,8 @@ Requirement mutate_requirement(const Requirement& req,
     Pattern pattern = req.m_pattern;
     PspScopeKind scope = req.m_scope;
     Fields values = fields_of(req);
-    if (cfg.psp_p_pattern > 0.0 &&
-        random_source.next_real() < cfg.psp_p_pattern) {
+    if (cfg.psp.p_pattern > 0.0 &&
+        random_source.next_real() < cfg.psp.p_pattern) {
         pattern = move_pattern(pattern, scope_class(scope), direction,
                                pools.counts, random_source);
         if (!(pattern == req.m_pattern)) {
@@ -460,8 +460,8 @@ Requirement mutate_requirement(const Requirement& req,
     }
     // Read off the moved pattern: the scope order is a fact about the cell
     // the requirement is now in.
-    if (cfg.psp_p_scope_kind > 0.0 &&
-        random_source.next_real() < cfg.psp_p_scope_kind) {
+    if (cfg.psp.p_scope_kind > 0.0 &&
+        random_source.next_real() < cfg.psp.p_scope_kind) {
         scope =
             move_scope(scope, pattern_cell(pattern), direction, random_source);
         if (scope != req.m_scope) {
@@ -469,8 +469,8 @@ Requirement mutate_requirement(const Requirement& req,
         }
     }
     fit_fields(values, pattern, scope, pools.formulas, random_source);
-    if (cfg.psp_p_count > 0.0 && pattern_count(pattern).has_value() &&
-        random_source.next_real() < cfg.psp_p_count) {
+    if (cfg.psp.p_count > 0.0 && pattern_count(pattern).has_value() &&
+        random_source.next_real() < cfg.psp.p_count) {
         const Pattern before = pattern;
         pattern = move_count(pattern, direction, pools.counts, random_source);
         if (!(pattern == before)) {
@@ -561,3 +561,13 @@ std::optional<bool> check_realizability(const Specification& spec) {
 }
 
 }  // namespace psp
+
+Config OrderedLanguage<psp::Specification>::free_rewrite_rates(
+    const Config& cfg) {
+    Config free = cfg;
+    free.psp.p_pattern = 0.0;
+    free.psp.p_scope_kind = 0.0;
+    free.psp.p_count = 0.0;
+    free.mutation.p_monotone = 0.0;
+    return free;
+}

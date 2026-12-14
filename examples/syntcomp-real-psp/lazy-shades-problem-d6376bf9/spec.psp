@@ -1,0 +1,50 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "!((open) & (closed))"
+    },
+    {
+      "fixed": "G((ctrl_move_to_percent_4_3_3) -> (X((reaching_open) U (((!(ctrl_move_to_percent_4_3_3)) & (!(ctrl_ctrl))) R (open)))))"
+    },
+    {
+      "fixed": "G((ctrl_move_to_percent_3) -> (X((reaching_closed) U (((!(ctrl_move_to_percent_3)) & (!(ctrl_ctrl))) R (closed)))))"
+    },
+    {
+      "fixed": "G(((closed) & (!(ctrl_move_to_percent_4_3_3))) -> (X(closed)))"
+    },
+    {
+      "fixed": "G(((open) & (!(ctrl_move_to_percent_3))) -> (X(open)))"
+    },
+    {
+      "pattern": "response",
+      "p": "true",
+      "s": "time_4_3pm"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((ctrl_move_to_percent_4_3_3) & (!((ctrl_move_to_percent_3) | (ctrl_ctrl)))) <-> ((!(((ctrl_move_to_percent_3) & (!(ctrl_ctrl))) <-> ((ctrl_ctrl) & (!(ctrl_move_to_percent_3))))) & (!(ctrl_move_to_percent_4_3_3))))"
+    },
+    {
+      "fixed": "G((time_6am) -> (X(F((open) W (time_4_3pm)))))"
+    },
+    {
+      "fixed": "G((time_6am) -> (X((reaching_open) U ((open) W (time_4_3pm)))))"
+    }
+  ],
+  "in_atoms": [
+    "closed",
+    "open",
+    "reaching_closed",
+    "reaching_open",
+    "time_4_3pm",
+    "time_6am"
+  ],
+  "out_atoms": [
+    "ctrl_ctrl",
+    "ctrl_move_to_percent_3",
+    "ctrl_move_to_percent_4_3_3"
+  ]
+}

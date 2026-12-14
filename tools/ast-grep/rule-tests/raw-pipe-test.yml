@@ -1,0 +1,6 @@
+id: raw-pipe
+valid:
+  - "void f() { auto fds = make_cloexec_pipe(); }"
+invalid:
+  - "void f() { int fds[2]; pipe(fds); }"
+  - "void f() { ::pipe2(fds, 0); }"

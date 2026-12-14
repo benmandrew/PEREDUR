@@ -10,7 +10,9 @@ next time this script runs. It reads:
 - `examples/syntcomp26/release.csv`: the SYNTCOMP 2026 v2 release, one row
   per file, with the tag, our `realize` verdict and the conjunct counts.
 - `examples/*/checks.csv`: a translation corpus. Each row names a source id
-  (`spec`) and the class of its equivalence check; the translation is
+  (`spec`) and the class of its equivalence check (`class`, or the PSP
+  corpus's `mechanism`: `strict` is `equivalent` and `lift` is
+  `equivalent-after-lift`); the translation is
   `<corpus>/<id>/spec.{json,psp,tlsf}`, or `unrepresentable.json` when no form
   was found. A corpus without a `checks.csv` is not read, since Rule 4 admits
   only checked translations.
@@ -338,8 +340,26 @@ def read_translations(root):
                     lang = corpus_language(corpus)
                 out.append(row(id=c["spec"], language=lang,
                                path=rel(root, p) if p.exists() else "",
-                               check=c["class"], _kind="translation"))
+                               check=check_class(c), _kind="translation"))
     return out
+
+
+# A PSP `checks.csv` names its check mechanism where the FRETISH one names a
+# class; both spell the same outcomes.
+MECHANISM_CLASS = {"strict": "equivalent", "lift": "equivalent-after-lift",
+                   "unverified": "unverified",
+                   "unrepresentable": "unrepresentable"}
+
+
+def check_class(c):
+    """The check class of a `checks.csv` row, from `class` or `mechanism`."""
+    if "class" in c:
+        return c["class"]
+    mechanism = c.get("mechanism", "")
+    if mechanism not in MECHANISM_CLASS:
+        raise SystemExit(f"checks.csv: {c.get('spec')}: unknown mechanism "
+                         f"{mechanism!r}")
+    return MECHANISM_CLASS[mechanism]
 
 
 def corpus_language(corpus):

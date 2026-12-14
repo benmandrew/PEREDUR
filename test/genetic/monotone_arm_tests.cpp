@@ -21,21 +21,21 @@ constexpr std::string_view k_test_suite = "fretish_monotone";
 // monotone rewrite rather than the general one every time.
 Config response_only() {
     Config cfg;
-    cfg.p_response = 1.0;
-    cfg.p_trigger = 0.0;
-    cfg.p_timing = 0.0;
-    cfg.p_condition_type = 0.0;
-    cfg.p_scope = 0.0;
-    cfg.p_stop = 0.0;
-    cfg.p_monotone = 1.0;
+    cfg.mutation.p_response = 1.0;
+    cfg.mutation.p_trigger = 0.0;
+    cfg.mutation.p_timing = 0.0;
+    cfg.mutation.p_condition_type = 0.0;
+    cfg.mutation.p_scope = 0.0;
+    cfg.mutation.p_stop = 0.0;
+    cfg.mutation.p_monotone = 1.0;
     return cfg;
 }
 
 // The same isolation for the stop arm.
 Config stop_only() {
     Config cfg = response_only();
-    cfg.p_response = 0.0;
-    cfg.p_stop = 1.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_stop = 1.0;
     return cfg;
 }
 
@@ -57,8 +57,9 @@ void check_direction(const Requirement& original, Direction direction,
                      std::size_t& answered) {
     for (std::size_t seed = 0; seed < 4; ++seed) {
         const RandomSource rng = make_random_source_from_seed(seed);
-        const Requirement mutated = mutate_requirement(
-            original, atom_pool(), atom_pool(), direction, {}, {}, rng, cfg);
+        const Requirement mutated =
+            mutate_requirement(original, atom_pool(), atom_pool(), direction,
+                               {}, {}, rng, cfg.mutation);
         if (mutated.m_ltl == original.m_ltl) {
             continue;
         }
@@ -177,14 +178,14 @@ void expect_general_rewrite(const Requirement& original, const Config& cfg,
     const RandomSource rng = make_random_source_from_seed(0);
     const Requirement mutated =
         mutate_requirement(original, atom_pool(), atom_pool(),
-                           Direction::Weaken, {}, {}, rng, cfg);
+                           Direction::Weaken, {}, {}, rng, cfg.mutation);
 
     Config general = cfg;
-    general.p_monotone = 0.0;
+    general.mutation.p_monotone = 0.0;
     const RandomSource same = make_random_source_from_seed(0);
     const Requirement expected =
         mutate_requirement(original, atom_pool(), atom_pool(),
-                           Direction::Weaken, {}, {}, same, general);
+                           Direction::Weaken, {}, {}, same, general.mutation);
     expect(mutated.*field == expected.*field, label);
 }
 
@@ -199,8 +200,8 @@ TEST(test_after_ticks_declines_the_arm) {
 
 TEST(test_trigger_condition_declines_the_arm) {
     Config cfg = response_only();
-    cfg.p_response = 0.0;
-    cfg.p_trigger = 1.0;
+    cfg.mutation.p_response = 0.0;
+    cfg.mutation.p_trigger = 1.0;
     expect_general_rewrite(
         subject(timing::always(), ConditionType::Trigger, Scope{}), cfg,
         &Requirement::m_condition,

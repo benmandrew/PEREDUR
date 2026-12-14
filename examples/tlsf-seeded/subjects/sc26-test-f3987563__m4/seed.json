@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test-f3987563",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; GUARANTEE[0]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((!(((u0out0out) & (!(u0out0f1db1b))) <-> ((u0out0f1db1b) & (!(u0out0out))))) & (!(((u0out250out25) & (!(u0out250f1dfun0p1db0a1b1b))) <-> ((u0out250f1dfun0p1db0a1b1b) & (!(u0out250out25)))))) ;; G((!(((u0out0out) & (!(u0out0f1db1b))) <-> ((u0out0f1db1b) & (!(u0out0out))))) & (!(((u0out0out) & (!(u0out250f1dfun0p1db0a1b1b))) <-> ((u0out250f1dfun0p1db0a1b1b) & (!(u0out250out25))))))",
+  "after": "G((!(((u0out0out) & (!(u0out0f1db1b))) <-> ((u0out0f1db1b) & (!(u0out0out))))) & (!(((u0out0out) & (!(u0out250f1dfun0p1db0a1b1b))) <-> ((u0out250f1dfun0p1db0a1b1b) & (!(u0out250out25)))))) ;; G((!(((u0out0out) & (!(u0out0f1db1b))) <-> ((u0out0f1db1b) & (!(u0out0out))))) & (!(((u0out0out) & (!(u0out250f1dfun0p1db0a1b1b))) <-> ((!(u0out250f1dfun0p1db0a1b1b)) & (!(u0out250out25))))))",
+  "base_path": "examples/syntcomp26/lowered/test-f3987563.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

@@ -10,9 +10,11 @@
 #include <functional>
 #include <optional>
 
-#include "config.hpp"
+#include "config/enums.hpp"
 #include "genetic/generation.hpp"
 #include "runner/black.hpp"
+
+struct Config;
 
 /// Counters for the most recent implication sweep, on either path, reset at
 /// the start of each invocation of the returned FilterFunction. n_timeouts and

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-load-balancer-pb-3-pe",
+  "cluster": "load_balancer",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[5] ;; ASSERT[2]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(request_0) -> (grant_2) ;; (X(grant_1)) -> (request_1)",
+  "after": "(!(request_0)) -> (grant_2) ;; (X(!(grant_1))) -> (request_1)",
+  "base_path": "examples/syntcomp26/lowered/load-balancer-pb-3-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

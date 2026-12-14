@@ -1,0 +1,45 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((room_shades_ctrl_move_to_percent_4_3_3) & (!((room_shades_ctrl_move_to_percent_3) | (room_shades_ctrl_room_shades_ctrl)))) <-> ((!(((room_shades_ctrl_move_to_percent_3) & (!(room_shades_ctrl_room_shades_ctrl))) <-> ((room_shades_ctrl_room_shades_ctrl) & (!(room_shades_ctrl_move_to_percent_3))))) & (!(room_shades_ctrl_move_to_percent_4_3_3))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((alarm_control_turn_on) & (!((alarm_control_turn_off) | (alarm_control_alarm_control)))) <-> ((!(((alarm_control_turn_off) & (!(alarm_control_alarm_control))) <-> ((alarm_control_alarm_control) & (!(alarm_control_turn_off))))) & (!(alarm_control_turn_on))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "(G(((((((((((room_empty) -> (!(switch_toggled))) & ((room_somebody_enters) -> ((!(room_empty)) W (room_somebody_leaves)))) & (((room_somebody_leaves) & (room_empty)) -> ((room_empty) W (room_somebody_enters)))) & (!((room_shades_open) & (room_shades_closed)))) & ((room_shades_ctrl_move_to_percent_4_3_3) -> (F(((!(room_shades_ctrl_move_to_percent_4_3_3)) & (!(room_shades_ctrl_room_shades_ctrl))) R (room_shades_open))))) & ((room_shades_ctrl_move_to_percent_3) -> (F(((!(room_shades_ctrl_move_to_percent_3)) & (!(room_shades_ctrl_room_shades_ctrl))) R (room_shades_closed))))) & (F(between_t_pm7_t_pm8))) & (F(!(between_t_pm7_t_pm8)))) & (((alarm_control_turn_on) -> (alarm_control_turn_off)) R (alarm))) & (((alarm_control_turn_off) -> (alarm_control_turn_on)) R (!(alarm))))) -> (G((bed_enter) -> (F(((between_t_pm7_t_pm8) -> (room_shades_closed)) W ((alarm) & (F(((!(bright_outside_brightness)) -> (room_shades_closed)) W (bed_exit))))))))"
+  }
+ ],
+ "in_atoms": [
+  "between_t_pm7_t_pm8",
+  "bright_outside_brightness",
+  "bed_exit",
+  "bed_enter",
+  "alarm",
+  "room_shades_closed",
+  "room_shades_open",
+  "room_somebody_leaves",
+  "room_somebody_enters",
+  "switch_toggled",
+  "room_empty"
+ ],
+ "out_atoms": [
+  "alarm_control_turn_off",
+  "alarm_control_turn_on",
+  "alarm_control_alarm_control",
+  "room_shades_ctrl_move_to_percent_3",
+  "room_shades_ctrl_move_to_percent_4_3_3",
+  "room_shades_ctrl_room_shades_ctrl"
+ ]
+}

@@ -1,0 +1,5 @@
+{
+ "conjunct": "GUARANTEE (F(G(!(p)))) <-> (G(F(acc)))",
+ "reason": "The sole guarantee is the biconditional `phi <-> G F acc`, where phi = (F(G(!(p)))) is a temporal formula and acc is the only output. Splitting it into its two implications gives `phi -> G F acc` (equivalently `!phi | G F acc`) and `G F acc -> phi` (equivalently `F G !acc | phi`); neither is a FRETISH requirement, whose body is `G(C -> B(r))` or a tick-0 `B(r)` with C and r propositional and B a single timing operator, because each has a temporal antecedent and a temporal consequent. phi has no top-level propositional part to move out. The only FRETISH form is a single `fixed` entry carrying the whole biconditional, so every guarantee is fixed; repair weakens nothing, and the specification cannot be repaired. Recorded as no weakenable guarantee.",
+ "no_weakenable_guarantee": true
+}

@@ -1,0 +1,113 @@
+{
+ "assumptions": [
+  {
+   "fixed": "in_range_first_counter"
+  },
+  {
+   "fixed": "in_range_second_counter"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((first_selected) & (second_selected))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((button_pressed_up) & (button_pressed_down))"
+  },
+  {
+   "fixed": "G(((first_selected) & (selected_selected)) <-> (X(first_selected)))"
+  },
+  {
+   "fixed": "G(((second_selected) & (selected_selected)) <-> (X(second_selected)))"
+  },
+  {
+   "fixed": "G(((in_range_first_counter) & (first_counter_first_counter)) <-> (X(in_range_first_counter)))"
+  },
+  {
+   "fixed": "G(((in_range_second_counter) & (second_counter_second_counter)) <-> (X(in_range_second_counter)))"
+  },
+  {
+   "fixed": "G(((in_range_increment_first_counter) & (first_counter_increment_first_counter)) <-> (X(in_range_first_counter)))"
+  },
+  {
+   "fixed": "G(((in_range_decrement_first_counter) & (first_counter_decrement_first_counter)) <-> (X(in_range_first_counter)))"
+  },
+  {
+   "fixed": "G(((in_range_increment_second_counter) & (second_counter_increment_second_counter)) <-> (X(in_range_second_counter)))"
+  },
+  {
+   "fixed": "G(((in_range_decrement_second_counter) & (second_counter_decrement_second_counter)) <-> (X(in_range_second_counter)))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((first_counter_decrement_first_counter) & (!((first_counter_increment_first_counter) | (first_counter_first_counter)))) <-> ((!(((first_counter_increment_first_counter) & (!(first_counter_first_counter))) <-> ((first_counter_first_counter) & (!(first_counter_increment_first_counter))))) & (!(first_counter_decrement_first_counter))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((second_counter_decrement_second_counter) & (!((second_counter_increment_second_counter) | (second_counter_second_counter)))) <-> ((!(((second_counter_increment_second_counter) & (!(second_counter_second_counter))) <-> ((second_counter_second_counter) & (!(second_counter_increment_second_counter))))) & (!(second_counter_decrement_second_counter))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!(((selected_selected) & (!(selected_toggle_selected))) <-> ((selected_toggle_selected) & (!(selected_selected))))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "afteruntil",
+   "q": "first_selected",
+   "r": "button_pressed_switch",
+   "s": "(((button_pressed_up) & (in_range_increment_first_counter)) <-> (first_counter_increment_first_counter)) & (((button_pressed_down) & (in_range_decrement_first_counter)) <-> (first_counter_decrement_first_counter))"
+  },
+  {
+   "pattern": "universality",
+   "scope": "afteruntil",
+   "q": "second_selected",
+   "r": "button_pressed_switch",
+   "s": "(((button_pressed_up) & (in_range_increment_second_counter)) <-> (second_counter_increment_second_counter)) & (((button_pressed_down) & (in_range_decrement_second_counter)) <-> (second_counter_decrement_second_counter))"
+  },
+  {
+   "pattern": "universality",
+   "s": "(button_pressed_switch) <-> (selected_toggle_selected)"
+  },
+  {
+   "pattern": "universality",
+   "s": "in_range_first_counter"
+  },
+  {
+   "pattern": "universality",
+   "s": "in_range_second_counter"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((first_counter_increment_first_counter) & (second_counter_increment_second_counter))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((first_counter_decrement_first_counter) & (second_counter_decrement_second_counter))"
+  }
+ ],
+ "in_atoms": [
+  "second_selected",
+  "in_range_increment_second_counter",
+  "in_range_increment_first_counter",
+  "in_range_decrement_second_counter",
+  "in_range_decrement_first_counter",
+  "in_range_second_counter",
+  "in_range_first_counter",
+  "first_selected",
+  "button_pressed_up",
+  "button_pressed_switch",
+  "button_pressed_down"
+ ],
+ "out_atoms": [
+  "selected_toggle_selected",
+  "selected_selected",
+  "second_counter_increment_second_counter",
+  "second_counter_decrement_second_counter",
+  "second_counter_second_counter",
+  "first_counter_increment_first_counter",
+  "first_counter_decrement_first_counter",
+  "first_counter_first_counter"
+ ]
+}

@@ -1,0 +1,41 @@
+// Written by scripts/write_tlsf.py from examples/liquid-mixer/spec.json.
+// ASSUME item i is source assumption i, and GUARANTEE item j source guarantee j.
+INFO {
+  TITLE:       "liquid-mixer"
+  DESCRIPTION: "Written from examples/liquid-mixer/spec.json"
+  SEMANTICS:   Mealy
+  TARGET:      Mealy
+}
+
+MAIN {
+  INPUTS {
+    start_button;
+    emergency_button;
+    liquid_level_1;
+    liquid_level_2;
+    timer_60sec_expire;
+    timer_120sec_expire;
+  }
+  OUTPUTS {
+    valve_0;
+    valve_1;
+    valve_2;
+    stirring_motor;
+    timer_60sec_start;
+    timer_120sec_start;
+  }
+  GUARANTEE {
+    G((!(start_button) && X(start_button)) -> X(((!(liquid_level_1)) -> (valve_0)))) && ((start_button) -> ((!(liquid_level_1)) -> (valve_0)));
+    G((!(liquid_level_1) && X(liquid_level_1)) -> X((!(valve_0)))) && ((liquid_level_1) -> (!(valve_0)));
+    G((!(liquid_level_1) && X(liquid_level_1)) -> X((((!(liquid_level_2)) -> (valve_1)) W (emergency_button)))) && ((liquid_level_1) -> (((!(liquid_level_2)) -> (valve_1)) W (emergency_button)));
+    G((!(liquid_level_2) && X(liquid_level_2)) -> X((!(valve_1)))) && ((liquid_level_2) -> (!(valve_1)));
+    G((!(liquid_level_2) && X(liquid_level_2)) -> X((timer_60sec_start))) && ((liquid_level_2) -> (timer_60sec_start));
+    G((!(liquid_level_2) && X(liquid_level_2)) -> X(((stirring_motor) W ((timer_60sec_expire) || (emergency_button))))) && ((liquid_level_2) -> ((stirring_motor) W ((timer_60sec_expire) || (emergency_button))));
+    G((!(timer_60sec_expire) && X(timer_60sec_expire)) -> X((timer_120sec_start))) && ((timer_60sec_expire) -> (timer_120sec_start));
+    G((!(timer_60sec_expire) && X(timer_60sec_expire)) -> X(((valve_2) W ((timer_120sec_expire) || (emergency_button))))) && ((timer_60sec_expire) -> ((valve_2) W ((timer_120sec_expire) || (emergency_button))));
+    G((!(emergency_button) && X(emergency_button)) -> X((!(valve_0)))) && ((emergency_button) -> (!(valve_0)));
+    G((!(emergency_button) && X(emergency_button)) -> X((!(valve_1)))) && ((emergency_button) -> (!(valve_1)));
+    G((!(emergency_button) && X(emergency_button)) -> X((!(valve_2)))) && ((emergency_button) -> (!(valve_2)));
+    G((!(emergency_button) && X(emergency_button)) -> X((!(stirring_motor)))) && ((emergency_button) -> (!(stirring_motor)));
+  }
+}

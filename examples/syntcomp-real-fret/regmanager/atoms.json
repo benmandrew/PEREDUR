@@ -1,0 +1,12 @@
+{
+  "secondhalf_reg_manager_cmd": "p0p0secondhalf0reg2manager2cmd",
+  "firsthalf_reg_manager_cmd": "p0p0firsthalf0reg2manager2cmd",
+  "reg_type_extract_reg_reg_manager_cmd": "u0reg2type0f1dextract2reg0reg2manager2cmd1b",
+  "reg_type_regnone": "u0reg2type0f1dregnone1b",
+  "reg_type_reg_type": "u0reg2type0reg2type",
+  "reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer": "u0reg2data0f1dmerge2reg0f1dextract2dat0reg2manager2cmd1b0buffer1b",
+  "reg_data_zero": "u0reg2data0f1dzero1b",
+  "reg_data_reg_data": "u0reg2data0reg2data",
+  "buffer_extract_dat_reg_manager_cmd": "u0buffer0f1dextract2dat0reg2manager2cmd1b",
+  "buffer_buffer": "u0buffer0buffer"
+}

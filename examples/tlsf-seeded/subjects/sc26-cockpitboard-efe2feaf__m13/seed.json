@@ -1,0 +1,15 @@
+{
+  "base": "sc26-cockpitboard-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/cockpitboard",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[10] ;; GUARANTEE[8] ;; GUARANTEE[3] ;; GUARANTEE[11]",
+  "edits": "swap-signal,flip-literal,flip-literal,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G((p0p0eqz0counter) <-> (u0bycoord0ycoord)) ;; G((p0p0eqz0counter) <-> (u0tmpdist0f1dstartradius1b)) ;; G(((p0p0eq0xcoord0f1ddec2size2x1b) & (p0p0eqz0counter)) <-> (u0ycoord0f1dinc2coord0ycoord1b)) ;; G((u0color0f1dwhitecolor1b) -> ((p0p0eq0xcoord0f1dhairlinex1b) & (p0p0eq0ycoord0f1dhairliney1b)))",
+  "after": "G((p0p0lt0f1dgetenemyradius0enemies0f1ddec0counter1b1b0tmpdist) <-> (u0bycoord0ycoord)) ;; G((p0p0eqz0counter) <-> (!(u0tmpdist0f1dstartradius1b))) ;; G(((!(p0p0eq0xcoord0f1ddec2size2x1b)) & (p0p0eqz0counter)) <-> (u0ycoord0f1dinc2coord0ycoord1b)) ;; G(((u0color0f1dwhitecolor1b) | (!(u0bycoord0bycoord))) -> ((p0p0eq0xcoord0f1dhairlinex1b) & (p0p0eq0ycoord0f1dhairliney1b)))",
+  "base_path": "examples/syntcomp26/lowered/cockpitboard-efe2feaf.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

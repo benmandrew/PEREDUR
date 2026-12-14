@@ -1,0 +1,15 @@
+{
+  "base": "sc26-collector-v2-pb-7-pe",
+  "cluster": "collector",
+  "source": "syntcomp2026",
+  "slots": "GUARANTEE[0] ;; ASSERT[6] ;; ASSERT[3] ;; ASSERT[0]",
+  "edits": "swap-signal,reverse-implication,strong-until,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(G(F(allfinished))) <-> (((((((G(F(finished_0))) & (G(F(finished_1)))) & (G(F(finished_2)))) & (G(F(finished_3)))) & (G(F(finished_4)))) & (G(F(finished_5)))) & (G(F(finished_6)))) ;; (allfinished) -> (X((!(allfinished)) W (finished_6))) ;; (allfinished) -> (X((!(allfinished)) W (finished_3))) ;; (allfinished) -> (X((!(allfinished)) W (finished_0)))",
+  "after": "(G(F(allfinished))) <-> (((((((G(F(finished_0))) & (G(F(finished_1)))) & (G(F(finished_2)))) & (G(F(finished_3)))) & (G(F(finished_4)))) & (G(F(finished_5)))) & (G(F(finished_2)))) ;; (X((!(allfinished)) W (finished_6))) -> (allfinished) ;; (allfinished) -> (X((!(allfinished)) U (finished_3))) ;; (X((!(allfinished)) W (finished_0))) -> (allfinished)",
+  "base_path": "examples/syntcomp26/lowered/collector-v2-pb-7-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

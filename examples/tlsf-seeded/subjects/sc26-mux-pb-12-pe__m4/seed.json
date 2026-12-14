@@ -1,0 +1,15 @@
+{
+  "base": "sc26-mux-pb-12-pe",
+  "cluster": "mux",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[3] ;; ASSERT[3]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(((((true) & (!(select_3))) & (!(select_2))) & (select_1)) & (select_0)) -> ((out) <-> (in_3)) ;; (((((true) & (!(select_3))) & (!(select_2))) & (select_1)) & (!(select_0))) -> ((out) <-> (in_3))",
+  "after": "(((((true) & (!(select_3))) & (!(select_2))) & (select_1)) & (!(select_0))) -> ((out) <-> (in_3)) ;; (((((true) & (!(select_3))) & (select_2)) & (select_1)) & (!(select_0))) -> ((out) <-> (in_3))",
+  "base_path": "examples/syntcomp26/lowered/mux-pb-12-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

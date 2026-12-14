@@ -1,0 +1,15 @@
+{
+  "base": "st-roboticarm_Robot_234",
+  "cluster": "roboticarm",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[9] ;; gar[6] ;; gar[6]",
+  "edits": "drop-assumption,drop-next,drop-next",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G ((task = HANOI) -> noRepeats) ;; G (next(hanoiFrom) != next(hanoiTo)) ;; G (hanoiFrom != next(hanoiTo))",
+  "after": "(dropped) ;; G (hanoiFrom != next(hanoiTo)) ;; G (hanoiFrom != hanoiTo)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/roboticarm_Robot_234.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

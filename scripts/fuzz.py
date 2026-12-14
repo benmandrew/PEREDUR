@@ -165,7 +165,7 @@ def record_crash(out: Path, lock: threading.Lock, entry: dict) -> None:
 
 
 # Parser seeds: the first byte picks the parser (see fuzz/parser_fuzzer.cpp).
-SEED_SELECTORS = {".tlsf": 1, ".psp": 2, ".json": 3}
+SEED_SELECTORS = {".tlsf": 1, ".psp": 2, ".json": 3, ".spectra": 4}
 MAX_SEED_BYTES = 65535
 
 

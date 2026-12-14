@@ -811,4 +811,50 @@ TEST(test_tlsf_assumption_vacuity_reads_each_section_in_context) {
            "tlsf assumption vacuity: INITIALLY does guard PRESET");
 }
 
+// The parts of one group are judged together: vacuous only when each holds in
+// its own context. A part with no context is asked as plain validity, so a
+// group is judged whole even where a part standing alone would be skipped.
+TEST(test_tlsf_vacuity_judges_a_group_whole) {
+    SatisfiabilityChecker checker;
+    tlsf::Specification split = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } INITIALLY { !a; } PRESET { a -> b; } "
+        "ASSERT { a -> X b; }",
+        "Mealy,Strict");
+    expect(tlsf_has_guarantee_valid_under_assumptions(split, checker),
+           "group: ungrouped, the emptied PRESET part is flagged");
+    split.m_preset[0].m_group = 1;
+    split.m_assert[0].m_group = 1;
+    expect(!tlsf_has_guarantee_valid_under_assumptions(split, checker),
+           "group: grouped, the ASSERT part keeps the constraint");
+
+    tlsf::Specification both = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } PRESET { a | !a; } "
+        "ASSERT { b | !b; }",
+        "Mealy,Strict");
+    both.m_preset[0].m_group = 1;
+    both.m_assert[0].m_group = 1;
+    expect(tlsf_has_valid_guarantee(both, checker),
+           "group: every part valid makes the group valid");
+    expect(tlsf_has_guarantee_valid_under_assumptions(both, checker),
+           "group: with no context, the parts are asked as plain validity");
+    both.m_assert[0].m_formula =
+        parse_main("INPUTS { a; } OUTPUTS { b; } ASSERT { a -> b; }")
+            .m_assert[0]
+            .m_formula;
+    expect(!tlsf_has_valid_guarantee(both, checker),
+           "group: one falsifiable part keeps the group");
+
+    tlsf::Specification literal = parse_main(
+        "INPUTS { a; } OUTPUTS { b; } PRESET { true; } ASSERT { a -> b; }");
+    expect(tlsf_is_trivially_vacuous(literal),
+           "group: ungrouped, a true PRESET part is trivially vacuous");
+    literal.m_preset[0].m_group = 1;
+    literal.m_assert[0].m_group = 1;
+    expect(!tlsf_is_trivially_vacuous(literal),
+           "group: a true part beside a substantive one is not");
+    literal.m_assert[0].m_removed = true;
+    expect(tlsf_is_trivially_vacuous(literal),
+           "group: a true part whose partner is removed is");
+}
+
 }  // namespace

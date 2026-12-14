@@ -1,0 +1,15 @@
+{
+  "base": "sc26-amba-decomposed-encode-pb-11-pe",
+  "cluster": "amba/amba_decomposed",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[10] ;; ASSERT[1] ;; ASSERT[7]",
+  "edits": "reverse-implication,drop-antecedent,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(hready) -> ((X(((((true) & (hmaster_3)) & (!(hmaster_2))) & (hmaster_1)) & (!(hmaster_0)))) <-> (hgrant_10)) ;; (hready) -> ((X(((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (!(hmaster_1))) & (hmaster_0))) <-> (hgrant_1)) ;; (hready) -> ((X(((((true) & (!(hmaster_3))) & (hmaster_2)) & (hmaster_1)) & (hmaster_0))) <-> (hgrant_7))",
+  "after": "((X(((((true) & (hmaster_3)) & (!(hmaster_2))) & (hmaster_1)) & (!(hmaster_0)))) <-> (hgrant_10)) -> (hready) ;; (X(((((true) & (!(hmaster_3))) & (!(hmaster_2))) & (!(hmaster_1))) & (hmaster_0))) <-> (hgrant_1) ;; (hready) -> ((X(((((true) & (!(hmaster_3))) & (hmaster_2)) & (!(hmaster_1))) & (hmaster_0))) <-> (hgrant_7))",
+  "base_path": "examples/syntcomp26/lowered/amba-decomposed-encode-pb-11-pe.tlsf",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

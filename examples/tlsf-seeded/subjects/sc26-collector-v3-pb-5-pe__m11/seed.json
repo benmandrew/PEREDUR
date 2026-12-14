@@ -1,0 +1,15 @@
+{
+  "base": "sc26-collector-v3-pb-5-pe",
+  "cluster": "collector",
+  "source": "syntcomp2026",
+  "slots": "ASSERT[1] ;; ASSERT[2] ;; ASSERT[5]",
+  "edits": "drop-antecedent,strong-until,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "(all_finished) -> (X((!(all_finished)) W (finished_0))) ;; (all_finished) -> (X((!(all_finished)) W (finished_1))) ;; (all_finished) -> (X((!(all_finished)) W (finished_4)))",
+  "after": "X((!(all_finished)) W (finished_0)) ;; (all_finished) -> (X((!(all_finished)) U (finished_1))) ;; (X((!(all_finished)) W (finished_4))) -> (all_finished)",
+  "base_path": "examples/syntcomp26/lowered/collector-v3-pb-5-pe.tlsf",
+  "stratum": "trivial",
+  "p1": 0.016,
+  "p2": 0.0088
+}

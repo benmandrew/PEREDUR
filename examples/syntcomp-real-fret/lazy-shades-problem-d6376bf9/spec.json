@@ -1,0 +1,71 @@
+{
+  "assumptions": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((open) & (closed))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((ctrl_move_to_percent_4_3_3) -> (X((reaching_open) U (((!(ctrl_move_to_percent_4_3_3)) & (!(ctrl_ctrl))) R (open)))))"
+    },
+    {
+      "fixed": "G((ctrl_move_to_percent_3) -> (X((reaching_closed) U (((!(ctrl_move_to_percent_3)) & (!(ctrl_ctrl))) R (closed)))))"
+    },
+    {
+      "condition": "(closed) & (!(ctrl_move_to_percent_4_3_3))",
+      "condition-type": "continual",
+      "response": "closed",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "(open) & (!(ctrl_move_to_percent_3))",
+      "condition-type": "continual",
+      "response": "open",
+      "timing": {
+        "type": "NextTimepoint"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "time_4_3pm",
+      "timing": {
+        "type": "Eventually"
+      }
+    }
+  ],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((ctrl_move_to_percent_4_3_3) & (!((ctrl_move_to_percent_3) | (ctrl_ctrl)))) <-> ((!(((ctrl_move_to_percent_3) & (!(ctrl_ctrl))) <-> ((ctrl_ctrl) & (!(ctrl_move_to_percent_3))))) & (!(ctrl_move_to_percent_4_3_3))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "fixed": "G((time_6am) -> (X(F((open) W (time_4_3pm)))))"
+    },
+    {
+      "fixed": "G((time_6am) -> (X((reaching_open) U ((open) W (time_4_3pm)))))"
+    }
+  ],
+  "in_atoms": [
+    "closed",
+    "open",
+    "reaching_closed",
+    "reaching_open",
+    "time_4_3pm",
+    "time_6am"
+  ],
+  "out_atoms": [
+    "ctrl_ctrl",
+    "ctrl_move_to_percent_3",
+    "ctrl_move_to_percent_4_3_3"
+  ]
+}

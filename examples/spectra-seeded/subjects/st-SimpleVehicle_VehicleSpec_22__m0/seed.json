@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_22",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "gar[7] ;; gar[10] ;; asm[0] ;; gar[8]",
+  "edits": "change-value,change-value,drop-assumption,change-value",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G ((sense = CLEAR) -> (velocity = 5)) ;; G ((sense = MEDIUM) -> (velocity = 2)) ;; pRespondsToS(((leftTurning | rightTurning) | reversing), (sense = CLEAR)) ;; G ((sense = VERY_FAR) -> (velocity = 4))",
+  "after": "G ((sense = FAR) -> (velocity = 5)) ;; G ((sense = MEDIUM) -> (velocity = 5)) ;; (dropped) ;; G ((sense = VERY_FAR) -> (velocity = 3))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_22.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

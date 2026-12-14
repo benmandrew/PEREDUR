@@ -419,7 +419,7 @@ Specification parse_specification(const std::string& text) {
 }
 
 Specification load_specification(const std::string& path) {
-    std::ifstream file(path);
+    const std::ifstream file(path);
     if (!file) {
         throw std::runtime_error("cannot open input file: " + path);
     }

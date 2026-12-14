@@ -1,0 +1,8 @@
+id: contains-draw
+language: cpp
+rule:
+  any:
+    - matches: random-draw
+    - has:
+        matches: random-draw
+        stopBy: end

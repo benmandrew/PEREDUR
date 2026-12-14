@@ -1,6 +1,6 @@
 # PEREDUR
 
-C++17 genetic algorithm for repairing unrealizable FRETISH, TLSF and PSP specifications, using bounded model counting (SPOT + Ganak) for semantic similarity. Binaries: `peredur`, `realize`, `compare`, `ltl`, `mucs`, `maximal`, `lint-ideals` (run each with `--help`). `sample-mutants` is a research tool for the seeded corpus: it is not installed, no test runs it, and it stays out of `BINARIES` in `scripts/coverage_badge.py`. `climb-replay` is a research tool for the climb-diversity study, out of `all` and not installed; the `driver_climb_replay` suite builds and runs it ("Output climb replay" in `docs/dev/operators.md`).
+C++17 genetic algorithm for repairing unrealizable FRETISH, TLSF and PSP specifications, using bounded model counting (SPOT + Ganak) for semantic similarity. Binaries: `peredur`, `realize`, `compare`, `ltl`, `mucs`, `maximal`, `lint-ideals` (run each with `--help`). `sample-mutants` is a research tool for the seeded corpus: it is not installed, no ctest suite runs it (`scripts/test_probe_seeded.py` does, when it is built), and it stays out of `BINARIES` in `scripts/coverage_badge.py`. `climb-replay` is a research tool for the climb-diversity study, out of `all` and not installed; the `driver_climb_replay` suite builds and runs it ("Output climb replay" in `docs/dev/operators.md`).
 
 A run loads a spec, breeds offspring, filters them (dedup, bloat cap, vacuity), scores the survivors (syntactic + semantic + status), selects under NSGA-II, re-checks realizability at the output gate, applies final filters (dedup, implication), and writes `repair_N.json` plus `run.json`.
 
@@ -11,8 +11,9 @@ Detail lives in `docs/dev/`. Read the file covering an area before changing it. 
 | File | Sections |
 |---|---|
 | `docs/dev/algorithm.md` | Algorithm flow, Elitism, Maximality demotion, Diversity mechanisms, Termination modes, Run output, Generation pipeline, Parent-verdict stage, TLSF repair modes, Key types |
-| `docs/dev/operators.md` | Crossover, Order crossover, Grammar fixes, Implication in the TLSF grammar, Monotone rewrites, Cloned assumptions, Assumption construction, Timing donation, Scope-aware timing moves, Removable guarantees, Order moves, Blame-targeted slot choice, Output climb, Formula-site steps, Output climb replay, Ordered-language traits (Operators per language), Status-gated mutation direction, Distance-dependent step size, Measured feature interactions |
+| `docs/dev/operators.md` | Crossover, Order crossover, Grammar fixes, Implication in the TLSF grammar, Monotone rewrites, Cloned assumptions, Assumption construction, Timing donation, Scope-aware timing moves, Removable guarantees (Locked TLSF conjuncts), Order moves, Blame-targeted slot choice, Output climb, Formula-site steps, Output climb replay, Ordered-language traits (Operators per language), Status-gated mutation direction, Distance-dependent step size, Measured feature interactions |
 | `docs/dev/fretish-scopes.md` | FRETISH scopes |
+| `docs/dev/spectra.md` | Mapping, Variables and bit-blasting, Locked entries, PREV and the past operators, Patterns, Refused constructs, Valid conjuncts, Seeded faults, Testing |
 | `docs/dev/psp.md` | Language, What the language leaves out, The chain patterns, Lowering, Against the Dwyer table, Precedence after Q, File format, Measured orders, Implication rule, Operators, Gutting, Mechanisms on PSP, Corpus (Hand-written subjects, SYNTECH17, Seeded corpus), Lean proofs, Out of scope |
 | `docs/dev/performance.md` | Cache keys, Scoring dispatch, Per-generation gate, Implication prefilter, Implication residual query, Implication model probe, Satisfiability route, Decomposition re-ask, Controller-store gate, Tool subprocesses, Spot fork server, Symbolic realizability backend, Solver calls by mechanism, Profiling |
 | `docs/dev/config-and-provenance.md` | Config keys, Commit provenance, Run manifest schema versions, Where the campaign records are, Config vintage (including retired keys) |
@@ -20,6 +21,7 @@ Detail lives in `docs/dev/`. Read the file covering an area before changing it. 
 | `docs/dev/testing.md` | Tests, Python tests, Fuzzing, Coverage |
 | `docs/dev/tooling.md` | Build, Lint & Format, Docs |
 | `docs/dev/packaging.md` | External tools, Packaging |
+| `docs/dev/site-bundle.md` | Site bundle (the docs tarball benmandrew.com embeds): Release and assets, Tarball layout, When a bundle is published |
 | `docs/dev/history.md` | Dated evidence moved out of the notes above: Order crossover default, Grammar fixes, Assumption reach, Measured feature interactions, Scoring phases, Ubuntu mirror, VM testing, SPOT SAT confirmation, Run manifest schema versions (2 to 62), Config vintage (rows before 2026-10-29) |
 
 ## Build, test, lint
@@ -32,7 +34,7 @@ cmake --build build                  # incremental
 
 ctest --preset debug [-R <regex>]
 
-cmake --build build --target lint    # cpplint + clang-tidy + cppcheck + gen_configs defaults
+cmake --build build --target lint    # cpplint + clang-tidy + cppcheck + ast-grep + gen_configs defaults
 cmake --build build --target format  # format-ci for a dry run
 ```
 
@@ -59,7 +61,7 @@ Tests use `expect`/`fail` from `test/test_support.hpp` and register themselves w
 
 ### Config and output
 
-- A new TOML key is one row in `k_config_keys` (`src/config/keys.hpp`), which drives the parser, the key spec and `config_json()`; a new enum type also needs its `EnumNames` array in `src/config/enum_names.hpp` and a `ConfigMember` alternative. Its row carries the schema description and template comment; regenerate `schemas/config-schema.json` and `example-config.toml` with `cmake --build build --target config-reference` (the `config_reference` test fails while they are stale). A key in `DEFAULTS` in `scripts/gen_configs.py` is spelt as the TOML key it mirrors, or is in `GEN_CONFIGS_EXEMPT` in `scripts/check_config_schema.py`.
+- A new TOML key is a field in its section's struct under `include/config/` (named as the key, less `_ms` on a `std::chrono` field) and one row in `k_config_keys` (`src/config/keys.hpp`), reached by `config_field<&Config::section, &SectionConfig::key>()`; the row drives the parser, the key spec and `config_json()`. A new enum type goes in `include/config/enums.hpp` and also needs its `EnumNames` array in `src/config/enum_names.hpp` and a `ConfigField` alternative in `ConfigMember`. Code that reads one section takes that section's struct, not `Config`, and a header that only passes a `Config` on forward-declares it. Its row carries the schema description and template comment; regenerate `schemas/config-schema.json` and `example-config.toml` with `cmake --build build --target config-reference` (the `config_reference` test fails while they are stale). A key in `DEFAULTS` in `scripts/gen_configs.py` is spelt as the TOML key it mirrors, or is in `GEN_CONFIGS_EXEMPT` in `scripts/check_config_schema.py`.
 - Moving a C++ default changes what every archived config means: record it under "Config vintage" in `docs/dev/config-and-provenance.md`. Removing a key retires the sweeps and runner profiles that emit it.
 - A new `--diagnostics` counter also joins `write_run_manifest` and bumps `k_schema_version`, with a line under "Run manifest schema versions".
 - A new `peredur` flag joins the table in `src/main.cpp`, or `find_unknown_arg` rejects it.
@@ -91,7 +93,7 @@ Tests use `expect`/`fail` from `test/test_support.hpp` and register themselves w
 
 ### Campaigns and provenance
 
-- A PSP subject is registered in `scripts/run_experiments.py` in one of three tables, which all join `SPECS`: `PSP_SPECS` (hand-written, `examples/psp-*`), `PSP_SYNTECH_SPECS` (the unrealisable names in `PSP_SYNTECH_UNREALISABLE`, under `examples/psp-syntech/specs/`) and `PSP_SEEDED_SPECS` (read from `examples/psp-seeded/selected.txt`). `PSP_SYNTECH_EVAL` holds the imports that `manifest.csv` marks `eval_candidate` (2 or more weakenable guarantee slots); a campaign over the SYNTECH17 imports runs those. Unlike the FRETISH seeded corpora, the PSP seeded corpus is tracked under `examples/`.
+- A PSP subject is registered in `scripts/run_experiments.py` in `PSP_SPECS` (hand-written, `examples/psp-*`), which joins `SPECS`. No PSP seeded corpus is tracked; `scripts/seed_corpus.py --lang psp --bases TSV` writes one. The SYNTECH subjects, used only to compare the GR(1) repair tools with PEREDUR, are the `.spectra` files in `examples/spectra-syntech/` that `realize` finds unrealisable as their folder says (`manifest.csv` there); `SYNTECH_SPECS` registers them with the prefix `st-`. Unlike the FRETISH seeded corpora, the TLSF and Spectra seeded corpora are tracked under `examples/`; the Spectra one (`examples/spectra-seeded`, prefix `ss-`) seeds faults into realisable SYNTECH files.
 - Everything that acts on a campaign goes through `scripts/campaign.py`, reading `experiments/<name>/campaign.toml`. Never hand-roll an ssh launch or choose a seed range at the prompt.
 - `campaign.py status` is the source of truth. Re-run it instead of recalling state, never poll in a loop, and never spawn an agent to watch a run: `enqueue` and let the tick drive it.
 - `KEY_FIELDS` in `merge_experiments.py` and the resume key in `run_experiments.py` are off limits, and `commit`/`dirty` never join either. Renaming a factor directory means extending `canonical_scheme()` in both scripts.

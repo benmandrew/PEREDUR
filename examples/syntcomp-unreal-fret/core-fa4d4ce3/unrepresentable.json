@@ -1,4 +1,0 @@
-{
- "conjunct": "GUARANTEE (G (((p0b0wakeup) && (p0p02time29between02time29am502time29am2423)) -> ((u02c2m29ctrl0f1d2c2m29make2coffee1b) && ((u02c2m29intend0f1dready1b) U (... && (F ((p0b02timer329timeout) && ((p0p0asleep0partner) -> (u02shades29intend0f1dopen1b))))) || (... && (F (...))))))))",
- "reason": "The first-pass blockers G(c -> X(r W s)) and the assumption G(timer -> X F timeout) now have forms by the After-scope construction. What remains is G(w -> (m & (ready U (x & F y)))). It splits as G(w -> m) & G(w -> ready U x) & G(w -> F(x & F y)), since the earliest x is always the best witness; the first two are FRETISH, but F(x & F y) is a sequence (an x, then a later y) nested under G. Without G F y it requires an x between each w and the last y, which no single timing, condition or scope expresses, and the formula fixes neither x nor y."
-}

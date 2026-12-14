@@ -52,12 +52,6 @@ def Pat.Valid : Pat → Prop
 abbrev withinB (n : Nat) (b s : Pred) : Pred := fun t =>
   ∃ k, k ≤ n ∧ (s (t + k) ∧ ¬ b (t + k)) ∧ ∀ i, i < k → ¬ b (t + i)
 
-/-- `s` at each of the next `n` points, up to the first `b`: the right-open
-bounded invariance, which the lowering no longer uses. The joint step of
-`Psp.Chain` passes through it. -/
-abbrev heldB (n : Nat) (b s : Pred) : Pred := fun t =>
-  ∀ j, j ≤ n → s (t + j) ∨ ∃ i, i ≤ j ∧ b (t + i)
-
 /-- `throughout` of `p & !b`: `p` at each of the next `n` points, and none of them `b`. -/
 abbrev stretchB (n : Nat) (b p : Pred) : Pred := Gle n (fun u => p u ∧ ¬ b u)
 
