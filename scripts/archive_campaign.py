@@ -69,9 +69,9 @@ REMOTE_RE = re.compile(r"^([^/:]+):(.+)$")
 RSYNC_VANISHED = 24
 DEFAULT_RSH = "ssh -o BatchMode=yes -o ConnectTimeout=20"
 
-# Every campaign vendors these: the runner, the config generator, the merge and
+# Every campaign vendors these: the runner, the config writer, the merge and
 # the tool that read the declaration.
-BASE_SCRIPTS = ("gen_configs.py", "run_experiments.py", "merge_experiments.py",
+BASE_SCRIPTS = ("arm_configs.py", "run_experiments.py", "merge_experiments.py",
                 "campaign.py")
 # The script each phase kind launches (campaign.py's *_CMD constants), plus the
 # files those run by path rather than import. Imports are followed separately.

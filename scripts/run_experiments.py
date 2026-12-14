@@ -1219,7 +1219,7 @@ def main() -> None:
     if not configs_dir.exists():
         sys.exit(
             f"No configs found at {configs_dir}\n"
-            f"Run: python scripts/gen_configs.py"
+            f"Run: python3 scripts/arm_configs.py write <campaign directory>"
         )
     def _config_sort_key(item: tuple) -> tuple:
         cell, p = item

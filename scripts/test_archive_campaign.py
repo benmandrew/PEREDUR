@@ -250,7 +250,7 @@ git(repo, "config", "tag.gpgsign", "false")
     "/experiments/*/*\n!/experiments/*/campaign.toml\n"
     "!/experiments/*/PROVENANCE.json\n!/experiments/*/scripts/\n"
     "/experiments/*.csv\n/experiments/*.json\n")
-for name in ("gen_configs.py", "merge_experiments.py", "campaign.py",
+for name in ("arm_configs.py", "merge_experiments.py", "campaign.py",
              "common.py", "notes.py"):
     (repo / "scripts" / name).write_text(f"# {name} v1\n")
 (repo / "scripts" / "run_experiments.py").write_text(
@@ -315,7 +315,7 @@ check(prov["binary_commit"]["sha"], c1, "the binary commit is the rows' one")
 vend = prov["vendored_scripts"]
 check(vend["commit"], c1, "scripts are vendored at the rows' commit, not HEAD")
 check(sorted(vend["files"]),
-      sorted(["gen_configs.py", "run_experiments.py", "merge_experiments.py",
+      sorted(["arm_configs.py", "run_experiments.py", "merge_experiments.py",
               "campaign.py", "pooled_reduce.py", "common.py"]),
       "the base scripts, the reduce phase's and their imports are vendored")
 check((camp / "scripts" / "run_experiments.py").read_text(),

@@ -2776,7 +2776,7 @@ tail -5 "$configlog"; rm -f "$configlog"
 # stops at the first hit.
 CONFIGS_CHECK = r"""for cfgdir in @CONFIG_DIRS@; do
   if [ -z "$(find "$cfgdir" -name '*.toml' -print -quit 2>/dev/null)" ]; then
-    echo "@M@ERR no config files under $(pwd)/$cfgdir — generate them with scripts/gen_configs.py, and declare that command as configs = ... in campaign.toml"
+    echo "@M@ERR no config files under $(pwd)/$cfgdir — generate them with scripts/arm_configs.py write, and declare its check as configs = ... in campaign.toml"
     exit 10
   fi
 done
@@ -3550,7 +3550,7 @@ def config_dirs_missing(root: Path, config_dirs: list) -> list:
     """The declared configs directories holding no `.toml`. Empty means ready.
 
     The local twin of CONFIGS_CHECK and must answer the same way: recursive,
-    because gen_configs.py writes a directory per factor level, and first hit
+    because a configs tree nests a directory per scheme and level, and first hit
     only. A directory that does not exist is missing, not an error.
     """
     missing = []
@@ -3574,7 +3574,7 @@ def ensure_configs(campaign: dict, root: Path, log_path: Path):
     configs = campaign.get("configs")
     if not configs:
         return (f"no config files under {', '.join(missing)} — generate them "
-                f"with scripts/gen_configs.py, and declare that command as "
+                f"with scripts/arm_configs.py write, and declare its check as "
                 f"configs = ... in campaign.toml")
     if run_step(root, configs, log_path, shell=True):
         return f"the configs command failed: {configs}"
