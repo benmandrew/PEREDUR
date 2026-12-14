@@ -178,6 +178,14 @@ def test_verify_accepts_matching_runs_and_null_defaults():
     assert "1 run(s) without run.json" in out, out
 
 
+def test_verify_reads_the_journal_campaign_with_lists_and_designs():
+    # lists/ and designs/ sit beside configs/ and name no arm.
+    empty = Path(tempfile.mkdtemp()) / "results"
+    empty.mkdir()
+    quiet(A.cmd_verify, A.REPO_ROOT / "experiments" / "2026-12-journal",
+          [empty])
+
+
 def test_verify_refuses_each_kind_of_mismatch():
     def bad(texts_key, manifest, want):
         c, d, texts, results = configured()

@@ -566,7 +566,9 @@ def cmd_verify(campaign: Path, results: list[Path],
         print("arm_configs: configs/ differs from the declaration; run "
               "`check` first", file=sys.stderr)
         return 1
-    by_text = {text: rel.stem.split("_", 2)[2] for rel, text in want.items()}
+    # Only the arm configs name an arm; lists/ and designs/ are inputs.
+    by_text = {text: rel.stem.split("_", 2)[2] for rel, text in want.items()
+               if rel.parts[0] == "configs"}
     problems: list[str] = []
     no_manifest: list[Path] = []
     per_arm: dict[str, int] = {}
