@@ -1,0 +1,6 @@
+Seed: 0
+gen: 1/100  time: 0.11s  best: 0.968  real: 8
+gen: 2/100  time: 0.10s  best: 0.969  real: 9
+Implication filter: 100%  0.02s  (13 cmp, 0 skip, 0 dup, 0 equiv, 0 timeout, 12 refuted, 0 by model)
+Realizable specifications: 6 (5 maximal), written to /tmp/claude-1001/-home-y19056ba-projects-writing-peredur-journal/b67f8ef3-64ae-4be4-88bf-500ef004c3b2/scratchpad/smoke/results/sweep_J_random_tlsf/
+Done in 0.29s

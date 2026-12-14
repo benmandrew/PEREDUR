@@ -1,0 +1,47 @@
+{
+ "n_repairs": 2,
+ "commit_short": "1855f221",
+ "input": "examples/fsm/spec.json",
+ "finish_wall_s": 0.045285557,
+ "generations_run": 2,
+ "finish_wait_post_climb_s": 4.3588e-05,
+ "stopped_by": "individuals",
+ "input_screen": null,
+ "wall_s": 0.136106008,
+ "seed": 0,
+ "finish_wait_pre_climb_s": 0.044238151,
+ "schema_version": 94,
+ "individuals_bred": 50,
+ "climb": {
+  "wall_s": 0.0,
+  "ltlsynt_execs": 0,
+  "queries": 0
+ },
+ "implication": {
+  "stream_cpu_s": 0.00526885,
+  "comparisons": 4
+ },
+ "final_front": {
+  "gutted": 1,
+  "members": 3,
+  "realizable": 2
+ },
+ "tool_calls": {
+  "ltlsynt": {
+   "calls": 34
+  }
+ },
+ "config": {
+  "filters": {
+   "climb_output": false
+  },
+  "genetic": {
+   "selection_scheme": "weighted",
+   "novelty": false,
+   "maximality_removal": false
+  },
+  "fitness": {
+   "status_grading": "mrs"
+  }
+ }
+}

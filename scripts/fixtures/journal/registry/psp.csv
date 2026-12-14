@@ -1,0 +1,2 @@
+id,language,path,source,source_file,cluster,tag,verdict,seconds,guarantee_slots,base_seconds,full_seconds,translation_of,check,base,translate,role,reason
+psp-arbiter,psp,examples/psp-arbiter/spec.psp,project,,psp-arbiter,,,,,,,,,,,excluded,written for this project (rule 1)

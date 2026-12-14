@@ -52,6 +52,8 @@ Temporary/
 .direnv/
 crashes/
 results*/
+# The journal reductions' test fixture is a results tree by design.
+!/scripts/fixtures/journal/results-journal-pilot/
 .claude/*
 !.claude/skills/
 .venv/

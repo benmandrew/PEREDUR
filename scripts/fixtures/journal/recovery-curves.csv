@@ -1,0 +1,4 @@
+language,arm,spec,seed,search_s,wall_s,first_search_s,first_s
+fretish,base,fsm,0,0.14071,0.141287,0.05,0.05
+fretish,full,fsm,0,0.116126,0.117235,,0.11
+fretish,+novelty,fsm,0,0.118535,0.118886,,

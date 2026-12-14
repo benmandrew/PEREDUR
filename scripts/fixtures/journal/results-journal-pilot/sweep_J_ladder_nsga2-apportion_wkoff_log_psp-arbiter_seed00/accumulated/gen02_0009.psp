@@ -1,0 +1,37 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "!((start) & (stop))",
+      "scope": "globally"
+    }
+  ],
+  "guarantees": [
+    {
+      "count": 2,
+      "p": "start",
+      "pattern": "bounded-response",
+      "q": "start",
+      "r": "req",
+      "s": "!(grant)",
+      "scope": "between"
+    },
+    {
+      "count": 1,
+      "p": "req",
+      "pattern": "bounded-response",
+      "q": "start",
+      "r": "stop",
+      "s": "!(grant)",
+      "scope": "afteruntil"
+    }
+  ],
+  "in_atoms": [
+    "req",
+    "start",
+    "stop"
+  ],
+  "out_atoms": [
+    "grant"
+  ]
+}
