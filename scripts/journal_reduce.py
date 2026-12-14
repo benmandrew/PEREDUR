@@ -483,8 +483,11 @@ def run_dirs(tree):
 
 
 def corpus_of(tree):
+    """The corpus a results tree holds: results-journal-<corpus>, where the
+    pilot's results-journal-pilot-<corpus> trees name the same corpora."""
     m = TREE.match(Path(tree).name)
-    return m.group("tag") if m else Path(tree).name
+    tag = m.group("tag") if m else Path(tree).name
+    return tag.removeprefix("pilot-")
 
 
 def harness_csvs(trees, given):

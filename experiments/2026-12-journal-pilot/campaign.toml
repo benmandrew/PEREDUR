@@ -531,13 +531,18 @@ args = ["compare", "--screen", "experiments/journal-pilot/analysis/gr1-screen/sc
 after = ["gr1-screen", "journal-reduce"]
 
 
-# GR(1) SEEDED RECOVERY: PLACE HELD for the journal's gr1-recovery phase
-# (scripts/gr1_seeded.py), which another branch is adding to
-# 2026-12-journal/campaign.toml. Copy that phase here unchanged except for
-# its --out, which goes under experiments/journal-pilot/analysis/ (it reads
-# the tracked gr1/seeded and gr1/asm-seeded runs, which the pilot cannot
-# shrink), and copy its [measures.gr1-recovery] entry below with that
-# output.
+# GR(1) seeded recovery: the journal's gr1-recovery phase unchanged but for
+# its --out. It reads the tracked tool runs, which the pilot cannot shrink.
+[[phases]]
+kind = "analysis"
+name = "gr1-recovery"
+scope = "cross"
+script = "scripts/gr1_seeded.py"
+args = ["--stratum", "guarantee", "experiments/2026-12-journal/gr1/seeded", "examples/spectra-seeded/subjects",
+        "--stratum", "assumption", "experiments/2026-12-journal/gr1/asm-seeded",
+        "examples/spectra-assumption-seeded/subjects",
+        "--compare", "build-release/compare", "--out", "experiments/journal-pilot/analysis/gr1-recovery", "--jobs", "8"]
+after = []
 
 
 # The measures of the paper's section 5, as 2026-12-journal/campaign.toml
@@ -628,3 +633,10 @@ corpora = ["spectra"]
 phase = "gr1-compare"
 script = "gr1_construction.py"
 output = "experiments/journal-pilot/tables/gr1/construction.csv"
+
+[measures.gr1-recovery]
+languages = ["spectra"]
+corpora = ["spectra-seeded"]
+phase = "gr1-recovery"
+script = "gr1_seeded.py"
+output = "experiments/journal-pilot/analysis/gr1-recovery/recovery.tsv"

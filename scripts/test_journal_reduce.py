@@ -368,6 +368,14 @@ def test_harness_corpus_key(tmp):
        f"a harness key starts with the corpus: {sorted(got)}")
 
 
+def test_pilot_corpus_names():
+    # The pilot's trees name the journal's corpora, so its runs fill the
+    # same table cells.
+    ok(red.corpus_of("x/results-journal-pilot-seeded") == "seeded", "pilot corpus")
+    ok(red.corpus_of("results-journal-spectra-seeded") == "spectra-seeded",
+       "journal corpus")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -378,6 +386,7 @@ def main():
         test_design_contrasts(tmp)
         test_gathered_harness(tmp)
         test_harness_corpus_key(tmp)
+        test_pilot_corpus_names()
     print(f"ok: {CHECKS} checks")
 
 
