@@ -1,0 +1,190 @@
+{
+  "assumptions": [
+    {
+      "p": "true",
+      "pattern": "response",
+      "s": "!(!(eqz_waitcounter))",
+      "scope": "globally"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((buffer_pin_high) & (!((buffer_pin_low) | (buffer_pin_buffer_pin)))) <-> ((!(((buffer_pin_low) & (!(buffer_pin_buffer_pin))) <-> ((buffer_pin_buffer_pin) & (!(buffer_pin_low))))) & (!(buffer_pin_high))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((color_color) & (!(color_ramout))) <-> ((color_ramout) & (!(color_color))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((color_4_color_4) & (!(color_4_ramout))) <-> ((color_4_ramout) & (!(color_4_color_4))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((color_5_color_5) & (!(color_5_ramout))) <-> ((color_5_ramout) & (!(color_5_color_5))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((coordx_coordx) & (!(coordx_inc_x_coordx))) <-> ((coordx_inc_x_coordx) & (!(coordx_coordx))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((coordy_coordy) & (!(coordy_inc_y_coordy))) <-> ((coordy_inc_y_coordy) & (!(coordy_coordy))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((driver_pin_driver_pin) & (!(driver_pin_low))) <-> ((driver_pin_low) & (!(driver_pin_driver_pin))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((extclock_high) & (!((extclock_low) | (extclock_extclock)))) <-> ((!(((extclock_low) & (extclock_extclock)) <-> ((extclock_extclock) & (!(extclock_low))))) & (!(extclock_high))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((!(((rampos_rampos_5_coordx_inc_y_coordy) & (!(rampos_rampos))) <-> ((rampos_rampos) & (!(rampos_rampos_5_coordx_inc_y_coordy))))) & (!((rampos_rampos_r_xcoordinate_ycoordinate) | (rampos_rampos_4_coordx_inc_y_coordy)))) <-> ((!(((rampos_rampos_r_xcoordinate_ycoordinate) & (!(rampos_rampos_4_coordx_inc_y_coordy))) <-> ((rampos_rampos_4_coordx_inc_y_coordy) & (!(rampos_rampos_r_xcoordinate_ycoordinate))))) & (!((rampos_rampos_5_coordx_inc_y_coordy) | (rampos_rampos)))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((ramwrite_writeramnone) & (!((ramwrite_writeram_writecolor_xcoordinate_ycoordinate) | (ramwrite_ramwrite)))) <-> ((!(((ramwrite_writeram_writecolor_xcoordinate_ycoordinate) & (!(ramwrite_ramwrite))) <-> ((ramwrite_ramwrite) & (!(ramwrite_writeram_writecolor_xcoordinate_ycoordinate))))) & (!(ramwrite_writeramnone))))",
+      "scope": "globally"
+    },
+    {
+      "fixed": "!(color_4_ramout)"
+    },
+    {
+      "fixed": "!(color_5_ramout)"
+    },
+    {
+      "fixed": "!(color_ramout)"
+    },
+    {
+      "fixed": "extclock_low"
+    },
+    {
+      "fixed": "G((X(color_4_ramout)) -> (rampos_rampos_4_coordx_inc_y_coordy))"
+    },
+    {
+      "fixed": "G((X(color_5_ramout)) -> (rampos_rampos_5_coordx_inc_y_coordy))"
+    },
+    {
+      "fixed": "G((X(color_ramout)) -> (rampos_rampos_r_xcoordinate_ycoordinate))"
+    },
+    {
+      "p": "true",
+      "pattern": "response",
+      "s": "extclock_low",
+      "scope": "globally"
+    },
+    {
+      "p": "extclock_low",
+      "pattern": "response",
+      "s": "extclock_high",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((extclock_high) -> ((extclock_high) U (extclock_low)))"
+    },
+    {
+      "p": "true",
+      "pattern": "response",
+      "s": "color_ramout",
+      "scope": "globally"
+    },
+    {
+      "p": "true",
+      "pattern": "response",
+      "s": "coordx_inc_x_coordx",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "(extclock_high) -> ((((color_4_color_4) & (color_5_color_5)) & (coordx_coordx)) & (coordy_coordy))",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((coordx_inc_x_coordx) -> (X(X(X(X(X(coordx_inc_x_coordx)))))))"
+    },
+    {
+      "fixed": "G((extclock_low) -> ((color_4_ramout) R (!(extclock_high))))"
+    },
+    {
+      "fixed": "G((extclock_low) -> ((color_5_ramout) R (!(extclock_high))))"
+    },
+    {
+      "fixed": "G((extclock_low) -> ((coordx_inc_x_coordx) R (!(((((color_4_ramout) | (color_5_ramout)) | (extclock_high)) | (rampos_rampos_4_coordx_inc_y_coordy)) | (rampos_rampos_5_coordx_inc_y_coordy)))))"
+    },
+    {
+      "fixed": "G((coordx_inc_x_coordx) -> (X((extclock_high) R (!(coordx_inc_x_coordx)))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((!(coordx_inc_x_coordx)) & (eq_coordx_dec_sizex)) <-> (coordy_inc_y_coordy)",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "(on_write) -> (ramwrite_writeram_writecolor_xcoordinate_ycoordinate)",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(on_write)) -> (ramwrite_writeramnone)",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((buffer_pin_high) <-> ((X(coordx_inc_x_coordx)) & (eq_coordx_dec_sizex)))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(buffer_pin_high) | (buffer_pin_low)",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "driver_pin_low",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "eq_coordx_dec_sizex",
+    "eqz_waitcounter",
+    "on_write"
+  ],
+  "out_atoms": [
+    "buffer_pin_buffer_pin",
+    "buffer_pin_high",
+    "buffer_pin_low",
+    "color_4_color_4",
+    "color_4_ramout",
+    "color_5_color_5",
+    "color_5_ramout",
+    "color_color",
+    "color_ramout",
+    "coordx_coordx",
+    "coordx_inc_x_coordx",
+    "coordy_coordy",
+    "coordy_inc_y_coordy",
+    "driver_pin_driver_pin",
+    "driver_pin_low",
+    "extclock_extclock",
+    "extclock_high",
+    "extclock_low",
+    "rampos_rampos",
+    "rampos_rampos_4_coordx_inc_y_coordy",
+    "rampos_rampos_5_coordx_inc_y_coordy",
+    "rampos_rampos_r_xcoordinate_ycoordinate",
+    "ramwrite_ramwrite",
+    "ramwrite_writeram_writecolor_xcoordinate_ycoordinate",
+    "ramwrite_writeramnone"
+  ]
+}

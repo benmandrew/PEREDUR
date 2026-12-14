@@ -1,0 +1,15 @@
+{
+  "base": "sc26-timer-a50cadd7",
+  "cluster": "tsl_smart_home_jarvis/time",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[3] ;; guarantee[2] ;; guarantee[1]",
+  "edits": "flip-literal,swap-signal,flip-literal,narrow-field",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that if system_start_new_timer_min_5_3 holds, then timeout eventually holds. ;; Globally, it is always the case that if system_start_new_timer_hour_5 holds, then timeout eventually holds. ;; Globally, it is always the case that if system_start_new_timer_hour_4 holds, then timeout eventually holds. ;; Globally, it is always the case that if (!(system_start_new_timer_min_5_3)) holds, then timeout eventually holds.",
+  "after": "Globally, it is always the case that if (!(system_start_new_timer_min_5_3)) holds, then timeout eventually holds. ;; Globally, it is always the case that if system_start_new_timer_min_5_3 holds, then timeout eventually holds. ;; Globally, it is always the case that if (!(system_start_new_timer_hour_4)) holds, then timeout eventually holds. ;; Globally, it is always the case that if (!(system_start_new_timer_min_5_3)) holds, then ((timeout) & (system_start_new_timer_min_5_3)) eventually holds.",
+  "base_path": "examples/syntcomp-real-psp/timer-a50cadd7/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

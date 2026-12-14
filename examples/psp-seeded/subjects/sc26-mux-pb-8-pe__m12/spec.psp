@@ -1,0 +1,61 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (!(select_1))) & (!(select))) -> ((out) <-> (in))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (!(select_1))) & (select)) -> ((out) <-> (in_1))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (select_1)) & (!(select))) -> ((out) <-> (in_2))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (select_1)) & (select_1)) -> ((out) <-> (in_3))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (in_7)) & (!(select_1))) & (!(select))) -> ((out) <-> (in_4))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (!(select_1))) & (select)) -> ((out) <-> (in_4))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (select_1)) & (!(select))) -> ((out) <-> (in_6))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (select_1)) & (select)) -> ((out) <-> (in_7))",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "in",
+    "in_1",
+    "in_2",
+    "in_3",
+    "in_4",
+    "in_5",
+    "in_6",
+    "in_7",
+    "select",
+    "select_1",
+    "select_2"
+  ],
+  "out_atoms": [
+    "out"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-morningmin-d6c5ac79",
+  "cluster": "tsl_smart_home_jarvis/morning",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[0] ;; assumption[1]",
+  "edits": "swap-signal,conjoin-output,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((radio_ctrl_radio_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((cm_ctrl_make_coffee) & (!(cm_ctrl_cm_ctrl))) <-> ((cm_ctrl_cm_ctrl) & (!(cm_ctrl_make_coffee))))) & (!((cm_ctrl_turn_off) | (cm_ctrl_turn_on)))) <-> ((!(((cm_ctrl_turn_off) & (!(cm_ctrl_turn_on))) <-> ((cm_ctrl_turn_on) & (!(cm_ctrl_turn_off))))) & (!((cm_ctrl_make_coffee) | (cm_ctrl_cm_ctrl)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"system_start_new_timer_hour_5\", \"condition-type\": \"continual\", \"response\": \"timeout\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((cm_ctrl_cm_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((!(((cm_ctrl_make_coffee) & (!(cm_ctrl_cm_ctrl))) <-> ((cm_ctrl_cm_ctrl) & (!(cm_ctrl_make_coffee))))) & (!((cm_ctrl_turn_off) | (cm_ctrl_turn_on)))) <-> ((!(((cm_ctrl_turn_off) & (!(cm_ctrl_turn_on))) <-> ((cm_ctrl_turn_on) & (!(cm_ctrl_turn_off))))) & (!((cm_ctrl_make_coffee) | (cm_ctrl_cm_ctrl)))))) & (system_start_new_timer_hour_5)\", \"timing\": {\"type\": \"Immediately\"}} ;; (dropped)",
+  "base_path": "examples/syntcomp-real-fret/morningmin-d6c5ac79/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

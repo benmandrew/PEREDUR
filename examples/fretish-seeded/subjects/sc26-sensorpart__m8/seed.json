@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sensorpart",
+  "cluster": "tsl_paper/sensor",
+  "source": "syntcomp2026",
+  "slots": "guarantee[15] ;; guarantee[4]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(spi_control_read_cmd_reg4) <-> (reg_manager_cmd_set_register_module_type_two_spi_response)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((((spi_control_read_cmd_none) | (spi_control_read_cmd_reg_4)) | (spi_control_read_cmd_reg_5)) | (spi_control_read_cmd_reg3)) | (spi_control_read_cmd_reg4)) | (spi_control_read_cmd_reg5)) | (spi_control_read_cmd_reg6)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(spi_control_read_cmd_reg4) <-> (!(reg_manager_cmd_set_register_module_type_two_spi_response))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((((spi_control_read_cmd_none) | (spi_control_read_cmd_reg_4)) | (spi_control_read_cmd_reg_5)) | (spi_control_read_cmd_reg3)) | (!(spi_control_read_cmd_reg4))) | (spi_control_read_cmd_reg5)) | (spi_control_read_cmd_reg6)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/sensorpart/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0004
+}

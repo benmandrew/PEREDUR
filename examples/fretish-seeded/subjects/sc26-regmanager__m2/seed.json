@@ -1,0 +1,15 @@
+{
+  "base": "sc26-regmanager",
+  "cluster": "tsl_paper/regmanager",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[0]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"!(secondhalf_reg_manager_cmd)\", \"condition-type\": \"continual\", \"response\": \"reg_type_regnone\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"!(secondhalf_reg_manager_cmd)\", \"condition-type\": \"continual\", \"response\": \"!(reg_type_regnone)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((buffer_buffer) & (buffer_extract_dat_reg_manager_cmd)) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/regmanager/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

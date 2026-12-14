@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-2-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "assumption[2] ;; guarantee[2] ;; guarantee[0]",
+  "edits": "drop-assumption,narrow-field,swap-signal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that if true holds, then (!((r) & (g))) eventually holds. ;; Globally, it is always the case that if r_1 holds, then g_1 eventually holds. ;; Globally, it is always the case that (((!(g)) & (true)) | ((true) & (!(g_1)))) holds.",
+  "after": "(dropped) ;; Globally, it is always the case that if r_1 holds, then ((g_1) & (!(r_1))) eventually holds. ;; Globally, it is always the case that (((!(g_1)) & (true)) | ((true) & (!(g_1)))) holds.",
+  "base_path": "examples/syntcomp-real-psp/round-robin-arbiter-pb-2-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0092,
+  "p2": 0.0034
+}

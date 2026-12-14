@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssimple",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[7] ;; assumption[0] ;; guarantee[5]",
+  "edits": "swap-signal,narrow-field,drop-assumption,narrow-field",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that ((!(lt_speed_sub_target_speed_multp_abs_steer_con_4888)) -> (accel_con_3)) holds. ;; Globally, it is always the case that ((lt_rpm_con3_3_3_3) -> (gear_max_con_4_sub_gear_con_4)) holds. ;; Globally, it is always the case that (!((gt_rpm_con55_3_3) & (lt_rpm_con3_3_3_3))) holds. ;; Globally, it is always the case that ((!(lt_speed_sub_target_speed_multp_abs_steer_con_4888)) -> (gear_gear)) holds.",
+  "after": "Globally, it is always the case that ((!(lt_speed_sub_target_speed_multp_abs_steer_con_4888)) -> (gear_gear)) holds. ;; Globally, it is always the case that (((lt_rpm_con3_3_3_3) -> (gear_max_con_4_sub_gear_con_4)) & (accel_con_3)) holds. ;; (dropped) ;; Globally, it is always the case that (((!(lt_speed_sub_target_speed_multp_abs_steer_con_4888)) -> (gear_gear)) & (!(gear_min_con6_add_gear_con_4))) holds.",
+  "base_path": "examples/syntcomp-real-psp/torcssimple/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

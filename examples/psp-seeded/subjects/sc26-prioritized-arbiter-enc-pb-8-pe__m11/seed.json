@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-enc-pb-8-pe",
+  "cluster": "prioritized_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "guarantee[6] ;; guarantee[3]",
+  "edits": "pattern-step,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if ((((true) & (request_2)) & (request_1)) & (request)) holds, then (((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (grant)) eventually holds. ;; Globally, it is always the case that if ((((true) & (request_2)) & (!(request_1))) & (!(request))) holds, then (((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (!(grant))) eventually holds.",
+  "after": "Globally, it is always the case that if ((((true) & (request_2)) & (request_1)) & (request)) holds, then (((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (grant)) holds after at most 1 time units. ;; Globally, it is always the case that if ((((true) & (request_2)) & (!(request_1))) & (!(request))) holds, then (((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant)) eventually holds.",
+  "base_path": "examples/syntcomp-real-psp/prioritized-arbiter-enc-pb-8-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

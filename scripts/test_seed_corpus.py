@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Tests for seed_corpus.py's Spectra pieces.
+"""Tests for seed_corpus.py's Spectra and FRETISH pieces, and for the FRETISH
+faults of fretish_seeding.py.
 
 No pytest dependency: run it directly (``python3 scripts/test_seed_corpus.py``)
 and it exits non-zero on the first failure. It needs no build: the guarantee
-count and the singles work on the source text, and ``ltl`` is not run. With
+count and the singles work on the source text, the FRETISH faults are drawn
+in Python, and ``ltl`` is not run. With
 ``sample-mutants`` built (``python3 scripts/test_seed_corpus.py [BUILD]``,
 default ``build``) it also checks that an ``--assumptions-only`` draw never
 drops an assumption it has edited.
@@ -20,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import fretish_seeding as FS  # noqa: E402
 import seed_corpus as S  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -128,12 +131,15 @@ def test_rehome_imports():
 
 
 def test_tracked_imports():
-    # Every tracked subject's imports resolve, and match what the merge
-    # would write.
-    root = REPO / "examples" / "spectra-seeded" / "subjects"
-    if not root.is_dir():
-        return
-    for d in sorted(root.iterdir()):
+    # Every tracked subject's imports, in both Spectra strata, resolve and
+    # match what the merge would write.
+    dirs = []
+    for stratum in ("spectra-seeded", "spectra-assumption-seeded"):
+        root = REPO / "examples" / stratum / "subjects"
+        if root.is_dir():
+            dirs += sorted(root.iterdir())
+    for d in dirs:
+        root = d.parent
         base = REPO / json.loads((d / "seed.json").read_text())["base_path"]
         for f in (d / "spec.spectra", d / "fixes" / "base.spectra"):
             want = [os.path.relpath((base.parent / p).resolve(), f.parent)
@@ -252,6 +258,140 @@ def test_no_drop_after_an_edit(build: Path):
     check(drops > 0, True, "no drop: the draw does drop unedited slots")
 
 
+FRET = {
+    "in_atoms": ["req", "cancel"],
+    "out_atoms": ["grant", "busy"],
+    "assumptions": [
+        {"condition": "true", "condition-type": "continual",
+         "response": "!(req & cancel)", "timing": {"type": "Immediately"}},
+        {"condition": "req", "condition-type": "continual",
+         "response": "!cancel", "timing": {"type": "Immediately"}},
+    ],
+    "guarantees": [
+        {"condition": "req & !cancel", "condition-type": "trigger",
+         "response": "grant", "timing": {"type": "WithinTicks", "ticks": 4}},
+        {"condition": "true", "condition-type": "continual",
+         "response": "busy -> (grant | !req)",
+         "timing": {"type": "Immediately"}},
+        {"fixed": "G(grant -> X !grant)"},
+        {"condition": "cancel", "condition-type": "continual",
+         "response": "!busy", "timing": {"type": "Eventually"},
+         "weakenable": False},
+    ],
+}
+
+
+def test_fretish_faults():
+    spec = json.loads(json.dumps(FRET))
+    check(FS.live_guarantees(spec), 2, "fretish: fixed and unweakenable "
+          "guarantees do not count")
+    check(FS.guarantee_faults(spec, 2), {}, "fretish: a fixed guarantee has "
+          "no fault")
+    check(FS.guarantee_faults(spec, 3), {}, "fretish: an unweakenable "
+          "guarantee has no fault")
+    g0 = FS.guarantee_faults(spec, 0)
+    check(sorted(g0), sorted(["tighten-within", "continual",
+                              "widen-condition", "conjoin-output",
+                              "conflict-output", "swap-signal",
+                              "flip-literal"]), "fretish: slot 0's classes")
+    check([f["timing"] for f in g0["tighten-within"]],
+          [{"type": "WithinTicks", "ticks": 1},
+           {"type": "WithinTicks", "ticks": 2}, {"type": "Immediately"}],
+          "fretish: within 4 tightens to 1, 2 or immediately")
+    check(len(g0["flip-literal"]), 3, "fretish: one flip per atom "
+          "occurrence")
+    check([f["response"] for f in g0["conflict-output"]],
+          ["(grant) & (busy)"], "fretish: conflict-output negates another "
+          "guarantee's output literal")
+    g1 = FS.guarantee_faults(spec, 1)
+    check(g1["reverse-implication"][0]["response"],
+          "((grant) | (!(req))) -> (busy)", "fretish: reverse-implication")
+    check(sorted(f["response"] for f in g1["drop-disjunct"]),
+          ["(busy) -> (!(req))", "(busy) -> (grant)"],
+          "fretish: drop-disjunct keeps the guard")
+    for faults in list(g0.values()) + list(g1.values()):
+        keys = [json.dumps(f, sort_keys=True) for f in faults]
+        check(len(keys), len(set(keys)), "fretish: faults are distinct")
+    check(spec, FRET, "fretish: listing faults leaves the spec alone")
+
+
+def test_fretish_candidates():
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp) / "base.json"
+        base.write_text(json.dumps(FRET))
+        a, b = Path(tmp) / "a", Path(tmp) / "b"
+        n = FS.write_candidates(base, a, [2, 3, 4], 40, 7)
+        FS.write_candidates(base, b, [2, 3, 4], 40, 7)
+        check(n, 40, "fretish: 40 candidates drawn")
+        check((a / "index.tsv").read_text(), (b / "index.tsv").read_text(),
+              "fretish: one seed, one draw")
+        with (a / "index.tsv").open() as fh:
+            rows = list(csv.DictReader(fh, delimiter="\t"))
+        check(list(rows[0]), ["file", "slots", "edits", "rule", "before",
+                              "after"], "fretish: sample-mutants's columns")
+        texts = {json.dumps(FRET, sort_keys=True)}
+        drops = 0
+        for r in rows:
+            m = json.loads((a / r["file"]).read_text())
+            texts.add(json.dumps(m, sort_keys=True))
+            edits = r["edits"].split(",")
+            slots = r["slots"].split(" ;; ")
+            check(len(edits) in (2, 3, 4) and len(slots) == len(edits), True,
+                  f"fretish: {r['file']} has 2 to 4 steps")
+            check(m["guarantees"][2:], FRET["guarantees"][2:],
+                  f"fretish: {r['file']} keeps the fixed and unweakenable")
+            dropped = [s for s, e in zip(slots, edits)
+                       if e == "drop-assumption"]
+            drops += len(dropped)
+            check(len(dropped), len(set(dropped)),
+                  f"fretish: {r['file']} drops a base slot once")
+            check(len(m["assumptions"]), 2 - len(dropped),
+                  f"fretish: {r['file']} drops its assumptions")
+            check(all(s.startswith(("guarantee[", "assumption["))
+                      for s in slots), True, f"fretish: {r['file']}'s slots")
+            check(r["rule"], "stronger" if all(
+                e in FS.STRONGER or e == "drop-assumption" for e in edits)
+                else "sideways", f"fretish: {r['file']}'s rule")
+        check(len(texts), n + 1, "fretish: no candidate repeats the base or "
+              "another")
+        check(drops > 0, True, "fretish: some step drops an assumption")
+
+
+def test_fretish_lang():
+    lang = S.LANGS["fretish"]
+    check((lang.ext, lang.per_base, lang.min_guarantees, lang.atom_prefix),
+          ("json", 15, 2, ""), "lang: the FRETISH row")
+    check(S.LANGS["psp"].per_base, 15, "lang: PSP takes 15 a base")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "spec.json"
+        path.write_text(json.dumps(FRET))
+        check(lang.guarantees(path, None, 0, []), 2,
+              "fretish: the live guarantees")
+        singles = lang.singles(path, Path(tmp))
+        check(len(singles), 2, "fretish: one single a live guarantee")
+        for single, want in zip(singles, FRET["guarantees"][:2]):
+            got = json.loads(single.read_text())
+            check(got["guarantees"], [want], f"fretish: {single.name}")
+            check(got["assumptions"], FRET["assumptions"],
+                  f"fretish: {single.name} keeps the assumptions")
+    out, work = S.default_dirs("fretish", False)
+    check((out.name, work.name), ("fretish-seeded", "build-fretish-seeded"),
+          "fretish: the corpus's directories")
+
+
+def test_tracked_bases():
+    # Every base of a tracked FRETISH or PSP corpus reads and is in range.
+    for lang in ("fretish", "psp"):
+        path = REPO / "examples" / f"{lang}-seeded" / "bases.tsv"
+        if not path.is_file():
+            continue
+        row = S.LANGS[lang]
+        for b in S.read_bases(path):
+            n = FS.live_guarantees(json.loads((REPO / b["path"]).read_text()))
+            check(row.min_guarantees <= n <= 20, True,
+                  f"bases: {b['id']} has {n} {lang} guarantees")
+
+
 def main():
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "build"
     test_blank_keeps_offsets()
@@ -263,6 +403,10 @@ def main():
     test_no_drop_after_an_edit(build)
     test_rehome_imports()
     test_tracked_imports()
+    test_fretish_faults()
+    test_fretish_candidates()
+    test_fretish_lang()
+    test_tracked_bases()
     print("seed_corpus: all tests passed")
     return 0
 

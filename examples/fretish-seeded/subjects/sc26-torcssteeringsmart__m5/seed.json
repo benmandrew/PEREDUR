@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssteeringsmart",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2]",
+  "edits": "conjoin-output,flip-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(x_turning)\", \"timing\": {\"stop\": \"!(clear_road_track)\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"(!(x_turning)) & (x_x)\", \"timing\": {\"stop\": \"!(clear_road_track)\", \"type\": \"Until\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"(!(x_turning)) & (x_x)\", \"timing\": {\"stop\": \"!(clear_road_track)\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"(x_turning) & (x_x)\", \"timing\": {\"stop\": \"!(clear_road_track)\", \"type\": \"Until\"}}",
+  "base_path": "examples/syntcomp-real-fret/torcssteeringsmart/spec.json",
+  "stratum": "trivial",
+  "p1": 0.036,
+  "p2": 0.0128
+}

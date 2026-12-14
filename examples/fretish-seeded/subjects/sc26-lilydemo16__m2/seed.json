@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lilydemo16",
+  "cluster": "lily",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[8] ;; guarantee[0]",
+  "edits": "flip-literal,swap-signal,bound-eventually",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((a1) & (a))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(a)\", \"timing\": {\"stop\": \"r\", \"type\": \"Until\"}} ;; {\"condition\": \"r_1\", \"condition-type\": \"continual\", \"response\": \"a_1\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((!(a1)) & (a))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(a_1)\", \"timing\": {\"stop\": \"r\", \"type\": \"Until\"}} ;; {\"condition\": \"r_1\", \"condition-type\": \"continual\", \"response\": \"a_1\", \"timing\": {\"ticks\": 5, \"type\": \"WithinTicks\"}}",
+  "base_path": "examples/syntcomp-real-fret/lilydemo16/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

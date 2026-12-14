@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test3-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "assumption[2] ;; guarantee[3] ;; guarantee[5] ;; guarantee[13]",
+  "edits": "drop-assumption,flip-literal,swap-signal,narrow-field",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that if c_c3 holds, then in3 eventually holds. ;; Globally, it is always the case that (!(((d_d) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(d_d))))) holds. ;; Globally, it is always the case that (!(((f_f) & (!(f_c6))) <-> ((f_c6) & (!(f_f))))) holds. ;; Globally, it is always the case that ((c_c3) <-> (f_c6)) holds.",
+  "after": "(dropped) ;; Globally, it is always the case that (!(((!(d_d)) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(d_d))))) holds. ;; Globally, it is always the case that (!(((b_c_4) & (!(f_c6))) <-> ((f_c6) & (!(f_f))))) holds. ;; Globally, it is always the case that (((c_c3) <-> (f_c6)) & (d_fun_p1db_in_5)) holds.",
+  "base_path": "examples/syntcomp-real-psp/test3-efe2feaf/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0004,
+  "p2": 0.0002
+}

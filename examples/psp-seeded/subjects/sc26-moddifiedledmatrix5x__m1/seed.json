@@ -1,0 +1,15 @@
+{
+  "base": "sc26-moddifiedledmatrix5x",
+  "cluster": "tsl_paper/ledmatrix",
+  "source": "syntcomp2026",
+  "slots": "guarantee[28] ;; guarantee[7]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((coordx_inc_x_coordx) & (eq_coordx_dec_sizex)) <-> (coordy_inc_y_coordy)) holds. ;; Globally, it is always the case that (!(((extclock_high) & (!((extclock_low) | (extclock_extclock)))) <-> ((!(((extclock_low) & (!(extclock_extclock))) <-> ((extclock_extclock) & (!(extclock_low))))) & (!(extclock_high))))) holds.",
+  "after": "Globally, it is always the case that (((!(coordx_inc_x_coordx)) & (eq_coordx_dec_sizex)) <-> (coordy_inc_y_coordy)) holds. ;; Globally, it is always the case that (!(((extclock_high) & (!((extclock_low) | (extclock_extclock)))) <-> ((!(((extclock_low) & (extclock_extclock)) <-> ((extclock_extclock) & (!(extclock_low))))) & (!(extclock_high))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/moddifiedledmatrix5x/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

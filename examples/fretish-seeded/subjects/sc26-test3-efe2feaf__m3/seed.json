@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test3-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[3] ;; assumption[0] ;; guarantee[4]",
+  "edits": "flip-literal,swap-signal,drop-assumption,reverse-implication",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((((!(((c_c) & (!(c_c3))) <-> ((c_c3) & (!(c_c))))) & (!(((a_c_4) & (!((a_c_5) | (a_a)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4)))))) & (!(((b_c_4) & (!((b_c5) | (b_b)))) <-> ((!(((b_c5) & (!(b_b))) <-> ((b_b) & (!(b_c5))))) & (!(b_c_4)))))) & (!(((d_d) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(d_d)))))) & (!(((e_e) & (!(e_fun_p1db_in3))) <-> ((e_fun_p1db_in3) & (!(e_e)))))) & (!(((f_f) & (!(f_c6))) <-> ((f_c6) & (!(f_f)))))) & (!(((g_g) & (!(g_c3))) <-> ((g_c3) & (!(g_g)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(a_c_5) <-> (c_c3)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"(in_5) & (!(in4))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((in_5) & (in3)) -> ((d_fun_p1db_in_5) | (e_e))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((((!(((c_c) & (c_c3)) <-> ((c_c3) & (!(c_c))))) & (!(((a_c_4) & (!((a_c_5) | (a_a)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4)))))) & (!(((b_c_4) & (!((b_c5) | (b_b)))) <-> ((!(((b_c5) & (!(b_b))) <-> ((b_b) & (!(b_c5))))) & (!(b_c_4)))))) & (!(((d_d) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(d_d)))))) & (!(((e_e) & (!(e_fun_p1db_in3))) <-> ((e_fun_p1db_in3) & (!(e_e)))))) & (!(((f_f) & (!(f_c6))) <-> ((f_c6) & (!(f_f)))))) & (!(((g_g) & (!(g_c3))) <-> ((g_c3) & (!(g_g)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(a_c_5) <-> (a_c_5)\", \"timing\": {\"type\": \"Immediately\"}} ;; (dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((d_fun_p1db_in_5) | (e_e)) -> ((in_5) & (in3))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/test3-efe2feaf/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

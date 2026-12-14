@@ -1,0 +1,15 @@
+{
+  "base": "sc26-button",
+  "cluster": "tsl_paper/button",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[2]",
+  "edits": "swap-signal,conjoin-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(event_click) <-> (count_increment_count)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"pic_render_button_count\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(event_click) <-> (pic_pic)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(pic_render_button_count) & (!(count_increment_count))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/button/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0004
+}

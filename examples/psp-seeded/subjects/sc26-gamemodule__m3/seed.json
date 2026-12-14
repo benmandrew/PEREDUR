@@ -1,0 +1,15 @@
+{
+  "base": "sc26-gamemodule",
+  "cluster": "tsl_paper/game",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; assumption[2]",
+  "edits": "swap-signal,drop-assumption",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (((outpoint_scoreboardpoint) | (outpoint_radarboardpoint)) | (outpoint_cockpitboardpoint)) holds. ;; Globally, it is always the case that (!((iscockpitmode_gamemode) & (isscoremode_gamemode))) holds.",
+  "after": "Globally, it is always the case that (((outpoint_scoreboardpoint) | (outpoint_scoreboardpoint)) | (outpoint_cockpitboardpoint)) holds. ;; (dropped)",
+  "base_path": "examples/syntcomp-real-psp/gamemodule/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lilydemo16",
+  "cluster": "lily",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[8]",
+  "edits": "pattern-step,pattern-swap",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if a1 holds, then r1 previously held. ;; Globally, it is always the case that if a holds, then r previously held.",
+  "after": "Globally, it is always the case that if a1 holds, then r1 holds for at least 1 time units. ;; Globally, it is always the case that if a holds, then r eventually holds.",
+  "base_path": "examples/syntcomp-real-psp/lilydemo16/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

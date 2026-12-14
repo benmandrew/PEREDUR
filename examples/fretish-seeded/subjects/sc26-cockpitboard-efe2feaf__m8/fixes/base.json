@@ -1,0 +1,194 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((counter_counter) & (!(counter_incmod_counter_inc_enemycount))) <-> ((counter_incmod_counter_inc_enemycount) & (!(counter_counter))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((xcoord_xcoord) & (!(xcoord_inc_coord_xcoord))) <-> ((xcoord_inc_coord_xcoord) & (!(xcoord_xcoord))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((ycoord_ycoord) & (!(ycoord_inc_coord_ycoord))) <-> ((ycoord_inc_coord_ycoord) & (!(ycoord_ycoord))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((tmpdist_startradius) & (!((tmpdist_getenemyradius_enemies_dec_counter) | (tmpdist_tmpdist)))) <-> ((!(((tmpdist_getenemyradius_enemies_dec_counter) & (!(tmpdist_tmpdist))) <-> ((tmpdist_tmpdist) & (!(tmpdist_getenemyradius_enemies_dec_counter))))) & (!(tmpdist_startradius))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((tmpcolor_blackcolor) & (!((tmpcolor_getenemycolor_enemies_dec_counter) | (tmpcolor_tmpcolor)))) <-> ((!(((tmpcolor_getenemycolor_enemies_dec_counter) & (!(tmpcolor_tmpcolor))) <-> ((tmpcolor_tmpcolor) & (!(tmpcolor_getenemycolor_enemies_dec_counter))))) & (!(tmpcolor_blackcolor))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((color_color) & (!((color_whitecolor) | (color_tmpcolor)))) <-> ((!(((color_whitecolor) & (!(color_tmpcolor))) <-> ((color_tmpcolor) & (!(color_whitecolor))))) & (!(color_color))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((bxcoord_xcoord) & (!(bxcoord_bxcoord))) <-> ((bxcoord_bxcoord) & (!(bxcoord_xcoord))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((bycoord_ycoord) & (!(bycoord_bycoord))) <-> ((bycoord_bycoord) & (!(bycoord_ycoord))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "counter_incmod_counter_inc_enemycount",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(eqz_counter) <-> (xcoord_inc_coord_xcoord)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "((eq_xcoord_dec_size_x) & (eqz_counter)) <-> (ycoord_inc_coord_ycoord)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (tmpcolor_getenemycolor_enemies_dec_counter)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (tmpdist_getenemyradius_enemies_dec_counter)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(eqz_counter) <-> ((color_tmpcolor) | (color_whitecolor))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(eqz_counter) <-> (tmpcolor_blackcolor)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(eqz_counter) <-> (tmpdist_startradius)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(eqz_counter) <-> (bxcoord_xcoord)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(eqz_counter) <-> (bycoord_ycoord)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "color_whitecolor",
+      "condition-type": "continual",
+      "response": "(eq_xcoord_hairlinex) & (eq_ycoord_hairliney)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "color_tmpcolor",
+      "condition-type": "continual",
+      "response": "!((eq_xcoord_hairlinex) & (eq_ycoord_hairliney))",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "eq_xcoord_dec_size_x",
+    "eq_xcoord_hairlinex",
+    "eq_ycoord_hairliney",
+    "eqz_counter",
+    "hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation",
+    "lt_getenemyradius_enemies_dec_counter_tmpdist"
+  ],
+  "out_atoms": [
+    "bxcoord_bxcoord",
+    "bxcoord_xcoord",
+    "bycoord_bycoord",
+    "bycoord_ycoord",
+    "color_color",
+    "color_tmpcolor",
+    "color_whitecolor",
+    "counter_counter",
+    "counter_incmod_counter_inc_enemycount",
+    "tmpcolor_blackcolor",
+    "tmpcolor_getenemycolor_enemies_dec_counter",
+    "tmpcolor_tmpcolor",
+    "tmpdist_getenemyradius_enemies_dec_counter",
+    "tmpdist_startradius",
+    "tmpdist_tmpdist",
+    "xcoord_inc_coord_xcoord",
+    "xcoord_xcoord",
+    "ycoord_inc_coord_ycoord",
+    "ycoord_ycoord"
+  ]
+}

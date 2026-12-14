@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sensorinit",
+  "cluster": "tsl_paper/sensor",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[14]",
+  "edits": "narrow-field,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((!(((finished_bot) & (!((finished_top) | (finished_finished)))) <-> ((!(((finished_top) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_top))))) & (!(finished_bot))))) & (!(((reg_manager_cmd_reg_manager_cmd) & (!(reg_manager_cmd_no_command))) <-> ((reg_manager_cmd_no_command) & (!(reg_manager_cmd_reg_manager_cmd)))))) & (!(((sensor_type_acc_gyr) & (!((sensor_type_mag) | (sensor_type_sensor_type)))) <-> ((!(((sensor_type_mag) & (!(sensor_type_sensor_type))) <-> ((sensor_type_sensor_type) & (!(sensor_type_mag))))) & (!(sensor_type_acc_gyr)))))) holds. ;; Globally, it is always the case that reg_manager_cmd_no_command holds.",
+  "after": "Globally, it is always the case that ((((!(((finished_bot) & (!((finished_top) | (finished_finished)))) <-> ((!(((finished_top) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_top))))) & (!(finished_bot))))) & (!(((reg_manager_cmd_reg_manager_cmd) & (!(reg_manager_cmd_no_command))) <-> ((reg_manager_cmd_no_command) & (!(reg_manager_cmd_reg_manager_cmd)))))) & (!(((sensor_type_acc_gyr) & (!((sensor_type_mag) | (sensor_type_sensor_type)))) <-> ((!(((sensor_type_mag) & (!(sensor_type_sensor_type))) <-> ((sensor_type_sensor_type) & (!(sensor_type_mag))))) & (!(sensor_type_acc_gyr)))))) & (!(spi_control_write_cmd_reg7))) holds. ;; Globally, it is always the case that (!(reg_manager_cmd_no_command)) holds.",
+  "base_path": "examples/syntcomp-real-psp/sensorinit/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0008
+}

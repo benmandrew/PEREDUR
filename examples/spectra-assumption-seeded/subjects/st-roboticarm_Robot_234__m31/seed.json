@@ -1,0 +1,15 @@
+{
+  "base": "st-roboticarm_Robot_234",
+  "cluster": "roboticarm",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[9] ;; asm[6] ;; asm[7] ;; asm[2]",
+  "edits": "change-value,widen-literal,change-value,change-value",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G ((task = HANOI) -> noRepeats) ;; hanoiStrongAsms ;; G ((task = SCAN) -> next(hanoiStrongAsms)) ;; G ((hanoiIsMoving & (task = HANOI)) -> hanoiOnExchangeSave)",
+  "after": "G ((task = EXCHANGE) -> noRepeats) ;; (hanoiStrongAsms | (t2 != RED)) ;; G ((task = EXCHANGE) -> next(hanoiStrongAsms)) ;; G ((hanoiIsMoving & (task = MOVE_RED_LEFT)) -> hanoiOnExchangeSave)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/roboticarm_Robot_234.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,46 @@
+{
+  "assumptions": [
+    {
+      "pattern": "universality",
+      "s": "!((isscoremode_gamemode) & (isradarmode_gamemode))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((isradarmode_gamemode) & (iscockpitmode_gamemode))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((iscockpitmode_gamemode) & (isscoremode_gamemode))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((!(((outpoint_radarboardpoint) & (!(outpoint_cockpitboardpoint))) <-> ((outpoint_cockpitboardpoint) & (!(outpoint_radarboardpoint))))) & (!((outpoint_scoreboardpoint) | (outpoint_outpoint)))) <-> ((!(((outpoint_scoreboardpoint) & (!(outpoint_outpoint))) <-> ((outpoint_outpoint) & (!(outpoint_scoreboardpoint))))) & (!((outpoint_radarboardpoint) | (outpoint_cockpitboardpoint)))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(on_gameover) -> (outpoint_scoreboardpoint)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(on_gameover)) -> ((((isscoremode_gamemode) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (outpoint_radarboardpoint))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint)))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((outpoint_scoreboardpoint) | (outpoint_radarboardpoint)) | (outpoint_cockpitboardpoint)"
+    }
+  ],
+  "in_atoms": [
+    "iscockpitmode_gamemode",
+    "isradarmode_gamemode",
+    "isscoremode_gamemode",
+    "on_gameover"
+  ],
+  "out_atoms": [
+    "outpoint_cockpitboardpoint",
+    "outpoint_outpoint",
+    "outpoint_radarboardpoint",
+    "outpoint_scoreboardpoint"
+  ]
+}

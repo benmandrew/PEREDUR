@@ -1,0 +1,15 @@
+{
+  "base": "sc26-allheating-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[2] ;; assumption[1]",
+  "edits": "flip-literal,swap-signal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (!(heating_ctrl_heating_ctrl))) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))) holds. ;; Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then heating_off eventually holds. ;; Globally, it is always the case that (!((heating_off) <-> (heating_on))) holds.",
+  "after": "Globally, it is always the case that (!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (!(heating_ctrl_heating_ctrl))) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (heating_ctrl_heating_turn_on)))) holds. ;; Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then gt_outside_temperature_room_temperature eventually holds. ;; (dropped)",
+  "base_path": "examples/syntcomp-real-psp/allheating-d6376bf9/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

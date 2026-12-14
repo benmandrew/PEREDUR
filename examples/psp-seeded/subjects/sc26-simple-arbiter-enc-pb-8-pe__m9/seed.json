@@ -1,0 +1,15 @@
+{
+  "base": "sc26-simple-arbiter-enc-pb-8-pe",
+  "cluster": "simple_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "guarantee[6] ;; guarantee[0] ;; guarantee[0]",
+  "edits": "pattern-step,pattern-swap,pattern-step",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that if ((((true) & (request_2)) & (request_1)) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (!(grant_0))) eventually holds. ;; Globally, it is always the case that if ((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))) eventually holds. ;; Globally, it is always the case that if ((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))) previously held.",
+  "after": "Globally, it is always the case that if ((((true) & (request_2)) & (request_1)) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (!(grant_0))) holds after at most 1 time units. ;; Globally, it is always the case that if ((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))) previously held. ;; Globally, it is always the case that if ((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))) holds for at least 1 time units.",
+  "base_path": "examples/syntcomp-real-psp/simple-arbiter-enc-pb-8-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

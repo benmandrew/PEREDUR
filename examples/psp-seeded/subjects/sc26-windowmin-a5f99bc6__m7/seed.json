@@ -1,0 +1,15 @@
+{
+  "base": "sc26-windowmin-a5f99bc6",
+  "cluster": "tsl_smart_home_jarvis/window",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2] ;; guarantee[0]",
+  "edits": "swap-signal,swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((room_window_opened) -> (music_ctrl_play_overture)) holds. ;; Globally, it is always the case that ((room_window_opened) -> (room_heating_ctrl_room_heating_ctrl)) holds. ;; Globally, it is always the case that (!(((room_heating_ctrl_turn_off) & (!((room_heating_ctrl_turn_on) | (room_heating_ctrl_room_heating_ctrl)))) <-> ((!(((room_heating_ctrl_turn_on) & (!(room_heating_ctrl_room_heating_ctrl))) <-> ((room_heating_ctrl_room_heating_ctrl) & (!(room_heating_ctrl_turn_on))))) & (!(room_heating_ctrl_turn_off))))) holds.",
+  "after": "Globally, it is always the case that ((room_window_opened) -> (room_heating_ctrl_room_heating_ctrl)) holds. ;; Globally, it is always the case that ((room_window_opened) -> (room_heating_ctrl_turn_off)) holds. ;; Globally, it is always the case that (!(((room_heating_ctrl_turn_off) & (!((!(room_heating_ctrl_turn_on)) | (room_heating_ctrl_room_heating_ctrl)))) <-> ((!(((room_heating_ctrl_turn_on) & (!(room_heating_ctrl_room_heating_ctrl))) <-> ((room_heating_ctrl_room_heating_ctrl) & (!(room_heating_ctrl_turn_on))))) & (!(room_heating_ctrl_turn_off))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/windowmin-a5f99bc6/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-onecounter",
+  "cluster": "tsl_paper/onecounter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[6] ;; assumption[14]",
+  "edits": "conflict-output,swap-signal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"in_range_counter\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(button_pressed_down) <-> (counter_dec_counter)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"(in_range_dec_dec_counter) & (counter_dec_counter)\", \"condition-type\": \"continual\", \"response\": \"in_range_dec_counter\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_range_counter) & (!(button_down_enable))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(button_pressed_down) <-> (counter_counter)\", \"timing\": {\"type\": \"Immediately\"}} ;; (dropped)",
+  "base_path": "examples/syntcomp-real-fret/onecounter/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

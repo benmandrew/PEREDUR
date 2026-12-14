@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Seed unrealisable TLSF, PSP or Spectra mutants from realisable bases.
+"""Seed unrealisable TLSF, FRETISH, PSP or Spectra mutants from realisable
+bases.
 
 The corpora follow the FRETISH sideways corpus
 (``experiments/2026-11-13-seeded-corpus``: ``seed.py --sideways``,
@@ -17,9 +18,11 @@ are ``examples/spectra-assumption-seeded`` and
 stratum's corpus. A step is labelled by its slot in the base, even after an
 earlier step dropped an assumption. The faults are
 ``tlsf::seeded_edits`` for ``--lang tlsf``,
-``psp::seeded_edits`` for ``--lang psp`` and ``spectra::seeded_edits`` for
+``psp::seeded_edits`` for ``--lang psp``, ``spectra::seeded_edits`` for
 ``--lang spectra``, whose mutants stay GR(1) ``.spectra`` files so that the
-GR(1) repair tools can read them. The filters run cheapest first:
+GR(1) repair tools can read them, and for ``--lang fretish`` the FRETISH
+sideways corpus's classes, which ``scripts/fretish_seeding.py`` draws by the
+same rule in place of ``sample-mutants``. The filters run cheapest first:
 ``compare`` finds O strictly stronger than B or incomparable with it under the
 pair order (``--order pair``, the ``filters.implication_order`` default); O is
 unrealisable; every live guarantee-side conjunct of O is realisable alone
@@ -31,12 +34,13 @@ so the entries the reader locks survive, and the conjunction is of the
 sections ``ltl`` lowers O to.
 
 The bases are the lines of ``--bases``, by default ``bases.tsv`` in the
-corpus (``examples/tlsf-seeded``; PSP and Spectra have no tracked corpus, so
-``--lang psp`` and ``--lang spectra`` need ``--bases``): id, path, cluster and
-source. A cluster is a system, whose bases are not independent. A base is
-seeded when it has ``--min-guarantees`` (TLSF 2, PSP 3 as in the FRETISH
+corpus, ``examples/<lang>-seeded`` (``examples/spectra-seeded`` with
+``--assumptions-only``): id, path, cluster and source. A cluster is a system,
+whose bases are not independent. A base is seeded when it has
+``--min-guarantees`` (TLSF 2, FRETISH 2, PSP 3 as in the first FRETISH
 corpus, Spectra 2) to 20 live guarantee-side conjuncts (``gar`` constraints
-for Spectra), and gets
+for Spectra; guarantees neither fixed nor unweakenable for FRETISH and PSP),
+and gets
 ``--per-base`` candidates, each drawn with a seed derived from ``--seed`` and
 its id.
 
@@ -83,6 +87,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+import fretish_seeding
 import probe_seeded
 from tool_runner import (KILLED, CpuPool, RealizeCache, ToolMissing, Tools,
                          compare_relations, ltlfilt_satisfiable,
@@ -202,8 +207,8 @@ def psp_singles(mutant: Path, work: Path) -> list[Path]:
 
 def psp_conjunction(mutant: Path, tools: Tools, timeout: int,
                     pin: list[str]) -> str | bool:
-    """The conjunction of the requirements ``ltl`` lowers @p mutant to;
-    False when it lowers to none or fails."""
+    """The conjunction of the requirements ``ltl`` lowers @p mutant (PSP or
+    FRETISH) to; False when it lowers to none or fails."""
     out = run([tools.driver("ltl"), mutant], timeout, pin=pin)
     if out is None or out.returncode != 0:
         return False
@@ -215,6 +220,25 @@ def psp_conjunction(mutant: Path, tools: Tools, timeout: int,
 def psp_guarantees(path: Path, tools: Tools, timeout: int,
                    pin: list[str]) -> int | None:
     return len(psp_live(json.loads(path.read_text())))
+
+
+# --- FRETISH ----------------------------------------------------------------
+
+def fretish_singles(mutant: Path, work: Path) -> list[Path]:
+    spec = json.loads(mutant.read_text())
+    paths = []
+    for j, g in enumerate(spec["guarantees"]):
+        if not fretish_seeding.editable(g):
+            continue
+        p = work / f"single{j}.json"
+        p.write_text(json.dumps({**spec, "guarantees": [g]}))
+        paths.append(p)
+    return paths
+
+
+def fretish_guarantees(path: Path, tools: Tools, timeout: int,
+                       pin: list[str]) -> int | None:
+    return fretish_seeding.live_guarantees(json.loads(path.read_text()))
 
 
 # --- Spectra ----------------------------------------------------------------
@@ -363,15 +387,16 @@ class Lang:
     atom_prefix: str
 
 
-# per_base: about as many candidates as the FRETISH corpus's 1,680 (112 bases
-# at 15) when the corpora were first built, with 109 TLSF bases in range and 22
-# PSP. The TLSF corpus kept 15 when its SYNTCOMP 2026 bases raised it to 236.
-# Spectra takes TLSF's 15.
+# per_base: 15 candidates a base in every language, as in the FRETISH sideways
+# corpus (112 bases at 15).
 LANGS = {
     "tlsf": Lang(ext="tlsf", seed=20261204, per_base=15, min_guarantees=2,
                  singles=tlsf_singles, conjunction=tlsf_conjunction,
                  guarantees=tlsf_guarantees, atom_prefix=""),
-    "psp": Lang(ext="psp", seed=20261120, per_base=75, min_guarantees=3,
+    "fretish": Lang(ext="json", seed=20261214, per_base=15, min_guarantees=2,
+                    singles=fretish_singles, conjunction=psp_conjunction,
+                    guarantees=fretish_guarantees, atom_prefix=""),
+    "psp": Lang(ext="psp", seed=20261120, per_base=15, min_guarantees=3,
                 singles=psp_singles, conjunction=psp_conjunction,
                 guarantees=psp_guarantees, atom_prefix="iap_"),
     "spectra": Lang(ext="spectra", seed=20261210, per_base=15,
@@ -550,7 +575,9 @@ def select(args, rows: list[dict]) -> tuple[list[str], list[str]]:
 def prepare_tasks(args, lang: Lang, bases: list[dict], tools: Tools,
                   pool: CpuPool) -> list[dict] | None:
     """Draws every base's candidates; None when the run must stop."""
-    sampler, realize = tools.driver("sample-mutants"), tools.driver("realize")
+    sampler = (None if args.lang == "fretish"
+               else tools.driver("sample-mutants"))
+    realize = tools.driver("realize")
 
     def prepare(b, pin):
         """One base's candidates: the error that stops the run, or the
@@ -572,10 +599,15 @@ def prepare_tasks(args, lang: Lang, bases: list[dict], tools: Tools,
         cand = args.work / b["id"] / "candidates"
         shutil.rmtree(cand, ignore_errors=True)
         seed = (args.seed ^ zlib.crc32(b["id"].encode())) & 0x7FFFFFFF
-        out = run(sampler_command(args, lang, sampler, base_path, cand, seed),
-                  SAMPLER_TIMEOUT, pin=pin)
-        if out is None or out.returncode != 0:
-            return f"{b['id']}: sample-mutants failed", []
+        if args.lang == "fretish":
+            fretish_seeding.write_candidates(
+                base_path, cand, [int(k) for k in args.edit_sizes.split(",")],
+                args.per_base, seed)
+        else:
+            out = run(sampler_command(args, lang, sampler, base_path, cand,
+                                      seed), SAMPLER_TIMEOUT, pin=pin)
+            if out is None or out.returncode != 0:
+                return f"{b['id']}: sample-mutants failed", []
         rows = list(csv.DictReader((cand / "index.tsv").open(),
                                    delimiter="\t"))
         if not rows:
@@ -719,8 +751,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--lang", choices=sorted(LANGS), required=True)
     ap.add_argument("--bases", type=Path, default=None,
-                    help="default: examples/tlsf-seeded/bases.tsv; "
-                         "required with --lang psp and --lang spectra")
+                    help="default: examples/<lang>-seeded/bases.tsv")
     ap.add_argument("--out", type=Path, default=None,
                     help="default: examples/<lang>-seeded, or "
                          "examples/spectra-assumption-seeded with "
@@ -732,10 +763,9 @@ def main() -> int:
                     help="faults composed into a candidate, one size drawn "
                          "uniformly per candidate")
     ap.add_argument("--per-base", type=int, default=None,
-                    help="candidates drawn per base (TLSF 15, PSP 75, "
-                         "Spectra 15)")
+                    help="candidates drawn per base (15)")
     ap.add_argument("--min-guarantees", type=int, default=None,
-                    help="default: TLSF 2, PSP 3, Spectra 2")
+                    help="default: TLSF 2, FRETISH 2, PSP 3, Spectra 2")
     ap.add_argument("--max-guarantees", type=int, default=20)
     ap.add_argument("--cap", type=int, default=40,
                     help="headline subjects per cluster")
@@ -747,8 +777,9 @@ def main() -> int:
                     help="--lang spectra: compose faults of assumptions "
                          "alone, and skip a base without one")
     ap.add_argument("--seed", type=int, default=None,
-                    help="default: TLSF 20261204, PSP 20261120, "
-                         "Spectra 20261210, Spectra --assumptions-only "
+                    help="default: TLSF 20261204, FRETISH 20261214, "
+                         "PSP 20261120, Spectra 20261210, Spectra "
+                         "--assumptions-only "
                          f"{ASSUMPTIONS_ONLY_SEED}")
     ap.add_argument("--jobs", type=int, default=2,
                     help="concurrent tool runs, each pinned to one CPU")
@@ -773,9 +804,6 @@ def main() -> int:
         ap.error("--assumptions-only needs --lang spectra")
     out, work = default_dirs(args.lang, args.assumptions_only)
     args.out = args.out or out
-    if args.bases is None and args.lang != "tlsf":
-        ap.error(f"--lang {args.lang} needs --bases: no such corpus is "
-                 "tracked")
     args.bases = args.bases or \
         REPO / "examples" / f"{args.lang}-seeded" / "bases.tsv"
     args.work = args.work or work
@@ -794,7 +822,8 @@ def main() -> int:
 
     try:
         tools = Tools(args.bin)
-        for name in ("sample-mutants", "realize", "compare", "ltl"):
+        for name in ("realize", "compare", "ltl") + (
+                () if args.lang == "fretish" else ("sample-mutants",)):
             tools.driver(name)
         tools.spot("ltlfilt")
         pool = CpuPool(args.jobs)

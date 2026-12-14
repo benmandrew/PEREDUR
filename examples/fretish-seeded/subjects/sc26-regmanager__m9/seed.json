@@ -1,0 +1,15 @@
+{
+  "base": "sc26-regmanager",
+  "cluster": "tsl_paper/regmanager",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[0] ;; guarantee[5]",
+  "edits": "flip-literal,conflict-output,conjoin-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((reg_data_zero) & (!((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) | (reg_data_reg_data)))) <-> ((!(((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) & (!(reg_data_reg_data))) <-> ((reg_data_reg_data) & (!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer))))) & (!(reg_data_zero))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"!(secondhalf_reg_manager_cmd)\", \"condition-type\": \"continual\", \"response\": \"reg_type_regnone\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((reg_data_zero) & (!((!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer)) | (reg_data_reg_data)))) <-> ((!(((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) & (!(reg_data_reg_data))) <-> ((reg_data_reg_data) & (!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer))))) & (!(reg_data_zero))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))) & (!(reg_data_zero))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"!(secondhalf_reg_manager_cmd)\", \"condition-type\": \"continual\", \"response\": \"(reg_type_regnone) & (reg_data_zero)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/regmanager/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

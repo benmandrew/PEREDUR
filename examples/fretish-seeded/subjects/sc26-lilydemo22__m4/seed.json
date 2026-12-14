@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lilydemo22",
+  "cluster": "lily",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[1] ;; guarantee[2] ;; guarantee[2]",
+  "edits": "bound-eventually,widen-condition,widen-condition,conflict-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"godown\", \"condition-type\": \"continual\", \"response\": \"ss\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"goup\", \"condition-type\": \"continual\", \"response\": \"!(ss)\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"godown\", \"condition-type\": \"continual\", \"response\": \"ss\", \"timing\": {\"ticks\": 2, \"type\": \"WithinTicks\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"ss\", \"timing\": {\"ticks\": 2, \"type\": \"WithinTicks\"}}",
+  "after": "{\"condition\": \"godown\", \"condition-type\": \"continual\", \"response\": \"ss\", \"timing\": {\"ticks\": 2, \"type\": \"WithinTicks\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(ss)\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"ss\", \"timing\": {\"ticks\": 2, \"type\": \"WithinTicks\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(ss) & (ss)\", \"timing\": {\"ticks\": 2, \"type\": \"WithinTicks\"}}",
+  "base_path": "examples/syntcomp-real-fret/lilydemo22/spec.json",
+  "stratum": "headline",
+  "p1": 0.0058,
+  "p2": 0.0048
+}

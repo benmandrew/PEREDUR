@@ -1,0 +1,15 @@
+{
+  "base": "sc26-mux-pb-12-pe",
+  "cluster": "mux",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[0] ;; guarantee[3]",
+  "edits": "swap-signal,widen-condition,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"((((true) & (!(select_3))) & (select_2)) & (select_1)) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_7)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"((((true) & (!(select_3))) & (!(select_2))) & (!(select_1))) & (!(select))\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"((((true) & (!(select_3))) & (!(select_2))) & (select_1)) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_3)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"((((true) & (!(select_3))) & (select_2)) & (select_1)) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_3)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"(((true) & (!(select_3))) & (!(select_2))) & (!(select_1))\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"((((true) & (!(select_3))) & (!(select_2))) & (select_1)) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (select_2)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/mux-pb-12-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-kitchentimerv10",
+  "cluster": "tsl_paper/kitchentimer",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[2]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(time_inc_minutes_time)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!((time_countup_time_dt) | (time_countdown_time_dt))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(time_time)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!((!(time_countup_time_dt)) | (time_countdown_time_dt))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/kitchentimerv10/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

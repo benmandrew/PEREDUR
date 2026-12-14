@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test3-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "guarantee[13] ;; guarantee[6] ;; guarantee[1] ;; assumption[2]",
+  "edits": "narrow-field,narrow-field,swap-signal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((c_c3) <-> (f_c6)) holds. ;; Globally, it is always the case that (!(((g_g) & (!(g_c3))) <-> ((g_c3) & (!(g_g))))) holds. ;; Globally, it is always the case that (!(((a_c_4) & (!((a_c_5) | (a_a)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4))))) holds. ;; Globally, it is always the case that if c_c3 holds, then in3 eventually holds.",
+  "after": "Globally, it is always the case that (((c_c3) <-> (f_c6)) & (e_fun_p1db_in3)) holds. ;; Globally, it is always the case that ((!(((g_g) & (!(g_c3))) <-> ((g_c3) & (!(g_g))))) & (b_c5)) holds. ;; Globally, it is always the case that (!(((a_c_4) & (!((a_c_5) | (d_d)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4))))) holds. ;; (dropped)",
+  "base_path": "examples/syntcomp-real-psp/test3-efe2feaf/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

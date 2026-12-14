@@ -1,0 +1,57 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((gte_counter_four) & (eq_counter_two))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((gte_counter_four) & (eq_counter_three))",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (sdi_sdi)))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((eq_counter_two) | (eq_counter_three)) -> (sdi_high)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((gte_counter_four) & (lte_counter_seventeen)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "lte_counter_seventeen",
+  "gte_counter_four",
+  "eq_counter_two",
+  "eq_counter_three"
+ ],
+ "out_atoms": [
+  "sdi_get_bit_read_address_sub_eight_div_counter_two",
+  "sdi_high",
+  "sdi_sdi"
+ ]
+}

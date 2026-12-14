@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-pb-7-pe",
+  "cluster": "prioritized_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[14] ;; guarantee[8] ;; guarantee[7]",
+  "edits": "pattern-swap,pattern-swap,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if r_6 holds, then g_6 eventually holds. ;; Globally, it is always the case that if r_0 holds, then g_0 eventually holds. ;; Globally, it is always the case that (!((g_m) & (g_6))) holds.",
+  "after": "Globally, it is always the case that if r_6 holds, then g_6 previously held. ;; Globally, it is always the case that if r_0 holds, then g_0 previously held. ;; Globally, it is always the case that (!((!(g_m)) & (g_6))) holds.",
+  "base_path": "examples/syntcomp-real-psp/prioritized-arbiter-pb-7-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

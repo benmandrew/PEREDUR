@@ -1,0 +1,15 @@
+{
+  "base": "sc26-tmp-13cfc6f2",
+  "cluster": "tsl_smart_home_jarvis/tmp",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1]",
+  "edits": "swap-signal,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((light_ctrl_do_turn_on) & (!((light_ctrl_do_turn_off) | (light_ctrl_light_ctrl)))) <-> ((!(((light_ctrl_do_turn_off) & (!(light_ctrl_light_ctrl))) <-> ((light_ctrl_light_ctrl) & (!(light_ctrl_do_turn_off))))) & (!(light_ctrl_do_turn_on))))) holds. ;; Globally, it is always the case that (!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (!(shutter_ctrl_do_stop))))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl)))))) holds.",
+  "after": "Globally, it is always the case that (!(((light_ctrl_do_turn_on) & (!((light_ctrl_do_turn_off) | (shutter_ctrl_shutter_ctrl)))) <-> ((!(((light_ctrl_do_turn_off) & (!(light_ctrl_light_ctrl))) <-> ((light_ctrl_light_ctrl) & (!(light_ctrl_do_turn_off))))) & (!(light_ctrl_do_turn_on))))) holds. ;; Globally, it is always the case that ((!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (!(shutter_ctrl_do_stop))))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl)))))) & (user_is_sleeping)) holds.",
+  "base_path": "examples/syntcomp-real-psp/tmp-13cfc6f2/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0
+}

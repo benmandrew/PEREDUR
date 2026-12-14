@@ -1,0 +1,15 @@
+{
+  "base": "sc26-cockpitboard-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/cockpitboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[10] ;; guarantee[13]",
+  "edits": "conjoin-output,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((eq_xcoord_dec_size_x) & (eqz_counter)) <-> (ycoord_inc_coord_ycoord)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(eqz_counter) <-> ((color_tmpcolor) | (color_whitecolor))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((eq_xcoord_dec_size_x) & (eqz_counter)) <-> (ycoord_inc_coord_ycoord)) & (!(bycoord_ycoord))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(eqz_counter)) <-> ((color_tmpcolor) | (color_whitecolor))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/cockpitboard-efe2feaf/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

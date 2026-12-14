@@ -1,0 +1,15 @@
+{
+  "base": "sc26-core-solved-974f4a68",
+  "cluster": "tsl_smart_home_jarvis/core",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[2] ;; guarantee[1] ;; guarantee[1]",
+  "edits": "swap-signal,flip-literal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(roomlight_intend_roomlight_intend))))) holds. ;; Globally, it is always the case that (!(((shades_intend_open) & (!((shades_intend_closed) | (shades_intend_shades_intend)))) <-> ((!(((shades_intend_closed) & (!(shades_intend_shades_intend))) <-> ((shades_intend_shades_intend) & (!(shades_intend_closed))))) & (!(shades_intend_open))))) holds. ;; Globally, it is always the case that (!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(shades_intend_open))))) holds. ;; Globally, it is always the case that (!(((roomlight_intend_roomlight_intend) & (roomlight_intend_off)) <-> ((roomlight_intend_off) & (!(shades_intend_open))))) holds.",
+  "after": "Globally, it is always the case that (!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(shades_intend_open))))) holds. ;; Globally, it is always the case that (!(((shades_intend_open) & (!((shades_intend_closed) | (shades_intend_shades_intend)))) <-> ((!(((shades_intend_closed) & (!(shades_intend_shades_intend))) <-> ((shades_intend_shades_intend) & (shades_intend_closed)))) & (!(shades_intend_open))))) holds. ;; Globally, it is always the case that (!(((roomlight_intend_roomlight_intend) & (roomlight_intend_off)) <-> ((roomlight_intend_off) & (!(shades_intend_open))))) holds. ;; Globally, it is always the case that (!(((timer_4_start_new_timer_timer_4_start_new_timer) & (roomlight_intend_off)) <-> ((roomlight_intend_off) & (!(shades_intend_open))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/core-solved-974f4a68/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-button",
+  "cluster": "tsl_paper/button",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that pic_render_button_count holds. ;; Globally, it is always the case that (!(pic_render_button_count)) holds.",
+  "after": "Globally, it is always the case that (!(pic_render_button_count)) holds. ;; Globally, it is always the case that (!(count_count)) holds.",
+  "base_path": "examples/syntcomp-real-psp/button/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0058,
+  "p2": 0.0034
+}

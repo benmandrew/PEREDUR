@@ -1,0 +1,15 @@
+{
+  "base": "sc26-regmanager",
+  "cluster": "tsl_paper/regmanager",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[5]",
+  "edits": "swap-signal,narrow-field",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))) holds. ;; Globally, it is always the case that ((!(secondhalf_reg_manager_cmd)) -> (reg_type_regnone)) holds.",
+  "after": "Globally, it is always the case that (!(((reg_data_zero) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))) holds. ;; Globally, it is always the case that (((!(secondhalf_reg_manager_cmd)) -> (reg_type_regnone)) & (!(reg_data_zero))) holds.",
+  "base_path": "examples/syntcomp-real-psp/regmanager/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

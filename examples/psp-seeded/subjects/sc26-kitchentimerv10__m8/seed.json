@@ -1,0 +1,15 @@
+{
+  "base": "sc26-kitchentimerv10",
+  "cluster": "tsl_paper/kitchentimer",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[15]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((btn_min) & (btn_sec)) <-> (time_zero)) holds. ;; Globally, it is always the case that dsp_display_time holds.",
+  "after": "Globally, it is always the case that (((btn_sec) & (btn_sec)) <-> (time_zero)) holds. ;; Globally, it is always the case that (!(dsp_display_time)) holds.",
+  "base_path": "examples/syntcomp-real-psp/kitchentimerv10/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0006
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-morningmin-d6c5ac79",
+  "cluster": "tsl_smart_home_jarvis/morning",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; assumption[1]",
+  "edits": "conjoin-output,drop-assumption",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((tv_ctrl_tv_ctrl) & (!(tv_ctrl_turn_on))) <-> ((tv_ctrl_turn_on) & (!(tv_ctrl_tv_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"system_start_new_timer_hour_5\", \"condition-type\": \"continual\", \"response\": \"timeout\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((tv_ctrl_tv_ctrl) & (!(tv_ctrl_turn_on))) <-> ((tv_ctrl_turn_on) & (!(tv_ctrl_tv_ctrl))))) & (cm_ctrl_cm_ctrl)\", \"timing\": {\"type\": \"Immediately\"}} ;; (dropped)",
+  "base_path": "examples/syntcomp-real-fret/morningmin-d6c5ac79/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-onecounter",
+  "cluster": "tsl_paper/onecounter",
+  "source": "syntcomp2026",
+  "slots": "assumption[3] ;; guarantee[7]",
+  "edits": "drop-assumption,narrow-field",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!((button_pressed_up) & (button_pressed_down))) holds. ;; Globally, it is always the case that in_range_counter holds.",
+  "after": "(dropped) ;; Globally, it is always the case that ((in_range_counter) & (!(button_pressed_up))) holds.",
+  "base_path": "examples/syntcomp-real-psp/onecounter/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-load-balancer-pb-3-pe",
+  "cluster": "load_balancer",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1] ;; guarantee[3]",
+  "edits": "drop-disjunct,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(grant_0)) & (!(grant_1))) & (true)) | ((((!(grant_0)) & (true)) | ((true) & (!(grant_1)))) & (!(grant_2)))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"!(request_0)\", \"condition-type\": \"continual\", \"response\": \"!(grant_0)\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"!(request_2)\", \"condition-type\": \"continual\", \"response\": \"!(grant_2)\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(grant_0)) & (true)) | ((true) & (!(grant_1)))) & (!(grant_2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"request_0\", \"condition-type\": \"continual\", \"response\": \"!(grant_0)\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"!(idle)\", \"condition-type\": \"continual\", \"response\": \"!(grant_2)\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "base_path": "examples/syntcomp-real-fret/load-balancer-pb-3-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

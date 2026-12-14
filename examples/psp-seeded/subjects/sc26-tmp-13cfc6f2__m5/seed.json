@@ -1,0 +1,15 @@
+{
+  "base": "sc26-tmp-13cfc6f2",
+  "cluster": "tsl_smart_home_jarvis/tmp",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; assumption[4]",
+  "edits": "flip-literal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (!(shutter_ctrl_do_stop))))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl)))))) holds. ;; Globally, it is always the case that (!((is_on_light_input) & (is_off_light_input))) holds.",
+  "after": "Globally, it is always the case that (!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (shutter_ctrl_do_stop)))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl)))))) holds. ;; (dropped)",
+  "base_path": "examples/syntcomp-real-psp/tmp-13cfc6f2/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

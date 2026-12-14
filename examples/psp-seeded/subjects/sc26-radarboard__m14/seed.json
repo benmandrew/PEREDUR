@@ -1,0 +1,15 @@
+{
+  "base": "sc26-radarboard",
+  "cluster": "tsl_paper/radarboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[13]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((eq_counter_inc_enemycount) & (eq_xcoord_dec_sizex)) <-> (ycoord_inccoord_ycoord)) holds. ;; Globally, it is always the case that (((eq_counter_inc_enemycount) & (!(ismiddel_xcoord_ycoord))) <-> (color_tmpcolor)) holds.",
+  "after": "Globally, it is always the case that (((eq_counter_inc_enemycount) & (!(eq_xcoord_dec_sizex))) <-> (ycoord_inccoord_ycoord)) holds. ;; Globally, it is always the case that (((eq_counter_inc_enemycount) & (!(ismiddel_xcoord_ycoord))) <-> (tmpcolor_buffercolor)) holds.",
+  "base_path": "examples/syntcomp-real-psp/radarboard/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}
