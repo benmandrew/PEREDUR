@@ -103,6 +103,12 @@ semantics.txt
 !/experiments/*/lists/
 /experiments/*/lists/*
 !/experiments/*/lists/*.txt
+# Pooled designs a declaration writes (arm_configs.py), read by the pool and
+# reduce phases on the hosts.
+!/experiments/*/designs/
+/experiments/*/designs/*
+!/experiments/*/designs/*.toml
+!/experiments/*/designs/*.txt
 # The seed split enqueue froze and every reassign since: collect reads it.
 !/experiments/*/assignment.toml
 # External tools' runs a campaign's analysis phases read but cannot rerun
