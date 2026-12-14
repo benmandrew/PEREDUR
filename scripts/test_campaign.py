@@ -4152,15 +4152,18 @@ check_true(C.build_parser().parse_args(
 
 # ── Archived declarations ─────────────────────────────────────────────────────
 #
-# Every tracked campaign.toml binds seeds to av1, av2 or av3 by name, and must
-# load as before so an archived campaign reproduces.
+# Every tracked campaign.toml written before the hosts file binds seeds to
+# av1, av2 or av3 by name, and must load as before so an archived campaign
+# reproduces. One with a top-level `seeds` names no host and loads as such.
 archived = sorted((C.REPO_ROOT / "experiments").glob("*/campaign.toml"))
 check_true(len(archived) >= 10, "the archive holds declarations to check")
 for path in archived:
+    style = ("seeds" if "seeds" in C.tomllib.loads(path.read_text())
+             else "split")
     try:
         loaded = C.load_campaign(path.parent.name)
-        check(loaded["style"], "split",
-              f"{path.parent.name} reads as a hosts-table declaration")
+        check(loaded["style"], style,
+              f"{path.parent.name} reads as a {style} declaration")
     except C.CampaignError as exc:
         # A profile defined only on the campaign's own branch is not this
         # test's business; a host the file lacks would be.
