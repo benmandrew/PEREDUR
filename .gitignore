@@ -97,6 +97,8 @@ semantics.txt
 /experiments/*/configs/**
 !/experiments/*/configs/**/
 !/experiments/*/configs/**/*.toml
+# The seed split enqueue froze and every reassign since: collect reads it.
+!/experiments/*/assignment.toml
 # Retrofitted copies of the drivers each campaign ran, recovered from history.
 # Same problem one level down: re-open descent into scripts/ before negating,
 # then re-exclude its contents so only the .py files come back.

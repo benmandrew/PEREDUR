@@ -49,6 +49,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `arm_configs.py` | Writes a campaign's configs from its declared arms (`experiments/<name>/arms.toml`) with every key the binary reads stated, checks that the tracked `configs/` matches the declaration (`check`, the campaign's `configs` line; `--final` also refuses a registry with candidates), and holds each run's `run.json` to its arm (`verify`). "Declared arms" in `docs/dev/campaigns.md`. |
 | `build_registry.py` | Writes the corpus registry, `examples/registry/<language>.csv`: one row per specification and language, from every source the evaluation lists (`examples/syntcomp26/release.csv`, the translation corpora with a `checks.csv`, the `import_spectra.py` manifests, the seeded corpora, and the AuRUS, FRET and project examples), with its id, cluster, tag, verdict, translation check and role (`subject`, `candidate`, `reach`, `seeded-base`, `seeded-mutant` or `excluded`, with the reason). Roles follow from the data, never from choice by hand; its docstring gives the rules. An unrealisable entry is a `candidate` until `examples/registry-probe.csv` (the slow probe's `path`, `verdict`, `base_seconds`, `full_seconds` and `guarantee_slots`) times it, and then becomes a `subject` or `reach`. Rerun it whenever a corpus changes; `--check` exits 1 if a file is stale, and `test_build_registry.py` fails while one is. `run_experiments.py --registry` reads it. |
 | `import_tlsf_bases.py` | Lowers SYNTCOMP TLSF instances with `syfco`, keeps the small realisable ones as bases of the TLSF seeded corpus, and prints their `bases.tsv` lines. With `--release CSV` it lowers and solves nothing: it reads a release table that is already decided (`examples/syntcomp26/release.csv` for SYNTCOMP 2026 v2) and prints a line for each file tagged realizable, found REALIZABLE within `--max-seconds` and with `--min-live` (2) to `--max-live` (20) live guarantee-side conjuncts, clustered by source directory (by stem prefix in the two TSL directories). |
+| `aurus_campaign.py` | What a `kind = "aurus"` phase runs: AuRUS once per (subject, seed) over a committed list of TLSF paths (`--subjects`), into `--out`. AuRUS comes from `--aurus-root` or `$PEREDUR_AURUS_ROOT`, and its version from `COMMIT.txt` or git; it refuses to start without both, or when `--aurus-commit` disagrees. The `aurus_rewrite.py` rewrite is run only where `aurus.tsv` records it exact. Writes one row per run to `aurus_results.csv` (commit, rewrite, outcome, wall time, output directory), keeps every run's output, resumes by (subject, seed), and writes `aurus-manifest-<host>.json`. `--gato` (7200), `--jobs` (10), `--only-inputs-a`, `--spot-bin`, `--manifest`, `--dry-run`. |
 | `aurus_rewrite.py` | Writes `subjects/<id>/aurus.tlsf` for each subject of a TLSF seeded corpus (`--corpus`), the input AuRUS can edit: `ASSERT φ` becomes `GUARANTEE G (φ)` and `REQUIRE ψ` becomes `ASSUME G (ψ)`. It checks each rewrite against the subject with `ltl` and `ltlfilt --equivalent-to` and writes `aurus.tsv`: the sections that hold the faults, whether AuRUS can reach them, and the verdict. A subject whose rewrite is not exact is listed, not dropped. |
 | `probe_seeded.py` | Estimates the trivial-reversion probability (p1, p2) of each subject of a seeded TLSF, PSP or Spectra corpus (a Spectra subject's samples are TLSF), as the FRETISH seeded corpus's probe does, and writes `probe.csv` beside the corpus a row at a time. `--config` should be the FRETISH probe's `base` arm, `sweep_O_base.toml` from the `gen_configs.py` command in `experiments/2026-11-13-seeded-corpus/PLAN.md`. `--budget` bounds each subject's wall seconds; a subject that runs out, or whose `compare` over the samples does not finish, is marked `unfinished` and becomes unprobed. `--shard K/N` splits the subjects across hosts, and `--only-selected` probes only `selected.txt`. Each of the `--jobs` subjects runs its tools pinned to one CPU. A finished subject leaves `<work>/<subject>/row.json`, which a rerun reuses. `seed_corpus.py --merge` reads its results through `--probe`. |
 | `tool_runner.py` | Runs the build's tools for `seed_corpus.py` and `probe_seeded.py`: resolves the drivers in `--bin` and the Spot tools of the Spot that build compiled in (`SPOT_BIN_DIR` in its `CMakeCache.txt`, or `$PEREDUR_SPOT_BIN_DIR`), never PATH; pins each job to one CPU with `taskset` and refuses more jobs than usable CPUs; and batches `compare` over a directory of candidates, `ltlfilt --satisfiable` over many formulas, and `realize` through a cache keyed by file content. A batch that fails or times out asks each item alone, so its answers match one run per item. |
@@ -58,6 +59,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `syntcomp_fret_arbiters.py` | Writes the translations of the simple, round-robin, full and prioritized arbiter instances by template. |
 | `syntcomp_fret_parts.py` | Writes `parts.json` for the arbiter instances, for the by-parts check. |
 | `test_syntcomp_fret.py` | Covers the `syntcomp_fret_*` scripts: the by-parts soundness rules, the report classes, and the generators against the tracked translations. |
+| `test_aurus_campaign.py` | Covers `aurus_campaign.py` against a stub AuRUS checkout. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
 | `test_score_campaign.py` | Covers `score_campaign.py` against a fake results tree and stub binaries. |
@@ -337,9 +339,7 @@ Per-run outputs (repair JSON files) land in `experiments/results/<run-id>/`.
 
 `campaign.py` covers a campaign's whole life on the lab machines: declaring it,
 staging the hosts, launching it, polling it and bringing its results home.
-Every verb reaches the machines by their ssh-config alias (`av2`) rather than by
-a fully qualified domain name — that form falls through to password auth under
-`BatchMode=yes`, and a status poll cannot answer a prompt.
+The lab hosts come from a hosts file on the machine that drives the campaign: `$PEREDUR_HOSTS_FILE`, or `~/.config/peredur/hosts.toml` when the variable is unset. `scripts/hosts.example.toml` is a copy to start from. Each host is a table with `ssh` (the ssh-config alias, by default the table name), `root` (the absolute path of its checkout), an optional `confine`, and an optional `aurus` (its AuRUS checkout, for an aurus phase). Use the alias, never a fully qualified domain name, which falls through to password auth under `BatchMode=yes`, and a status poll cannot answer a prompt. Every `--host` is checked against the file, and `local` (this checkout) is always accepted. A missing file stops the verb with the path it looked for and an example. A lab host needs no hosts file, since `enqueue` freezes what its tick needs into the entry.
 
 `docs/dev/campaigns.md` is the operating manual for the same tool: which verb to
 reach for, what each state means, and how a campaign is closed. This section is
@@ -351,12 +351,12 @@ the command surface.
 negation because the hosts get it by checking out the campaign's branch:
 
 ```toml
-name = "2026-11-05-fretish-order"     # must equal the directory name
+name = "2026-12-15-fretish-order"     # must equal the directory name
 branch = "feat/fretish-order-eval"    # the branch every host runs from
 profile = "fretish-order"             # default profile for phases that omit one
 build = "cmake --build build-release"   # optional; this is the default
 configs = "python3 scripts/gen_configs.py --sweeps O --out-dir experiments/configs-fretish-order"   # optional; no default
-hosts = { av2 = "0-99", av3 = "100-199" }
+seeds = "0-199"                       # the default for every run and score phase
 
 [[phases]]
 profile = "fretish-order"
@@ -364,9 +364,12 @@ jobs = 4
 
 [[phases]]
 profile = "fretish-order-large"
+seeds = "0-24"                        # this phase alone
 jobs = 1
-hosts = { av2 = "0-24", av3 = "100-124" }   # this phase alone
+confine = { memory_max = "48G" }      # replaces the host's confine for this phase
 ```
+
+The declaration names no host. `enqueue --host` splits the seeds (see the queue below).
 
 `configs` is the `gen_configs.py` line this campaign needs. `stage` runs it on
 each host after the build and before the version check, and then checks that
@@ -375,18 +378,23 @@ every profile the phases name has a configs directory holding at least one
 `run_experiments.py` exits 1 on an empty one and a queued campaign otherwise
 spends its attempts finding out.
 
-A phase takes `profile`, `jobs`, and optionally `name`, `sweeps`, `specs` and
-`hosts`; `[[phases]]` headers mean the same as the inline array. Seed ranges are
+A phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and
+`confine`; `[[phases]]` headers mean the same as the inline array. A run or score
+phase with no `seeds` takes the top-level `seeds`, and one with neither is refused. Seed ranges are
 inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and
 stop at the first failure.
 
-A campaign that shares a host with other users' jobs confines its phases there with `confine`, a table keyed by host:
+An `aurus` phase runs `aurus_campaign.py` over a committed subject list, split by seed like a run phase (see "AuRUS phases" in `docs/dev/campaigns.md`). It takes `subjects`, `out`, `seeds`, `only_inputs_a` (required), and optionally `name`, `gato`, `jobs`, `aurus_commit`, `spot_bin` and `confine`. The AuRUS checkout is the host's `aurus` key in the hosts file, or `$PEREDUR_AURUS_ROOT` on the host.
+
+A host shared with other users' jobs is confined by the `confine` table in its entry of the hosts file:
 
 ```toml
-confine = { av2 = { cpus = "0-15", memory_max = "24G" } }
+[av2]
+root = "/home/benandrew/projects/counter"
+confine = { cpus = "0-15", memory_max = "24G" }
 ```
 
-`cpus` is a `taskset -c` list (`"0-15"`, `"0-7,16-23"`; no strides) and `memory_max` a systemd size (a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix, or a percentage such as `"50%"`). Either may be given alone. The tick then launches the runner as `systemd-run --user --scope -q --collect --unit peredur-<entry>-p<phase> -p MemoryMax=24G -p MemorySwapMax=0 taskset -c 0-15 python3 scripts/run_experiments.py …`, with only the parts whose key is set, so the cap covers the runner and every engine process under it with no swap. A host without the key launches exactly as before. Compare, fingerprint, pool and reduce phases are confined the same way, so a compare pass can share a host; their `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py` or, for a reduce phase, its rsync, `pooled_reduce.py` and `joint_measures.py` take the runner's place in the command. Any of these phases may carry its own `confine` table, which replaces the campaign's entry for each host it names; `av2 = {}` there runs that phase unconfined. A score phase refuses the key. The load refuses an unknown key, a host not in `hosts`, and a malformed or zero value.
+`cpus` is a `taskset -c` list (`"0-15"`, `"0-7,16-23"`; no strides) and `memory_max` a systemd size (a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix, or a percentage such as `"50%"`). Either may be given alone. The tick then launches the runner as `systemd-run --user --scope -q --collect --unit peredur-<entry>-p<phase> -p MemoryMax=24G -p MemorySwapMax=0 taskset -c 0-15 python3 scripts/run_experiments.py …`, with only the parts whose key is set, so the cap covers the runner and every engine process under it with no swap. A host without the key launches exactly as before. Compare, fingerprint, pool and reduce phases are confined the same way, so a compare pass can share a host; their `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py` or, for a reduce phase, its rsync, `pooled_reduce.py` and `joint_measures.py` take the runner's place in the command. Any of these phases may carry its own flat `confine` table, which replaces the host's on whichever host runs it; `confine = {}` runs that phase unconfined. A score phase refuses the key. The load refuses an unknown key and a malformed or zero value. `enqueue` freezes the host's confine into the entry.
 
 The CPU set goes through `taskset`, not `-p AllowedCPUs=`, because the lab hosts' user systemd managers have no cpuset controller: `AllowedCPUs` is accepted and silently ignored there, and the runner still sees every CPU.
 
@@ -413,7 +421,8 @@ Either `results` or a profile (the phase's own, or the campaign's) must be
 present. Every budget defaults to `score_campaign.DEFAULTS` and is stated on
 the scorer's command line whatever the declaration said, so the manifest the
 host writes records the declaration's values. `hosts` narrows a score phase
-as it narrows a run phase, and each host scores its own seeds alone.
+as it narrows a run phase in a declaration with a hosts table, and each host
+scores its own seeds alone.
 
 A `compare` phase runs `compare` over a pair list planned in advance, through
 `compare_pairs.py`. It is not seed-split: each host runs the pair file its own
@@ -422,8 +431,6 @@ key not shown here. `{host}` in `pairs` or `out` becomes the host's name, and
 either path may be absolute or relative to the checkout:
 
 ```toml
-hosts = { av1 = "", av2 = "", av3 = "" }   # "" = no seeds on that host
-
 [[phases]]
 name = "subsumption"                      # default: compare
 kind = "compare"
@@ -433,13 +440,14 @@ jobs = 28              # pairs in flight
 black_timeout = 300    # compare --timeout, per solver call
 wall_timeout = 700     # outer timeout per pair
 vmem_kb = 8000000      # ulimit -v per pair
-hosts = ["av1", "av3"] # optional; an array of host names, not a seed table
+hosts = ["av1", "av3"] # optional; an array of host names from the hosts file
 ```
 
-The empty string is accepted only at the campaign level, and only where every
-seeded phase gives that host its own range; a run or score phase that would
-fall back on `""` is refused. The budgets default to `compare_pairs.DEFAULTS`
+A campaign of compare phases alone declares no seeds and runs on the hosts
+`enqueue --host` names. The budgets default to `compare_pairs.DEFAULTS`
 and are stated on the command line, as a score phase's are.
+
+A declaration written before the hosts file binds seeds to hosts by name instead, with `hosts = { av2 = "0-99", av3 = "100-199" }` at the top level, a host-keyed `confine = { av2 = { cpus = "0-15" } }`, and an optional `hosts` table per phase. It loads and runs as before, provided the hosts file names every host it uses; mixing that table with `seeds` keys is refused by name. The rest of this paragraph and the next describe that form.
 
 A phase's own `hosts` table overrides the campaign-level split for that phase
 alone, and may only narrow it — every host it names must already be declared at
@@ -469,10 +477,12 @@ provides. On Python 3.10 it falls back to the `tomli` package.
 ### Staging the hosts
 
 ```sh
-python scripts/campaign.py stage 2026-11-05-fretish-order --dry-run   # probe only
-python scripts/campaign.py stage 2026-11-05-fretish-order
-python scripts/campaign.py stage 2026-11-05-fretish-order --force     # asks before it does
+python scripts/campaign.py stage 2026-11-05-fretish-order --host av2 --host av3 --dry-run   # probe only
+python scripts/campaign.py stage 2026-11-05-fretish-order --host av2 --host av3
+python scripts/campaign.py stage 2026-11-05-fretish-order --host av2 --force     # asks before it does
 ```
+
+`--host` may be repeated, and a declaration with no hosts table needs at least one. For a declaration with a hosts table it narrows the hosts the table names.
 
 Pushes the branch, then per host fetches it, checks it out at the pushed commit,
 runs the build command, runs the `configs` command and checks the configs
@@ -491,9 +501,7 @@ stage also refuses a checkout ahead of the pushed commit.
 
 ### Launching
 
-A campaign is launched by `enqueue`, described under the queue below.
-`enqueue` accepts no seed range: it reads the split from `campaign.toml`, which
-is the only place it is written down. A score phase runs like any other phase,
+A campaign is launched by `enqueue`, described under the queue below. `enqueue` takes no seed range except through `--split`: it splits the seeds `campaign.toml` declares over the hosts it is given, and records the split in `experiments/<name>/assignment.toml`. A score phase runs like any other phase,
 as a `score_campaign.py` command over the same seeds, and a compare phase as a
 `compare_pairs.py` command over that host's pair list; `tick --dry-run` prints
 both.
@@ -652,8 +660,10 @@ per-run radii. `--jobs` runs the (subject, contrast) tasks in parallel.
 ### The queue
 
 ```sh
-python scripts/campaign.py enqueue 2026-11-05-fretish-order   # one entry per host
-python scripts/campaign.py queue                        # every host, read-only
+python scripts/campaign.py enqueue 2026-11-05-fretish-order --host av2 --host av3   # one entry per host
+python scripts/campaign.py enqueue 2026-11-05-fretish-order --host av2 --host av3 --split av2=0-49,av3=50-199
+python scripts/campaign.py enqueue 2026-11-05-fretish-order --host av2 --host av3 --dry-run   # print the split only
+python scripts/campaign.py queue                        # every host in the hosts file, read-only
 python scripts/campaign.py cron --host av2 --print      # the crontab line
 python scripts/campaign.py requeue --host av2 001-2026-11-05-fretish-order.toml
 ```
@@ -668,6 +678,8 @@ are `queued`, `running`, `done` and `failed`; a failed phase costs an attempt
 and the entry stops at the cap (`--max-attempts`, three by default) with the
 reason in `last_error`, rather than being retried for ever. `cron --print`
 prints the line and installs nothing.
+
+`enqueue` cuts the seeds of every run and score phase into contiguous, near-equal blocks, one per `--host` in the order given. `--split HOST=RANGE,...` states the blocks instead; a part with no `=` continues the host before it. One seed goes to one host across every phase, so a seed is run and scored together. Overlaps, gaps, seeds no phase declares, a `--split` naming other hosts than `--host`, and a host left with no seed are refused. `enqueue` prints the split, freezes each host's share into its entry as `phase_seeds` with the host's address and confine, and appends it to `experiments/<name>/assignment.toml`, which is tracked: commit it beside `campaign.toml`. A declaration with a hosts table takes its split from there, and `--host` narrows it.
 
 `enqueue` pushes the campaign's branch to origin and freezes its commit and its
 build command into the entry, beside the seed ranges it already froze. A tick
@@ -695,17 +707,26 @@ only where the two commits differ under `scripts/`; a campaign that merely sits
 on another branch of the same scripts runs its phase in the staging tick as
 before.
 
+### Moving seeds to another host
+
+```sh
+python scripts/campaign.py reassign 2026-11-05-fretish-order --from av2 --to av3 --dry-run
+python scripts/campaign.py reassign 2026-11-05-fretish-order --from av2 --to av3
+```
+
+`reassign` puts the seeds `--from` had not finished into a new entry on `--to`, at the old entry's commit. When `--from` answers, its live entries for the campaign are cancelled and each seed of the phase it was on is checked, a run phase by the runner's `--dry-run` plan for that seed and a score phase by its run directories against its curves. When `--from` cannot be reached, every seed of its recorded share moves, and the command says so. `--from` need not be in the hosts file, so a host that has left it can still be moved off. The new entry skips the phases that are not split by seed. The move is appended to `assignment.toml`; commit it, since `collect` reads it. `--max-attempts` sets the new entry's cap, and `--dry-run` prints the move and cancels and writes nothing.
+
 ### Polling a running campaign
 
 ```sh
-python scripts/campaign.py status                   # every host, plus this checkout
-python scripts/campaign.py status --host av3        # one host (av2, av3 or local)
+python scripts/campaign.py status                   # every host in the hosts file, plus this checkout
+python scripts/campaign.py status --host av3        # one host from the hosts file, or local
 python scripts/campaign.py status --campaign fretish-order   # one profile
 python scripts/campaign.py status --json            # machine-readable
 python scripts/campaign.py status --all             # include older manifests
 ```
 
-A read-only poll of av2, av3 and the local checkout, taking about a second. It
+A read-only poll of every host in the hosts file and the local checkout, taking about a second. It
 prints two tables. The first is the checkout each host is sitting on — branch,
 head, whether the working tree is clean, and which runner or engine processes
 are alive. The second is one row per campaign: rows done against rows planned,
@@ -826,6 +847,8 @@ python scripts/campaign.py collect --profile fretish-order --no-results
 python scripts/campaign.py collect --curves curves-rematch --dry-run
 python scripts/campaign.py collect --curves curves-rematch
 ```
+
+With no `--host`, `collect` pulls from every host in the hosts file. It also applies every move recorded in an `assignment.toml`: from the old host's copy it drops the rows (or, with `--curves`, the curves) of the seeds moved away from it, lets the new host's rows replace local rows of the same keys, and prints both counts.
 
 `collect --curves NAME` is the score phase's half and reads none of
 `--profile`, `--csv` or `--results-dir`. It pulls each host's
