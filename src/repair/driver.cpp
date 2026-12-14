@@ -34,12 +34,14 @@
 #include "psp/ordered_language.hpp"
 #include "psp/pipeline.hpp"
 #include "psp/specification.hpp"
+#include "repair_file.hpp"
 #include "repair_steps.hpp"
 #include "reports.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
 #include "runner/spot.hpp"
 #include "serialisation.hpp"
+#include "structured_slots.hpp"
 #include "tlsf/pipeline.hpp"
 
 namespace {
@@ -212,6 +214,12 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
                     return jobj.dump(2) + "\n";
                 },
                 budget, stream.get());
+        // Each repair's slots, read against original.slots.tsv offline.
+        open_repair_file(output_dir + "/original.slots.tsv")
+            << write_structured_slots(original_spec);
+        accumulator.with_sidecar(".slots.tsv", [](const Specification& spec) {
+            return write_structured_slots(spec);
+        });
         SearchResult<Specification> evolved = run_generations(
             cfg, std::move(population), fitness_function, filter_functions,
             random_source, accumulator, budget, &original_spec);
@@ -308,6 +316,13 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
             make_repair_accumulator<psp::Specification>(
                 output_dir, ".psp", psp::write_specification, budget,
                 stream.get());
+        // As on FRETISH.
+        open_repair_file(output_dir + "/original.slots.tsv")
+            << write_structured_slots(original_spec);
+        accumulator.with_sidecar(".slots.tsv",
+                                 [](const psp::Specification& spec) {
+                                     return write_structured_slots(spec);
+                                 });
         SearchResult<psp::Specification> evolved = run_generations(
             cfg, std::move(population), fitness_function, filter_functions,
             random_source, accumulator, budget, &original_spec);
