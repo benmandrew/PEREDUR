@@ -22,6 +22,10 @@ next time this script runs. It reads:
   `<stem>/spec.{json,tlsf}`, so one Spectra file has one id in every language.
 - `examples/*-seeded/selected.txt` and each subject's `seed.json`: the seeded
   mutants, with the path of their base.
+- `examples/*-seeded/bases.tsv`, its `.spectra` rows alone: the Spectra
+  seeded bases, with the label and `realize` verdict of
+  `examples/spectra-syntech/manifest.csv` and their `gar` constraints. A
+  TLSF, FRETISH or PSP base enters from its own source instead.
 - The other directories under `examples/` that hold a `spec.*`, classed by the
   tables below (the AuRUS corpus, the FRET case studies, and the
   specifications written for this project). A directory none of them names is
@@ -41,7 +45,10 @@ Roles (EVALUATION.md, "Roles"):
   reach corpus is every unrealisable entry: subjects, candidates and reach.
 - `seeded-base`: a realisable entry that `realize` decides within 10 s, with
   2 to 20 live guarantee-side conjuncts; a checked translation of one is a
-  seeded base in its own language.
+  seeded base in its own language when it too has 2 to 20 guarantees that are
+  neither fixed nor unweakenable and its `checks.csv` verdict, if any, is
+  realizable. A Spectra seeded base is a SYNTECH17 file labelled and found
+  realisable, with 2 to 20 `gar` constraints, whatever its time.
 - `seeded-mutant`: a selected subject of a seeded corpus whose base is a
   seeded base.
 - `excluded`, with the reason in `reason`.
@@ -71,7 +78,8 @@ FIELDS = [
     "verdict", "seconds", "guarantee_slots", "base_seconds", "full_seconds",
     "translation_of", "check", "base", "translate", "role", "reason",
 ]
-LANGUAGE_OF = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp"}
+LANGUAGE_OF = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp",
+               ".spectra": "spectra"}
 ROLES = ("subject", "candidate", "reach", "seeded-base", "seeded-mutant",
          "excluded")
 
@@ -341,8 +349,24 @@ def read_translations(root):
                     lang = corpus_language(corpus)
                 out.append(row(id=c["spec"], language=lang,
                                path=rel(root, p) if p.exists() else "",
-                               check=check_class(c), _kind="translation"))
+                               check=check_class(c),
+                               verdict=c.get("verdict", ""),
+                               _kind="translation",
+                               _live=live_guarantees(p)))
     return out
+
+
+def live_guarantees(path):
+    """The guarantees of a FRETISH or PSP file that are neither fixed nor
+    unweakenable; None when it has no list of guarantees."""
+    try:
+        spec = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(spec, dict) or "guarantees" not in spec:
+        return None
+    return sum("fixed" not in g and g.get("weakenable", True) is not False
+               for g in spec["guarantees"])
 
 
 # A PSP `checks.csv` names its check mechanism where the FRETISH one names a
@@ -452,6 +476,64 @@ def read_seeded(root):
     return out
 
 
+GAR = re.compile(r"\b(?:gar|guarantee)\b[^;]*;")
+
+
+def spectra_gars(text):
+    """The `gar` constraints of a Spectra file, outside comments and
+    strings (scripts/seed_corpus.py's count)."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r"(//|--)[^\n]*", " ", text)
+    text = re.sub(r'"[^"\n]*"', " ", text)
+    return len(GAR.findall(text))
+
+
+def read_spectra_bases(root):
+    """The Spectra seeded bases: the `.spectra` rows of every
+    `examples/*-seeded/bases.tsv`, once each."""
+    syntech = root / "examples" / "spectra-syntech"
+    manifest = {}
+    if (syntech / "manifest.csv").is_file():
+        with (syntech / "manifest.csv").open(newline="") as fh:
+            manifest = {r["file"]: r for r in csv.DictReader(fh)}
+    out, seen = [], set()
+    for listing in sorted((root / "examples").glob("*-seeded/bases.tsv")):
+        lines = [ln for ln in listing.read_text().splitlines()
+                 if ln.strip() and not ln.startswith("#")]
+        for b in csv.DictReader(lines, delimiter="\t"):
+            if not b["path"].endswith(".spectra") or b["path"] in seen:
+                continue
+            seen.add(b["path"])
+            path = root / b["path"]
+            key = path.relative_to(syntech).as_posix() \
+                if path.is_relative_to(syntech) else ""
+            m = manifest.get(key, {})
+            out.append(row(
+                id=b["id"], language="spectra", path=b["path"],
+                source="spectra:" + key.split("/")[0] if key else b["source"],
+                source_file=key, cluster=b["cluster"],
+                tag=m.get("label", ""), verdict=m.get("verdict", ""),
+                seconds=m.get("seconds", ""),
+                guarantee_slots=str(spectra_gars(path.read_text()))
+                if path.is_file() else "",
+                _kind="spectra-base"))
+    return out
+
+
+def spectra_base_role(r):
+    if not r["source_file"].startswith("SYNTECH17/"):
+        return "excluded", "not a SYNTECH17 file"
+    if r["tag"] != "realizable":
+        return "excluded", f"labelled {r['tag'] or 'nothing'}"
+    if r["verdict"] != "realizable":
+        return "excluded", f"realize: {r['verdict'] or 'no verdict'}"
+    n = number(r["guarantee_slots"])
+    lo, hi = BASE_CONJUNCTS
+    if n is None or not lo <= n <= hi:
+        return "excluded", f"not {lo} to {hi} gar constraints"
+    return "seeded-base", ""
+
+
 def read_probe(root):
     path = root / "examples" / "registry-probe.csv"
     if not path.is_file():
@@ -509,6 +591,24 @@ def base_role(r, conjuncts):
     return "seeded-base", ""
 
 
+def translated_base_role(r, src):
+    """The role of a checked translation of a realisable source."""
+    if src["role"] != "seeded-base":
+        return "excluded", f"source: {src['reason']}"
+    verdict = r["verdict"].lower()
+    if verdict and verdict not in ("realizable", "realisable"):
+        return "excluded", f"translation: {verdict}"
+    live = r.get("_live")
+    lo, hi = BASE_CONJUNCTS
+    if live is not None and live < lo:
+        return "excluded", (f"fewer than {lo} weakenable "
+                            f"{r['language']} guarantees")
+    if live is not None and live > hi:
+        return "excluded", (f"more than {hi} weakenable "
+                            f"{r['language']} guarantees")
+    return "seeded-base", ""
+
+
 def assign_roles(rows):
     tlsf = {}
     for r in rows:
@@ -527,6 +627,8 @@ def assign_roles(rows):
         elif kind == "real":
             r["role"], r["reason"] = base_role(
                 r, r.get("_conjuncts") or r["guarantee_slots"])
+        elif kind == "spectra-base":
+            r["role"], r["reason"] = spectra_base_role(r)
 
     # A translation takes the cluster, tag and source of its TLSF source, and
     # its role from the source's: an unchecked translation is excluded.
@@ -546,9 +648,7 @@ def assign_roles(rows):
             r["role"] = "excluded"
             r["reason"] = f"translation check: {r['check'] or 'none'}"
         elif src["_kind"] == "real":
-            ok = src["role"] == "seeded-base"
-            r["role"] = "seeded-base" if ok else "excluded"
-            r["reason"] = "" if ok else f"source: {src['reason']}"
+            r["role"], r["reason"] = translated_base_role(r, src)
         else:
             if r["check"] != "equivalent-after-lift" and not r["verdict"]:
                 r["verdict"] = src["verdict"]
@@ -585,7 +685,8 @@ def assign_roles(rows):
 def build(root):
     syntcomp, release = read_release(root)
     rows = (syntcomp + read_examples(root, release) + read_translations(root)
-            + read_spectra(root) + read_seeded(root))
+            + read_spectra(root) + read_seeded(root)
+            + read_spectra_bases(root))
     probe = read_probe(root)
     for r in rows:
         p = probe.get(r["path"]) if r["path"] else None

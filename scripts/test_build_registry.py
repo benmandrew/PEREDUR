@@ -223,6 +223,103 @@ def test_seeded_mutants_follow_their_base():
     assert own["reason"] == B.RULE1
 
 
+def translated_bases(root):
+    """A realisable-base translation corpus: one in range, and one of a base
+    too slow to be seeded."""
+    ex = root / "examples"
+    real = ex / "syntcomp-real-fret"
+    two = {"guarantees": [{"response": "a"}, {"response": "b"},
+                          {"fixed": "G a"}]}
+    write(real / "base-a" / "spec.json", json.dumps(two))
+    write(real / "slow" / "spec.json", json.dumps(two))
+    write(real / "checks.csv", "spec,class,verdict,detail\n"
+          "base-a,equivalent,realizable,\nslow,equivalent,realizable,\n")
+    write(ex / "syntcomp26" / "lowered" / "base-c.tlsf", "spec\n")
+    write(ex / "syntcomp26" / "lowered" / "base-d.tlsf", "spec\n")
+
+
+def test_translated_bases():
+    def extra(root):
+        translated_bases(root)
+        ex = root / "examples"
+        rel = ex / "syntcomp26" / "release.csv"
+        with rel.open("a", newline="") as fh:
+            w = csv.DictWriter(fh, RELEASE_FIELDS, restval="")
+            for id_ in ("base-c", "base-d"):
+                w.writerow(release_row(id_, "realizable", "REALIZABLE", "0.5",
+                                       lowered=f"lowered/{id_}.tlsf"))
+        real = ex / "syntcomp-real-fret"
+        write(real / "base-c" / "spec.json", json.dumps(
+            {"guarantees": [{"response": "a"}, {"fixed": "G a"}]}))
+        write(real / "base-d" / "spec.json", json.dumps(
+            {"guarantees": [{"response": "a"}, {"response": "b"}]}))
+        with (real / "checks.csv").open("a") as fh:
+            fh.write("base-c,equivalent,realizable,\n"
+                     "base-d,equivalent-after-lift,unrealizable,\n")
+    rows = built(extra)
+    real = "examples/syntcomp-real-fret/"
+    assert get(rows, "fretish", real + "base-a/spec.json")["role"] == \
+        "seeded-base"
+    assert get(rows, "fretish", real + "slow/spec.json")["reason"] == \
+        "source: realisable in more than 10 s"
+    assert get(rows, "fretish", real + "base-c/spec.json")["reason"] == \
+        "fewer than 2 weakenable fretish guarantees"
+    d = get(rows, "fretish", real + "base-d/spec.json")
+    assert (d["role"], d["reason"], d["verdict"]) == \
+        ("excluded", "translation: unrealizable", "unrealizable")
+
+
+GAR_SPEC = """module m
+env boolean req; // gar G req; in a comment
+sys boolean grant;
+asm GF req;
+gar G req -> next(grant);
+/* gar G grant; */
+guarantee GF grant;
+"""
+
+
+def test_spectra_seeded():
+    def extra(root):
+        ex = root / "examples"
+        syntech = ex / "spectra-syntech"
+        write(syntech / "manifest.csv", "file,label,verdict,seconds\n"
+              "SYNTECH17/all_realizable/Car_1.spectra,realizable,"
+              "realizable,50\n"
+              "SYNTECH17/all_realizable/Car_2.spectra,realizable,"
+              "undecided,\n")
+        for name in ("Car_1", "Car_2"):
+            write(syntech / "SYNTECH17" / "all_realizable" /
+                  f"{name}.spectra", GAR_SPEC)
+        lines = "id\tpath\tcluster\tsource\n" + "".join(
+            f"st-{n}\texamples/spectra-syntech/SYNTECH17/all_realizable/"
+            f"{n}.spectra\tCar\tspecs\n" for n in ("Car_1", "Car_2"))
+        write(ex / "spectra-seeded" / "bases.tsv", "# bases\n" + lines)
+        for stratum, base in (("spectra-seeded", "Car_1"),
+                              ("spectra-assumption-seeded", "Car_2")):
+            d = ex / stratum / "subjects" / f"st-{base}__m0"
+            write(d / "spec.spectra", GAR_SPEC)
+            write(d / "seed.json", json.dumps(
+                {"base_path": "examples/spectra-syntech/SYNTECH17/"
+                 f"all_realizable/{base}.spectra", "cluster": "Car"}))
+            write(ex / stratum / "selected.txt", f"st-{base}__m0\n")
+    rows = built(extra)
+    base = get(rows, "spectra", "examples/spectra-syntech/SYNTECH17/"
+               "all_realizable/Car_1.spectra")
+    assert (base["role"], base["guarantee_slots"], base["source"]) == \
+        ("seeded-base", "2", "spectra:SYNTECH17"), base
+    assert get(rows, "spectra", "examples/spectra-syntech/SYNTECH17/"
+               "all_realizable/Car_2.spectra")["reason"] == \
+        "realize: undecided"
+    good = get(rows, "spectra", "examples/spectra-seeded/subjects/"
+               "st-Car_1__m0/spec.spectra")
+    assert (good["role"], good["source"]) == \
+        ("seeded-mutant", "seeded:spectra-seeded")
+    assert get(rows, "spectra", "examples/spectra-assumption-seeded/"
+               "subjects/st-Car_2__m0/spec.spectra")["reason"] == \
+        "base is not a seeded base"
+
+
 def test_probe_settles_candidates():
     def probe(root):
         write(root / "examples" / "registry-probe.csv",
