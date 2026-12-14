@@ -3919,6 +3919,39 @@ corpora = ["subject"]
                   "cost"]),
           "the journal declares each measure the paper reports")
 
+    # ── AuRUS and PEREDUR seeds pair by host ──────────────────────────────────
+    #
+    # Wall time is paired by subject and seed, so an AuRUS phase's seed runs
+    # on the host that runs the same seed of the PEREDUR phase it is compared
+    # with. One seed -> host map serves every seeded phase, whatever the order
+    # of the hosts or an explicit --split.
+    names = [p["name"] for p in journal["phases"]]
+    for pair in (("subject", "aurus-subject"), ("seeded", "aurus-seeded"),
+                 ("reach", "aurus-reach")):
+        check_true(all(n in names for n in pair),
+                   f"the journal declares {pair[0]} and {pair[1]}: {names}")
+    for hosts, explicit in ((["av2", "av3"], None), (["av3", "av2"], None),
+                            (["av2", "av3"],
+                             C.parse_split_arg("av2=1,3,5,7,9,av3=0,2,4,6,8"))):
+        split = C.plan_split(journal, hosts, explicit)
+        owner: dict = {}
+        clash = []
+        for host, per_phase in split.items():
+            for name, seeds in zip(names, per_phase):
+                for seed in seeds:
+                    if owner.setdefault(seed, host) != host:
+                        clash.append((name, seed, host, owner[seed]))
+        check(clash, [], f"every phase runs a seed on one host ({hosts}, "
+                         f"{'--split' if explicit else 'default'})")
+        for run, aurus in (("subject", "aurus-subject"),
+                           ("seeded", "aurus-seeded"),
+                           ("reach", "aurus-reach")):
+            for host in hosts:
+                got = split[host][names.index(aurus)]
+                want = split[host][names.index(run)]
+                check_true(set(got) <= set(want),
+                           f"{aurus} on {host} runs seeds {got}, all of "
+                           f"which {run} runs there too ({want})")
 finally:
     shutil.rmtree(measures_root, ignore_errors=True)
     shutil.rmtree(HOSTS_DIR, ignore_errors=True)
