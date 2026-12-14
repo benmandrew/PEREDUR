@@ -888,7 +888,7 @@ python3 scripts/archive_campaign.py backup --verify /backups/<campaign>/<stamp>
 # After collect: vendor the scripts and write PROVENANCE.json
 python3 scripts/archive_campaign.py close experiments/<campaign> \
     --collected experiments/results-x.csv --collected experiments/results-x \
-    [--plan plan-av2.txt --plan plan-av3.txt | --planned 1200] [--allow-mixed-commits] [--force]
+    [--plan results-x-plan-av2.csv --plan results-x-plan-av3.csv | --planned 1200] [--allow-mixed-commits] [--force]
 python3 scripts/archive_campaign.py close --check experiments/<campaign> [--no-outputs]
 ```
 

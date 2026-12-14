@@ -79,6 +79,17 @@ check(plan[0], (("nsga2-apportion",), "O", "directed", "fsm", 0),
 check(plan[2][:3], (("nsga2-apportion", "wkoff"), "O", "base_x"),
       "a level name keeps its underscores and the factor path splits")
 check(len(plan), 3, "the Plan: summary line is not a planned row")
+plan_csv = A.parse_plan(
+    "sweep,level_name,selection,weakening,metric,repair_mode,spec,seed\n"
+    "J,base,weighted,wkoff,log,base,fsm,3\n"
+    "J,base,weighted,wkoff,log,base,fsm,3\n")
+check(plan_csv, [(("weighted", "wkoff", "log", "base"), "J", "base", "fsm", 3)],
+      "a launch's plan CSV reads every factor and drops a repeated row")
+check(A.row_matches_plan({"sweep": "J", "level_name": "base", "spec": "fsm",
+                          "seed": "3", "selection": "weighted",
+                          "weakening": "wkoff", "metric": "log",
+                          "repair_mode": "base"}, plan_csv[0]),
+      True, "a collected row matches its plan-CSV row")
 
 
 # ── backup ───────────────────────────────────────────────────────────────────

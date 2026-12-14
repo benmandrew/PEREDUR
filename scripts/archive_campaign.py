@@ -8,7 +8,7 @@ Usage:
     python scripts/archive_campaign.py backup --verify /data/backups/<campaign>/<stamp>
     python scripts/archive_campaign.py close experiments/<campaign> \\
         --collected experiments/results-x.csv --collected experiments/results-x \\
-        [--plan dry-run.txt | --planned N] [--allow-mixed-commits] [--force]
+        [--plan PLAN.csv|dry-run.txt | --planned N] [--allow-mixed-commits] [--force]
     python scripts/archive_campaign.py close --check experiments/<campaign>
 
 `backup` copies each source into a new dated snapshot under
@@ -36,6 +36,7 @@ import csv
 import datetime as dt
 import fcntl
 import hashlib
+import io
 import json
 import os
 import re
@@ -479,9 +480,22 @@ PLAN_LINE = re.compile(r"^\s+(\S+)/sweep_([^_\s]+)_(\S+)\s+spec=(\S+)\s+"
                        r"seed=(\d+)")
 
 
+PLAN_CSV_FACTORS = ("selection", "weakening", "metric", "repair_mode")
+
+
 def parse_plan(text: str) -> list:
-    """`run_experiments.py --dry-run` output -> [(factors, sweep, level, spec,
-    seed)], one per planned result row (an aliased row is a row)."""
+    """A plan -> [(factors, sweep, level, spec, seed)], one per planned result
+    row (an aliased row is a row).
+
+    Reads either the `<stem>-plan-<host>.csv` a launch writes beside its
+    manifest or `run_experiments.py --dry-run` output. The plan CSV names
+    every factor, so its rows match on all four.
+    """
+    if text.startswith("sweep,level_name,"):
+        rows = csv.DictReader(io.StringIO(text))
+        return list(dict.fromkeys(
+            (tuple(r[c] for c in PLAN_CSV_FACTORS), r["sweep"],
+             r["level_name"], r["spec"], int(r["seed"])) for r in rows))
     plan = []
     for line in text.splitlines():
         m = PLAN_LINE.match(line)
@@ -787,8 +801,10 @@ def cmd_close(args) -> int:
     if len(set(csv_names)) != len(csv_names):
         raise ArchiveError("two collected results CSVs share a name; collect "
                            "one merged CSV per profile")
-    # One plan file per host; the hosts' seeds are disjoint, so they join.
-    plans = {k: [item for f in v for item in parse_plan(Path(f).read_text())]
+    # One plan file per host and launch. A relaunch after a reassignment
+    # plans some rows on two hosts, so the union drops repeats.
+    plans = {k: list(dict.fromkeys(item for f in v
+                                   for item in parse_plan(Path(f).read_text())))
              for k, v in parse_plan_args(args.plan, csv_names).items()}
     planned = {k: sum(int(n) for n in v)
                for k, v in parse_plan_args(args.planned, csv_names).items()}
