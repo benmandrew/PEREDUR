@@ -238,27 +238,13 @@ Requirement crossover_requirements(const Requirement& first_parent,
 
 namespace {
 
-// The slots of @p requirements crossover may read or write: a deleted
-// requirement is content its parent has thrown away, and a non-weakenable one
-// is locked, never changed and never acting as a crossover source.
-std::vector<std::size_t> crossover_slots(
-    const std::vector<Requirement>& requirements) {
-    std::vector<std::size_t> slots;
-    for (std::size_t i = 0; i < requirements.size(); ++i) {
-        if (requirements[i].m_weakenable && !requirements[i].m_removed) {
-            slots.push_back(i);
-        }
-    }
-    return slots;
-}
-
 // AuRUS recombines a side by drawing one conjunct from each parent — from
 // anywhere in either list — merging that pair, and leaving the rest of the
 // first parent's side alone. The donor is unrelated to the slot it lands in,
 // which is the whole point: a subformula of guarantee 3 can graft into
-// guarantee 0. Recombining every slot against the same index, as this did
-// until now, confines each graft to the pair of requirements that already
-// occupy the same position and can never move material between them.
+// guarantee 0. Recombining every slot against the same index would confine
+// each graft to the pair of requirements that already occupy the same
+// position, and could never move material between them.
 //
 // AuRUS removes the target conjunct and appends the merged one, which
 // reorders the side and shortens it when the merge fails. PEREDUR writes the
@@ -270,20 +256,19 @@ std::vector<std::size_t> crossover_slots(
 std::vector<Requirement> crossover_req_lists(
     const std::vector<Requirement>& first,
     const std::vector<Requirement>& second, const RandomSource& random_source) {
-    std::vector<Requirement> offspring = first;
-    const std::vector<std::size_t> targets = crossover_slots(first);
-    const std::vector<std::size_t> donors = crossover_slots(second);
-    if (targets.empty() || donors.empty()) {
-        return offspring;
-    }
-    // Sequenced into locals: both draw, and argument evaluation order is
-    // unspecified.
-    const std::size_t target =
-        targets[random_source.next_index(targets.size())];
-    const std::size_t donor = donors[random_source.next_index(donors.size())];
-    offspring[target] =
-        crossover_requirements(first[target], second[donor], random_source);
-    return offspring;
+    // A deleted requirement is content its parent has thrown away, and a
+    // non-weakenable one is locked, never changed and never acting as a
+    // crossover source.
+    return crossover_one_pair(
+        first, second,
+        [](const Requirement& req) {
+            return req.m_weakenable && !req.m_removed;
+        },
+        [](const Requirement& target, const Requirement& donor,
+           const RandomSource& source) {
+            return crossover_requirements(target, donor, source);
+        },
+        random_source);
 }
 
 }  // namespace

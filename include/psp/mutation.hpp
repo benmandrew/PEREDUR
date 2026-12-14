@@ -97,14 +97,16 @@ Specification mutate_specification(
     const Config& cfg, const ParentContextT<Specification>* parent = nullptr,
     bool* stepped = nullptr);
 
-/// Crossover of @p first with @p second, field by field: one slot pair
-/// (assumption or guarantee, by index over the slots both have) and one
-/// field of it. The pattern takes the donor's (its count included), the
-/// count alone is swapped where both are one bounded pattern, the scope
-/// takes the donor's, and a formula field read on both sides is crossed with
-/// the FRETISH subformula graft. Fields the result reads and the target did
-/// not are taken from the donor. Returns @p first unchanged where the draw
-/// lands on a fixed, removed or unweakenable slot.
+/// Crossover of @p first with @p second, as the FRETISH
+/// crossover_specifications does it: for the assumptions and again for the
+/// guarantees, a target slot of @p first and a donor slot of @p second, drawn
+/// uniformly and independently over the live, weakenable, non-fixed slots, are
+/// crossed into the target slot (crossover_one_pair). Every field is crossed:
+/// the pattern, its count with it, and the scope are each taken from one
+/// parent on a coin, and each formula field the result reads is the FRETISH
+/// subformula graft (crossover_formula) of the two parents' fields, or the one
+/// parent's where only one has it. Returns @p first unchanged where the
+/// parents' atoms differ or the result loses a slot to deduplication.
 Specification crossover_specifications(const Specification& first,
                                        const Specification& second,
                                        const RandomSource& random_source);
