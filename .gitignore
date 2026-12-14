@@ -89,6 +89,14 @@ semantics.txt
 # rewrites their state, and a tracked file doing that leaves the checkout dirty,
 # which is what campaign.py stage refuses to touch.
 !/experiments/*/campaign.toml
+# A campaign's declared arms and the configs written from them
+# (scripts/arm_configs.py). Tracked so that what each arm ran is in the
+# repository at the commit the hosts check out, not regenerated on each host.
+!/experiments/*/arms.toml
+!/experiments/*/configs/
+/experiments/*/configs/**
+!/experiments/*/configs/**/
+!/experiments/*/configs/**/*.toml
 # Retrofitted copies of the drivers each campaign ran, recovered from history.
 # Same problem one level down: re-open descent into scripts/ before negating,
 # then re-exclude its contents so only the .py files come back.
