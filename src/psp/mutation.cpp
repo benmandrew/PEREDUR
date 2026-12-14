@@ -54,6 +54,12 @@ bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
     __builtin_unreachable();
 }
 
+// The fields a mutation draws among: the pattern, the scope and the count,
+// then the six formula fields in k_formula_fields' order.
+constexpr std::size_t k_first_formula_field = 3;
+constexpr std::size_t k_n_fields =
+    k_first_formula_field + k_formula_fields.size();
+
 // The six formula fields of a requirement, P, S, Q, R, T and Z, by value.
 using Fields = std::array<std::optional<Formula>, 6>;
 
@@ -450,50 +456,60 @@ Requirement mutate_requirement(const Requirement& req,
     Pattern pattern = req.m_pattern;
     PspScopeKind scope = req.m_scope;
     Fields values = fields_of(req);
-    if (cfg.psp.p_pattern > 0.0 &&
-        random_source.next_real() < cfg.psp.p_pattern) {
-        pattern = move_pattern(pattern, scope_class(scope), direction,
-                               pools.counts, random_source);
-        if (!(pattern == req.m_pattern)) {
-            PspMoveStats::n_pattern++;
-        }
-    }
-    // Read off the moved pattern: the scope order is a fact about the cell
-    // the requirement is now in.
-    if (cfg.psp.p_scope_kind > 0.0 &&
-        random_source.next_real() < cfg.psp.p_scope_kind) {
-        scope =
-            move_scope(scope, pattern_cell(pattern), direction, random_source);
-        if (scope != req.m_scope) {
-            PspMoveStats::n_scope++;
-        }
-    }
-    fit_fields(values, pattern, scope, pools.formulas, random_source);
-    if (cfg.psp.p_count > 0.0 && pattern_count(pattern).has_value() &&
-        random_source.next_real() < cfg.psp.p_count) {
-        const Pattern before = pattern;
-        pattern = move_count(pattern, direction, pools.counts, random_source);
-        if (!(pattern == before)) {
-            PspMoveStats::n_count++;
-        }
-    }
+    // One field, drawn by weight among the fields the requirement has: the
+    // pattern, the scope, the count of a bounded pattern, and each formula
+    // field the requirement reads where its pool has an atom. A field at
+    // weight 0 is left out before the draw, and with every weight at 0
+    // nothing is drawn.
+    std::array<double, k_n_fields> weights = {
+        cfg.psp.p_pattern, cfg.psp.p_scope_kind,
+        pattern_count(pattern).has_value() ? cfg.psp.p_count : 0.0};
     for (std::size_t idx = 0; idx < k_formula_fields.size(); ++idx) {
         const FormulaField field = k_formula_fields[idx];
-        const double rate = field_rate(cfg, field);
-        const std::optional<Formula>& value = values[idx];
-        if (rate <= 0.0 || !value.has_value() ||
-            random_source.next_real() >= rate) {
-            continue;
+        const bool rewritable = values[idx].has_value() &&
+                                !field_atoms(field, pattern, pools).empty();
+        weights[k_first_formula_field + idx] =
+            rewritable ? field_rate(cfg, field) : 0.0;
+    }
+    const std::optional<std::size_t> drawn =
+        draw_weighted(weights, random_source);
+    if (!drawn.has_value()) {
+        return req;
+    }
+    switch (*drawn) {
+        case 0:
+            pattern = move_pattern(pattern, scope_class(scope), direction,
+                                   pools.counts, random_source);
+            if (!(pattern == req.m_pattern)) {
+                PspMoveStats::n_pattern++;
+            }
+            fit_fields(values, pattern, scope, pools.formulas, random_source);
+            break;
+        case 1:
+            scope = move_scope(scope, pattern_cell(pattern), direction,
+                               random_source);
+            if (scope != req.m_scope) {
+                PspMoveStats::n_scope++;
+            }
+            fit_fields(values, pattern, scope, pools.formulas, random_source);
+            break;
+        case 2:
+            pattern =
+                move_count(pattern, direction, pools.counts, random_source);
+            if (!(pattern == req.m_pattern)) {
+                PspMoveStats::n_count++;
+            }
+            break;
+        default: {
+            const std::size_t idx = *drawn - k_first_formula_field;
+            const FormulaField field = k_formula_fields[idx];
+            values[idx] = rewrite_formula(
+                *values[idx], field_atoms(field, pattern, pools),
+                field_direction(field_polarity(field, pattern, scope),
+                                direction),
+                cfg, random_source, free_rewrite);
+            break;
         }
-        const std::vector<std::string>& atoms =
-            field_atoms(field, pattern, pools);
-        if (atoms.empty()) {
-            continue;
-        }
-        values[idx] = rewrite_formula(
-            *value, atoms,
-            field_direction(field_polarity(field, pattern, scope), direction),
-            cfg, random_source, free_rewrite);
     }
     return from_fields(pattern, scope, values, req.m_weakenable, req.m_removed);
 }

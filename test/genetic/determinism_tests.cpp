@@ -377,13 +377,13 @@ TEST(test_trace_hash_distinguishes_order_and_bounds) {
 }
 
 TEST(test_generation_draw_sequence_is_pinned) {
-    constexpr std::size_t k_expected_draws = 169;
+    constexpr std::size_t k_expected_draws = 181;
     // Re-pinned, with the population golden below, when golden_config() moved
     // from Nsga2Truncate to Nsga2Apportion: selection draws nothing, but it
     // picks the parents later generations breed from, so the stream moves.
     // Re-pinned with both population goldens when breeding moved mutation
     // before crossover and stopped drawing the parent as its own partner.
-    constexpr std::uint64_t k_expected_hash = 9566448338399902090ULL;
+    constexpr std::uint64_t k_expected_hash = 15182466148735686762ULL;
 
     const GoldenRun run = run_golden_evolution();
     const std::uint64_t hash = fnv1a(render_trace(*run.trace));
@@ -408,9 +408,8 @@ TEST(test_generation_draw_sequence_is_pinned) {
 //
 // One call rather than a whole evolution, because the evolution's draw count is
 // not monotone in the arm: a different condition type changes which offspring
-// deduplicate away, which changes how much later generations draw. Turning
-// p_condition_type on over the golden run reads 195 draws against 187, and
-// neither number says anything about whether the probability was read.
+// deduplicate away, which changes how much later generations draw, so the
+// count says nothing about whether the weight was read.
 TEST(test_new_arms_cost_no_draw_at_zero) {
     const Requirement req(Formula("a"), Formula("x"), timing::immediately(),
                           ConditionType::Trigger);
@@ -444,11 +443,13 @@ TEST(test_new_arms_cost_no_draw_at_zero) {
                std::to_string(count_draws(condition_type_on)) + " against " +
                std::to_string(baseline));
 
+    // The scope is then the only field with a weight, so the field draw
+    // takes it and the move draws its target as well.
     Config scope_on = off;
     scope_on.mutation.p_scope = 0.5;
-    expect(count_draws(scope_on) == baseline + 1,
-           "p_scope: the arm must cost exactly one draw when on and none at 0, "
-           "got " +
+    expect(count_draws(scope_on) == baseline + 2,
+           "p_scope: the field must cost the field draw and the move's draw "
+           "when on and nothing at 0, got " +
                std::to_string(count_draws(scope_on)) + " against " +
                std::to_string(baseline));
 
@@ -713,7 +714,7 @@ TEST(test_step_scaling_costs_no_draw_when_off) {
 }
 
 TEST(test_evolved_population_is_pinned) {
-    constexpr std::uint64_t k_expected_hash = 7248612125263491319ULL;
+    constexpr std::uint64_t k_expected_hash = 7034976755132597484ULL;
 
     const GoldenRun run = run_golden_evolution();
     const std::uint64_t hash = fnv1a(render_population(run.population));
@@ -734,7 +735,7 @@ TEST(test_evolved_population_is_pinned) {
 // from the build before maximality_removal existed, so it pins that the key,
 // off, changes neither.
 TEST(test_demotion_run_is_pinned_with_removal_off) {
-    constexpr std::uint64_t k_expected_hash = 18422555250773021779ULL;
+    constexpr std::uint64_t k_expected_hash = 14137262290141566466ULL;
 
     Config cfg = golden_config();
     cfg.genetic.maximality_demotion = true;

@@ -120,17 +120,20 @@ DEFAULTS: dict = {
     "weight_syntactic": 0.33,
     "weight_semantic": 0.33,
     "weight_status": 0.33,
+    # FRETISH only: the weights of the one field a mutation rewrites, drawn
+    # among the fields the requirement has. A field at 0 is never drawn.
     "p_trigger": 0.5,
     "p_response": 0.5,
     "p_timing": 0.15,
-    # FRETISH only: probability a mutation moves the condition type, and the
-    # scope, along its implication order. Emitted into [mutation] only when a
-    # sweep overrides them (see make_toml), so the standard grids stay
+    # FRETISH only: the weights of moving the condition type, and the scope,
+    # along its implication order. Emitted into [mutation] only when a sweep
+    # overrides them (see make_toml), so the standard grids stay
     # byte-identical; both are in VINTAGE_KEYS.
     "p_condition_type": 0.15,
     "p_scope": 0.15,
-    # FRETISH only: probability a mutation rewrites the stop of an until or
-    # before timing. Emitted into [mutation] only when a sweep overrides it.
+    # FRETISH only: the weight of rewriting the stop of an until or before
+    # timing, on a requirement that has one. Emitted into [mutation] only when
+    # a sweep overrides it.
     "p_stop": 0.15,
     # Probability a mutation appends a new environment (fairness) assumption
     # rather than rewriting an existing requirement/section. Emitted into

@@ -88,17 +88,17 @@ status_grading = "mrs"
 mrs_admission_order = "degree"
 
 [mutation]
-# Per-requirement probabilities of rewriting each part of a FRETISH requirement.
+# Weights of the parts of a FRETISH requirement in the draw of the one part a
+# mutation rewrites. A part at 0 is never drawn.
 p_trigger = 0.5
 p_response = 0.5
 p_timing = 0.15
-# FRETISH only, at p_timing's rate. p_scope needs the specification to declare a
-# mode to have anywhere to go. Set either to 0 to reproduce a run from before
-# 2026-09-11, when both defaulted off.
+# FRETISH only, at p_timing's weight. p_scope needs the specification to declare a
+# mode to have anywhere to go.
 p_condition_type = 0.15
 p_scope = 0.15
-# FRETISH only: rewrites the stop condition of an `until` or `before` timing,
-# and draws nothing on a requirement without one.
+# FRETISH only: the weight of the stop condition of an `until` or `before`
+# timing, left out of the draw on a requirement without one.
 p_stop = 0.15
 # Both modes: the share of rewrites that take the monotone form, moving a
 # formula along the implication order rather than rewriting it freely. On the
@@ -214,9 +214,10 @@ p_temporal = 0.2
 p_clone_assumption = 0.25
 
 [psp]
-# Per-requirement probabilities of the PSP arms. Pattern, scope and count move
-# along their orders; P, S, Q and R are rewritten along their polarity under
-# [mutation] p_monotone. An arm at 0 costs no draw.
+# Weights of the fields of a PSP requirement in the draw of the one field a
+# mutation rewrites. Pattern, scope and count move along their orders; P to Z
+# are rewritten along their polarity under [mutation] p_monotone. A field at 0
+# is never drawn.
 p_pattern = 0.15
 p_scope_kind = 0.15
 p_count = 0.15

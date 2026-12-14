@@ -4,6 +4,7 @@
 /// @brief Mutation operators for formulae, timing constraints, requirements,
 ///        and full specifications used in the genetic algorithm.
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +23,38 @@ struct MutationConfig;
 namespace psp {
 struct Specification;
 }  // namespace psp
+
+/// Draws an index of @p weights with probability proportional to its weight,
+/// or nothing where no weight is above 0. One `next_real`, and none where
+/// nothing can be drawn, so an entry at weight 0 is never drawn and costs no
+/// draw. A mutation draws the one field it rewrites this way.
+template <std::size_t N>
+std::optional<std::size_t> draw_weighted(const std::array<double, N>& weights,
+                                         const RandomSource& random_source) {
+    double total = 0.0;
+    std::optional<std::size_t> last;
+    for (std::size_t i = 0; i < N; ++i) {
+        if (weights[i] > 0.0) {
+            total += weights[i];
+            last = i;
+        }
+    }
+    if (!last.has_value()) {
+        return std::nullopt;
+    }
+    double remaining = random_source.next_real() * total;
+    for (std::size_t i = 0; i < N; ++i) {
+        if (weights[i] <= 0.0) {
+            continue;
+        }
+        remaining -= weights[i];
+        if (remaining < 0.0) {
+            return i;
+        }
+    }
+    // Rounding can leave a sliver past the last positive weight.
+    return last;
+}
 
 /// Draws a literal from @p pool: an atom drawn uniformly, negated on a coin
 /// flip. Two draws, in that order.
@@ -93,15 +126,18 @@ Timing mutate_timing(const Timing& timing, Direction direction, ScopeKind scope,
 /// @p timing_pool argument of mutate_timing.
 std::vector<Timing> collect_timing_pool(const Specification& specification);
 
-/// Mutates a requirement. Each of trigger, response, timing, condition type and
-/// scope is mutated independently with probabilities from @p cfg. Response
-/// atoms are drawn from @p atoms; trigger (condition) atoms are drawn only from
-/// @p condition_atoms, so that output atoms never leak into a trigger.
+/// Mutates one field of a requirement: the response, the trigger, the
+/// timing, the stop of an `until` or `before` timing (only where there is
+/// one), the condition type or the scope. The field is drawn with
+/// draw_weighted, weighted by `p_response`, `p_trigger`, `p_timing`,
+/// `p_stop`, `p_condition_type` and `p_scope` of @p cfg, so a field at weight
+/// 0 is never drawn and costs no draw. Response atoms are drawn from @p atoms;
+/// trigger (condition) and stop atoms only from @p condition_atoms, so that
+/// output atoms never leak into a trigger.
 ///
-/// The condition-type and scope arms move along an implication order, as the
-/// timing arm does, and both are off by default. Each reads its probability
-/// before touching @p random_source, so at 0 neither costs a draw and the
-/// breeding stream is byte-identical to the one before they existed.
+/// The timing, condition-type and scope moves follow an implication order in
+/// @p direction. The response, trigger and stop take a monotone rewrite in
+/// the matching direction under `p_monotone`, and a free one otherwise.
 ///
 /// @param requirement     The requirement to mutate
 /// @param atoms           Pool of atom names for response mutation

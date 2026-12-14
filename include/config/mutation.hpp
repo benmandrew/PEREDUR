@@ -10,27 +10,29 @@
 
 /// Mutation arms (`[mutation]`).
 struct MutationConfig {
+    /// FRETISH only: p_trigger, p_response, p_timing, p_condition_type,
+    /// p_scope and p_stop weight the draw of the one field a mutation
+    /// rewrites, among the fields the requirement has (draw_weighted). A field
+    /// at 0 is never drawn and costs no draw.
     double p_trigger = 0.5;
     double p_response = 0.5;
     double p_timing = 0.15;
-    /// FRETISH only: per-requirement probability of moving the condition type
-    /// along its implication order. Continual implies Trigger for every scope
+    /// FRETISH only: weight of moving the condition type along its
+    /// implication order. Continual implies Trigger for every scope
     /// and every timing, so strengthening picks Continual and weakening
     /// Trigger. The two coincide at `always` under a plain scope and at
     /// `eventually` under an `only` one, and differ strictly elsewhere.
     double p_condition_type = 0.15;
-    /// FRETISH only: per-requirement probability of moving the scope along its
-    /// implication order. That order depends on the timing and the condition
-    /// type, since a scope boundary relaxes a bounded obligation but tightens
-    /// an unbounded one; scope_edges in src/requirement.cpp holds the table. A
-    /// move onto a non-Global scope needs a declared mode.
+    /// FRETISH only: weight of moving the scope along its implication order.
+    /// That order depends on the timing and the condition type, since a scope
+    /// boundary relaxes a bounded obligation but tightens an unbounded one;
+    /// scope_edges in src/requirement.cpp holds the table. A move onto a
+    /// non-Global scope needs a declared mode.
     double p_scope = 0.15;
-    /// FRETISH only: per-requirement probability of rewriting the stop
-    /// condition of an `until` or `before` timing. The stop occurs positively
-    /// in `until` and negatively in `before`, so a directional rewrite moves it
-    /// the opposite way under `before`. The arm is read only on a requirement
-    /// holding a stop timing, before the RandomSource is touched, so it costs
-    /// no draw on a specification without one.
+    /// FRETISH only: weight of rewriting the stop condition of an `until` or
+    /// `before` timing. The stop occurs positively in `until` and negatively
+    /// in `before`, so a directional rewrite moves it the opposite way under
+    /// `before`. A requirement without a stop leaves it out of the draw.
     double p_stop = 0.15;
     /// Probability that a rewrite is a *monotone* one (monotone_rewrite,
     /// include/genetic/monotone.hpp), whose result is comparable to the formula
@@ -39,12 +41,13 @@ struct MutationConfig {
     ///
     /// On the TLSF path it is a third rewrite arm for a chosen section formula,
     /// offered ahead of the temporal and propositional ones, and the direction
-    /// is a fair coin. On the FRETISH path it is offered inside the p_response
-    /// and p_trigger arms, so it changes which rewrite fires and not how often
-    /// one does, and the direction is the requirement's own. The FRETISH arm
-    /// sits out a field whose polarity in the lowered requirement is not
-    /// determinate: a trigger's rising edge `(!c & Xc)` holds its condition at
-    /// both polarities, and `after n ticks` does the same to its response.
+    /// is a fair coin. On the FRETISH path it is offered inside the response,
+    /// trigger and stop rewrites, so it changes which rewrite fires and not
+    /// how often one does, and the direction is the requirement's own. The
+    /// FRETISH arm sits out a field whose polarity in the lowered requirement
+    /// is not determinate: a trigger's rising edge `(!c & Xc)` holds its
+    /// condition at both polarities, and `after n ticks` does the same to its
+    /// response.
     double p_monotone = 0.25;
     /// Shared by both modes: append a new environment assumption (over input
     /// atoms) rather than rewriting an existing requirement or formula. This
@@ -119,8 +122,8 @@ struct MutationConfig {
     bool flip_sideways = false;
     /// FRETISH only: how far the parent's status scales the choice between a
     /// large move and a single edge, in [0, 1]. Each large move's probability
-    /// (removing a guarantee, moving a timing off Always or Eventually, and
-    /// the jumps of a tick-count step) is multiplied by
+    /// or weight (removing a guarantee, moving a timing off Always or
+    /// Eventually, and the jumps of a tick-count step) is multiplied by
     /// `1 + step_scaling * (1 - 2 * status)`, so a parent far from realizable
     /// takes more of them and one near it fewer. A crossover offspring or a
     /// parent without a status is unscaled. At 0 nothing is read and the

@@ -777,6 +777,18 @@ bool moves_off_extreme(const Requirement& requirement, Direction direction) {
                : std::holds_alternative<timing::Always>(requirement.m_timing);
 }
 
+// The fields of a FRETISH requirement a mutation may draw, in the order of
+// their weights.
+enum class FretishField : std::uint8_t {
+    Response,
+    Trigger,
+    Timing,
+    Stop,
+    ConditionType,
+    Scope
+};
+constexpr std::size_t k_n_fretish_fields = 6;
+
 }  // namespace
 
 Requirement mutate_requirement_tracked(
@@ -787,65 +799,64 @@ Requirement mutate_requirement_tracked(
     const RandomSource& random_source, const MutationConfig& cfg,
     bool* free_rewrite, StepScale scale) {
     Requirement mutated = requirement;
-    // Under cfg.p_monotone these two rewrites move along the
-    // implication order and are direction-agnostic otherwise, rewriting the
-    // propositional structure freely and relying on the population filters to
-    // discard candidates that moved the wrong way. The key defaults to 0, so
-    // that is still what a run does unless it is turned on.
-    if (random_source.next_real() < cfg.p_response) {
-        mutated.m_response =
-            rewrite_field(requirement.m_response, atoms,
-                          response_direction(requirement, direction), cfg,
-                          random_source, free_rewrite);
+    // A timing moving off Always or Eventually is a large move, so under a
+    // step scale its weight scales.
+    const bool off_extreme = moves_off_extreme(requirement, direction);
+    const bool scaled_extreme = scale.m_factor.has_value() && off_extreme;
+    const double timing_weight =
+        scaled_extreme ? scaled_share(cfg.p_timing, *scale.m_factor)
+                       : cfg.p_timing;
+    const Formula* stop = timing_stop(requirement.m_timing);
+    // One field, drawn by weight among the fields the requirement has. A
+    // field at weight 0 is left out before the draw, and with every weight
+    // at 0 nothing is drawn.
+    const std::array<double, k_n_fretish_fields> weights = {
+        cfg.p_response,       cfg.p_trigger,
+        timing_weight,        stop != nullptr ? cfg.p_stop : 0.0,
+        cfg.p_condition_type, cfg.p_scope};
+    const std::optional<std::size_t> field =
+        draw_weighted(weights, random_source);
+    if (!field.has_value()) {
+        return mutated;
     }
-    if (random_source.next_real() < cfg.p_trigger) {
-        mutated.m_condition =
-            rewrite_field(requirement.m_condition, condition_atoms,
-                          condition_direction(requirement, direction), cfg,
-                          random_source, free_rewrite);
-    }
-    // The draw against the rate is the same one, scaled or not.
-    const bool scaled_extreme =
-        scale.m_factor.has_value() && moves_off_extreme(requirement, direction);
-    const double timing_rate = scaled_extreme
-                                   ? scaled_share(cfg.p_timing, *scale.m_factor)
-                                   : cfg.p_timing;
-    if (random_source.next_real() < timing_rate) {
-        if (scaled_extreme) {
-            StepScalingStats::n_large++;
-        } else if (moves_off_extreme(requirement, direction)) {
-            scale.tally_large();
-        }
-        mutated.m_timing = mutate_timing_scaled(
-            requirement.m_timing, direction, requirement.m_scope.m_kind,
-            timing_pool, random_source, scale);
-    }
-    // Read off the mutated timing, which the arm above may have just moved onto
-    // or off a stop. A requirement without one returns before the draw, so no
-    // current specification's breeding stream moves at any value of the key.
-    const Formula* stop = timing_stop(mutated.m_timing);
-    if (cfg.p_stop > 0.0 && stop != nullptr &&
-        random_source.next_real() < cfg.p_stop) {
-        mutated.m_timing = with_stop(
-            mutated.m_timing, rewrite_field(*stop, condition_atoms,
-                                            stop_direction(mutated, direction),
-                                            cfg, random_source, free_rewrite));
-    }
-    // Both arms test their probability before touching the RandomSource, so at
-    // the default of 0 neither costs a draw and the breeding stream is what it
-    // was before scopes existed -- the p_remove_guarantee discipline. The
-    // determinism goldens are recorded at that default and pin both keys.
-    if (cfg.p_condition_type > 0.0 &&
-        random_source.next_real() < cfg.p_condition_type) {
-        mutated.m_condition_type = mutate_condition_type(direction);
-    }
-    if (cfg.p_scope > 0.0 && random_source.next_real() < cfg.p_scope) {
-        // Read off the mutated timing and condition type, not the original's:
-        // the order table is a fact about the requirement being written, and an
-        // arm above may have just moved either of them.
-        mutated.m_scope =
-            move_scope(requirement.m_scope, direction, mutated.m_timing,
-                       mutated.m_condition_type, mode_pool, random_source);
+    switch (static_cast<FretishField>(*field)) {
+        case FretishField::Response:
+            mutated.m_response =
+                rewrite_field(requirement.m_response, atoms,
+                              response_direction(requirement, direction), cfg,
+                              random_source, free_rewrite);
+            break;
+        case FretishField::Trigger:
+            mutated.m_condition =
+                rewrite_field(requirement.m_condition, condition_atoms,
+                              condition_direction(requirement, direction), cfg,
+                              random_source, free_rewrite);
+            break;
+        case FretishField::Timing:
+            if (scaled_extreme) {
+                StepScalingStats::n_large++;
+            } else if (off_extreme) {
+                scale.tally_large();
+            }
+            mutated.m_timing = mutate_timing_scaled(
+                requirement.m_timing, direction, requirement.m_scope.m_kind,
+                timing_pool, random_source, scale);
+            break;
+        case FretishField::Stop:
+            mutated.m_timing =
+                with_stop(requirement.m_timing,
+                          rewrite_field(*stop, condition_atoms,
+                                        stop_direction(requirement, direction),
+                                        cfg, random_source, free_rewrite));
+            break;
+        case FretishField::ConditionType:
+            mutated.m_condition_type = mutate_condition_type(direction);
+            break;
+        case FretishField::Scope:
+            mutated.m_scope = move_scope(
+                requirement.m_scope, direction, requirement.m_timing,
+                requirement.m_condition_type, mode_pool, random_source);
+            break;
     }
     mutated.m_ltl = requirement_to_ltl(mutated);
     return mutated;
