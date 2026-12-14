@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import archive_campaign as A  # noqa: E402
+import archive_campaign as A
 
 FAILURES: list = []
 
@@ -199,7 +199,7 @@ status, out = run(["backup", bk_campaign, "--from", src, "--from", other,
 check(status, 2, f"two sources with one landing place are refused\n{out}")
 
 # A backup running already holds the lock: cron's next round leaves it be.
-import fcntl  # noqa: E402
+import fcntl
 
 n_before = len(snapshots(store, "2026-12-01-bk"))
 with open(store / "2026-12-01-bk" / ".lock", "w") as held:

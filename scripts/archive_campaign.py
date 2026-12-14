@@ -47,7 +47,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import merge_experiments as merge  # noqa: E402
+import merge_experiments as merge
 
 # tomllib arrived in Python 3.11, which the lab hosts have. tomli is the same
 # parser under its old name, for a workstation still on 3.10.
