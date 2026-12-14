@@ -1559,7 +1559,7 @@ POOL_PATH_KEYS = ("design", "subjects", "out")
 POOL_PHASE_KEYS = {"name", "kind", "hosts", "copy_from", "confine",
                    *POOL_PATH_KEYS}
 REDUCE_PATH_KEYS = ("design", "members", "outputs", "collected", "out")
-REDUCE_FLAG_KEYS = ("pooled_balls", "pooled_only", "no_balls")
+REDUCE_FLAG_KEYS = ("pooled_balls", "pooled_only", "no_balls", "strength")
 REDUCE_PHASE_KEYS = {"name", "kind", "host", "sources", "confine", "jobs",
                      "ball_k", "pooled_draws",
                      *REDUCE_PATH_KEYS, *REDUCE_FLAG_KEYS}

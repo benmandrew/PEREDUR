@@ -4,7 +4,8 @@ per subject and contrast.
 
     python3 scripts/pooled_reduce.py DESIGN.toml MEMBERS_DIR COLLECTED_DIR OUT_DIR \\
         [--subjects SUBJECT...] [--ball-k 1 3 5] [--no-balls] [--match SEED] \\
-        [--pooled-balls | --pooled-only] [--pooled-draws N] [--jobs N]
+        [--pooled-balls | --pooled-only] [--pooled-draws N] [--jobs N] \\
+        [--strength]
 
 Run locally after `campaign.py collect --outputs NAME`, or on a host as a
 reduce phase. MEMBERS_DIR is the output of scripts/pool_members.py.
@@ -29,6 +30,14 @@ smallest one's size, and a's odd half meets b's even half and the reverse, so
 no pair shares a seed's RNG stream. An arm's control pairs its own two halves
 at the same size. Shares are averaged over --pooled-draws draws. Writes
 OUT_DIR/ball-radii-pooled/pooled.csv and report-k<K>.txt.
+
+Strength (--strength). A node's accepted-trace share is the share of the
+subject's sampled words (the `words` file beside fp.tsv) that its fingerprint
+accepts. An arm's frontier on a subject is every node it holds: the union of
+its runs' maximal sets, as pool_members.py pools them, with identical repairs
+merged and no reduction across runs. Its strength is the median share over
+that frontier; lower is stronger. Writes OUT_DIR/strength/accepted-share.csv
+(subject, arm, frontier, words, accepted_share).
 
 Each report gives, per contrast, the exact Wilcoxon signed-rank test over
 subjects; the pooled report adds a Holm correction within each contrast
@@ -419,6 +428,33 @@ def pooled_report(rows: list, design: dict, k: int) -> str:
     return "\n".join(lines) + "\n"
 
 
+def word_count(sdir: str) -> int:
+    with open(os.path.join(sdir, "words")) as h:
+        return sum(1 for line in h if line.strip())
+
+
+def strength_rows(design: dict, names: list, members: str,
+                  collected: str) -> list:
+    """One row per subject and arm: the median accepted-trace share over the
+    nodes the arm holds."""
+    rows = []
+    for name in names:
+        nodes = load_nodes(members, name)
+        sdir = subject_dir(collected, name)
+        bits = load_bits(sdir, len(nodes))
+        words = word_count(sdir)
+        if words == 0:
+            sys.exit(f"pooled_reduce: {sdir}/words is empty")
+        for arm in design["subjects"][name]["arms"]:
+            shares = [bin(bits[n["node"]]).count("1") / words
+                      for n in nodes if arm in n["arms"]]
+            rows.append({"subject": name, "arm": arm,
+                         "frontier": len(shares), "words": words,
+                         "accepted_share": round(statistics.median(shares), 6)
+                         if shares else ""})
+    return rows
+
+
 def pooled_balls(args, design: dict, names: list) -> None:
     tasks = []
     for name in names:
@@ -475,6 +511,8 @@ def main(argv=None) -> int:
     ap.add_argument("--pooled-only", action="store_true",
                     help="write ball-radii-pooled/ alone; skip the per-run "
                          "ball radii")
+    ap.add_argument("--strength", action="store_true",
+                    help="also write strength/accepted-share.csv")
     ap.add_argument("--pooled-draws", type=int, default=20)
     ap.add_argument("--pooled-seed", default="0")
     ap.add_argument("--jobs", type=int, default=1)
@@ -507,6 +545,11 @@ def main(argv=None) -> int:
                 h.write(report)
     if args.pooled_balls or args.pooled_only:
         pooled_balls(args, design, names)
+    if args.strength:
+        sdir = os.path.join(args.out, "strength")
+        os.makedirs(sdir, exist_ok=True)
+        write_csv(os.path.join(sdir, "accepted-share.csv"),
+                  strength_rows(design, names, args.members, args.collected))
     return 0
 
 

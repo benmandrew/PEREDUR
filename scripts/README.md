@@ -18,7 +18,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `draw_black.py` | Draws lasso words that satisfy random repairs through `black`. `fingerprint_members.py` calls it. |
 | `fpdraw.cpp` | Source of the `fpdraw` tool that `fingerprint_members.py` calls to write and evaluate words. It is outside the default build: `cmake --build build-release --target fpdraw`. |
 | `pooled_design.py` | Reads the TOML design of a pooled pass (arms, seeds, contrasts) that `pool_members.py` and `pooled_reduce.py` share. |
-| `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints to ball-radii tables, with Holm-corrected signed-rank tests. Run locally, or on a host by a `kind = "reduce"` phase. |
+| `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints to ball-radii tables, with Holm-corrected signed-rank tests, and with `--strength` to each arm's median accepted-trace share over every node it holds. Run locally, or on a host by a `kind = "reduce"` phase. |
 | `gen_configs.py` | Writes the sweep grid under `experiments/configs/`. No journal profile reads it; `check_config_schema.py` holds its `DEFAULTS` against the binary. |
 | `merge_experiments.py` | Joins per-host CSVs on `KEY_FIELDS`, keeping one row per key. Vendored likewise. |
 | `common.py` | Helpers several scripts share: `write_manifest`, `git_field`, `load_nodes` and `lean_output`. A script vendored into a campaign archive takes it along. |

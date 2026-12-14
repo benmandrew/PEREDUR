@@ -537,6 +537,35 @@ check(FMP.subject_input("not-a-subject"),
       FMP.REPO_ROOT / "examples" / "not-a-subject" / "spec.json",
       "an unregistered subject falls back to examples/<subject>/spec.json")
 
+# Strength: each arm's median accepted-trace share over every node it holds,
+# the union of its runs' maximal sets with no reduction across runs.
+st_root = Path(tempfile.mkdtemp(prefix="pooled-strength-"))
+try:
+    import gzip as _gzip
+    (st_root / "members").mkdir()
+    nodes = [{"node": 0, "arms": ["x/base", "x/full"]},
+             {"node": 1, "arms": ["x/base"]},
+             {"node": 2, "arms": ["x/full"]},
+             {"node": 3, "arms": ["x/base"]}]
+    with _gzip.open(st_root / "members" / "s.jsonl.gz", "wt") as h:
+        h.write("".join(json.dumps(n) + "\n" for n in nodes))
+    sdir = st_root / "collected" / "av2" / "fp" / "s"
+    sdir.mkdir(parents=True)
+    # Four words: node 0 accepts 1, node 1 accepts 4, node 2 accepts 2,
+    # node 3 accepts 3.
+    (sdir / "fp.tsv").write_text("w/00000.json\t1\nw/00001.json\tf\n"
+                                 "w/00002.json\t3\nw/00003.json\t7\n")
+    (sdir / "words").write_text("a\nb\nc\nd\n")
+    rows = PR.strength_rows(
+        {"subjects": {"s": {"arms": ["x/base", "x/full", "x/none"]}}}, ["s"],
+        str(st_root / "members"), str(st_root / "collected"))
+    check([(r["arm"], r["frontier"], r["accepted_share"]) for r in rows],
+          [("x/base", 3, 0.75), ("x/full", 2, 0.375), ("x/none", 0, "")],
+          "an arm's strength is the median accepted-trace share over every "
+          "node it holds, and an arm with no node has none")
+finally:
+    shutil.rmtree(st_root, ignore_errors=True)
+
 if FAILURES:
     print(f"\n{len(FAILURES)} pooled-pass test(s) failed.")
     sys.exit(1)

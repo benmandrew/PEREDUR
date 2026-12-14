@@ -208,7 +208,7 @@ collected = "experiments/x-collected"            # <host>/ copies land here
 out = "experiments/x-reduced"                    # what `collect --outputs x-reduced --host av2` brings home
 sources = ["av2", "av3"]                         # optional: every campaign host
 jobs = 4                                         # pooled_reduce.py --jobs, default 1
-pooled_balls = true                              # --pooled-balls; also pooled_only, no_balls
+pooled_balls = true                              # --pooled-balls; also pooled_only, no_balls, strength
 ball_k = [1, 3, 5]                               # optional --ball-k
 pooled_draws = 20                                # optional --pooled-draws
 ```
