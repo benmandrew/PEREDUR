@@ -9,6 +9,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | Script | Role |
 |---|---|
 | `campaign.py` | The operating surface for a campaign: `stage`, `enqueue`, `tick`, `status`, `queue`, `collect`. Everything that acts on a campaign goes through it. See `docs/dev/campaigns.md` for the state each verb leaves behind. |
+| `archive_campaign.py` | Backs up a live campaign's raw outputs into dated, hard-linked snapshots with `SHA256SUMS` (`backup`), and closes a finished one (`close`): vendors the scripts that ran it at the commit its rows name and writes `PROVENANCE.json`. `close --check` re-verifies an archive. See "Backing up and closing an archive" below. |
 | `run_experiments.py` | Runs one phase of a sweep on one host and appends rows to the results CSV. Vendored into every campaign archive. |
 | `score_campaign.py` | The runner's scoring twin: one `score_curves.py --maximality` per run directory over one host's seeds, under a pinned worker pool, with a manifest of the budgets and binaries. What a `kind = "score"` phase runs. |
 | `score_curves.py` | Scores one finished run's accumulated repairs as curves over time (solutions, ideal, maximal and maximal-ideal, plus time to first repair). `score_campaign.py` runs it once per run directory. |
@@ -57,6 +58,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `syntcomp_fret_parts.py` | Writes `parts.json` for the arbiter instances, for the by-parts check. |
 | `test_syntcomp_fret.py` | Covers the `syntcomp_fret_*` scripts: the by-parts soundness rules, the report classes, and the generators against the tracked translations. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
+| `test_archive_campaign.py` | Covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell. |
 | `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
 | `test_score_campaign.py` | Covers `score_campaign.py` against a fake results tree and stub binaries. |
 | `test_pooled.py` | Covers the pooled pass: `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
@@ -875,10 +877,30 @@ is absent from it, so `collect` refuses to guess
 `results-<profile>.csv` rather than merge a campaign into a file nobody is
 watching.
 
+### Backing up and closing an archive
+
+```sh
+# From cron while the campaign runs: one snapshot per call
+python3 scripts/archive_campaign.py backup experiments/<campaign> --store /backups \
+    --from av2:<checkout>/experiments/results-x --from av2:<checkout>/experiments/results-x.csv
+python3 scripts/archive_campaign.py backup --verify /backups/<campaign>/<stamp>
+
+# After collect: vendor the scripts and write PROVENANCE.json
+python3 scripts/archive_campaign.py close experiments/<campaign> \
+    --collected experiments/results-x.csv --collected experiments/results-x \
+    [--plan plan-av2.txt --plan plan-av3.txt | --planned 1200] [--allow-mixed-commits] [--force]
+python3 scripts/archive_campaign.py close --check experiments/<campaign> [--no-outputs]
+```
+
+`backup` copies each `--from` source, a local path or a `host:path` rsync source, into `<store>/<campaign>/<UTC stamp>/<host or local>/<basename>` with `rsync -a --link-dest` against the newest earlier snapshot holding that host, so an unchanged file costs a hard link. It then writes `SHA256SUMS` in `sha256sum -c` format, reusing the earlier sum of a hard-linked file, and renames the snapshot into place. An earlier snapshot is never modified or pruned. A second backup of the same campaign finding the lock held exits 0, rsync's exit 24 (files vanished) counts as success, and a failing source is recorded in `SNAPSHOT.json` and exits 1 while the others are kept. `--rsh` sets rsync's remote shell. `--verify` reports each MISMATCH, MISSING and UNLISTED file and exits 1 on any.
+
+`close` reads the commit and dirty state from the results CSVs, each `run.json` and each launch manifest among `--collected`, and refuses mixed, dirty or unknown commits without `--allow-mixed-commits`. It refuses a commit that neither `main` (`--main`) nor a `provenance/*` tag holds, printing the tag command, and writes nothing until every check passes. It then vendors the base scripts, the scripts the declaration's phase kinds launch and their `scripts/` imports at that commit, writes `OUTPUTS.sha256` (every collected and ignored campaign file), and writes `PROVENANCE.json` with `decision: null`. `--plan` takes saved `run_experiments.py --dry-run` output, one file per host, prefixed `<csv name>=` when several results CSVs are collected; `--planned N` is the fallback. "Collecting and closing" and "Large outputs" in `docs/dev/campaigns.md` say what a person still writes.
+
 ### Tests
 
 ```sh
 python scripts/test_campaign.py
+python scripts/test_archive_campaign.py
 python scripts/test_score_campaign.py   # the score phase's scorer
 python scripts/test_pooled.py           # the pool, fingerprint and compare phases
 ```

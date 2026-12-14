@@ -281,12 +281,27 @@ python scripts/campaign.py collect --profile fretish-order-pairs
 
 `collect --curves <out>` copies each host's `experiments/<out>/` into `experiments/<out>/<host>/` and joins curves into `experiments/<out>.csv`. Identical duplicates collapse, differing duplicates are MISMATCH, mixed headers are refused, and a silent host is INCOMPLETE. The joined file is written only if every curve passes.
 
-Closing a campaign means the archive can be read without the git history. Rename the directory to `experiments/<YYYY-MM-DD>-<name>/`, then:
+Closing a campaign means the archive can be read without the git history. `scripts/archive_campaign.py close` does the mechanical part, and refuses rather than guesses where the outputs disagree:
 
-- Complete `PROVENANCE.json` — `status: closed`, the run window, the row counts per path, and the decision written against the decision rule `PLAN.md` pre-registered. Attribution is `recorded` for a campaign staged through `stage`, since the binary's commit was verified on both hosts before launch.
+```sh
+python3 scripts/run_experiments.py --profile x --seeds $(seq 0 14) --dry-run > plan-av2.txt   # on av2, its own seeds, before it is reused
+python3 scripts/archive_campaign.py close experiments/<campaign> \
+    --collected experiments/results-x.csv --collected experiments/results-x \
+    --collected experiments/curves-x --plan plan-av2.txt --plan plan-av3.txt
+python3 scripts/archive_campaign.py close --check experiments/<campaign>
+```
+
+`close` reads the binary commit from the results CSVs' `commit` and `dirty` columns, every `run.json` and every launch manifest it is given. It refuses when they name more than one commit, a dirty build or a commit this repository lacks; `--allow-mixed-commits` records them all, lists them, and vendors from the commit with the most rows. It then checks that `main` or a `provenance/*` tag holds every recorded commit, including each launch manifest's `git.head`. Where neither does, it prints the `git tag -a provenance/<name> <sha> -m ...` and `git push` lines and writes nothing; cut and push the tag, then run `close` again. It never creates or pushes a tag itself.
+
+With those checks passed, `close` vendors `gen_configs.py`, `run_experiments.py`, `merge_experiments.py`, `campaign.py`, the script each phase kind launches (`score_campaign.py` and `score_curves.py` for score, `compare_pairs.py`, `fingerprint_members.py` with `draw_black.py` and `fpdraw.cpp`, `pool_members.py`, `pooled_reduce.py` and, with `joint = true`, `joint_measures.py`) and every `scripts/` module those import, all at that commit, into `experiments/<campaign>/scripts/`. It checks each copy with `git hash-object` against the commit's blob. It writes `PROVENANCE.json` with `status: closed` and `attribution: recorded`, the run window in UTC, each results CSV's rows, keys and per-arm, per-spec seed coverage, the binary and profile commits, the `campaign.toml` sha, the vendored blob shas and the outputs' SHA-256 ("Large outputs"). Coverage is measured against `run_experiments.py --dry-run` output saved on each host (`--plan`, one file per host), or against a bare `--planned N` where no plan was saved; `--dry-run` needs the configs tree, so save the plan before the host is reused. A file already in `PROVENANCE.json` keeps its other fields, a closed one is rewritten only with `--force`, and `--force` keeps a decision a person wrote.
+
+`close --check` repeats every check on an archive: the vendored blobs against both the copies and the commit, the declaration's sha, the output sums, and that each recorded commit is still held. `--no-outputs` skips the sums on a machine without the outputs. Run it again after any rebase or split of the campaign's branch.
+
+A person still does four things:
+
+- Rename the directory to `experiments/<YYYY-MM-DD>-<name>/` before `close`, since the archive records paths.
+- Write `decision`, which `close` leaves `null`, against the decision rule `PLAN.md` pre-registered, together with the question, endpoints and any deviation.
 - Where the campaign ran a score phase, assemble its `maximality_pass` block from the score manifests under `experiments/<out>/<host>/`: the `invocation` template, the budgets, both scoring binaries' commits, the seeds each host scored, the start and finish stamps and the counts are all fields of `score-manifest-<host>.json`, and the failed and partial curves are read off `failures.txt` and `timings.txt` beside it. Nothing in that block is reconstructed from memory.
-- Vendor `gen_configs.py`, `run_experiments.py` and `merge_experiments.py` verbatim into `experiments/<campaign>/scripts/`, and record each one's source commit and git blob sha in `vendored_scripts`. Check a copy with `git hash-object`.
-- If the branch is split into pull requests or rebased rather than merged, tag its tip `provenance/<name>` and record that in `profile_commit.held_by_tag`. Every sha the file names points into that branch, and without the tag `git gc` collects them.
 - If a C++ default flipped between the campaign running and the close, add it to the "Config vintage" note in `docs/dev/config-and-provenance.md`. An archived config only holds the keys a sweep overrode, so a changed default silently changes what every one of them means.
 
 `campaign.toml` stays in the archive, keeping the seed split reproducible; queue entries do not.
@@ -295,7 +310,18 @@ Closing a campaign means the archive can be read without the git history. Rename
 
 No blob over 500 KiB enters history. A blob in history stays in every clone, and removing it rewrites every commit SHA that `PROVENANCE.json` files and results CSVs record. `scripts/check_blob_size.sh` enforces the limit, from `.githooks/pre-commit` on staged files and from CI over every pull request. Paths under `vendor/` are exempt.
 
-A large output stays in its campaign directory in this machine's checkout, untracked, where `/experiments/*/*` in `.gitignore` already puts it. Never `git add -f` it. For redundancy, copy it to the same path in the av2 and av3 checkouts with `rsync -a`; a stage never runs `git clean`, so the copies survive. The archive's `PROVENANCE.json` records each such file's path and SHA-256, so any copy can be checked and the archive reads without the file.
+A large output stays in its campaign directory in this machine's checkout, untracked, where `/experiments/*/*` in `.gitignore` already puts it. Never `git add -f` it. `close` sums every output it was given and every ignored file in the campaign directory into `OUTPUTS.sha256` beside `PROVENANCE.json`, which records that file's SHA-256, each collected file and each campaign-directory file by path and SHA-256, and each collected directory as a tree (file count, bytes and the SHA-256 of its lines of `OUTPUTS.sha256`). Any copy can therefore be checked, and the archive reads without the files.
+
+The raw outputs on the hosts are lost once a host is restaged for another campaign, so back them up while the campaign runs:
+
+```sh
+python3 scripts/archive_campaign.py backup experiments/<campaign> --store <dir> \
+    --from <host>:<checkout>/experiments/results-x --from <host>:<checkout>/experiments/results-x.csv \
+    --from '<host>:<checkout>/experiments/results-x-manifest-*.json' --from <host>:<checkout>/experiments/curves-x
+python3 scripts/archive_campaign.py backup --verify <dir>/<campaign>/<stamp>
+```
+
+Each run writes a new snapshot, `<store>/<campaign>/<UTC stamp>/<host>/<basename>`, with rsync hard-linking every file unchanged since the previous snapshot (`--link-dest`). An earlier snapshot is never written to, so a file deleted or rewritten on a host survives in the snapshots that saw it. `SHA256SUMS` in the snapshot is written last, and a snapshot without it is a backup that died and is removed by the next run. It is safe from cron while the campaign runs: a lock makes an overlapping run exit 0, rsync's "files vanished" exit is not a failure, and a file caught half-written is whole in the next snapshot. A source that fails is recorded in `SNAPSHOT.json` and makes the run exit 1, while the sources that answered are kept. `--verify` exits 1 on any changed, missing or unlisted file. Neither the store nor the hosts are fixed in the script; `--rsh` replaces the default `ssh -o BatchMode=yes`. A store on another machine replaces the hand-made `rsync -a` copies into the av2 and av3 checkouts.
 
 Every result set, here or in another checkout, has an entry in `experiments/catalogue.toml` saying which paper it serves, for which question, and whether that paper's numbers come from it or a later set replaced it. Add the entry when a campaign's `collect` writes the set, mark what it supersedes, and run `scripts/catalogue.py render`. `scripts/catalogue.py check` fails on an entry of `experiments/` that no set claims. `experiments/CATALOGUE.md` is the readable form.
 
@@ -307,8 +333,9 @@ The pool under `experiments/2026-11-09-fretish-order-pooled/members/` predates t
 python3 scripts/test_campaign.py
 python3 scripts/test_score_campaign.py
 python3 scripts/test_pooled.py
+python3 scripts/test_archive_campaign.py
 ```
 
-`test_campaign.py` covers `campaign.py`; `test_score_campaign.py` and `test_pooled.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD` and `PEREDUR_JOINT_CMD` stubs that record their arguments. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
+`test_campaign.py` covers `campaign.py`; `test_archive_campaign.py` covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell; `test_score_campaign.py` and `test_pooled.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD` and `PEREDUR_JOINT_CMD` stubs that record their arguments. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
 
 `campaign.py` reads TOML through `tomllib`, which the hosts' Python 3.12 provides, and falls back to `tomli` on Python 3.10. Remote shell scripts never use bare globs, since zsh's `NOMATCH` aborts on an unmatched pattern and every later section vanishes in silence.
