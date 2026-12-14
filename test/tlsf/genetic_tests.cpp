@@ -205,9 +205,36 @@ TEST(test_temporal_mutation_changes_skeleton) {
            "one seed");
 }
 
+// The temporal mutation rewrites one node and keeps the rest of the formula.
+// In `G a & G c` a rewrite inside one conjunct keeps the other, and every rule
+// at the root keeps one or both, so some conjunct survives verbatim.
+TEST(test_temporal_mutation_rewrites_one_node) {
+    Config cfg;
+    cfg.tlsf.mutation.p_temporal = 1.0;
+    cfg.mutation.p_monotone = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    const tlsf::Specification original =
+        parse_main("INPUTS { a; } OUTPUTS { c; } GUARANTEE { G a & G c; }");
+    const auto conjuncts =
+        original.m_guarantee.front().m_formula.binary_children();
+    expect(conjuncts.has_value(), "one-node rewrite: the subject is binary");
+    const std::string left = conjuncts->first.to_string();
+    const std::string right = conjuncts->second.to_string();
+    for (std::size_t seed = 0; seed < 64; ++seed) {
+        const RandomSource rng = make_random_source_from_seed(seed);
+        const std::string mutated = tlsf_mutate(original, rng, cfg)
+                                        .m_guarantee.front()
+                                        .m_formula.to_string();
+        expect(mutated.find(left) != std::string::npos ||
+                   mutated.find(right) != std::string::npos,
+               "one-node rewrite: a conjunct survives, got " + mutated);
+    }
+}
+
 TEST(test_temporal_mutation_can_emit_an_implication) {
     // pick_binary_kind draws Implies since 2026-08-21. Case (3) of
-    // mutate_temporal is the default branch over any binary node, Iff
+    // mutate_temporal is the rule at any drawn binary node, Iff
     // included, so widening that draw is what puts `<->` → `->` in reach —
     // the sole ideal for ltl2dba-r-2, ltl2dba-theta-2 and ltl2dba27. Starting
     // from a biconditional with no implication anywhere in it, some seed must
@@ -236,7 +263,7 @@ TEST(test_temporal_mutation_can_emit_an_implication) {
 }
 
 // Case (2d) of mutate_temporal is the arm firing at an atom or a unary node.
-// It grafts a drawn anchor onto the mutated child under a connective, and
+// It grafts a drawn anchor onto the child under a connective, and
 // that menu draws an implication, so a guarded response -- the shape of every
 // minimal guarantee weakening -- is one draw away at exactly the nodes where a
 // guard has to be introduced.
@@ -352,6 +379,45 @@ TEST(test_add_assumption_can_clone_an_existing_one) {
                "clone-assumption: the appended assumption copies a live one");
         expect(mutated.m_guarantee == spec.m_guarantee,
                "clone-assumption: guarantees are left untouched");
+    }
+}
+
+// With no input the template has nothing to oblige. With no live ASSUME
+// conjunct either, the operator is not offered and costs no draw; with one,
+// the clone stands in on every call.
+TEST(test_add_assumption_without_inputs) {
+    tlsf::Specification spec;
+    spec.m_outputs = {"grant"};
+    spec.m_guarantee = {parse_main("INPUTS { req; } OUTPUTS { grant; } "
+                                   "GUARANTEE { G (F grant); }")
+                            .m_guarantee.front()};
+    const auto draws = [](const tlsf::Specification& subject, double p_add) {
+        Config cfg;
+        cfg.mutation.p_add_assumption = p_add;
+        std::size_t n_draws = 0;
+        const RandomSource source([&n_draws](std::size_t /*bound*/) {
+            ++n_draws;
+            return std::size_t{0};
+        });
+        const tlsf::Specification mutated = tlsf_mutate(subject, source, cfg);
+        return std::make_pair(n_draws, mutated);
+    };
+    const auto off = draws(spec, 0.0);
+    const auto on = draws(spec, 1.0);
+    expect(on.first == off.first && on.second == off.second,
+           "add-assumption: with no input and nothing to clone, no draw is "
+           "spent");
+
+    tlsf::Specification with_assume = spec;
+    with_assume.m_assume = {tlsf::SectionEntry(Formula("G(F(grant))"))};
+    Config cfg;
+    cfg.mutation.p_add_assumption = 1.0;
+    for (std::size_t seed = 0; seed < 20; ++seed) {
+        const tlsf::Specification mutated =
+            tlsf_mutate(with_assume, make_random_source_from_seed(seed), cfg);
+        expect(mutated.m_assume.size() == 2 &&
+                   mutated.m_assume[1] == with_assume.m_assume[0],
+               "add-assumption: with no input the clone stands in");
     }
 }
 

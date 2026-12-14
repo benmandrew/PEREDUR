@@ -193,7 +193,7 @@ TEST(test_extra_rules_reach_the_strengthenings) {
 // mutation as it stood before the arm; a change to it means the short circuit
 // was lost, or the surrounding grammar moved and the number wants re-pinning.
 TEST(test_zero_probability_costs_no_draw) {
-    constexpr std::size_t k_expected_draws = 95;
+    constexpr std::size_t k_expected_draws = 92;
     const tlsf::Specification original =
         parse_main("INPUTS { a; } OUTPUTS { c; }\nGUARANTEE { G (a -> F c); }");
     Config off;
