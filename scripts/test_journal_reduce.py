@@ -325,6 +325,12 @@ def test_design_contrasts(tmp):
     ok(got == {"climb-base": ("base", "base-preclimb"),
                "aurus": ("aurus", "full")},
        f"a design's contrasts read as levels, the arm aurus whole: {got}")
+    other = tmp / "other.toml"
+    other.write_text(design.read_text().replace('"climb-base"', '"full-base"')
+                     .replace("base-preclimb", "base"))
+    got = red.design_contrasts([design, other])
+    ok(set(got) == {"climb-base", "aurus", "full-base"},
+       f"several designs' contrasts merge: {got}")
 
 
 def main():

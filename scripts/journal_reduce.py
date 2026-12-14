@@ -71,7 +71,8 @@ Per-subject measures, written beside runs.csv when their inputs are given:
                  its runs' maximal sets; lower is stronger).
   diversity.csv  the same DIR/ball-radii-pooled/pooled.csv, written by
                  pooled_reduce.py --pooled-balls, with --design naming each
-                 contrast's arms a and b (pooled_design.py's design.toml).
+                 contrast's arms a and b (pooled_design.py's design.toml;
+                 one per corpus, as they share contrast names).
   validity.csv   --validity: a screen.tsv (tool, id, repair, status,
                  wellsep, vacuous), as scripts/aurus_screen.py writes it for
                  AuRUS and the GR(1) tools' screen writes it for theirs.
@@ -501,10 +502,18 @@ def read_pooled(specs):
     return out
 
 
-def design_contrasts(path):
-    """{contrast name: (a level, b level)} from a pooled design.toml."""
-    if path is None:
-        return {}
+def design_contrasts(paths):
+    """{contrast name: (a level, b level)} from pooled design.toml files.
+    The designs of several corpora share their contrast names."""
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    out = {}
+    for path in paths or []:
+        out.update(design_contrasts_of(path))
+    return out
+
+
+def design_contrasts_of(path):
     text = Path(path).read_text()
     try:
         import tomllib
@@ -736,7 +745,7 @@ def main(argv=None):
     ap.add_argument("--closeness", nargs="*", default=[])
     ap.add_argument("--curves", nargs="*", default=[])
     ap.add_argument("--pooled", nargs="*", default=[])
-    ap.add_argument("--design", type=Path)
+    ap.add_argument("--design", nargs="*", default=[], type=Path)
     ap.add_argument("--validity", nargs="*", default=[])
     args = ap.parse_args(argv)
     if not args.check_inputs and args.out is None:

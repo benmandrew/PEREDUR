@@ -333,10 +333,16 @@ def test_maximal_at(tmp):
         "spec,seed,metric,elapsed_s,value\n"
         "x,0,maximal_solutions,1,2\nx,0,maximal_solutions,5,4\n"
         "x,0,other,2,9\n")
-    check(rq.maximal_at(d, "run", 0.5) == 0, "nothing before the first point")
-    check(rq.maximal_at(d, "run", 3) == 2, "the set at 3 s")
-    check(rq.maximal_at(d, "run", 100) == 4, "the last set")
-    check(rq.maximal_at(d, "missing", 3) is None, "no file, no value")
+    other = tmp / "other-host"
+    other.mkdir()
+    dirs = [other, d]
+    check(rq.maximal_at(dirs, "run", 0.5) == 0,
+          "nothing before the first point")
+    check(rq.maximal_at(dirs, "run", 3) == 2,
+          "the set at 3 s, from whichever host's directory holds the run")
+    check(rq.maximal_at(dirs, "run", 100) == 4, "the last set")
+    check(rq.maximal_at(dirs, "missing", 3) is None, "no file, no value")
+    check(rq.maximal_at([], "run", 3) is None, "no directory, no value")
 
 
 def main():
