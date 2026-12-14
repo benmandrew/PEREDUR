@@ -1,4 +1,5 @@
-// Scratch tool: fingerprint FRETISH or PSP repairs over targeted lasso words.
+// Scratch tool: fingerprint FRETISH, PSP or TLSF repairs over targeted lasso
+// words.
 // usage: fpdraw words max_prefix max_cycle seed max_steps threads spec list
 // Each word aims at one repair drawn uniformly from <list>: a random lasso is
 // improved by greedy bit flips (with noise) until it satisfies every live
@@ -7,8 +8,15 @@
 // listed repair is fingerprinted over the kept words, printed as fpcal does.
 // Stats go to stderr. A spec (in ltl and draw mode) or a first listed repair
 // (in eval mode) ending in .psp reads every file as PSP, whose lowering
-// carries no atom prefix; otherwise every file is FRETISH JSON.
+// carries no atom prefix; one ending in .tlsf or .spectra reads every file
+// through tlsf::parse_document, so a Spectra subject's input is lowered by the
+// native importer and its .tlsf repairs read as written; otherwise every file
+// is FRETISH JSON. A TLSF file is fingerprinted on its to_ltl() lowering, the
+// formula the implication filter's prefilter evaluates, and its ltl rows are
+// black's text of each side (black_query_text), since TLSF may hold W, which
+// black misreads.
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -20,16 +28,21 @@
 #include <random>
 #include <regex>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
 #include <vector>
 
 #include "fingerprint/lasso.hpp"
+#include "prop_formula.hpp"
 #include "psp/requirement.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
+#include "runner/black.hpp"
 #include "serialisation.hpp"
+#include "tlsf/document.hpp"
+#include "tlsf/specification.hpp"
 
 namespace {
 
@@ -44,7 +57,8 @@ std::string spelled(const Spec& spec) {
     }();
     std::string ltl = spec.to_ltl();
     if (unglue) {
-        static const std::regex glued(R"((^|[^A-Za-z0-9_])([XFG])(iap_[A-Za-z0-9_]+))");
+        static const std::regex glued(
+            R"((^|[^A-Za-z0-9_])([XFG])(iap_[A-Za-z0-9_]+))");
         ltl = std::regex_replace(ltl, glued, "$1$2($3)");
     }
     return ltl;
@@ -70,6 +84,15 @@ void add_signals(const psp::Specification& spec,
     }
 }
 
+void add_signals(const tlsf::Specification& spec,
+                 std::vector<std::string>& out) {
+    for (const auto* atoms : {&spec.m_inputs, &spec.m_outputs}) {
+        for (const std::string& signal : *atoms) {
+            out.push_back(signal);
+        }
+    }
+}
+
 // The file's specification, without the fitness a FRETISH repair carries.
 template <typename Spec>
 Spec load_spec(const std::string& path);
@@ -83,6 +106,22 @@ template <>
 psp::Specification load_spec<psp::Specification>(const std::string& path) {
     return psp::load_specification(path);
 }
+
+// A Spectra file is lowered by the native importer, as every PEREDUR driver
+// reads it; an AuRUS solution's trailing `//fitness` comments are TLSF
+// comments.
+template <>
+tlsf::Specification load_spec<tlsf::Specification>(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) {
+        throw std::runtime_error("cannot read " + path);
+    }
+    std::ostringstream text;
+    text << in.rdbuf();
+    return tlsf::parse_document(text.str(), path);
+}
+
+bool is_tlsf(const std::string& path) { return tlsf::is_document(path); }
 
 bool is_psp(const std::string& path) {
     const std::string ext = ".psp";
@@ -99,6 +138,31 @@ std::vector<std::string> requirement_ltls(const Spec& spec) {
                 out.push_back(requirement_to_ltl(req));
             }
         }
+    }
+    return out;
+}
+
+// The live conjuncts of one TLSF side, each as the lowering reads it: the
+// invariant section (REQUIRE or ASSERT, the middle one) under G.
+std::vector<std::string> side_parts(
+    const std::array<const tlsf::Section*, 3>& sections) {
+    std::vector<std::string> out;
+    for (std::size_t k = 0; k < sections.size(); ++k) {
+        for (const Formula& formula : tlsf::live_formulae(*sections[k])) {
+            out.push_back(
+                k == 1 ? Formula::make_unary(Formula::Kind::Globally, formula)
+                             .to_string()
+                       : formula.to_string());
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> requirement_ltls(const tlsf::Specification& spec) {
+    std::vector<std::string> out =
+        side_parts(tlsf::assumption_sections_of(spec));
+    for (std::string& part : side_parts(tlsf::guarantee_sections_of(spec))) {
+        out.push_back(std::move(part));
     }
     return out;
 }
@@ -222,14 +286,13 @@ Drawn draw(const std::vector<Spec>& targets,
     if (std::getenv("FPDRAW_DEBUG") != nullptr && seed % 1000003 < 3) {
         for (std::size_t r = 0; r < reqs.size(); ++r) {
             if (!fingerprint::fingerprint_of(reqs[r], {current})[0]) {
-                std::cerr << "unsat [" << req_atoms[r].size() << " atoms]: "
-                          << reqs[r] << '\n';
+                std::cerr << "unsat [" << req_atoms[r].size()
+                          << " atoms]: " << reqs[r] << '\n';
             }
         }
     }
     return result;
 }
-
 
 template <typename Spec>
 int fingerprint_all(const std::vector<std::string>& paths,
@@ -245,8 +308,8 @@ int fingerprint_all(const std::vector<std::string>& paths,
             for (std::size_t i = next++; i < specs.size(); i = next++) {
                 try {
                     const fingerprint::PackedFingerprint packed =
-                        fingerprint::pack(
-                            fingerprint::fingerprint_of(spelled(specs[i]), words));
+                        fingerprint::pack(fingerprint::fingerprint_of(
+                            spelled(specs[i]), words));
                     std::string hex;
                     hex.reserve(packed.size() * 16);
                     char buffer[17];
@@ -295,8 +358,37 @@ std::string conjunction(const std::vector<Req>& reqs) {
     return out.empty() ? "true" : out;
 }
 
+// One repair's ltl row after its path: assumptions, guarantees, and each
+// guarantee joined by the unit separator.
+template <typename Spec>
+std::string ltl_row(const Spec& spec) {
+    return conjunction(spec.m_assumptions) + '\t' +
+           conjunction(spec.m_guarantees) + '\t' + each(spec.m_guarantees);
+}
+
+std::string for_black(const std::string& ltl) {
+    std::optional<std::string> text = black_query_text(ltl);
+    if (!text.has_value()) {
+        throw std::runtime_error("cannot rewrite W or M away in " + ltl);
+    }
+    return *text;
+}
+
+// A TLSF side is its flat conjunction (assumption_ltl, guarantee_ltl): a word
+// satisfying both satisfies the lowering, strict or not, with its assumptions
+// live. Each guarantee is one live conjunct of PRESET, G(ASSERT) or GUARANTEE.
+std::string ltl_row(const tlsf::Specification& spec) {
+    std::string parts;
+    for (const std::string& part :
+         side_parts(tlsf::guarantee_sections_of(spec))) {
+        parts += (parts.empty() ? "" : "\x1f") + for_black(part);
+    }
+    return for_black(spec.assumption_ltl()) + '\t' +
+           for_black(spec.guarantee_ltl()) + '\t' + parts;
+}
+
 // ltl mode: "signals\t<sig> <sig>..." then per repair
-// "<path>\t<assumptions>\t<guarantees>".
+// "<path>\t<assumptions>\t<guarantees>\t<each guarantee>".
 template <typename Spec>
 int print_ltl(const char* spec_path, const char* list_path) {
     std::vector<std::string> signals;
@@ -309,9 +401,7 @@ int print_ltl(const char* spec_path, const char* list_path) {
         }
         const Spec spec = load_spec<Spec>(line);
         add_signals(spec, signals);
-        rows.push_back(line + '\t' + conjunction(spec.m_assumptions) + '\t' +
-                       conjunction(spec.m_guarantees) + '\t' +
-                       each(spec.m_guarantees) + '\n');
+        rows.push_back(line + '\t' + ltl_row(spec) + '\n');
     }
     std::sort(signals.begin(), signals.end());
     signals.erase(std::unique(signals.begin(), signals.end()), signals.end());
@@ -438,13 +528,22 @@ std::string first_listed(const char* list_path) {
 
 int main(int argc, char** argv) {
     if (argc == 4 && std::string(argv[1]) == "ltl") {
-        return is_psp(argv[2]) ? print_ltl<psp::Specification>(argv[2], argv[3])
-                               : print_ltl<Specification>(argv[2], argv[3]);
+        if (is_psp(argv[2])) {
+            return print_ltl<psp::Specification>(argv[2], argv[3]);
+        }
+        return is_tlsf(argv[2])
+                   ? print_ltl<tlsf::Specification>(argv[2], argv[3])
+                   : print_ltl<Specification>(argv[2], argv[3]);
     }
     if (argc == 5 && std::string(argv[1]) == "eval") {
         const std::size_t n_threads = std::stoul(argv[4]);
-        return is_psp(first_listed(argv[3]))
-                   ? eval_words<psp::Specification>(argv[2], argv[3], n_threads)
+        const std::string first = first_listed(argv[3]);
+        if (is_psp(first)) {
+            return eval_words<psp::Specification>(argv[2], argv[3], n_threads);
+        }
+        return is_tlsf(first)
+                   ? eval_words<tlsf::Specification>(argv[2], argv[3],
+                                                     n_threads)
                    : eval_words<Specification>(argv[2], argv[3], n_threads);
     }
     if (argc != 9) {
@@ -452,6 +551,9 @@ int main(int argc, char** argv) {
                      "threads spec list\n";
         return 2;
     }
-    return is_psp(argv[7]) ? draw_words<psp::Specification>(argv)
-                           : draw_words<Specification>(argv);
+    if (is_psp(argv[7])) {
+        return draw_words<psp::Specification>(argv);
+    }
+    return is_tlsf(argv[7]) ? draw_words<tlsf::Specification>(argv)
+                            : draw_words<Specification>(argv);
 }
