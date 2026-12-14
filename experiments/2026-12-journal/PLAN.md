@@ -47,27 +47,35 @@ Done:
 In flight:
 
 - [ ] Registry probe: half a on av2, half b on av3 after the pilot. Then `registry_probe.py` on both trees, `build_registry.py`, and a rerun of any crashed run.
-- [ ] Pilot on av3 (runs, then AuRUS at `e1cfadf`; its `campaign.toml` pins `d06f654`, so av3 is re-staged before a rerun). Then `arm_configs.py verify` on its tree.
+- [x] Pilot on av3 (runs, then AuRUS at `e1cfadf`; its `campaign.toml` pins `d06f654`, so av3 is re-staged before a rerun). Then `arm_configs.py verify` on its tree. Verify passed on its 70 runs: 10 per arm, one commit (6f4d207c). The full-chain rerun is item 17.
 
 To do, in order:
 
 1. [x] A `[measures]` table in `campaign.toml`: one entry per measure, with its languages, corpora and producing phase, and `arm_configs.py check --final` refusing a measure of `EVALUATION.md` with no producer. Each measure names its producing phase: `journal-reduce`, or `closeness-tables` for closeness.
-2. [ ] Move the scorers and reducers here from the paper repository's `data/closeness-2026-12/` and `data/journal-2026-12/`: `closeness.py`, `similarity.py`, `recovery.py`, `aurus_screen.py`, `reduce.py`, `tables.py`, with their tests. Fix the stale "FRETISH and PSP write no sidecars" in `reduce.py --check-inputs`.
+2. [x] Move the scorers and reducers here from the paper repository's `data/closeness-2026-12/` and `data/journal-2026-12/`: `closeness.py`, `similarity.py`, `recovery.py`, `aurus_screen.py`, `reduce.py`, `tables.py`, with their tests. Fix the stale "FRETISH and PSP write no sidecars" in `reduce.py --check-inputs`. Now `journal_reduce.py`, `journal_tables.py`, `journal_recovery.py`, `aurus_screen.py`, `closeness.py`, `similarity.py`, `closeness_tables.py` and `paired_stats.py`.
 3. [x] A generic analysis phase kind (`kind = "analysis"`: a declared script and arguments, done on exit 0, rerun on the next attempt). Host phases run on each host over its own seeds: climb-free rebuilds, closeness on runs, rebuilds and AuRUS, recovery, the AuRUS screen, `aurus_maximal.py`, `journal_rq1.py aurus-runs` and the maximal curves. Cross phases run on av2, the first host by name, after it copies av3's trees with rsync: pool, fingerprint and `pooled_reduce.py --strength --pooled-balls` per design, then `journal_reduce.py`, `journal_tables.py`, `journal_rq1.py tables` and `closeness_tables.py`. `campaign.toml` declares the chain, and the pilot's declares it on the pilot's corpus.
 4. [x] Pooling and fingerprinting for TLSF and Spectra (`pool_members.py`, `fpdraw`, `fingerprint_members.py`), and pooling of AuRUS output (`aurus_maximal.py`, then the arm `aurus` with `members = "aurus"`).
 5. [x] A journal `design.toml` for the pooled pass, with the `-preclimb` arms read from the rebuilds: `[designs.*]` in `arms.toml`, written to `designs/` by `arm_configs.py write`, one per pooled corpus and one for the pilot.
-6. [ ] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`.
-7. [ ] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`.
+6. [x] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`. `journal_rq1.py aurus-runs` and `tables`.
+7. [x] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`. Written by `journal_rq1.py tables`; untested on real data until the pilot.
 8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`). The GR(1) tools' recovery per seeded mutant is the `gr1-recovery` phase; their `tab:gr1-seeded` counts by stratum are not yet written.
 9. [x] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`): the cross phases `gr1-screen`, `gr1-status`, `gr1-outcomes` and `gr1-compare`, over the tools' runs tracked in `gr1/`.
-10. [ ] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts.
+10. [x] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts. `journal_rq1.py tables`.
 11. [x] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
-12. [ ] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` written from `examples/spectra-syntech/manifest.csv` by the `gr1-status` phase (done).
+12. [x] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` written from `examples/spectra-syntech/manifest.csv` by the `gr1-status` phase (done).
 13. [x] FRETISH and PSP seeded corpora with `seed_corpus.py`, under the TLSF corpus's rules, probed with `probe_seeded.py`, selected and tracked, so the registry has `seeded-mutant` rows for both.
 14. [x] The Spectra assumption stratum, from `~/asm-seed-2026-12-12-main-t1800/merged/` on av2, tracked in `examples/spectra-assumption-seeded`.
 15. [x] AuRUS and PEREDUR seeds on the same host, so wall time pairs: `enqueue` splits every seeded phase by one seed-to-host map, and `test_campaign.py` holds the journal declaration to it. `reassign` moves an unfinished seed with every seeded phase its host holds it in (`seeds_to_move`), so a reassignment keeps each pair on one host.
 16. [ ] Stale text: `EVALUATION.md` (native Spectra importer pending, 43 readable files, AuRUS on the seeded corpus); the paper's `setup.tex` strength frontier wording, once the other session's paper edits are committed.
-17. [ ] A full-chain pilot rerun that fills every cell of every table for every language, then `check --final` (`arm_configs.py check experiments/2026-12-journal --final --campaign experiments/2026-12-journal-pilot` for the pilot's measures).
+17. [ ] A full-chain pilot rerun (enqueued 2026-12-14 with `--split av2=0,av3=1`, behind the probes) that fills every cell of every table for every language, then `check --final` (`arm_configs.py check experiments/2026-12-journal --final --campaign experiments/2026-12-journal-pilot` for the pilot's measures).
+
+Open findings for the author:
+
+- The GR(1) screen at the current PEREDUR finds 32 JVTS-Repair repairs of PCar 888 vacuous that the paper's run (at ab2d549b) found not vacuous, after #374 changed how enum comparisons are encoded; all 32 were already not well-separated, so valid counts do not change, but the paper's non-vacuous count (342) becomes 310 when its numbers are regenerated from the `gr1-screen` phase.
+- Robot_224's well-separation verdict hits the 600 s cap under load (load ~30) and takes 323 s on an idle machine, so the `gr1-screen` phase's verdict depends on host load.
+- `tab:construction`'s status reasons are now `Undecided` and `Verdict` (no `Pattern`, `Since`, `Ltlsynt`), over 24 imported files: the paper's macros follow when its tables are regenerated.
+- The FRETISH and PSP seeded corpora have 8 trivial controls each against a target of 10; PSP keeps a minimum of 3 guarantees (EVALUATION open item 2), which leaves 8 two-guarantee PSP bases unseeded.
+- FRETISH seeded faults are drawn by `scripts/fretish_seeding.py` (the classes of the 2026-11-13 corpus), since the engine has no FRETISH seeded edits; 146 of the 150 satisfiability rejections carry `conflict-output` or `conjoin-output`.
 
 ## After
 
