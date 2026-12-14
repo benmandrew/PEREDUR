@@ -589,9 +589,12 @@ def score_into(args) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter)
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        fromfile_prefix_chars="@")
     parser.add_argument("run_dir", nargs="+", type=Path,
-                        help="a completed run's output directory")
+                        help="a completed run's output directory; @FILE "
+                             "stands for the directories FILE lists, one "
+                             "a line")
     parser.add_argument("--summary", action="store_true",
                         help="one row per run instead of the long format")
     parser.add_argument("--maximality", action="store_true",

@@ -3,6 +3,9 @@
 
 usage: closeness.py OUT.csv RUN_DIR... [--keep FILE] [--jobs N]
 
+An argument @FILE stands for the arguments FILE lists, one a line, so a
+campaign phase can pass thousands of run directories.
+
 Each run directory holds `original.slots.tsv` and, for each repair to score, a
 `<name>.slots.tsv` sidecar: PEREDUR writes them on every language's path
 ("Run output" in docs/dev/algorithm.md), and AuRUS on its branch
@@ -108,7 +111,8 @@ def jobs_for(run: Path, keep: set[str] | None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
+                                 fromfile_prefix_chars="@")
     ap.add_argument("out")
     ap.add_argument("runs", nargs="+", type=Path)
     ap.add_argument("--keep", type=Path)

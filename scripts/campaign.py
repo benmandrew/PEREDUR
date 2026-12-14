@@ -1572,6 +1572,8 @@ REDUCE_PHASE_KEYS = {"name", "kind", "host", "sources", "confine", "jobs",
                      "ball_k", "pooled_draws",
                      *REDUCE_PATH_KEYS, *REDUCE_FLAG_KEYS}
 ANALYSIS_SCOPES = ("host", "cross")
+# What a script's argparse parser must set to take an `@` argument's list.
+FROMFILE = 'fromfile_prefix_chars="@"'
 ANALYSIS_PHASE_KEYS = {"name", "kind", "scope", "script", "args", "after",
                        "gather", "collected", "path", "confine"}
 KIND_PHASE_KEYS = {"run": RUN_PHASE_KEYS,
@@ -2240,6 +2242,11 @@ def normalise_analysis_phase(phase: dict, where: str, campaign: str,
         except (KeyError, IndexError, ValueError):
             raise CampaignError(f"{where}: argument {arg!r} may use only "
                                 f"{{host}} as a placeholder") from None
+    if (any(a.startswith("@") for a in args)
+            and FROMFILE not in (root / script).read_text()):
+        raise CampaignError(f"{where}: an `@` argument is passed as a list "
+                            f"file, and {script} does not read one (its "
+                            f"parser needs {FROMFILE})")
     if "after" not in phase:
         raise CampaignError(f"{where}: an analysis phase needs after = "
                             f"[...], the earlier phases it reads (may be "
@@ -4046,15 +4053,41 @@ def skip_phase(entry: dict, campaign: dict, phase: dict, index: int,
     return 0
 
 
-def analysis_args(phase: dict, host: str, root: Path) -> list:
+def analysis_list_path(phase: dict, index: int) -> str:
+    """Where the matches of an analysis phase's `@` argument are listed:
+    beside the phase manifests, ignored, one file per argument."""
+    return (f"{PHASE_MANIFEST_DIR}/{phase['campaign']}.{phase['name']}"
+            f".{index}.args")
+
+
+def analysis_args(phase: dict, host: str, root: Path,
+                  write: bool = True) -> list:
     """An analysis phase's arguments on one host: `{host}` replaced, and an
     argument holding a glob character replaced by the checkout paths it
     matches, sorted, or by none, so a cross phase can name every gathered
-    copy of a tree whether or not another host gathered one."""
+    copy of a tree whether or not another host gathered one.
+
+    An argument starting with `@` is a glob whose matches would be too many
+    for one command line, such as every run directory of a tree: its sorted
+    matches are written one a line to analysis_list_path, and the script
+    gets `@<that file>`, which argparse's `fromfile_prefix_chars="@"` reads
+    back as the same arguments. With ``write`` off (a dry run) nothing is
+    written and the argument names the count instead."""
     out = []
-    for arg in phase["args"]:
+    for k, arg in enumerate(phase["args"]):
         arg = expand_host(arg, host)
-        if any(c in arg for c in "*?[") and not arg.startswith("-"):
+        if arg.startswith("@"):
+            matches = sorted(str(p.relative_to(root))
+                             for p in root.glob(arg[1:]))
+            listing = analysis_list_path(phase, k)
+            if write:
+                (root / listing).parent.mkdir(parents=True, exist_ok=True)
+                (root / listing).write_text(
+                    "".join(f"{m}\n" for m in matches))
+                out.append(f"@{listing}")
+            else:
+                out.append(f"@{listing} ({len(matches)} paths of {arg[1:]})")
+        elif any(c in arg for c in "*?[") and not arg.startswith("-"):
             out += sorted(str(p.relative_to(root)) for p in root.glob(arg))
         else:
             out.append(arg)
@@ -4112,9 +4145,9 @@ def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
          errors if verdict == "error" else []).append(why)
     unit = confine_unit(entry, index)
     prefix = confine_prefix(phase, host, unit)
-    command = (prefix + shlex.split(ANALYSIS_PYTHON) + [phase["script"]]
-               + analysis_args(phase, host, root))
     if args.dry_run:
+        command = (prefix + shlex.split(ANALYSIS_PYTHON) + [phase["script"]]
+                   + analysis_args(phase, host, root, write=False))
         print(f"tick: {entry['file']} phase {index} ({phase['name']}) would "
               f"run on {host}")
         for why in errors + waits:

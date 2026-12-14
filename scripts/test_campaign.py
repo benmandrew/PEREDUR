@@ -1558,6 +1558,55 @@ phases = [ {{ kind = "analysis", name = "a", {body} }} ]
     check(calls.read_text().split("|")[0],
           "experiments/tree experiments/gathered/h2/experiments/tree",
           "and a glob argument names every gathered copy")
+
+    # An `@` argument passes its matches as a list file, not on the command
+    # line, to a script whose parser reads one.
+    (ana_root / "scripts" / "list_args.py").write_text(
+        "import argparse\n"
+        "ap = argparse.ArgumentParser(fromfile_prefix_chars=\"@\")\n"
+        "ap.add_argument('runs', nargs='+')\n"
+        "with open('listed.txt', 'w') as h:\n"
+        "    h.write(' '.join(ap.parse_args().runs))\n")
+    LIST_DECL = """
+name = "anlist"
+branch = "b"
+seeds = "0"
+
+[[phases]]
+name = "runs"
+profile = "journal-pilot"
+
+[[phases]]
+kind = "analysis"
+name = "score"
+scope = "host"
+script = "scripts/@SCRIPT@"
+args = ["@experiments/runs/sweep_*", "experiments/runs/other"]
+after = ["runs"]
+"""
+    got = declaration_error(ana_root, "anlist",
+                            LIST_DECL.replace("@SCRIPT@", "echo_args.py"))
+    check_true("does not read one" in got,
+               f"an `@` argument to a script that reads no list file is "
+               f"refused ({got!r})")
+    write_declaration(ana_root, "anlist",
+                      LIST_DECL.replace("@SCRIPT@", "list_args.py"))
+    listed = C.load_campaign("anlist", ana_root, known=None)
+    for k in range(3):
+        (ana_root / "experiments" / "runs" / f"sweep_{k}").mkdir(parents=True)
+    got = C.analysis_args(listed["phases"][1], "h1", ana_root)
+    listing = C.analysis_list_path(listed["phases"][1], 0)
+    check((got, (ana_root / listing).read_text()),
+          ([f"@{listing}", "experiments/runs/other"],
+           "".join(f"experiments/runs/sweep_{k}\n" for k in range(3))),
+          "an `@` argument becomes a list file of its sorted matches")
+    entry = ana_entry(campaign="anlist", phase=1, hosts=["h1"])
+    code = C.tick_unseeded_phase(entry, listed, listed["phases"][1], 1,
+                                 ana_root, argparse.Namespace(dry_run=False))
+    check(((ana_root / "listed.txt").read_text(), code),
+          (" ".join(f"experiments/runs/sweep_{k}" for k in range(3))
+           + " experiments/runs/other", 0),
+          "which the script reads back as the same arguments")
 finally:
     C.source_readiness = REAL_ANALYSIS["source_readiness"]
     C.source_root = REAL_ANALYSIS["source_root"]

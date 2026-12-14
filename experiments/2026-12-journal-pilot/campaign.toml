@@ -90,7 +90,7 @@ name = "closeness"
 scope = "host"
 script = "scripts/closeness.py"
 args = ["--jobs", "8", "experiments/journal-pilot-analysis/closeness/runs.csv",
-        "experiments/results-journal-pilot/sweep_*"]
+        "@experiments/results-journal-pilot/sweep_*"]
 after = ["pilot"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -100,7 +100,7 @@ name = "closeness-climb-free"
 scope = "host"
 script = "scripts/closeness.py"
 args = ["--jobs", "8", "experiments/journal-pilot-analysis/closeness/climb-free.csv",
-        "experiments/journal-climb-free/results-journal-pilot/sweep_*"]
+        "@experiments/journal-climb-free/results-journal-pilot/sweep_*"]
 after = ["climb-free"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -111,7 +111,7 @@ scope = "host"
 script = "scripts/closeness.py"
 args = ["--keep", "experiments/journal-pilot-analysis/screen/wellsep.txt",
         "--jobs", "8", "experiments/journal-pilot-analysis/closeness/aurus.csv",
-        "experiments/journal-aurus-pilot/*/seed-*"]
+        "@experiments/journal-aurus-pilot/*/seed-*"]
 after = ["aurus-screen"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -133,7 +133,7 @@ name = "maximal-curves"
 scope = "host"
 script = "scripts/score_curves.py"
 args = ["--maximality", "--jobs", "8", "--out-dir", "experiments/journal-pilot-analysis/maximal-curves",
-        "experiments/results-journal-pilot/sweep_J_full_*"]
+        "@experiments/results-journal-pilot/sweep_J_full_*"]
 after = ["pilot"]
 
 [[phases]]
@@ -143,7 +143,7 @@ scope = "host"
 script = "scripts/score_curves.py"
 args = ["--maximality", "--jobs", "8", "--out-dir",
         "experiments/journal-pilot-analysis/maximal-curves-climb-free",
-        "experiments/journal-climb-free/results-journal-pilot/sweep_J_base_*"]
+        "@experiments/journal-climb-free/results-journal-pilot/sweep_J_base_*"]
 after = ["climb-free"]
 
 # Each pooled design (designs/, from arms.toml): the members pooled over
