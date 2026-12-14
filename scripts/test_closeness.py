@@ -5,8 +5,8 @@ usage: python3 scripts/test_closeness.py
 
 The syntactic measure, the lift, the sidecar reading and the tables run on
 small synthetic inputs with known answers. The semantic measure and the run
-of closeness.py on the fixture's full TLSF run need Spot's ltl2tgba on PATH
-(or LTL2TGBA), and are skipped without it, as in CI. Writes only into a
+of closeness.py on the fixture's full TLSF run need Spot's ltlf2dfa on PATH
+(or LTLF2DFA), and are skipped without it, as in CI. Writes only into a
 temporary directory; reports every failure at the end.
 """
 import csv
@@ -102,7 +102,7 @@ def test_tables(tmp):
 
 
 def test_semantic(tmp):
-    tool = os.environ.get("LTL2TGBA", "ltl2tgba")
+    tool = os.environ.get("LTLF2DFA", "ltlf2dfa")
     if shutil.which(tool) is None:
         print(f"skipping the semantic checks: no {tool}")
         return
@@ -110,6 +110,21 @@ def test_semantic(tmp):
     check(sim.semsim("G a", "G !a") == 0.0, "semsim disjoint")
     s = sim.semsim("G a", "G (a | b)")
     check(0 < s < 1, f"semsim of a weakening {s}")
+    # The paper's worked example: G_1 against its one-step-late relaxation.
+    g1, g1x = "G(r1 -> g1)", "G(r1 -> (g1 | X g1))"
+    check(sim.count(g1, frozenset({"r1", "g1"}), 20) == 3 ** 20, "count G_1")
+    check(round(sim.semsim(g1, g1x), 3) == 0.926, "semsim G_1, G^X_1")
+    check(sim.semsim("false", "a & !a") == 1.0, "semsim of two empty counts")
+    # Regression: gen01_0001's GUARANTEE 2 against the original's scored
+    # 1.015 when count read a Buchi automaton by ltl2tgba -B -D, whose
+    # length-k count is not monotone under conjunction (9.95e24 for the
+    # conjunction against 4.30e24 for each side). Over ltlf2dfa's DFA a
+    # conjunction never counts more than either conjunct.
+    orig = 'G(((("r_0") && (X("r_1"))) -> (F(("g_0") && ("g_1")))) && (true))'
+    rep = ('G(((!("r_0")) && (X((!("g_0")) <-> ("r_1")))) -> '
+           '(F((("g_0") && (!("g_1"))) && (!("g_1")))))')
+    s = sim.semsim(orig, rep)
+    check(0 <= s <= 1, f"semsim of gen01_0001 GUARANTEE 2 in [0, 1]: {s}")
     out = tmp / "full.csv"
     rc = closeness.main([str(out), str(FULL), "--jobs", "2"])
     with open(out, newline="") as f:
@@ -118,14 +133,8 @@ def test_semantic(tmp):
     check(rc == 0 and len(got) == len(listed)
           and all(r["tool"] == "peredur" and not r["error"] for r in got),
           f"closeness.py scores every maximal repair {got}")
-    # semsim is not bounded by 1: Eq. (count) counts length-k paths that end
-    # in an accepting state of a deterministic Buchi automaton, which is not
-    # monotone under conjunction. On gen01_0001's GUARANTEE 2 the
-    # conjunction counts 9.95e24 against 4.30e24 for each side, so its
-    # semsim is 1.015. The count #319 replaced in the engine had the same
-    # defect ("counting_fuzzer" in docs/dev/testing.md).
-    check(all(0 <= float(r["f_synsim"]) <= 1 and float(r["f_semsim"]) >= 0
-              for r in got), "synsim in [0, 1], semsim non-negative")
+    check(all(0 <= float(r["f_synsim"]) <= 1 and 0 <= float(r["f_semsim"]) <= 1
+              for r in got), "synsim and semsim in [0, 1]")
 
 
 def main():

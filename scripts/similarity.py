@@ -2,8 +2,9 @@
 
 synsim is Eq. (synsim) of the paper's repair section, semsim is Eq. (semsim)
 with the count of Eq. (count) and the edge cases stated after it. Formulae are parsed by
-Spot's ltlfilt (for sub-formulae) and translated by ltl2tgba -B -D to a
-state-based Büchi automaton. Nothing here calls the PEREDUR engine.
+this module's own parser (for sub-formulae) and translated by Spot's ltlf2dfa,
+which reads them over finite traces, to a deterministic automaton with
+accepting transitions. Nothing here calls the PEREDUR engine.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import os
 import re
 import subprocess
 
-LTL2TGBA = os.environ.get("LTL2TGBA", "ltl2tgba")
+LTLF2DFA = os.environ.get("LTLF2DFA", "ltlf2dfa")
 K = 20  # the bound of the paper's worked example, and PEREDUR's
 
 
@@ -135,34 +136,41 @@ def atoms(phi: str) -> frozenset[str]:
 
 @functools.lru_cache(maxsize=None)
 def count(phi: str, alphabet: frozenset[str], k: int = K) -> int:
-    """Eq. (count): paths of length k from the initial state ending in F."""
-    hoa = subprocess.run([LTL2TGBA, "-B", "-D", "--hoaf=s", "-f", phi], check=True,
+    """Eq. (count): traces of length k over 2^alphabet that satisfy phi in LTLf.
+
+    ltlf2dfa marks acceptance on transitions, so a trace is accepted when the
+    k-th transition of its one path carries the mark. The automaton is
+    deterministic, so the count is exact and a conjunction never counts more
+    than either conjunct, which keeps semsim in [0, 1].
+    """
+    hoa = subprocess.run([LTLF2DFA, "-H", "-f", phi], check=True,
                          capture_output=True, text=True).stdout
-    aps, start, acc, edges, state = [], None, set(), [], None
+    aps, start, edges, state = [], None, [], None
     for line in hoa.splitlines():
         if line.startswith("AP:"):
             aps = re.findall(r'"([^"]*)"', line)
         elif line.startswith("Start:"):
             start = int(line.split()[1])
         elif line.startswith("State:"):
-            m = re.match(r"State:\s*(\d+)(?:\s*\"[^\"]*\")?\s*(\{[^}]*\})?", line)
-            state = int(m.group(1))
-            if m.group(2):
-                acc.add(state)
+            state = int(line.split()[1])
         elif line.startswith("["):
-            m = re.match(r"\[(.*)\]\s*(\d+)", line)
-            edges.append((state, _letters(m.group(1), len(aps)), int(m.group(2))))
+            m = re.match(r"\[(.*)\]\s*(\d+)\s*(\{[^}]*\})?", line)
+            edges.append((state, _letters(m.group(1), len(aps)),
+                          int(m.group(2)), m.group(3) is not None))
+    assert "--END--" in hoa and start is not None, (phi, hoa)
     assert set(aps) <= alphabet, (phi, aps, alphabet)
+    if k < 1:
+        return 0  # LTLf has no empty trace
     scale = 2 ** (len(alphabet) - len(aps))
     vec = {start: 1}
-    for _ in range(k):
+    for _ in range(k - 1):
         nxt: dict[int, int] = {}
-        for q, n in vec.items():
-            for src, letters, dst in edges:
-                if src == q:
-                    nxt[dst] = nxt.get(dst, 0) + n * letters * scale
+        for src, letters, dst, _acc in edges:
+            if src in vec:
+                nxt[dst] = nxt.get(dst, 0) + vec[src] * letters * scale
         vec = nxt
-    return sum(n for q, n in vec.items() if q in acc)
+    return sum(vec[src] * letters * scale
+               for src, letters, _dst, acc in edges if acc and src in vec)
 
 
 @functools.lru_cache(maxsize=None)
@@ -177,14 +185,27 @@ def _letters(label: str, n: int) -> int:
 
 
 def semsim(phi: str, psi: str, k: int = K) -> float:
+    """Eq. (semsim), with the edge cases the paper states after it."""
     if phi == psi:
         return 1.0
     sigma = atoms(phi) | atoms(psi)
-    both = count(f"({phi}) & ({psi})", sigma, k)
     a, b = count(phi, sigma, k), count(psi, sigma, k)
-    if both == 0 or a == 0 or b == 0 or (a <= 1 and b <= 1):
+    if a == 0 or b == 0:
+        return 1.0 if a == b else 0.0
+    both = count(f"({phi}) & ({psi})", sigma, k)
+    assert both <= min(a, b), (phi, psi, both, a, b)
+    if both == 0:
         return 0.0
-    return 2 * math.log(both) / (math.log(a) + math.log(b))
+
+    def ratio(n):  # log both / log n, with log 1 = 0 in the denominator
+        if n == 1:
+            return 1.0 if both == 1 else 0.0
+        return math.log(both) / math.log(n)
+
+    ra, rb = ratio(a), ratio(b)
+    if ra == 0 and rb == 0:
+        return 0.0
+    return 2 * ra * rb / (ra + rb)
 
 
 def lift(sim, pairs) -> float:

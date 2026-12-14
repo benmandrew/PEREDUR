@@ -7,7 +7,7 @@ Each run directory holds `original.slots.tsv` and, for each repair to score, a
 `<name>.slots.tsv` sidecar: PEREDUR writes them on every language's path
 ("Run output" in docs/dev/algorithm.md), and AuRUS on its branch
 feat/slot-output. Formulae are read in Spot's syntax, every atom quoted, and
-scored with Spot's ltl2tgba from PATH (similarity.py). Which repairs are scored is read from the
+scored with Spot's ltlf2dfa from PATH (similarity.py). Which repairs are scored is read from the
 directory: PEREDUR's `accumulated/maximal.tsv` (the run's maximal set), and
 AuRUS's `spec<i>.slots.tsv` files, filtered by `--keep <file>` when given (one
 path per line, the well-separated solutions).
