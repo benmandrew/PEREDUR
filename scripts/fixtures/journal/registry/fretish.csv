@@ -1,0 +1,3 @@
+id,language,path,source,source_file,cluster,tag,verdict,seconds,guarantee_slots,base_seconds,full_seconds,translation_of,check,base,translate,role,reason
+fsm,fretish,examples/fsm/spec.json,project,,fsm,,,,,,,,,,,excluded,written for this project (rule 1)
+alllights-06e9cad4,fretish,examples/syntcomp-unreal-fret/alllights-06e9cad4/spec.json,syntcomp26v2,AllLights_06e9cad4.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,,,,examples/syntcomp-unreal/alllights-06e9cad4/spec.tlsf,equivalent,,,candidate,

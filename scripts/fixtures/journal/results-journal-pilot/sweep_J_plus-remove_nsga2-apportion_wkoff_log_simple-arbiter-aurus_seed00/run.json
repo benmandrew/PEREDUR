@@ -1,0 +1,47 @@
+{
+ "n_repairs": 8,
+ "commit_short": "1855f221",
+ "input": "examples/simple-arbiter-aurus/spec.tlsf",
+ "finish_wall_s": 0.105643189,
+ "generations_run": 2,
+ "finish_wait_post_climb_s": 0.044512615,
+ "stopped_by": "individuals",
+ "input_screen": null,
+ "wall_s": 0.359195513,
+ "seed": 0,
+ "finish_wait_pre_climb_s": 0.047845992,
+ "schema_version": 94,
+ "individuals_bred": 50,
+ "climb": {
+  "wall_s": 0.010521713,
+  "ltlsynt_execs": 7,
+  "queries": 4
+ },
+ "implication": {
+  "stream_cpu_s": 0.013687347,
+  "comparisons": 6
+ },
+ "final_front": {
+  "gutted": 0,
+  "members": 2,
+  "realizable": 1
+ },
+ "tool_calls": {
+  "ltlsynt": {
+   "calls": 70
+  }
+ },
+ "config": {
+  "filters": {
+   "climb_output": true
+  },
+  "genetic": {
+   "selection_scheme": "nsga2-apportion",
+   "novelty": false,
+   "maximality_removal": true
+  },
+  "fitness": {
+   "status_grading": "mrs"
+  }
+ }
+}

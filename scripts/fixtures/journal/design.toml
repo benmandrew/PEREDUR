@@ -1,0 +1,10 @@
+# Synthetic: one contrast of the shape pooled_design.py reads.
+[[groups]]
+results = "experiments/results-journal-subject"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-0"
+members = "maximal"
+subjects = ["simple-arbiter-aurus"]
+contrasts = [
+  { name = "ladder-over-base", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+]

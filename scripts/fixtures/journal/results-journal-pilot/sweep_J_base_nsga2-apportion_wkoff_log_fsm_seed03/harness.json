@@ -1,0 +1,7 @@
+{
+ "outcome": "crash",
+ "host": "av3",
+ "wall_s": 1.2,
+ "timeout_s": 7200,
+ "returncode": -11
+}

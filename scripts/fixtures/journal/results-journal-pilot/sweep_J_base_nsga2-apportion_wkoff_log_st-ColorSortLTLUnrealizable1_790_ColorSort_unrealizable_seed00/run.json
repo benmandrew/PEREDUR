@@ -1,0 +1,47 @@
+{
+ "n_repairs": 0,
+ "commit_short": "1855f221",
+ "input": "examples/spectra-syntech/SYNTECH15/unrealizable/ColorSortLTLUnrealizable1_790_ColorSort_unrealizable.spectra",
+ "finish_wall_s": 0.029069435999999997,
+ "generations_run": 2,
+ "finish_wait_post_climb_s": 8.925e-05,
+ "stopped_by": "individuals",
+ "input_screen": "not-well-separated",
+ "wall_s": 73.988264503,
+ "seed": 0,
+ "finish_wait_pre_climb_s": 8.268e-06,
+ "schema_version": 94,
+ "individuals_bred": 50,
+ "climb": {
+  "wall_s": 1.928e-06,
+  "ltlsynt_execs": 0,
+  "queries": 0
+ },
+ "implication": {
+  "stream_cpu_s": 0.0,
+  "comparisons": 0
+ },
+ "final_front": {
+  "gutted": 0,
+  "members": 2,
+  "realizable": 0
+ },
+ "tool_calls": {
+  "ltlsynt": {
+   "calls": 530
+  }
+ },
+ "config": {
+  "filters": {
+   "climb_output": true
+  },
+  "genetic": {
+   "selection_scheme": "nsga2-apportion",
+   "novelty": false,
+   "maximality_removal": false
+  },
+  "fitness": {
+   "status_grading": "mrs"
+  }
+ }
+}

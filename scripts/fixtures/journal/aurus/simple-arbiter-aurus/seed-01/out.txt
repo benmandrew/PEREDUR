@@ -1,0 +1,3 @@
+Settings{fixture}
+Num. of Solutions: 0
+Time: 7200

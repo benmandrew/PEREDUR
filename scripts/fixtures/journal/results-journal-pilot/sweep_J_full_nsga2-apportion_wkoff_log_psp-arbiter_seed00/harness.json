@@ -1,0 +1,7 @@
+{
+ "outcome": "exited",
+ "host": "av3",
+ "wall_s": 0.5,
+ "timeout_s": 7200,
+ "returncode": 0
+}

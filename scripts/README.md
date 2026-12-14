@@ -19,6 +19,13 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `fpdraw.cpp` | Source of the `fpdraw` tool that `fingerprint_members.py` calls to write and evaluate words. It is outside the default build: `cmake --build build-release --target fpdraw`. |
 | `pooled_design.py` | Reads the TOML design of a pooled pass (arms, seeds, contrasts) that `pool_members.py` and `pooled_reduce.py` share. |
 | `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints to ball-radii tables, with Holm-corrected signed-rank tests, and with `--strength` to each arm's median accepted-trace share over every node it holds. Run locally, or on a host by a `kind = "reduce"` phase. |
+| `journal_reduce.py` | The journal campaign's per-run reduction: one row of `runs.csv` per run directory of the collected trees `results-journal-<tag>/`, each measure read with the climb and without it, plus `strength.csv` (from `pooled_reduce.py --strength`'s `strength/accepted-share.csv`), `diversity.csv` (from `--pooled-balls`) and `validity.csv` (a `screen.tsv`). Its docstring names the file and field behind each column. `--check-inputs` lists every measure with the share of runs whose inputs exist, and exits 1 when any is short; run it on the pilot's trees before the campaign is enqueued. |
+| `journal_tables.py` | The pre-registered RQ2 to RQ4 contrasts from `journal_reduce.py`'s output (`--in`): `journal-rq2.csv`, `journal-rq3.csv`, `journal-rq3-cells.csv`, `journal-rq4*.csv` and `numbers-journal.tex` into `--out`. The subject is the unit, with Hodges-Lehmann shifts, exact Wilcoxon intervals (`paired_stats.py`) and Holm within a research question, measure, language, corpus and origin. |
+| `journal_recovery.py` | Recovery of the seeded runs against time: for each run, `score_curves.py`'s time to the first repair that implies the mutant's target, with the climb and on its `climb_free.py` rebuild. Writes the CSV `journal_reduce.py --curves` reads, with each mutant's `input` for its `seed.json`. A run whose compare fails gets no row, and the script exits 1. |
+| `aurus_screen.py` | Screens AuRUS's TLSF solutions, from an aurus phase's `aurus_results.csv`, for well-separation (`ltlsynt`) and assumption vacuity (`ltlfilt`), reading each through the `ltl` driver. Writes `screen.tsv` (`journal_reduce.py --validity`) and `wellsep.txt` (`closeness.py --keep`). |
+| `closeness.py`, `similarity.py` | The paper's lifted syntactic and semantic similarity of each returned repair to its original, over the `.slots.tsv` sidecars, for PEREDUR's maximal sets and AuRUS's solutions. `similarity.py` holds Eq. (synsim) and Eq. (semsim) and calls Spot's `ltl2tgba`. |
+| `closeness_tables.py` | RQ1's closeness macros from `closeness.py`'s scores: per-subject medians of `full` and AuRUS, and the Hodges-Lehmann shift between them. |
+| `paired_stats.py` | The exact Wilcoxon signed-rank p and Hodges-Lehmann interval that the journal tables share. |
 | `gen_configs.py` | Writes the sweep grid under `experiments/configs/`. No journal profile reads it; `check_config_schema.py` holds its `DEFAULTS` against the binary. |
 | `merge_experiments.py` | Joins per-host CSVs on `KEY_FIELDS`, keeping one row per key. Vendored likewise. |
 | `common.py` | Helpers several scripts share: `write_manifest`, `git_field`, `load_nodes` and `lean_output`. A script vendored into a campaign archive takes it along. |
@@ -737,7 +744,13 @@ python3 scripts/archive_campaign.py close --check experiments/<campaign> [--no-o
 python scripts/test_campaign.py
 python scripts/test_archive_campaign.py
 python scripts/test_pooled.py           # the pool, fingerprint and reduce phases
+python scripts/test_journal_reduce.py   # journal_reduce.py and journal_tables.py
+python scripts/test_journal_recovery.py # needs build-release/compare, or skips
+python scripts/test_aurus_screen.py     # needs build-release/ltl and Spot, or skips
+python scripts/test_closeness.py        # the semantic half needs ltl2tgba
 ```
+
+The journal reductions' tests read `fixtures/journal/`, part real run directories and part synthetic; its `README.txt` says which.
 
 A plain script with no pytest dependency, like `test_experiment_paths.py`. It
 diverges from that suite in one way: it records every failure and prints them
