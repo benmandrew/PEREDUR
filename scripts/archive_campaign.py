@@ -513,9 +513,9 @@ def row_matches_plan(row: dict, item: tuple) -> bool:
     if (row.get("sweep"), row.get("level_name"), row.get("spec")) != \
             (sweep, level, spec) or int(row.get("seed", -1)) != seed:
         return False
-    values = {merge.canonical_scheme(row.get("selection", "")),
-              row.get("weakening"), row.get("metric"), row.get("repair_mode")}
-    return all(merge.canonical_scheme(f) in values for f in factors)
+    values = {row.get("selection"), row.get("weakening"), row.get("metric"),
+              row.get("repair_mode")}
+    return all(f in values for f in factors)
 
 
 FACTOR_COLUMNS = ("selection", "weakening", "metric", "repair_mode")

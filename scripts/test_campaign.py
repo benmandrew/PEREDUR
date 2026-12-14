@@ -759,9 +759,9 @@ def write_csv(path: Path, rows: list[dict]) -> None:
             writer.writerow(row)
 
 
-def row(seed, spec="amba", selection="nsga2-truncate", commit="aaaaaaa"):
+def row(seed, spec="amba", selection="nsga2-apportion", commit="aaaaaaa"):
     return {"sweep": "R", "level_name": "elit0.1", "selection": selection,
-            "weakening": "wkon", "metric": "direct", "repair_mode": "mono",
+            "weakening": "wkoff", "metric": "log", "repair_mode": "mono",
             "spec": spec, "seed": seed, "commit": commit, "dirty": "0",
             "wall_time_s": "1.0"}
 
@@ -821,13 +821,6 @@ try:
               [row(s, commit="bbbbbbb") for s in (2, 3)])
     check(C.cmd_collect(collect_args()), 0, "a rebuilt binary re-collects clean")
     check(len(merge.read_rows(merged)[1]), 4, "and still yields four rows")
-
-    # The old selection spelling names the same cell, so it must join rather
-    # than merge into a second row.
-    write_csv(hosts["h2"] / "experiments" / "results-fixture.csv",
-              [row(s, selection="nsga2") for s in (2, 3)])
-    check(C.cmd_collect(collect_args()), 0, "a retired scheme name re-collects")
-    check(len(merge.read_rows(merged)[1]), 4, "and does not split the key")
 
     # A host asked for that contributes nothing is the silent-loss case the
     # union check cannot see: computed over the survivors alone it agrees with

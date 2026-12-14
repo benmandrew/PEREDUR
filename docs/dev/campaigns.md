@@ -10,7 +10,7 @@ The verbs are `stage` (put a host on the branch and rebuild it), `enqueue` plus 
 
 `campaign.py status` is the source of truth, read-only, and costs about a second. Never carry campaign state in conversation context; re-run the poll later rather than predicting what it will say. Never poll in a loop, and never spawn an agent to watch a run: `enqueue` the campaign and let the five-minute tick drive it.
 
-`KEY_FIELDS` in `merge_experiments.py` and the resume key in `run_experiments.py` are off limits, and `commit`/`dirty` may never join either (see "Commit provenance" in `config-and-provenance.md`): 224,861 archived rows resume against those keys, and a campaign whose key moved re-runs from zero in silence.
+`KEY_FIELDS` in `merge_experiments.py` and the resume key in `run_experiments.py` are off limits, and `commit`/`dirty` may never join either (see "Commit provenance" in `config-and-provenance.md`): a campaign whose key moved mid-flight re-runs from zero in silence.
 
 ## The declaration
 

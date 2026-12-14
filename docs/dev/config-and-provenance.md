@@ -18,7 +18,7 @@ A knob is worth keeping only if some archived config sets it, so count the archi
 
 Every binary answers `--version` with `commit=`, `commit_short=` and `dirty=` lines, resolved at *build* time: `cmake/version.cmake` runs `cmake/write_version_header.cmake` on every build, which rewrites `build/generated/git_version.hpp` only when the commit changed. Configure-time resolution would report a stale HEAD after a new commit. Only `src/version.cpp` includes the header, and `dirty` counts modified *tracked* files only.
 
-`scripts/run_experiments.py` reads `peredur --version` once at startup, never `git rev-parse`, and stamps `commit` and `dirty` onto every CSV row and a per-host manifest. It refuses to launch when a binary's commit differs from HEAD, was built dirty, or cannot be read, unless given `--allow-stale-binary`. Neither column may join the resume key in `run_experiments.py` or `KEY_FIELDS` in `merge_experiments.py`: archived rows have no commit, so every finished campaign would re-run.
+`scripts/run_experiments.py` reads `peredur --version` once at startup, never `git rev-parse`, and stamps `commit` and `dirty` onto every CSV row and a per-host manifest. It refuses to launch when a binary's commit differs from HEAD, was built dirty, or cannot be read, unless given `--allow-stale-binary`. Neither column may join the resume key in `run_experiments.py` or `KEY_FIELDS` in `merge_experiments.py`: a rebuilt binary would then re-run every finished row.
 
 Campaigns closed before this existed carry a reconstructed `PROVENANCE.json` (`"attribution": "inferred"`) whose `binary_commit` is `null` and must stay so; the "Commit attribution" section of `experiments/README.md` at `274d496` documents the method.
 
@@ -43,7 +43,7 @@ An archived config states only the keys its sweep overrides, so moving a C++ def
 
 Retiring a key's *value* goes further, because the parser refuses it. On 2026-08-06 `nsga2` became `nsga2-truncate` and `nsga2-replicate` became `nsga2-apportion`, and the old spellings are rejected by name rather than aliased, so an archived config reproduces only at the commit its `PROVENANCE.json` names. `fitness.status_grading = "tiered"` and `genetic.selection_scheme = "nsga2-truncate"` went the same way on 2026-10-30, with no replacement spelling: each error names the surviving values.
 
-Archived *results* still join. `scheme_of()` in `run_experiments.py` reads the scheme's directory name into the `selection` column of `KEY_FIELDS`, and `canonical_scheme()` in both scripts maps retired spellings onto new ones wherever `selection` is read back, so all 224,861 archived `nsga2` rows keep their resume key. Renaming any other factor directory needs a mapping entry too, or a finished campaign silently re-runs from zero.
+Archived *results* keep the names they ran under: an archived `selection` column says `nsga2`. `run_experiments.py` reads the scheme, weakening and metric from the directories a config sits in, and the resume and merge keys compare those names as written, so an archived campaign resumes only at the commit its `PROVENANCE.json` names.
 
 ## Run manifest schema versions
 

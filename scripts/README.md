@@ -69,7 +69,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `test_pooled.py` | Covers the pooled pass: `compare_pairs.py`, `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
 | `test_score_curves.py` | Covers `score_curves.py`'s reading of a run directory, with `compare` and `maximal` stubbed. |
 | `test_climb_free.py` | Covers `climb_free.py` against hand-written climbed and climb-free run directories. |
-| `test_experiment_paths.py` | Covers the factor-path parsers and the resume-key invariants in `run_experiments.py` and `gen_configs.py`. |
+| `test_experiment_paths.py` | Covers the profiles, the resume key, the provenance columns and the run harness in `run_experiments.py`, and the sweeps of `gen_configs.py`. |
 | `make_core_specs.py` | Writes each unrealisable core of the large FRETISH examples as its own example. `--check` exits 1 if one is stale. |
 | `test_import_fret.py` | Covers `import_fret.py` over a synthetic export, including property tests of its domain constraints. No pytest; run it directly inside `nix develop`, which provides z3's Python bindings. |
 | `test_registry_probe.py` | Covers `registry_probe.py` over synthetic run trees: times from `exited` and `timeout` runs, blank arms for a crash or a missing `harness.json`, slot counts only where the registry has none, kept rows, and a conflicting time refused. |
@@ -246,9 +246,7 @@ prevent. Filter on `n_dropped == 0` for a strictly clean dataset.
 ### The `timed_out` column
 
 Each row records `timed_out` (0/1) so the analysis can distinguish
-timeout-censored runs from genuine failures to find a repair. When appending
-to a CSV written before this column existed, the runner keeps the file's
-original header and drops the column, so legacy files stay consistent.
+timeout-censored runs from genuine failures to find a repair.
 
 ### The `commit` and `dirty` columns
 
@@ -262,9 +260,8 @@ tracked tree, which means its commit does not identify the code that ran.
 `commit` is deliberately absent from the resume key and from
 `merge_experiments.py`'s `KEY_FIELDS`. Two rows differing only in the binary
 that produced them are the same design cell, and keying on the commit would
-make every archived row miss on resume and re-run campaigns that are already
-finished. Rows written before the column existed read back as `unknown`, the
-same way `selection` and `metric` fall back to their legacy defaults.
+make a rebuilt binary re-run rows that are already finished. A binary that
+cannot report its commit records `unknown`.
 
 ### The launch manifest and the staleness check
 
@@ -863,18 +860,7 @@ key. Local rows win, so a run already in this checkout is never overwritten by
 a remote copy of it. Output is sorted by key, which makes the file byte-stable
 and the merge idempotent. `selection`, `weakening`, `metric` and `repair_mode`
 are in the key because a profile may cross them; without them the crossed rows
-collapse onto one key and half are dropped in silence. A row written before a
-column existed carries its legacy default (nsga2, wkon, direct, mono), so an
-absent value is read as that rather than as empty.
-
-The selection schemes were renamed on 2026-08-06 — `nsga2` to `nsga2-truncate`,
-`nsga2-replicate` to `nsga2-apportion`. `canonical_scheme()` maps a retired
-spelling onto its replacement wherever the column is read: at `scheme_of()`, at
-the resume key in `load_done_set()`, and at `key_of()` in
-`merge_experiments.py`. Archived rows therefore still match. Row values are
-never rewritten; only the key is canonical. Renaming any other factor
-directory needs the same treatment, and skipping it is silent: it shows up as
-a finished campaign re-running.
+collapse onto one key and half are dropped in silence.
 
 The arithmetic is a union rather than a sum. Two hosts on disjoint seed ranges
 overlap on nothing while a re-collect of an already merged campaign overlaps

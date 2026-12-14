@@ -16,19 +16,14 @@ import re
 import subprocess
 from pathlib import Path
 
-# The LEGACY_* defaults and canonical_scheme() are run_experiments.py's, so the
-# merge key and the resume key cannot drift apart. Each archive vendors both
-# scripts into one directory, where this import resolves as it does here.
-from run_experiments import (
-    LEGACY_COMMIT, LEGACY_METRIC, LEGACY_REPAIR, LEGACY_SELECTION,
-    LEGACY_WEAKENING, PROFILES, canonical_scheme)
+from run_experiments import PROFILES
 
 REPO_ROOT = Path(__file__).parent.parent
 
 # The CSV and per-run directory each profile writes, both directly under
 # experiments/ on every host. Derived from run_experiments.PROFILES, so a new
-# profile needs nothing here. A retired profile drops out with its PROFILES
-# entry; collect its archived CSV with ``campaign.py collect --csv``.
+# profile needs nothing here. A CSV no profile writes is collected with
+# ``campaign.py collect --csv``.
 PROFILE_CSVS: dict[str, str] = {
     name: p["results_csv"].name for name, p in PROFILES.items()}
 PROFILE_RESULT_DIRS: dict[str, str] = {
@@ -36,16 +31,12 @@ PROFILE_RESULT_DIRS: dict[str, str] = {
 
 # Natural key of a results row: one run per (sweep, level_name, selection,
 # weakening, metric, repair_mode, spec, seed). The factor columns are part of it
-# because a profile may run every level under both selection schemes
-# (factorial), both weakening states (cj-large), both similarity metrics
-# (metric), and both repair modes (muc) — without them the crossed rows collapse
-# onto one key and half are silently dropped. Rows written before any of these
-# columns existed carry the legacy defaults imported above.
+# because a profile may cross them; without them the crossed rows collapse
+# onto one key and half are silently dropped.
 #
 # `commit` is deliberately NOT a key field. It is not a factor of the design —
 # two rows differing only in the binary that produced them are the same cell,
-# not two cells — and adding it would make every archived row (which has no
-# commit at all) miss on resume and silently re-run whole campaigns.
+# not two cells.
 KEY_FIELDS = ("sweep", "level_name", "selection", "weakening", "metric",
               "repair_mode", "spec", "seed")
 
@@ -111,35 +102,8 @@ def read_rows(path: Path) -> tuple[list[str], list[dict]]:
         return list(reader.fieldnames or []), list(reader)
 
 
-FIELD_DEFAULTS = {"selection": LEGACY_SELECTION, "weakening": LEGACY_WEAKENING,
-                  "metric": LEGACY_METRIC, "repair_mode": LEGACY_REPAIR,
-                  "commit": LEGACY_COMMIT}
-
-
-def fill_defaults(row: dict, fieldnames: list[str]) -> dict:
-    """Give a row every column of the merged header.
-
-    A CSV predating a column has rows without it. Merged against one that has
-    it, those rows would otherwise be written blank; the LEGACY_* value says
-    what they actually were (or, for `commit`, that nobody recorded it). `dirty`
-    has no legacy value and stays empty, which is honest: a row whose commit was
-    never recorded has no known clean-or-dirty state either.
-    """
-    return {f: row.get(f, FIELD_DEFAULTS.get(f, "")) for f in fieldnames}
-
-
 def key_of(row: dict) -> tuple:
-    # A CSV predating the selection/weakening columns carries only nsga2 / wkon
-    # runs, so an absent value keys as that default rather than "" — otherwise
-    # merging an old and a new copy of the same run would produce two rows.
-    # canonical_scheme is the same argument one step on: a row saying "nsga2"
-    # and a row saying "nsga2-truncate" describe one cell under two spellings of
-    # one scheme, so they must key alike or the merge splits them.
-    def value(field: str) -> str:
-        v = row.get(field) or FIELD_DEFAULTS.get(field, "")
-        return canonical_scheme(v) if field == "selection" else v
-
-    return tuple(value(f) for f in KEY_FIELDS)
+    return tuple(row.get(f) or "" for f in KEY_FIELDS)
 
 
 def merge_csv(pulled: list[Path], results_csv: Path) -> None:
@@ -191,7 +155,7 @@ def merge_csv(pulled: list[Path], results_csv: Path) -> None:
         writer = csv.DictWriter(f, fieldnames=header)
         writer.writeheader()
         for k in sorted(merged, key=sort_key):
-            writer.writerow(fill_defaults(merged[k], header))
+            writer.writerow({f: merged[k].get(f, "") for f in header})
 
     print(
         f"\nMerged CSV: {len(merged)} rows total "
