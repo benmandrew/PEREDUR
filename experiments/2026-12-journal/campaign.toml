@@ -45,8 +45,10 @@ jobs = 8
 
 # AuRUS on the TLSF subjects, 10 repeats. -onlyInputsA on every subject, as
 # section 4.1 of the AuRUS paper describes the method; the authors' drivers
-# pass it on some families only. aurus_commit is the output-on-timeout fork,
-# which writes each solution as it is found.
+# pass it on some families only. aurus_commit is the slot-output fork: the
+# output-on-timeout fork (e1cfadf), which writes each solution as it is found,
+# plus a .slots.tsv sidecar per solution for closeness.py, and output-
+# equivalent to it.
 [[phases]]
 kind = "aurus"
 name = "aurus-subject"
@@ -54,7 +56,7 @@ subjects = "experiments/2026-12-journal/lists/aurus-subjects.txt"
 out = "experiments/journal-aurus-subject"
 seeds = "0-9"
 only_inputs_a = true
-aurus_commit = "e1cfadf"
+aurus_commit = "d06f654"
 
 # AuRUS on the TLSF seeded mutants, at the 5 seeds every arm runs. Each
 # subject runs on its aurus.tlsf rewrite where examples/tlsf-seeded/aurus.tsv
@@ -66,7 +68,7 @@ subjects = "experiments/2026-12-journal/lists/aurus-seeded.txt"
 out = "experiments/journal-aurus-seeded"
 seeds = "0-4"
 only_inputs_a = true
-aurus_commit = "e1cfadf"
+aurus_commit = "d06f654"
 
 # AuRUS on the TLSF reach entries, at the 3 seeds `full` runs.
 [[phases]]
@@ -76,7 +78,7 @@ subjects = "experiments/2026-12-journal/lists/aurus-reach.txt"
 out = "experiments/journal-aurus-reach"
 seeds = "0-2"
 only_inputs_a = true
-aurus_commit = "e1cfadf"
+aurus_commit = "d06f654"
 
 # The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
 # table each: the languages and corpora it covers, and the phase, script and

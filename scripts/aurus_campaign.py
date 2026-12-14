@@ -88,6 +88,8 @@ KILL_GRACE_S = 300
 KNOWN_COMMITS = {
     "3f6f01f": "upstream AuRUS as published",
     "e1cfadf": "output-on-timeout: solutions written and dated as found",
+    "d06f654": ("slot-output: e1cfadf plus a .slots.tsv sidecar per "
+                "solution, output-equivalent to e1cfadf"),
 }
 COMMIT_FILE = "COMMIT.txt"
 ROOT_ENV = "PEREDUR_AURUS_ROOT"

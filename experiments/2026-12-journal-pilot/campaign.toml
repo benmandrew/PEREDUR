@@ -20,4 +20,4 @@ name = "aurus-pilot"
 subjects = "experiments/2026-12-journal-pilot/lists/aurus-pilot.txt"
 out = "experiments/journal-aurus-pilot"
 only_inputs_a = true
-aurus_commit = "e1cfadf"
+aurus_commit = "d06f654"

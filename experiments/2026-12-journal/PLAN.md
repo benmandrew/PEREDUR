@@ -24,7 +24,7 @@ A subject's reach runs are its seeds 0–2 of `full` in `journal-subject`, so `j
 ## Settings decided for this campaign
 
 - **Controller store off** in every arm (`runtime.controller_reuse_min_guarantees = 0`). The store runs only on FRETISH queries and changes no repair. It is gated on the startup screen's ltlsynt time, which in earlier campaigns spread up to 83× for one specification over seeds and hosts; in the final engine's `lift-plus-cruise-full` campaign 7 of 30 runs fell under the 150 ms gate. Any screen threshold lets host load switch the store per run, and wall time is a measure.
-- **AuRUS with `-onlyInputsA` on every subject.** §4.1 of the AuRUS paper restricts new assumptions to inputs to prevent trivial solutions; the repository's default is off, and the authors' drivers pass the flag on some families only. AuRUS runs at `e1cfadf`, the fork that writes each solution as it is found, with the flags fixed in `scripts/aurus_campaign.py`.
+- **AuRUS with `-onlyInputsA` on every subject.** §4.1 of the AuRUS paper restricts new assumptions to inputs to prevent trivial solutions; the repository's default is off, and the authors' drivers pass the flag on some families only. AuRUS runs at `d06f654` (`feat/slot-output`), the fork that writes each solution as it is found (`e1cfadf`) plus a `.slots.tsv` sidecar per solution for `closeness.py`, proved output-equivalent to `e1cfadf`, with the flags fixed in `scripts/aurus_campaign.py`.
 
 ## Before the final campaign is enqueued
 
@@ -40,14 +40,14 @@ Every number in §5 must come from a phase of this declaration, with every scrip
 
 Done:
 
+- [x] AuRUS slot sidecars: `feat/slot-output` at `d06f654` is output-equivalent to `e1cfadf` and pinned as `aurus_commit`.
 - [x] Archived-campaign code removed (score and compare phases, hosts-table declarations, old profiles, catalogue).
 - [x] Strength reduced to the accepted-trace share over the union of each run's maximal set (`pooled_reduce.py --strength`); `EVALUATION.md` states it.
 
 In flight:
 
 - [ ] Registry probe: half a on av2, half b on av3 after the pilot. Then `registry_probe.py` on both trees, `build_registry.py`, and a rerun of any crashed run.
-- [ ] Pilot on av3 (runs, then AuRUS at `e1cfadf`). Then `arm_configs.py verify` on its tree.
-- [ ] AuRUS slot sidecars: review and same-seed equivalence of `feat/slot-output` against `e1cfadf`, then commit, push and re-pin `aurus_commit`. If equivalence fails, AuRUS stays at `e1cfadf` and AuRUS closeness has no producer.
+- [ ] Pilot on av3 (runs, then AuRUS at `e1cfadf`; its `campaign.toml` pins `d06f654`, so av3 is re-staged before a rerun). Then `arm_configs.py verify` on its tree.
 
 To do, in order:
 
