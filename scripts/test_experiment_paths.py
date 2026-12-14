@@ -512,4 +512,22 @@ check(set(_row) | {"sweep", "level_name", "level_value", "selection",
 check(_results["other"], None, "any other exit 1 stays unrecorded")
 check(_results["segv"], None, "a crash stays unrecorded")
 
+# The plan file lists every planned row, aliased and done ones included, in
+# the CSV's own column names, so a close can match it against collected rows.
+with tempfile.TemporaryDirectory() as _d:
+    _manifest = Path(_d) / "results-manifest-av3.json"
+    _runs = {("weighted", "wkoff", "log", "base", "J", "base", "fsm", 3):
+             [("J", "base"), ("J", "alias")]}
+    _plan = R.write_plan(_manifest, _runs,
+                         lambda k, s, lv: (s, lv, *k[:4], k[6], k[7]))
+    check(_plan.name, "results-plan-av3.csv", "the plan sits beside its manifest")
+    with _plan.open() as _fh:
+        _rows = list(csv.DictReader(_fh))
+    check([(r["level_name"], r["selection"], r["spec"], r["seed"])
+           for r in _rows],
+          [("alias", "weighted", "fsm", "3"), ("base", "weighted", "fsm", "3")],
+          "the plan holds one row per planned result row")
+    check(set(R.PLAN_FIELDS) <= set(R.CSV_FIELDS), True,
+          "the plan's columns are result-CSV columns")
+
 print("ok: all factor-path round-trips pass")

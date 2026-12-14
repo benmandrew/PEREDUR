@@ -286,6 +286,12 @@ launch asked for (schemes, factors, sweeps, levels, specs, seeds, jobs,
 directories). One per host, because av2 and av3 run the same campaign into one
 merged CSV and a shared name would have them overwrite each other.
 
+Beside the manifest it writes `<stem>-plan-<host>.csv`, one row per result row
+the launch planned, done ones included, under the CSV's own key columns
+(`sweep`, `level_name`, the four factors, `spec`, `seed`). A run the harness
+killed leaves no row in the results CSV; the plan is what shows it missing.
+`archive_campaign.py close --plan` reads it, with no configs tree needed.
+
 Before any run starts, the runner compares the binaries' embedded commits
 against the working tree's HEAD and refuses to launch when they differ, when a
 binary was built dirty, or when a binary is too old to answer `--version` at

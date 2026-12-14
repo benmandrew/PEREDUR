@@ -1508,6 +1508,30 @@ def write_manifest(path: Path, profile_name: str, profile: dict,
     path.write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+PLAN_FIELDS = ["sweep", "level_name", "selection", "weakening", "metric",
+               "repair_mode", "spec", "seed"]
+
+
+def write_plan(manifest: Path, runs: dict, row_key) -> Path:
+    """Every result row this launch planned, done or not, beside its manifest.
+
+    The CSV holds only the rows that finished, so a run that never wrote one
+    is invisible in it. Written per host and per launch, this file is what a
+    close checks the collected rows against (archive_campaign.py close
+    --plan), so coverage needs neither the configs nor a binary afterwards.
+    """
+    path = manifest.with_name(manifest.name.replace("-manifest-", "-plan-")
+                              ).with_suffix(".csv")
+    rows = sorted(row_key(key, sweep, level)
+                  for key, row_list in runs.items()
+                  for sweep, level in row_list)
+    with path.open("w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(PLAN_FIELDS)
+        writer.writerows(rows)
+    return path
+
+
 def manifest_path(results_csv: Path) -> Path:
     """One manifest per host beside the CSV; campaigns run on av2 and av3 at
     once and merge into one file, so a shared name would have them overwrite
@@ -1960,6 +1984,8 @@ def main() -> None:
     write_manifest(manifest, args.profile, profile, versions, head, jobs,
                    specs, seeds, wanted_sweeps)
     print(f"Manifest: {manifest}")
+    plan = write_plan(manifest, runs, row_key)
+    print(f"Plan: {plan}")
 
     fieldnames = existing_fieldnames(results_csv) or CSV_FIELDS
     for column in ["timed_out", "compare_timed_out", "weakening", "metric",
