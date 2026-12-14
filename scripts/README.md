@@ -17,7 +17,6 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words. What a `kind = "fingerprint"` phase runs. |
 | `draw_black.py` | Draws lasso words that satisfy random repairs through `black`. `fingerprint_members.py` calls it. |
 | `fpdraw.cpp` | Source of the `fpdraw` tool that `fingerprint_members.py` calls to write and evaluate words. It is outside the default build: `cmake --build build-release --target fpdraw`. |
-| `catalogue.py` | Checks and renders `experiments/catalogue.toml`, which records what each result set under `experiments/` is: the paper it serves, the question, whether it is cited or superseded, and where it lives. `check` fails on an uncatalogued entry; `render` writes `experiments/CATALOGUE.md`. |
 | `pooled_design.py` | Reads the TOML design of a pooled pass (arms, seeds, contrasts) that `pool_members.py` and `pooled_reduce.py` share. |
 | `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints to ball-radii tables, with Holm-corrected signed-rank tests. Run locally, or on a host by a `kind = "reduce"` phase. |
 | `gen_configs.py` | Writes the sweep grid under `experiments/configs/`. No journal profile reads it; `check_config_schema.py` holds its `DEFAULTS` against the binary. |
@@ -61,7 +60,6 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `test_aurus_campaign.py` | Covers `aurus_campaign.py` against a stub AuRUS checkout. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_archive_campaign.py` | Covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell. |
-| `test_catalogue.py` | Covers `catalogue.py` against temporary trees, and holds the committed catalogue valid and `CATALOGUE.md` current. |
 | `test_pooled.py` | Covers the pooled pass: `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
 | `test_score_curves.py` | Covers `score_curves.py`'s reading of a run directory, with `compare` and `maximal` stubbed. |
 | `test_climb_free.py` | Covers `climb_free.py` against hand-written climbed and climb-free run directories. |

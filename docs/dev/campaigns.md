@@ -346,8 +346,6 @@ python3 scripts/archive_campaign.py backup --verify <dir>/<campaign>/<stamp>
 
 Each run writes a new snapshot, `<store>/<campaign>/<UTC stamp>/<host>/<basename>`, with rsync hard-linking every file unchanged since the previous snapshot (`--link-dest`). An earlier snapshot is never written to, so a file deleted or rewritten on a host survives in the snapshots that saw it. `SHA256SUMS` in the snapshot is written last, and a snapshot without it is a backup that died and is removed by the next run. It is safe from cron while the campaign runs: a lock makes an overlapping run exit 0, rsync's "files vanished" exit is not a failure, and a file caught half-written is whole in the next snapshot. A source that fails is recorded in `SNAPSHOT.json` and makes the run exit 1, while the sources that answered are kept. `--verify` exits 1 on any changed, missing or unlisted file. Neither the store nor the hosts are fixed in the script; `--rsh` replaces the default `ssh -o BatchMode=yes`. A store on another machine replaces the hand-made `rsync -a` copies into the av2 and av3 checkouts.
 
-Every result set, here or in another checkout, has an entry in `experiments/catalogue.toml` saying which paper it serves, for which question, and whether that paper's numbers come from it or a later set replaced it. Add the entry when a campaign's `collect` writes the set, mark what it supersedes, and run `scripts/catalogue.py render`. `scripts/catalogue.py check` fails on an entry of `experiments/` that no set claims. `experiments/CATALOGUE.md` is the readable form.
-
 The pool under `experiments/2026-11-09-fretish-order-pooled/members/` predates the limit and is still tracked, because that campaign's `pool` phase reads it from each host's checkout.
 
 ## Testing this
