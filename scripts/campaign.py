@@ -4516,6 +4516,19 @@ def entry_seeds_by_phase(campaign: dict, entries: list) -> list:
     return out
 
 
+def seeds_to_move(campaign: dict, per_phase: list, left: set) -> list:
+    """Per phase, the seeds a reassignment moves: every seed the host holds
+    in that phase that is unfinished in any phase.
+
+    A seed moves whole, with every seeded phase the host holds it in, even
+    a phase it had finished there. An AuRUS seed and the PEREDUR runs of the
+    same seed are paired by host for wall time, so a seed that left its
+    finished run phase behind would pair two hosts.
+    """
+    return [sorted(set(held) & left) if phase_kind(phase) in SEEDED_KINDS
+            else [] for phase, held in zip(campaign["phases"], per_phase)]
+
+
 def recorded_share(campaign: dict, host: str) -> tuple:
     """(per-phase seeds, commit, entry names) of a host that cannot be
     reached, from the assignment record."""
@@ -4663,7 +4676,7 @@ def cmd_reassign(args: argparse.Namespace) -> int:
             return 2
         print(f"note: no commit recorded for {source}'s share; using "
               f"{campaign['branch']} at {commit[:7]}")
-    moved = [sorted(s & left) for s in per_phase]
+    moved = seeds_to_move(campaign, per_phase, left)
     seeds = sorted({s for p in moved for s in p})
     if not seeds:
         print(f"{source} finished every seed it held; nothing to move.")

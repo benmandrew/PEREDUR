@@ -3609,6 +3609,31 @@ phases = [ { profile = "journal-subject", jobs = 1 } ]
     check((skip["state"], "reassigned entry" in skip["log"][-1]),
           ("done", True), "a reassigned entry skips an unseeded phase")
 
+    # A seed moves with every seeded phase it is held in. h1 finished its
+    # run phase on seeds 0-2 and is on the aurus phase, where seed 1 is
+    # unfinished: seed 1 moves in both phases, so its AuRUS run and its
+    # PEREDUR runs stay on one host, and seeds 0 and 2 stay in both.
+    pair = {"phases": [{"kind": "run", "name": "subject"},
+                       {"kind": "aurus", "name": "aurus-subject",
+                        "subjects": "s.txt", "out": "o"},
+                       {"kind": "analysis", "name": "screen"}]}
+    check(C.seeds_to_move(pair, [{0, 1, 2}, {0, 1, 2}, set()], {1}),
+          [[1], [1], []],
+          "reassign moves a seed's phases together, finished ones too")
+    pair_entry = {"file": "p.toml", "state": "running", "phase": 1,
+                  "phase_seeds": ["0-2", "0-2", ""]}
+    real_shell = C.run_shell
+    C.run_shell = lambda host, script, timeout=0: (
+        "##SEED 0\n##RUNS 2\n##CURVES 2\n##SEED 1\n##RUNS 2\n##CURVES 1\n"
+        "##SEED 2\n##RUNS 2\n##CURVES 2\n##END\n", None)
+    try:
+        left = C.unfinished_seeds("h1", "/x", pair, [pair_entry])
+    finally:
+        C.run_shell = real_shell
+    check((left, C.seeds_to_move(pair, [{0, 1, 2}, {0, 1, 2}, set()], left)),
+          ({1}, [[1], [1], []]),
+          "a seed unfinished in the aurus phase alone leaves with its runs")
+
     # collect keeps h2's rows of the moved seeds and drops h1's.
     dest = flow_root / "dest"
     for name in ("h1", "h2"):
