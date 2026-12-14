@@ -3,17 +3,17 @@ fsm-lmcps,fretish,examples/fsm-lmcps/spec.json,fret,,fsm-lmcps,unrealizable,,,,,
 lift-plus-cruise-full,fretish,examples/lift-plus-cruise-full/spec.json,fret,,lift-plus-cruise,unrealizable,,,,,,,,,,candidate,
 lift-plus-cruise-mini,fretish,examples/lift-plus-cruise-mini/spec.json,fret,,lift-plus-cruise,unrealizable,,,,,,,,,,candidate,
 liquid-mixer,fretish,examples/liquid-mixer/spec.json,fret,,liquid-mixer,unrealizable,,,,,,,,,,candidate,
-rad,fretish,examples/rad/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,entered as its 10 cores (rad-core-*)
-rad-core-1-18,fretish,examples/rad-core-1-18/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-10,fretish,examples/rad-core-10/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-12-18,fretish,examples/rad-core-12-18/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-17-18,fretish,examples/rad-core-17-18/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-33,fretish,examples/rad-core-33/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-45,fretish,examples/rad-core-45/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-55,fretish,examples/rad-core-55/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-61,fretish,examples/rad-core-61/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-65,fretish,examples/rad-core-65/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
-rad-core-68,fretish,examples/rad-core-68/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
+rad,fretish,examples/rad/spec.json,fret,,rad,unrealizable,,,,,,,,,,candidate,
+rad-core-1-18,fretish,examples/rad-core-1-18/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-10,fretish,examples/rad-core-10/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-12-18,fretish,examples/rad-core-12-18/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-17-18,fretish,examples/rad-core-17-18/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-33,fretish,examples/rad-core-33/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-45,fretish,examples/rad-core-45/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-55,fretish,examples/rad-core-55/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-61,fretish,examples/rad-core-61/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-65,fretish,examples/rad-core-65/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
+rad-core-68,fretish,examples/rad-core-68/spec.json,fret,,rad,unrealizable,,,,,,,,,,excluded,"a core of rad, which enters whole"
 valu3s-uc6,fretish,examples/valu3s-uc6/spec.json,fret,,valu3s-uc6,unrealizable,,,,,,,,,,candidate,
 ventilator-controller,fretish,examples/ventilator-controller/spec.json,fret,,ventilator-controller,unrealizable,,,,,,,,,,candidate,
 fsm,fretish,examples/fsm/spec.json,project,,fsm,,,,,,,,,,,excluded,written for this project (rule 1)

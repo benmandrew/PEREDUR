@@ -185,7 +185,8 @@ AURUS_LITERATURE = {"arbiter-aurus", "lift", "minepump", "rg1", "rg2"}
 SYNTECH15_EXAMPLES = {"humanoid-741": "HumanoidLTL_741_Humanoid_unrealizable"}
 SYNTECH15_FOLDER = "SYNTECH15/unrealizable"
 
-# The FRET case studies; rad is entered as its ten unrealisable cores.
+# The FRET case studies. rad enters whole; its ten unrealisable cores
+# (rad-core-*) are excluded.
 FRET_CASE_STUDIES = {
     "fsm-lmcps": "fsm-lmcps",
     "lift-plus-cruise-mini": "lift-plus-cruise",
@@ -193,8 +194,9 @@ FRET_CASE_STUDIES = {
     "liquid-mixer": "liquid-mixer",
     "valu3s-uc6": "valu3s-uc6",
     "ventilator-controller": "ventilator-controller",
+    "rad": "rad",
 }
-FRET_SPLIT = {"rad": "entered as its 10 cores (rad-core-*)"}
+RAD_CORE = "a core of rad, which enters whole"
 
 # Specifications from sources the evaluation does not list.
 UNLISTED_NOTE = {
@@ -305,14 +307,14 @@ def read_examples(root, release):
                                source_file=f"{SYNTECH15_FOLDER}/{stem}.spectra",
                                cluster=spectra_cluster(stem),
                                tag="unrealizable", _kind="unreal", **base))
-            elif name in FRET_CASE_STUDIES or name.startswith("rad-core-"):
+            elif name in FRET_CASE_STUDIES:
                 out.append(row(id=name, source="fret",
-                               cluster=FRET_CASE_STUDIES.get(name, "rad"),
+                               cluster=FRET_CASE_STUDIES[name],
                                tag="unrealizable", _kind="unreal", **base))
-            elif name in FRET_SPLIT:
-                out.append(row(id=name, source="fret", cluster=name,
+            elif name.startswith("rad-core-"):
+                out.append(row(id=name, source="fret", cluster="rad",
                                tag="unrealizable", _kind="excluded",
-                               reason=FRET_SPLIT[name], **base))
+                               reason=RAD_CORE, **base))
             else:
                 note = UNLISTED_NOTE.get(name)
                 out.append(row(id=name, source="other", cluster=name,
