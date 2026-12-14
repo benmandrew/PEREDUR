@@ -43,6 +43,33 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+# The hosts campaign.py knows come from a hosts file outside the repository.
+# The suite writes its own, so that it never reads the developer's and never
+# depends on which lab hosts that file happens to list this week.
+HOSTS_DIR = Path(tempfile.mkdtemp(prefix="campaign-hosts-"))
+LAB_HOSTS = """
+[av1]
+root = "/home/benandrew/projects/counter"
+
+[av2]
+root = "/home/benandrew/projects/counter"
+
+[av3]
+ssh = "av3"
+root = "/home/benandrew/projects/counter"
+"""
+
+
+def use_hosts(text: str) -> Path:
+    """Point PEREDUR_HOSTS_FILE at a fresh file holding ``text``."""
+    path = HOSTS_DIR / f"hosts-{len(list(HOSTS_DIR.iterdir()))}.toml"
+    path.write_text(text)
+    os.environ["PEREDUR_HOSTS_FILE"] = str(path)
+    return path
+
+
+use_hosts(LAB_HOSTS)
+
 import campaign as C  # noqa: E402
 import merge_experiments as merge  # noqa: E402
 
@@ -765,7 +792,7 @@ try:
     (dest / "experiments").mkdir(parents=True)
 
     C.REPO_ROOT = dest
-    C.HOSTS = ("h1", "h2")
+    use_hosts('[h1]\nroot = "/x"\n[h2]\nroot = "/x"\n')
     C.source_root = lambda host: str(hosts[host])
     # pull_source resolves the per-run destination against merge's own repo
     # root, which is the real checkout. Both have to point at the fixture or
@@ -1022,6 +1049,7 @@ try:
           (1, True), "a host with no outputs makes the collect INCOMPLETE")
 finally:
     merge.REPO_ROOT = real_merge_root
+    use_hosts(LAB_HOSTS)
     shutil.rmtree(tmp, ignore_errors=True)
 
 # ── TOML ──────────────────────────────────────────────────────────────────────
@@ -1347,7 +1375,7 @@ phases = [ { profile = "no-such-profile", jobs = 1 } ]
          'phases = []', "non-empty array", "no phases"),
         ('name = "decl"\nbranch = "b"\nhosts = { }\n'
          'phases = [ { profile = "fretish-order-pairs" } ]', "non-empty table", "no hosts"),
-        ('name = "decl"\nbranch = "b"\nseeds = "0-9"\nhosts = { av2 = "0" }\n'
+        ('name = "decl"\nbranch = "b"\nseed_range = "0-9"\nhosts = { av2 = "0" }\n'
          'phases = [ { profile = "fretish-order-pairs" } ]', "unknown key",
          "a key nobody reads"),
         ('name = "decl"\nbranch = "b"\nhosts = { av2 = "0" }\n'
@@ -1410,7 +1438,7 @@ jobs = 28
           "and its command is compare_pairs.py's")
     check(C.phase_seeds(cmp_phase, "av1", [0, 1]), [],
           "a compare phase takes no seeds")
-    check_true(all(C.phase_runs_on(cmp_phase, h, []) for h in C.HOSTS),
+    check_true(all(C.phase_runs_on(cmp_phase, h, []) for h in C.host_names()),
                "and runs on every declared host when it narrows none")
     av1_entry = C.new_entry(pairs, "av1", 3, "a" * 40)
     check((av1_entry["seeds"], av1_entry["phase_seeds"]), ("", [""]),
@@ -1504,7 +1532,7 @@ out = "experiments/fp-out/subsumption-{host}.csv"
         C.FINGERPRINT_CMD + " experiments/fprint/subjects-av1.txt "),
                "and its command is fingerprint_members.py's")
     check((C.phase_seeds(fp_phase, "av1", [0]),
-           all(C.phase_runs_on(fp_phase, h, []) for h in C.HOSTS)),
+           all(C.phase_runs_on(fp_phase, h, []) for h in C.host_names())),
           ([], True), "it takes no seeds and runs on every declared host")
     check(C.new_entry(fprint, "av3", 4, "b" * 40)["phase_seeds"], ["", ""],
           "an entry for the chain freezes no seeds for either phase")
@@ -4024,6 +4052,526 @@ finally:
     C.cmd_queue = REAL_CMD_QUEUE
     os.environ.update(SAVED_ENV)
     C.set_colour(False)
+
+
+# ── The hosts file ────────────────────────────────────────────────────────────
+#
+# No host is named in code. The hosts on offer, how ssh reaches them and where
+# their checkouts sit come from one file per machine, so a week with two lab
+# hosts instead of three changes that file and nothing else.
+
+importlib.reload(C)
+use_hosts(LAB_HOSTS)
+
+check_true(not hasattr(C, "HOSTS"), "campaign.py keeps no built-in host list")
+check_true(not hasattr(merge, "REMOTE_ROOT"),
+           "nor a hard-coded checkout path in merge_experiments.py")
+check(C.host_names(), ["av1", "av2", "av3"], "the hosts come from the file")
+check(C.source_root("av2"), "av2:/home/benandrew/projects/counter",
+      "a host's ssh alias defaults to its table name")
+check(C.source_path("av3"), "/home/benandrew/projects/counter",
+      "and its checkout is the file's root")
+check(C.source_root(C.LOCAL), str(C.REPO_ROOT),
+      "the local checkout needs no table")
+use_hosts('[lab-a]\nssh = "lab-a.example"\nroot = "/srv/peredur/"\n'
+          'confine = { cpus = "0-7", memory_max = "8G" }\n')
+check(C.source_root("lab-a"), "lab-a.example:/srv/peredur",
+      "an explicit ssh alias and root are used as written, less a trailing /")
+check(C.ssh_alias("lab-a"), "lab-a.example", "and ssh is handed the alias")
+check(C.load_hosts()["lab-a"]["confine"], {"cpus": "0-7", "memory_max": "8G"},
+      "a host's confine is part of its table")
+
+missing_file = HOSTS_DIR / "absent.toml"
+os.environ["PEREDUR_HOSTS_FILE"] = str(missing_file)
+got = ""
+try:
+    C.host_names()
+except C.HostsError as exc:
+    got = str(exc)
+check_true(str(missing_file) in got and "[av2]" in got and "root =" in got,
+           f"a missing hosts file names its path and shows an example: {got!r}")
+check_true(isinstance(C.HostsError("x"), C.CampaignError),
+           "and is a CampaignError, so every verb reports it as one")
+buffer = io.StringIO()
+with contextlib.redirect_stdout(buffer):
+    code = C.cmd_status(argparse.Namespace(host=None, campaign=None,
+                                           no_plan=True, all=False,
+                                           json=False))
+check((code, "no hosts file" in buffer.getvalue()), (2, True),
+      "status with no hosts file stops and says why")
+os.environ.pop("PEREDUR_HOSTS_FILE")
+check(C.hosts_file(), Path("~/.config/peredur/hosts.toml").expanduser(),
+      "without the variable the file is ~/.config/peredur/hosts.toml")
+
+for text, want, why in (
+        ('[av2]\nroot = "relative/path"\n', "absolute path", "a relative root"),
+        ('[av2]\nssh = "av2"\n', "root must be", "a host with no root"),
+        ('[av2]\nroot = "/x"\nuser = "me"\n', "unknown key(s) user",
+         "an unknown key"),
+        ('[av2]\nroot = "/x"\nconfine = { cpus = "0-15:2" }\n',
+         "not a CPU or a LOW-HIGH range", "a confine the declaration refuses"),
+        ('[av2]\nroot = "/x"\nconfine = { memory_max = "0G" }\n', "is zero",
+         "a zero memory cap"),
+        ('[local]\nroot = "/x"\n', "this checkout", "the reserved name local"),
+        ('', "declares no host", "an empty file"),
+        ('av2 = "/x"\n', "must be a table", "a host that is not a table")):
+    use_hosts(text)
+    got = ""
+    try:
+        C.load_hosts()
+    except C.HostsError as exc:
+        got = str(exc)
+    check_true(want in got, f"{why} is refused with {want!r} ({got!r})")
+use_hosts(LAB_HOSTS)
+
+# --host is checked against the file, not against a list in the parser.
+parser = C.build_parser()
+check(parser.parse_args(["queue", "--host", "av1"]).host, "av1",
+      "a host in the file is accepted")
+check(parser.parse_args(["queue", "--host", "local"]).host, "local",
+      "and so is the local checkout")
+with contextlib.redirect_stderr(io.StringIO()) as err_buffer:
+    with contextlib.suppress(SystemExit):
+        parser.parse_args(["queue", "--host", "av9"])
+check_true("unknown host 'av9'" in err_buffer.getvalue()
+           and "av1, av2, av3" in err_buffer.getvalue(),
+           f"an unknown host is refused, naming the file's: "
+           f"{err_buffer.getvalue()!r}")
+use_hosts('[av2]\nroot = "/x"\n')
+with contextlib.redirect_stderr(io.StringIO()) as err_buffer:
+    with contextlib.suppress(SystemExit):
+        C.build_parser().parse_args(["queue", "--host", "av1"])
+check_true("unknown host 'av1'" in err_buffer.getvalue(),
+           "and a host is known only while the file lists it")
+check(C.hosts_or_all(None), ["av2"],
+      "status, queue and collect with no --host take every host in the file")
+use_hosts(LAB_HOSTS)
+check_true(C.build_parser().parse_args(
+    ["tick", "--host", "nowhere"]).host == "nowhere",
+    "tick --host is not checked: a lab host need not have a hosts file")
+
+# ── Archived declarations ─────────────────────────────────────────────────────
+#
+# Every tracked campaign.toml binds seeds to av1, av2 or av3 by name, and must
+# load as before so an archived campaign reproduces.
+archived = sorted((C.REPO_ROOT / "experiments").glob("*/campaign.toml"))
+check_true(len(archived) >= 10, "the archive holds declarations to check")
+for path in archived:
+    try:
+        loaded = C.load_campaign(path.parent.name)
+        check(loaded["style"], "split",
+              f"{path.parent.name} reads as a hosts-table declaration")
+    except C.CampaignError as exc:
+        # A profile defined only on the campaign's own branch is not this
+        # test's business; a host the file lacks would be.
+        if "defines no profile" not in str(exc):
+            fail(f"archived declaration {path.parent.name} no longer loads: "
+                 f"{exc}")
+use_hosts('[av2]\nroot = "/x"\n')
+got = ""
+try:
+    C.load_campaign("2026-11-05-fretish-order")
+except C.CampaignError as exc:
+    got = str(exc)
+check_true("unknown host 'av3'" in got,
+           f"a hosts table naming a host the file lacks is refused: {got!r}")
+use_hosts(LAB_HOSTS)
+
+# ── Declarations that name no host ────────────────────────────────────────────
+
+seeds_root = Path(tempfile.mkdtemp(prefix="campaign-seeds-"))
+try:
+    SEEDS_DECL = """
+name = "split"
+branch = "feat/split"
+build = "true"
+seeds = "0-9"
+
+[[phases]]
+name = "small"
+profile = "fretish-order-pairs"
+jobs = 2
+
+[[phases]]
+name = "large"
+profile = "aurus-h2h"
+seeds = "0-3"
+jobs = 1
+confine = { cpus = "0-3" }
+
+[[phases]]
+kind = "score"
+profile = "fretish-order-pairs"
+workers = 1
+cores = 1
+"""
+    write_declaration(seeds_root, "split", SEEDS_DECL)
+    use_hosts(LAB_HOSTS + 'confine = { cpus = "0-15", memory_max = "24G" }\n')
+    split_campaign = C.load_campaign("split", seeds_root)
+    check(split_campaign["style"], "seeds", "a declaration with no hosts table")
+    check([p["seeds"] for p in split_campaign["phases"]],
+          [list(range(10)), [0, 1, 2, 3], list(range(10))],
+          "each phase states its seeds, the top-level seeds being the default")
+    check(split_campaign["hosts"], {}, "and the declaration binds no host")
+    check(C.confine_prefix(split_campaign["phases"][0], "av3", "u")[-3:],
+          ["taskset", "-c", "0-15"], "confine comes from the hosts file")
+    check(C.confine_prefix(split_campaign["phases"][0], "av2", "u"), [],
+          "for the host it names only")
+    check(C.confine_prefix(split_campaign["phases"][1], "av3", "u"),
+          ["taskset", "-c", "0-3"],
+          "and a phase's flat confine replaces it on whichever host runs it")
+
+    for extra, want, why in (
+            ('hosts = { av2 = "0-9" }\n', "cannot be mixed with seeds",
+             "a hosts table beside seeds"),
+            ('confine = { av2 = { cpus = "0-3" } }\n', "lives in the hosts file",
+             "a host-keyed confine with no hosts table")):
+        got = declaration_error(seeds_root, "split", extra + SEEDS_DECL)
+        check_true(want in got, f"{why} is refused by name ({got!r})")
+    got = declaration_error(seeds_root, "split", SEEDS_DECL.replace(
+        'seeds = "0-9"\n', ""))
+    check_true("needs seeds" in got,
+               f"a run phase with no seeds and no default is refused ({got!r})")
+    got = declaration_error(seeds_root, "split", SEEDS_DECL.replace(
+        'seeds = "0-3"', 'hosts = { av2 = "0-3" }'))
+    check_true("names no host either" in got,
+               f"a seeded phase naming a host is refused ({got!r})")
+    got = declaration_error(seeds_root, "split", SEEDS_DECL.replace(
+        'seeds = "0-3"', 'seeds = "3-0"'))
+    check_true("backwards" in got, f"a phase's seeds are checked ({got!r})")
+    got = declaration_error(seeds_root, "split", """
+name = "split"
+branch = "feat/split"
+hosts = { av2 = "0-4" }
+phases = [ { profile = "fretish-order-pairs", seeds = "0-4" } ]
+""")
+    check_true("cannot be mixed with phases[0].seeds" in got,
+               f"a hosts table beside a phase's seeds is refused ({got!r})")
+
+    # The unseeded kinds keep their host-keyed keys, checked against the file.
+    got = declaration_error(seeds_root, "split", """
+name = "split"
+branch = "feat/split"
+[[phases]]
+kind = "compare"
+pairs = "p-{host}.csv"
+out = "o-{host}.csv"
+hosts = ["av2", "av7"]
+""")
+    check_true("unknown host(s) av7" in got,
+               f"a compare phase's hosts are checked against the file ({got!r})")
+    write_declaration(seeds_root, "split", """
+name = "split"
+branch = "feat/split"
+[[phases]]
+kind = "compare"
+pairs = "p-{host}.csv"
+out = "o-{host}.csv"
+hosts = ["av2"]
+""")
+    check(C.load_campaign("split", seeds_root)["phases"][0]["hosts"], ["av2"],
+          "and kept as written when they are known")
+    check(C.load_campaign("split", seeds_root, known=None)["phases"][0]["hosts"],
+          ["av2"], "a tick, which checks no name, reads the same phase")
+
+    # ── The split ─────────────────────────────────────────────────────────────
+    write_declaration(seeds_root, "split", SEEDS_DECL)
+    split_campaign = C.load_campaign("split", seeds_root)
+    two = C.plan_split(split_campaign, ["av3", "av2"])
+    check(two["av3"], [[0, 1, 2, 3, 4], [0, 1, 2, 3], [0, 1, 2, 3, 4]],
+          "the default split is contiguous, in the order the hosts are given")
+    check(two["av2"], [[5, 6, 7, 8, 9], [], [5, 6, 7, 8, 9]],
+          "and one seed -> host map serves every phase, so a seed is run and "
+          "scored on one host")
+    three = C.plan_split(split_campaign, ["av1", "av2", "av3"])
+    check([len(three[h][0]) for h in ("av1", "av2", "av3")], [4, 3, 3],
+          "near-equal blocks, the first hosts taking the remainder")
+    every = sorted(s for h in three for s in three[h][0])
+    check(every, list(range(10)), "and every seed goes to exactly one host")
+    given = C.plan_split(split_campaign, ["av2", "av3"],
+                         C.parse_split_arg("av2=0-2,8,av3=3-7,9"))
+    check((given["av2"][0], given["av3"][0]), ([0, 1, 2, 8], [3, 4, 5, 6, 7, 9]),
+          "--split states the map, a host taking a comma-separated range")
+    for text, want in (("av2=0-5,av3=5-9", "to both av2 and av3"),
+                       ("av2=0-4,av3=6-9", "on no host (5)"),
+                       ("av2=0-4,av3=5-10", "no phase of split declares"),
+                       ("av2=0-9,av1=", "non-empty string")):
+        got = ""
+        try:
+            C.plan_split(split_campaign, ["av2", "av3"]
+                         if "av1" not in text else ["av2", "av1"],
+                         C.parse_split_arg(text))
+        except C.CampaignError as exc:
+            got = str(exc)
+        check_true(want in got, f"--split {text} is refused ({got!r})")
+    got = ""
+    try:
+        C.plan_split(split_campaign, ["av2"], C.parse_split_arg("av2=0-9,av3=")
+                     if False else {"av2": list(range(10)), "av3": []})
+    except C.CampaignError as exc:
+        got = str(exc)
+    check_true("must name the same hosts" in got,
+               f"--split and --host must agree ({got!r})")
+    tiny = dict(split_campaign, phases=[dict(split_campaign["phases"][0],
+                                             seeds=[0])])
+    got = ""
+    try:
+        C.plan_split(tiny, ["av2", "av3"])
+    except C.CampaignError as exc:
+        got = str(exc)
+    check_true("av3 would take no seed" in got,
+               f"more hosts than seeds is refused ({got!r})")
+    got = ""
+    try:
+        C.campaign_hosts(split_campaign, [])
+    except C.CampaignError as exc:
+        got = str(exc)
+    check_true("names no host; pass --host" in got,
+               f"enqueue and stage need at least one --host ({got!r})")
+    check(C.campaign_hosts(split_campaign, ["av3", "av2", "av3"]),
+          ["av3", "av2"], "in the order given, each once")
+
+    entry = C.new_entry(split_campaign, "av3", 3, "c" * 40, two)
+    check((entry["seeds"], entry["phase_seeds"], entry["hosts"]),
+          ("0-4", ["0-4", "0-3", "0-4"], ["av3", "av2"]),
+          "the entry freezes its host's share phase by phase")
+    check(entry["confine"], {"cpus": "0-15", "memory_max": "24G"},
+          "with the host's confine from the hosts file")
+    check(entry["remotes"]["av2"]["root"], "/home/benandrew/projects/counter",
+          "and every named host's address, for a tick with no hosts file")
+    check(C.parse_toml(C.dump_toml(C.entry_body(entry)))["remotes"],
+          entry["remotes"], "all of which survive the entry's TOML")
+    ran = C.entry_phase(split_campaign, split_campaign["phases"][0],
+                        {"host": "av3", "confine": {"cpus": "8-9"}})
+    check(C.confine_prefix(ran, "av3", "u"), ["taskset", "-c", "8-9"],
+          "a tick takes the confine the entry froze, not the file's")
+    ran = C.entry_phase(split_campaign, split_campaign["phases"][1],
+                        {"host": "av3", "confine": {"cpus": "8-9"}})
+    check(C.confine_prefix(ran, "av3", "u"), ["taskset", "-c", "0-3"],
+          "unless the phase overrides it")
+    legacy = C.load_campaign("2026-11-13-fretish-order-large-counters")
+    check(C.entry_phase(legacy, legacy["phases"][0], {"host": "av2"}),
+          legacy["phases"][0], "a hosts-table phase runs as declared")
+finally:
+    use_hosts(LAB_HOSTS)
+    shutil.rmtree(seeds_root, ignore_errors=True)
+
+
+# ── enqueue, tick, reassign and collect, end to end ───────────────────────────
+
+flow_root = Path(tempfile.mkdtemp(prefix="campaign-flow-"))
+REAL = {name: getattr(C, name) for name in (
+    "run_shell", "source_path", "local_processes", "REPO_ROOT", "RUNNER_CMD")}
+try:
+    FLOW_DECL = """
+name = "flow"
+branch = "feat/flow"
+build = "true"
+seeds = "0-5"
+phases = [ { profile = "fretish-order-pairs", jobs = 1 } ]
+"""
+    repo = flow_root / "checkout"
+    make_repo(repo, "flow", FLOW_DECL, "feat/flow")
+    git(repo, "checkout", "-q", "feat/flow")
+    binary = repo / C.PEREDUR_BINARY
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    binary.write_text(FAKE_BINARY)
+    binary.chmod(0o755)
+    cfg = repo / C.profile_configs_dir("fretish-order-pairs") / "d" / "x.toml"
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    cfg.write_text("generations = 1\n")
+    stub_dir = flow_root / "stub"
+    stub_dir.mkdir()
+    (stub_dir / "stub_runner.py").write_text(STUB_RUNNER)
+    flow_calls = stub_dir / "calls.txt"
+    # Two hosts, both this machine's one checkout and one queue.
+    use_hosts(f'[h1]\nroot = "{repo}"\n[h2]\nroot = "{repo}"\n'
+              f'confine = {{ cpus = "0" }}\n')
+    C.REPO_ROOT = repo
+    C.RUNNER_CMD = f"{sys.executable} {stub_dir / 'stub_runner.py'}"
+    C.source_path = lambda host: str(repo)
+    C.local_processes = lambda: []
+    DOWN: set = set()
+
+    def flow_shell(host, script, timeout=C.SSH_TIMEOUT_S):
+        if host in DOWN:
+            return None, "ssh: connect to host h1: No route to host"
+        return REAL["run_shell"](C.LOCAL, script, timeout)
+
+    C.run_shell = flow_shell
+
+    def enqueue(**kwargs):
+        base = {"campaign": "flow", "host": ["h1", "h2"], "split": None,
+                "max_attempts": 3, "again": False, "dry_run": False}
+        base.update(kwargs)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = C.cmd_enqueue(argparse.Namespace(**base))
+        return code, buffer.getvalue()
+
+    code, printed = enqueue(host=None)
+    check((code, "names no host" in printed), (2, True),
+          "enqueue of a declaration with no hosts table needs --host")
+    code, printed = enqueue(dry_run=True)
+    check(code, 0, f"a dry-run enqueue plans the split: {printed}")
+    check_true("h1" in printed and "0-2" in printed and "3-5" in printed,
+               "and prints it")
+    check_true(not C.queue_entries(repo)
+               and not C.assignment_path("flow").exists(),
+               "writing no entry and no record")
+    # Both stub hosts share one queue, so the second entry needs --again.
+    code, printed = enqueue(again=True)
+    check(code, 0, f"enqueue over two hosts: {printed}")
+    entries = {e["host"]: e for e in C.queue_entries(repo)}
+    check((entries["h1"]["phase_seeds"], entries["h2"]["phase_seeds"]),
+          (["0-2"], ["3-5"]), "each entry freezes its host's block")
+    check(entries["h2"]["confine"], {"cpus": "0"},
+          "and its host's confine from the file")
+    record = C.read_assignment("flow")
+    check(record["enqueue"][0]["phase_seeds"], {"h1": ["0-2"], "h2": ["3-5"]},
+          "the split is recorded beside campaign.toml")
+    check(set(record["enqueue"][0]["entries"]), {"h1", "h2"},
+          "with the entry each host was given")
+
+    # A tick on a host with no hosts file runs its entry off the frozen facts.
+    os.environ["PEREDUR_HOSTS_FILE"] = str(HOSTS_DIR / "absent.toml")
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = C.cmd_tick(argparse.Namespace(
+            host="h1", root=str(repo), lock=str(flow_root / "lock"),
+            dry_run=False, no_stage=False))
+    check(code, 0, f"a tick needs no hosts file: {buffer.getvalue()}")
+    check_true("--seeds 0 1 2" in flow_calls.read_text(),
+               "and runs its host's frozen seeds")
+    use_hosts(f'[h1]\nroot = "{repo}"\n[h2]\nroot = "{repo}"\n')
+
+    def reassign(**kwargs):
+        base = {"campaign": "flow", "source": "h1", "target": "h2",
+                "max_attempts": 3, "dry_run": False}
+        base.update(kwargs)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = C.cmd_reassign(argparse.Namespace(**base))
+        return code, buffer.getvalue()
+
+    # h1 answers: its entry is cancelled and its progress read. The progress
+    # probe is the runner's own plan per seed, stubbed here: seed 0 is done.
+    def progress_shell(host, script, timeout=C.SSH_TIMEOUT_S):
+        if "##SEED" in script:
+            return ("##SEED 0\n##PLAN 4 result rows, 4 already done; 0 runs\n"
+                    "##SEED 1\n##PLAN 4 result rows, 1 already done; 3 runs\n"
+                    "##SEED 2\n##END\n"), None
+        return flow_shell(host, script, timeout)
+
+    C.run_shell = progress_shell
+    h1_entry = entries["h1"]["file"]
+    # The entry ran phase 0 above, so reset it to be mid-phase.
+    e = [x for x in C.queue_entries(repo) if x["file"] == h1_entry][0]
+    e.update({"state": "queued", "phase": 0})
+    C.write_entry(e["path"], e)
+    code, printed = reassign(dry_run=True)
+    check(code, 0, f"a dry-run reassign reads and reports: {printed}")
+    check_true("1-2" in printed and "would queue" in printed,
+               "the seeds h1 had not finished")
+    check(len(C.queue_entries(repo)), 2, "and writes nothing")
+    code, printed = reassign()
+    check(code, 0, f"reassign from a host that answers: {printed}")
+    after = {x["file"]: x for x in C.queue_entries(repo)}
+    check(after[h1_entry]["state"], "cancelled", "the old entry is cancelled")
+    moved = [x for x in after.values() if x.get("reassigned_from")]
+    check(len(moved), 1, "one new entry")
+    check((moved[0]["host"], moved[0]["phase_seeds"], moved[0]["commit"],
+           moved[0]["reassigned_progress"]),
+          ("h2", ["1-2"], entries["h1"]["commit"], "read"),
+          "on h2, with the unfinished seeds, at the old entry's commit")
+    move = C.read_assignment("flow")["reassign"][0]
+    check((move["from"], move["to"], move["seeds"], move["targets"]),
+          ("h1", "h2", "1-2",
+           [{"csv": C.Path(C.R.PROFILES["fretish-order-pairs"]["results_csv"])
+             .name, "seeds": "1-2"}]),
+          "and the move is recorded with the CSV collect must filter")
+
+    # h2 has gone away now: its seeds cannot be read, so every one moves,
+    # from the record of the enqueue and the move it received.
+    C.run_shell = flow_shell
+    DOWN.add("h2")
+    code, printed = reassign(source="h2", target="h1")
+    check(code, 0, f"reassign from a host that cannot be reached: {printed}")
+    check_true("cannot be reached" in printed and "every seed" in printed,
+               "says it moves every seed, and why")
+    moved = [x for x in C.queue_entries(repo)
+             if x.get("reassigned_from") == "h2"]
+    check(moved[0]["phase_seeds"] if moved else None, ["1-5"],
+          "its enqueued block plus the seeds moved to it")
+    check(moved[0]["reassigned_progress"] if moved else None, "unreachable",
+          "and the entry says the progress was not read")
+    DOWN.clear()
+
+    # A reassigned entry skips a phase that is not split by seed.
+    skip = {"reassigned_from": "h1", "host": "h2", "phase": 0, "file": "x.toml",
+            "path": flow_root / "x.toml", "state": "queued"}
+    cmp_phase = {"kind": "compare", "name": "cmp", "hosts": None}
+    with contextlib.redirect_stdout(io.StringIO()):
+        C.tick_compare_phase(skip, {"phases": [cmp_phase]}, cmp_phase, 0,
+                             repo, argparse.Namespace(dry_run=False))
+    check((skip["state"], "reassigned entry" in skip["log"][-1]),
+          ("done", True), "a reassigned entry skips an unseeded phase")
+
+    # collect keeps h2's rows of the moved seeds and drops h1's.
+    dest = flow_root / "dest"
+    for name in ("h1", "h2"):
+        (flow_root / name / "experiments").mkdir(parents=True)
+    write_csv(flow_root / "h1" / "experiments" / "results-fixture.csv",
+              [row(0), row(1, commit="old")])
+    write_csv(flow_root / "h2" / "experiments" / "results-fixture.csv",
+              [row(1, commit="new"), row(3)])
+    (dest / "experiments" / "flow").mkdir(parents=True)
+    C.REPO_ROOT = dest
+    C.source_root = lambda host: str(flow_root / host)
+    real_merge_root = merge.REPO_ROOT
+    merge.REPO_ROOT = dest
+    merged = dest / "experiments" / "results-fixture.csv"
+    try:
+        # A collect before the move was recorded took h1's row for seed 1.
+        with contextlib.redirect_stdout(io.StringIO()):
+            C.cmd_collect(collect_args(no_results=True, results_dir=None))
+        check({r["seed"]: r["commit"] for r in merge.read_rows(merged)[1]}
+              ["1"], "old", "without the record, the first copy wins")
+        C.append_assignment("flow", "reassign", {
+            "from": "h1", "to": "h2", "seeds": "1",
+            "targets": [{"csv": "results-fixture.csv", "seeds": "1"}]})
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = C.cmd_collect(collect_args(no_results=True,
+                                              results_dir=None))
+        printed = buffer.getvalue()
+        check(code, 0, f"a collect over a recorded move verifies: {printed}")
+        check({r["seed"]: r["commit"] for r in merge.read_rows(merged)[1]},
+              {"0": "aaaaaaa", "1": "new", "3": "aaaaaaa"},
+              "the moved seed's row is h2's, local copy included")
+        check_true("dropped 1 row(s) of h1's" in printed
+                   and "1 local row(s) replaced by h2's" in printed,
+                   "and collect says what it dropped")
+        check_true("overlap" not in printed, "so the hosts no longer overlap")
+
+        curves = {"h1": {"x_amba_seed1": Path("a"), "x_amba_seed0": Path("b")}}
+        C.append_assignment("flow", "reassign", {
+            "from": "h1", "to": "h2", "seeds": "1",
+            "targets": [{"curves": "curves-flow", "specs": ["amba"],
+                         "seeds": "1"}]})
+        with contextlib.redirect_stdout(io.StringIO()):
+            C.apply_curve_moves("curves-flow", curves)
+        check(list(curves["h1"]), ["x_amba_seed0"],
+              "collect --curves drops the old host's curves of a moved seed")
+    finally:
+        merge.REPO_ROOT = real_merge_root
+finally:
+    for name, value in REAL.items():
+        setattr(C, name, value)
+    importlib.reload(C)
+    use_hosts(LAB_HOSTS)
+    shutil.rmtree(flow_root, ignore_errors=True)
+    shutil.rmtree(HOSTS_DIR, ignore_errors=True)
 
 
 if FAILURES:

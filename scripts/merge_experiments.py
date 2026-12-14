@@ -25,9 +25,6 @@ from run_experiments import (
 
 REPO_ROOT = Path(__file__).parent.parent
 
-# Path to the PEREDUR checkout on a lab host.
-REMOTE_ROOT = "/home/benandrew/projects/counter"
-
 # The CSV and per-run directory each profile writes, both directly under
 # experiments/ on every host. Derived from run_experiments.PROFILES, so a new
 # profile needs nothing here. A retired profile drops out with its PROFILES

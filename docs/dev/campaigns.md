@@ -4,9 +4,9 @@ The campaign declaration, the verbs that act on it, and what each reading means;
 
 ## Campaigns
 
-A campaign is declared once, in `experiments/<name>/campaign.toml`: its branch, the seed range each lab host takes, and its phases. Everything that acts on a campaign goes through `scripts/campaign.py`, so the seed split exists in one place. Never hand-roll an `ssh … nohup … run_experiments.py` line and never choose a seed range at the prompt; two hosts sharing a seed run it twice and the merge keeps one row per key, which costs machine time and yields nothing. `campaign.toml` is tracked (a `.gitignore` negation), because the hosts get it by checking out the campaign's branch.
+A campaign is declared once, in `experiments/<name>/campaign.toml`: its branch, its seeds and its phases. The declaration names no host. `enqueue` splits the seeds over the hosts it is given and records the split, so the split exists in one place. Everything that acts on a campaign goes through `scripts/campaign.py`. Never hand-roll an `ssh … nohup … run_experiments.py` line and never choose a seed range at the prompt; two hosts sharing a seed run it twice and the merge keeps one row per key, which costs machine time and yields nothing. `campaign.toml` is tracked (a `.gitignore` negation), because the hosts get it by checking out the campaign's branch.
 
-The verbs are `stage` (put a host on the branch and rebuild it), `enqueue` plus the cron-driven `tick` (the unattended path), `dequeue` (take an entry back out, killing the tick holding it), `status`, `queue` and `collect`.
+The verbs are `stage` (put a host on the branch and rebuild it), `enqueue` plus the cron-driven `tick` (the unattended path), `dequeue` (take an entry back out, killing the tick holding it), `reassign` (move a host's unfinished seeds to another host), `status`, `queue` and `collect`.
 
 `campaign.py status` is the source of truth, read-only, and costs about a second. Never carry campaign state in conversation context; re-run the poll later rather than predicting what it will say. Never poll in a loop, and never spawn an agent to watch a run: `enqueue` the campaign and let the five-minute tick drive it.
 
@@ -17,26 +17,66 @@ The verbs are `stage` (put a host on the branch and rebuild it), `enqueue` plus 
 A campaign is one directory, `experiments/<name>/`, holding `campaign.toml` and, where it answers a question, the pre-registered `PLAN.md`:
 
 ```toml
-name = "2026-11-16-fretish-order-pairs"   # must equal the directory name
+name = "2026-12-15-fretish-order-pairs"   # must equal the directory name
 branch = "campaign/fretish-order-pairs"   # the branch every host runs from
 profile = "fretish-order-pairs"           # default profile for phases that omit one
 build = "cmake --build build-release"     # optional, this is the default
 configs = "python3 scripts/gen_configs.py --sweeps O --out-dir experiments/configs-fretish-order-pairs"  # optional, no default
-hosts = { av2 = "0-14", av3 = "15-29" }
-phases = [ { profile = "fretish-order-pairs", jobs = 4 } ]
+seeds = "0-29"                            # the default for every run and score phase
+
+[[phases]]
+name = "pairs"
+jobs = 4
+
+[[phases]]
+name = "large"
+profile = "fretish-order-large"
+seeds = "0-9"                             # this phase alone
+jobs = 1
+confine = { memory_max = "48G" }          # replaces the host's confine for this phase
+
+[[phases]]
+kind = "score"
+profile = "fretish-order-pairs"
+workers = 8
+cores = 1
 ```
 
 `configs` runs on the host during `stage`, after the build and before the version check so a failing generator reports as itself, in a subshell so `&&` behaves as written. It has no default, since no line suits every campaign and config trees are untracked.
 
-A phase takes `profile`, `jobs`, and optionally `name`, `sweeps`, `specs` and `hosts`; `[[phases]]` headers are equivalent. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `score`, `compare`, `fingerprint`, `pool` or `reduce`; the last five take their own keys and refuse the others by name. The lab hosts are `av1`, `av2` and `av3`.
+A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run or score phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `score`, `compare`, `fingerprint`, `pool` or `reduce`; the last five take their own keys and refuse the others by name.
 
-A phase's `hosts` table overrides the campaign split for that phase under the same rules, and may only narrow it, since `stage` staged no other host; an omitted host runs nothing for that phase and a tick advances past it. It exists because `run_experiments.py --seeds` replaces a profile's seed list rather than intersecting it, so paths with different sample sizes cannot share one range without silently changing the row count. `enqueue` freezes these as `phase_seeds`; older entries fall back to the campaign split.
+A phase states its own seeds because `run_experiments.py --seeds` replaces a profile's seed list rather than intersecting it, so paths with different sample sizes cannot share one range without silently changing the row count.
 
-A declaration names a profile `run_experiments.py` defines and never redefines one, since archived campaigns vendor that file. The load fails on an unknown profile, a `name` that disagrees with its directory, a malformed range, an unknown key, or overlapping host ranges, the last being invisible once the merge has kept one row per key.
+A declaration names a profile `run_experiments.py` defines and never redefines one, since archived campaigns vendor that file. The load fails on an unknown profile, a `name` that disagrees with its directory, a malformed range, an unknown key, a run or score phase with no seeds, and a run or score phase that names a host.
+
+### The hosts file
+
+The lab hosts on offer change from week to week, so they come from a file on the machine that drives the campaign, not from the code or the declaration. The file is `$PEREDUR_HOSTS_FILE`, or `~/.config/peredur/hosts.toml` when the variable is unset; `scripts/hosts.example.toml` is a copy to start from. It holds one table per host:
+
+```toml
+[av2]
+ssh = "av2"                                      # optional, defaults to the table name
+root = "/home/benandrew/projects/counter"        # the PEREDUR checkout on the host
+confine = { cpus = "0-15", memory_max = "24G" }  # optional
+
+[av3]
+root = "/home/benandrew/projects/counter"
+```
+
+`ssh` is the ssh-config alias, never a fully qualified name, which falls through to password auth under BatchMode. `root` must be an absolute path. Every `--host` is checked against the file, `local` (this checkout) is always accepted, and a missing file stops the verb with the path it looked for and an example. `status`, `queue` and `collect` with no `--host` visit every host in the file. Only the driving machine needs the file: `enqueue` freezes each named host's `ssh`, `root` and `confine` into the queue entry, and the tick reads them from there.
+
+### Declarations with a hosts table
+
+A declaration written before the hosts file binds its seeds to hosts by name, with `hosts = { av2 = "0-14", av3 = "15-29" }` at the top level, an optional `hosts` table per phase that may only narrow the split, and a host-keyed `confine`. It still loads and runs as it did, so an archived campaign reproduces, but every host it names must be in the hosts file. Mixing that table with `seeds` keys is refused by name, since the two would state the split twice. `enqueue` freezes such a split as `phase_seeds` too.
+
+Compare, fingerprint, pool and reduce phases are not split by seed, so they keep their host keys (`hosts`, `host`, `sources`, and a `{host}` in a path) in either form of declaration, checked against the hosts file.
 
 ### Confining a host
 
-A campaign sharing a lab host with other users' jobs declares `confine = { av2 = { cpus = "0-15", memory_max = "24G" } }` at the top level. The table is keyed by host, like `hosts`, because a CPU set names one machine's cores; a phase may carry its own table, which replaces the campaign's entry for each host it names (`av2 = {}` runs that phase unconfined there). Run, compare, fingerprint, pool and reduce phases take it. A score phase pins its own workers with `taskset` and refuses the key by name. `cpus` is a `taskset -c` list without strides, and `memory_max` a systemd size, a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix or a percentage from 1% to 100%. The load refuses anything else, an unknown key, and a host not in `hosts`.
+A host shared with other users' jobs carries `confine = { cpus = "0-15", memory_max = "24G" }` in its table of the hosts file, and every run, compare, fingerprint, pool and reduce phase on that host is confined by it. A phase may carry a flat `confine` table of its own, which replaces the host's on whichever host runs the phase; `confine = {}` runs it unconfined. A score phase pins its own workers with `taskset` and refuses the key by name. `cpus` is a `taskset -c` list without strides, and `memory_max` a systemd size, a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix or a percentage from 1% to 100%. The load refuses anything else and an unknown key. A declaration with a hosts table keeps its host-keyed form, `confine = { av2 = { cpus = "0-15" } }`, at the top level and per phase, and refuses a host not in `hosts`.
+
+`enqueue` freezes the host's confine into the entry, so editing the hosts file does not move a queued campaign.
 
 With either key set for the host, the tick launches the runner as `systemd-run --user --scope -q --collect --unit peredur-<entry stem>-p<phase index> -p MemoryMax=<memory_max> -p MemorySwapMax=0 taskset -c <cpus> <runner command>`, keeping only the parts whose key is set; with neither, the command is unchanged. The scope holds the runner and every engine process under it, and refuses swap. The unit name is one per queue entry and phase, so it is stable across attempts, and `--collect` unloads a scope the OOM killer failed, which would otherwise block the next attempt's scope of the same name. Cron sets neither `XDG_RUNTIME_DIR` nor `DBUS_SESSION_BUS_ADDRESS`, without which `systemd-run --user` cannot reach the user manager, so the tick supplies `XDG_RUNTIME_DIR=/run/user/<uid>` when both are unset. The queue log's `started` line records the wrapper.
 
@@ -47,9 +87,11 @@ The CPU set goes through `taskset` because `-p AllowedCPUs=` does nothing on the
 ## Staging a host
 
 ```sh
-python scripts/campaign.py stage 2026-11-16-fretish-order-pairs --dry-run   # probe only
-python scripts/campaign.py stage 2026-11-16-fretish-order-pairs
+python scripts/campaign.py stage 2026-12-15-fretish-order-pairs --host av2 --host av3 --dry-run   # probe only
+python scripts/campaign.py stage 2026-12-15-fretish-order-pairs --host av2 --host av3
 ```
+
+A declaration with no hosts table needs at least one `--host`; one with a table stages the hosts it names unless `--host` narrows them.
 
 `stage` pushes the branch, then on each host fetches it, checks out the pushed commit, builds, runs `configs`, checks the configs directory of every phase's profile, and confirms `build-release/peredur --version` names that commit with `dirty=0`. A failing host is reported and nothing launches. The configs check runs even with no `configs` key, because `run_experiments.py` exits 1 on a directory holding no `.toml` and a queued campaign would spend its attempts discovering that one tick at a time.
 
@@ -61,7 +103,27 @@ Staging *refuses by default* the three ways to destroy work that cannot be recov
 
 **`enqueue`** hands the campaign to the host's queue and returns. It is the only way to launch: the tick starts it within five minutes and `queue` says where it got to. A second entry for the same campaign needs `--again`, since two entries mean two runners resuming off one CSV.
 
-Neither takes a seed range; `enqueue` freezes the split into the entry, so editing the declaration mid-flight cannot move seeds under written rows.
+```sh
+python scripts/campaign.py enqueue 2026-12-15-fretish-order-pairs --host av2 --host av3
+python scripts/campaign.py enqueue 2026-12-15-fretish-order-pairs --host av2 --host av3 --split av2=0-9,av3=10-29
+```
+
+`enqueue` splits the seeds of every run and score phase into contiguous, near-equal blocks, one per host in the order the hosts are given, the first hosts taking any remainder. `--split` states the blocks instead, as `HOST=RANGE` parts separated by commas; a part with no `=` continues the host before it (`av2=0-4,20-24`). The split is one map from seed to host over every phase, so a seed is run and scored on the same host. A split that gives a seed to two hosts, leaves one out, names a seed no phase declares, names other hosts than `--host`, or leaves a host with no seed is refused. The split is by seed only; a host's share of a phase is the phase's seeds that fall in its block.
+
+`enqueue` prints the split, freezes each host's share into its entry as `phase_seeds`, and appends it to `experiments/<name>/assignment.toml` with the commit and the entry each host was given. Commit that file beside `campaign.toml`: `reassign` reads it when a host cannot be reached, and `collect` reads the moves recorded in it. No verb takes a seed range from the prompt except through `--split`, and editing the declaration mid-flight cannot move seeds under written rows, since the entry froze them.
+
+## Moving seeds to another host
+
+```sh
+python scripts/campaign.py reassign 2026-12-15-fretish-order-pairs --from av2 --to av3 --dry-run
+python scripts/campaign.py reassign 2026-12-15-fretish-order-pairs --from av2 --to av3
+```
+
+`reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, a score phase by counting the seed's run directories against its curves. Seeds of phases it had passed are finished; seeds of later phases are not. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`, or from the hosts table of an older declaration) and says so; its entry is left alone, and should be dequeued if the host comes back.
+
+The new entry runs at the old entry's commit and records `reassigned_from`, the old entries and whether the progress was read. It skips compare, fingerprint, pool and reduce phases, which are not split by seed. The move is appended to `assignment.toml` with the results CSV or curves directory of each phase it touched; commit it.
+
+`collect` reads every recorded move. For a results CSV it drops the old host's rows of the moved seeds from what that host sent, replaces local rows of the same keys with the new host's, and prints both counts; for `--curves` it drops the old host's curves of the moved seeds. A row the old host wrote before the move therefore never reaches the merge, even where the new host has not yet rerun that seed.
 
 ## Scoring phases
 
@@ -97,11 +159,9 @@ The pass exits 0 only when every run has a curve; otherwise the tick spends an a
 
 ## Compare phases
 
-A `compare` phase runs `compare` once per row of a pair list planned elsewhere, through `scripts/compare_pairs.py`. It is not seed-split, so a campaign of compare phases alone gives each host `""` at the campaign level. The load refuses `""` wherever a run or score phase would fall back on it.
+A `compare` phase runs `compare` once per row of a pair list planned elsewhere, through `scripts/compare_pairs.py`. It is not seed-split, so a campaign of compare phases alone declares no seeds and runs on the hosts `enqueue --host` names. A declaration with a hosts table gives each host `""` there instead, and its load refuses `""` wherever a run or score phase would fall back on it.
 
 ```toml
-hosts = { av1 = "", av2 = "", av3 = "" }
-
 [[phases]]
 name = "subsumption"
 kind = "compare"
@@ -113,7 +173,7 @@ wall_timeout = 700       # outer timeout per pair
 vmem_kb = 8000000        # ulimit -v per pair
 ```
 
-`{host}` becomes the host's name, and a path may be absolute or relative to the checkout. `hosts`, when present, is an array of host names that narrows the campaign's list. The phase takes no `profile`, `sweeps`, `specs` or seeds.
+`{host}` becomes the host's name, and a path may be absolute or relative to the checkout. `hosts`, when present, is an array of host names that narrows the hosts the phase runs on. The phase takes no `profile`, `sweeps`, `specs` or seeds.
 
 The output resumes by id. The pass exits 0 only when every id in the pair list has a row, so a killed pass spends an attempt and the next tick resumes it. `compare` and its solvers come from the checkout's `build-release`, which the tick has just built at the frozen commit. The tick refuses the phase by name when the host's pair list is missing, and `status` shows it as `compare:<campaign>.<phase>`, with output rows against the pair count from its manifest under `experiments/compare-manifests/`.
 
@@ -262,7 +322,7 @@ When staging moves `scripts/`, the tick re-execs once, since the old `campaign.p
 
 `stage --force` is the only way past the refusals. `tick --no-stage` restores manual staging for a host driven by hand.
 
-`enqueue` pushes the branch and freezes its commit and build command into the entry, because a tick cannot read `campaign.toml` before checkout. Freezing also keeps every phase on one binary. A branch moving after `enqueue` does not move the entry; re-enqueue to use a new commit.
+`enqueue` pushes the branch and freezes its commit and build command into the entry, because a tick cannot read `campaign.toml` before checkout. It also freezes each named host's address and the host's confine, so a lab host needs no hosts file: the tick checks no host name and reads the rest from the entry. Freezing also keeps every phase on one binary. A branch moving after `enqueue` does not move the entry; re-enqueue to use a new commit.
 
 Entries run in strict numerical order, and a campaign keeps its number between phases until done. `campaign.py queue` shows each entry's branch and commit.
 
@@ -289,7 +349,7 @@ Closing a campaign means the archive can be read without the git history. Rename
 - If the branch is split into pull requests or rebased rather than merged, tag its tip `provenance/<name>` and record that in `profile_commit.held_by_tag`. Every sha the file names points into that branch, and without the tag `git gc` collects them.
 - If a C++ default flipped between the campaign running and the close, add it to the "Config vintage" note in `docs/dev/config-and-provenance.md`. An archived config only holds the keys a sweep overrode, so a changed default silently changes what every one of them means.
 
-`campaign.toml` stays in the archive, keeping the seed split reproducible; queue entries do not.
+`campaign.toml` and `assignment.toml` stay in the archive, keeping the seed split reproducible; queue entries do not.
 
 ## Large outputs
 
@@ -309,6 +369,6 @@ python3 scripts/test_score_campaign.py
 python3 scripts/test_pooled.py
 ```
 
-`test_campaign.py` covers `campaign.py`; `test_score_campaign.py` and `test_pooled.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD` and `PEREDUR_JOINT_CMD` stubs that record their arguments. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
+`test_campaign.py` covers `campaign.py`; `test_score_campaign.py` and `test_pooled.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: `PEREDUR_HOSTS_FILE` points at a temporary hosts file, remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD` and `PEREDUR_JOINT_CMD` stubs that record their arguments. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
 
 `campaign.py` reads TOML through `tomllib`, which the hosts' Python 3.12 provides, and falls back to `tomli` on Python 3.10. Remote shell scripts never use bare globs, since zsh's `NOMATCH` aborts on an unmatched pattern and every later section vanishes in silence.

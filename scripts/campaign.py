@@ -5,8 +5,10 @@
     python scripts/campaign.py status --json     # the same, machine-readable
     python scripts/campaign.py collect --profile fretish-order --dry-run
     python scripts/campaign.py collect --profile fretish-order
-    python scripts/campaign.py stage 2026-11-16-fretish-order-pairs --dry-run
-    python scripts/campaign.py enqueue 2026-11-16-fretish-order-pairs
+    python scripts/campaign.py stage 2026-12-15-split --host av2 --host av3
+    python scripts/campaign.py enqueue 2026-12-15-split --host av2 --host av3
+    python scripts/campaign.py enqueue 2026-12-15-split --host av2 --host av3 --split av2=0-3,av3=4-9
+    python scripts/campaign.py reassign 2026-12-15-split --from av2 --to av3
     python scripts/campaign.py queue
     python scripts/campaign.py requeue --host av2 001-2026-11-16-fretish-order-pairs.toml
     python scripts/campaign.py dequeue --host av2 001-2026-11-16-fretish-order-pairs.toml
@@ -14,15 +16,26 @@
     python scripts/campaign.py cron --print --host av2
 
 A campaign is declared once, in ``experiments/<name>/campaign.toml``: the
-branch it runs on, the seed range each host takes, and the phases to run.
-``stage`` and ``enqueue`` read that file, and neither accepts a seed range as
-an argument. ``status`` and ``queue`` are read-only. ``collect`` wraps
-merge_experiments.py and verifies the merge. ``tick`` runs on a host, from
-cron, and runs the next phase of the lowest-numbered queued entry under a lock.
+branch it runs on, the seeds, and the phases to run. The declaration names no
+host. ``enqueue --host A --host B`` splits the seeds into one contiguous block
+per host (or as ``--split`` states), freezes the split into each host's queue
+entry and records it in ``experiments/<name>/assignment.toml``. ``reassign``
+moves the seeds one host had not finished to another, and ``collect`` reads
+the record to keep the new host's rows of the moved seeds. An older
+declaration with a ``hosts`` table still binds its seeds to hosts by name.
 
-Hosts are reached by their ssh-config alias (``av2``), not by a fully
-qualified name: that form falls through to password auth under BatchMode,
-which a status poll cannot answer.
+``status`` and ``queue`` are read-only. ``collect`` wraps merge_experiments.py
+and verifies the merge. ``tick`` runs on a host, from cron, and runs the next
+phase of the lowest-numbered queued entry under a lock. It reads everything it
+needs from the entry, so a host needs no hosts file.
+
+The lab hosts come from a per-machine hosts file, ``$PEREDUR_HOSTS_FILE`` or
+else ``~/.config/peredur/hosts.toml`` (example: scripts/hosts.example.toml).
+It gives each host's ssh alias, its checkout and an optional confine.
+``status``, ``queue`` and ``collect`` with no ``--host`` visit every host in
+it. Use the ssh-config alias (``av2``), not a fully qualified name: that form
+falls through to password auth under BatchMode, which a status poll cannot
+answer.
 
 The operating manual is docs/dev/campaigns.md.
 """
@@ -51,10 +64,21 @@ import run_experiments as R  # noqa: E402
 
 REPO_ROOT = Path(__file__).parent.parent
 
-# The lab machines, by ssh-config alias. Bare aliases deliberately: see the
-# module docstring. The repo path on each is merge_experiments.REMOTE_ROOT.
-HOSTS: tuple[str, ...] = ("av1", "av2", "av3")
+# The lab machines are not named here. Which hosts exist, how ssh reaches
+# them and where their checkouts sit come from a per-machine hosts file
+# (load_hosts), because the set on offer changes from week to week.
 LOCAL = "local"
+HOSTS_FILE_ENV = "PEREDUR_HOSTS_FILE"
+HOSTS_FILE_DEFAULT = "~/.config/peredur/hosts.toml"
+HOST_KEYS = ("ssh", "root", "confine")
+HOSTS_EXAMPLE = """[av2]
+ssh = "av2"                                # optional; defaults to the table name
+root = "/home/benandrew/projects/counter"  # the PEREDUR checkout on the host
+confine = { cpus = "0-15", memory_max = "24G" }  # optional
+
+[av3]
+root = "/home/benandrew/projects/counter"
+"""
 
 SSH_OPTS = ["-o", "ConnectTimeout=8", "-o", "BatchMode=yes"]
 SSH_TIMEOUT_S = 45
@@ -159,7 +183,10 @@ def source_root(host: str) -> str:
     The single place a host name becomes a transfer source, which is what lets
     the tests point collect at a local fixture instead of a lab machine.
     """
-    return f"{host}:{merge.REMOTE_ROOT}"
+    if host == LOCAL:
+        return str(REPO_ROOT)
+    facts = host_facts(host)
+    return f"{facts['ssh']}:{facts['root']}"
 
 
 def source_path(host: str) -> str:
@@ -330,7 +357,8 @@ def run_shell(host: str, script: str, timeout: int = SSH_TIMEOUT_S,
         # zsh on av3, and fish cannot parse POSIX `if ...; then ...; fi`.
         # `sh -c` runs it the same way on every host; the single quotes of
         # shlex.quote mean the same in fish, zsh and sh.
-        cmd = ["ssh", *ssh_opts, host, "sh -c " + shlex.quote(script)]
+        cmd = ["ssh", *ssh_opts, ssh_alias(host),
+               "sh -c " + shlex.quote(script)]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True,
                               timeout=timeout)
@@ -1165,8 +1193,18 @@ def print_status(reports: list[dict]) -> None:
           "age.")
 
 
+def hosts_or_all(only) -> list:
+    """The one host a verb names, or every host in the hosts file. A
+    missing hosts file is an error only where it is needed."""
+    return [only] if only else host_names()
+
+
 def cmd_status(args: argparse.Namespace) -> int:
-    hosts = [args.host] if args.host else list(HOSTS)
+    try:
+        hosts = hosts_or_all(args.host)
+    except HostsError as exc:
+        print(f"error: {exc}")
+        return 2
     targets = [(h, source_path(h)) for h in hosts if h != LOCAL]
     if not args.host or args.host == LOCAL:
         targets.append((LOCAL, str(REPO_ROOT)))
@@ -1610,6 +1648,7 @@ def collect_curves(hosts: list, out_name: str, dry_run: bool) -> int:
     if not per_host:
         print(f"\nNo curves found on any host — nothing merged.")
         return 1
+    apply_curve_moves(out_name, per_host)
     union, problems = merge_curves(per_host, merged_csv)
     if not problems:
         print(f"\nMerged {len(union)} curve(s) → {merged_csv}")
@@ -1656,7 +1695,11 @@ def collect_outputs(hosts: list, out_name: str, dry_run: bool) -> int:
 
 
 def cmd_collect(args: argparse.Namespace) -> int:
-    hosts = [args.host] if args.host else list(HOSTS)
+    try:
+        hosts = hosts_or_all(args.host)
+    except HostsError as exc:
+        print(f"error: {exc}")
+        return 2
     if getattr(args, "curves", None):
         return collect_curves(hosts, args.curves, args.dry_run)
     if getattr(args, "outputs", None):
@@ -1698,6 +1741,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
     if not pulled:
         print(f"\nNo {csv_name} found on any host — nothing merged.")
         return 1
+    apply_moves(csv_name, pulled, results_csv)
     per_host = {host: key_set(path) for host, path in pulled.items()}
     # Merge what did arrive: the merge is idempotent and keyed, so a later
     # run completes the file. The exit status still fails.
@@ -1752,7 +1796,7 @@ class CampaignError(Exception):
 
 
 CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
-                 "configs", "description", "confine"}
+                 "configs", "description", "confine", "seeds"}
 # A phase is a search run (`kind = "run"`, the default) or an offline scoring
 # pass over a results directory (`kind = "score"`). Each kind reads its own
 # keys, and a key from the other kind is refused by name.
@@ -1779,7 +1823,7 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "hosts", "phases", "build",
 PHASE_KINDS = ("run", "score", "compare", "fingerprint", "pool", "reduce")
 UNSEEDED_KINDS = ("compare", "fingerprint", "pool", "reduce")
 RUN_PHASE_KEYS = {"name", "kind", "profile", "jobs", "sweeps", "specs", "hosts",
-                  "confine"}
+                  "confine", "seeds"}
 # What `confine` may set for one host: a CPU set and a memory cap on the
 # runner of a run, compare, fingerprint or pool phase, for a campaign that
 # shares a host with other users' jobs. A score phase pins its own workers.
@@ -1787,7 +1831,9 @@ CONFINE_KEYS = ("cpus", "memory_max")
 SCORE_BUDGET_KEYS = ("workers", "cores", "cuts", "maximal_timeout",
                      "compare_timeout", "deadline_s", "wall_cap_s")
 SCORE_PHASE_KEYS = {"name", "kind", "profile", "results", "out", "hosts",
-                    "specs", *SCORE_BUDGET_KEYS}
+                    "specs", "seeds", *SCORE_BUDGET_KEYS}
+# The two kinds split by seed. Every other kind is unseeded.
+SEEDED_KINDS = ("run", "score")
 COMPARE_BUDGET_KEYS = ("jobs", "black_timeout", "wall_timeout", "vmem_kb")
 COMPARE_PHASE_KEYS = {"name", "kind", "pairs", "out", "hosts", "confine",
                       *COMPARE_BUDGET_KEYS}
@@ -1835,7 +1881,8 @@ def parse_seed_range(text: str, where: str) -> list:
     return sorted(seeds)
 
 
-def parse_host_split(hosts, where: str, allow_empty: bool = False) -> dict:
+def parse_host_split(hosts, where: str, allow_empty: bool = False,
+                     known=None) -> dict:
     """A ``hosts`` table to a host -> seed list map, checked for overlap.
 
     Shared by the campaign-level table and a phase's override, so the overlap
@@ -1851,9 +1898,10 @@ def parse_host_split(hosts, where: str, allow_empty: bool = False) -> dict:
                             f"e.g. hosts = {{ av2 = \"0-99\" }}")
     seeds_by_host: dict = {}
     for host, text in hosts.items():
-        if host not in HOSTS and host != LOCAL:
-            raise CampaignError(f"{where}: unknown host {host!r}; "
-                                f"known: {', '.join([*HOSTS, LOCAL])}")
+        if known is not None and host not in known and host != LOCAL:
+            raise CampaignError(f"{where}: unknown host {host!r}; the hosts "
+                                f"file {hosts_file()} declares "
+                                f"{', '.join([*known, LOCAL])}")
         if allow_empty and text == "":
             seeds_by_host[host] = []
             continue
@@ -1957,22 +2005,165 @@ def parse_confine(table, where: str, hosts: dict) -> dict:
         if host not in hosts:
             raise CampaignError(f"{where}: host {host!r} is not declared in "
                                 f"the campaign's hosts table")
-        if not isinstance(limits, dict):
-            raise CampaignError(f"{where}.{host} must be a table with "
-                                f"{' and/or '.join(CONFINE_KEYS)}")
-        unknown = sorted(set(limits) - set(CONFINE_KEYS))
-        if unknown:
-            raise CampaignError(f"{where}.{host}: unknown key(s) "
-                                f"{', '.join(unknown)}; known: "
-                                f"{', '.join(CONFINE_KEYS)}")
-        record = {}
-        if "cpus" in limits:
-            record["cpus"] = parse_cpu_list(limits["cpus"], f"{where}.{host}")
-        if "memory_max" in limits:
-            record["memory_max"] = parse_memory_max(limits["memory_max"],
-                                                    f"{where}.{host}")
-        out[host] = record
+        out[host] = parse_limits(limits, f"{where}.{host}")
     return out
+
+
+def parse_limits(limits, where: str) -> dict:
+    """One host's {cpus, memory_max}, checked. ``{}`` runs unconfined."""
+    if not isinstance(limits, dict):
+        raise CampaignError(f"{where} must be a table with "
+                            f"{' and/or '.join(CONFINE_KEYS)}")
+    unknown = sorted(set(limits) - set(CONFINE_KEYS))
+    if unknown:
+        raise CampaignError(f"{where}: unknown key(s) "
+                            f"{', '.join(unknown)}; known: "
+                            f"{', '.join(CONFINE_KEYS)}")
+    record = {}
+    if "cpus" in limits:
+        record["cpus"] = parse_cpu_list(limits["cpus"], where)
+    if "memory_max" in limits:
+        record["memory_max"] = parse_memory_max(limits["memory_max"], where)
+    return record
+
+
+# -- The hosts file -----------------------------------------------------------
+#
+# One table per host, in a file outside the repository: the hosts on offer
+# change from week to week and differ between machines, and a declaration
+# that named them could not be launched on a different subset.
+
+class HostsError(CampaignError):
+    """A hosts file that is missing or cannot be read. Always fatal."""
+
+
+# Facts a tick on a lab host falls back on when that host has no hosts file
+# of its own: the entry froze them at enqueue (see tick_entry).
+FROZEN_HOSTS: dict = {}
+
+
+def hosts_file() -> Path:
+    """``$PEREDUR_HOSTS_FILE``, else ``~/.config/peredur/hosts.toml``."""
+    return Path(os.environ.get(HOSTS_FILE_ENV)
+                or HOSTS_FILE_DEFAULT).expanduser()
+
+
+def load_hosts(path: Path | None = None) -> dict:
+    """Name -> {name, ssh, root, confine} for every host the file declares.
+
+    Raises HostsError naming the path, with an example, when the file is
+    missing, and on any key or value it cannot use. Read on every call: it is
+    a few lines, and a cache would outlive the tests' temporary files.
+    """
+    path = path or hosts_file()
+    try:
+        raw = parse_toml(path.read_text())
+    except FileNotFoundError:
+        raise HostsError(
+            f"no hosts file at {path}. Write one table per lab host there "
+            f"(or point ${HOSTS_FILE_ENV} at one), for example:\n\n"
+            f"{HOSTS_EXAMPLE}\n\nscripts/hosts.example.toml is a copy to "
+            f"start from.") from None
+    except TomlError as exc:
+        raise HostsError(f"{path}: {exc}") from None
+    if not raw:
+        raise HostsError(f"{path} declares no host; for example:\n\n"
+                         f"{HOSTS_EXAMPLE}")
+    out: dict = {}
+    for name, table in raw.items():
+        where = f"{path}: [{name}]"
+        if name == LOCAL or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",
+                                             name):
+            raise HostsError(f"{where}: {name!r} cannot name a host"
+                             + (f"; {LOCAL!r} is this checkout"
+                                if name == LOCAL else ""))
+        if not isinstance(table, dict):
+            raise HostsError(f"{where} must be a table with "
+                             f"{', '.join(HOST_KEYS)}")
+        unknown = sorted(set(table) - set(HOST_KEYS))
+        if unknown:
+            raise HostsError(f"{where}: unknown key(s) {', '.join(unknown)}; "
+                             f"known: {', '.join(HOST_KEYS)}")
+        ssh = table.get("ssh", name)
+        root = table.get("root")
+        for key, value in (("ssh", ssh), ("root", root)):
+            if not isinstance(value, str) or not value:
+                raise HostsError(f"{where}: {key} must be a non-empty string"
+                                 + ("; it is the host's PEREDUR checkout"
+                                    if key == "root" else ""))
+        if not root.startswith("/"):
+            raise HostsError(f"{where}: root = {root!r} must be an absolute "
+                             f"path on the host")
+        confine = {}
+        if table.get("confine") is not None:
+            try:
+                confine = parse_limits(table["confine"], f"{where}: confine")
+            except CampaignError as exc:
+                raise HostsError(str(exc)) from None
+        out[name] = {"name": name, "ssh": ssh, "root": root.rstrip("/") or "/",
+                     "confine": confine}
+    return out
+
+
+def host_names() -> list:
+    """Every host the hosts file declares, in its order."""
+    return list(load_hosts())
+
+
+def host_facts(host: str) -> dict:
+    """One host's table: from this machine's hosts file where it has one and
+    names the host, otherwise from the facts a queue entry froze."""
+    try:
+        hosts = load_hosts()
+    except HostsError:
+        if host in FROZEN_HOSTS:
+            return FROZEN_HOSTS[host]
+        raise
+    if host in hosts:
+        return hosts[host]
+    if host in FROZEN_HOSTS:
+        return FROZEN_HOSTS[host]
+    raise HostsError(f"{hosts_file()} declares no host {host!r}; it declares "
+                     f"{', '.join(hosts)}")
+
+
+def ssh_alias(host: str) -> str:
+    """What ssh is handed for a host: its `ssh` key, or its name where no
+    hosts file names it."""
+    try:
+        return host_facts(host)["ssh"]
+    except HostsError:
+        return host
+
+
+def check_host_names(names, known, where: str) -> None:
+    """Refuse a host the hosts file does not declare. ``known`` is None on a
+    tick with no hosts file, where enqueue has already checked the names."""
+    if known is None:
+        return
+    unknown = [h for h in names if h not in known and h != LOCAL]
+    if unknown:
+        raise CampaignError(f"{where}: unknown host(s) {', '.join(unknown)}; "
+                            f"the hosts file {hosts_file()} declares "
+                            f"{', '.join([*known, LOCAL])}")
+
+
+def host_arg(local: bool = True):
+    """An argparse type checking a --host value against the hosts file."""
+    def check(text: str) -> str:
+        if local and text == LOCAL:
+            return text
+        try:
+            hosts = load_hosts()
+        except HostsError as exc:
+            raise argparse.ArgumentTypeError(str(exc)) from None
+        if text not in hosts:
+            raise argparse.ArgumentTypeError(
+                f"unknown host {text!r}; {hosts_file()} declares "
+                f"{', '.join([*hosts, *([LOCAL] if local else [])])}")
+        return text
+    check.__name__ = "host"
+    return check
 
 
 def known_profiles() -> set:
@@ -2032,10 +2223,24 @@ def campaign_path(name: str, root: Path | None = None) -> Path:
     return (root or REPO_ROOT) / "experiments" / name / "campaign.toml"
 
 
-def load_campaign(name: str, root: Path | None = None) -> dict:
+# load_campaign's default for `known`: read the hosts file.
+READ_HOSTS_FILE = object()
+
+
+def load_campaign(name: str, root: Path | None = None,
+                  known=READ_HOSTS_FILE) -> dict:
     """Read and validate ``experiments/<name>/campaign.toml``.
 
     Raises CampaignError on any fault, including a seed shared by two hosts.
+
+    A declaration with a ``hosts`` table binds seed ranges to named hosts
+    (style ``split``), as every campaign archived before the hosts file did.
+    One without names no host (style ``seeds``): each seeded phase states its
+    seeds, and enqueue splits them over the hosts it is given.
+
+    ``known`` is the host names to check against; by default the hosts
+    file's. A tick passes None, since enqueue checked the names and a lab
+    host need not have a hosts file.
     """
     path = campaign_path(name, root)
     try:
@@ -2058,16 +2263,31 @@ def load_campaign(name: str, root: Path | None = None) -> dict:
     if not isinstance(branch, str) or not branch:
         raise CampaignError(f"{path}: branch must be a non-empty string")
 
-    seeds_by_host = parse_host_split(raw.get("hosts"), f"{path}: hosts",
-                                     allow_empty=True)
-    confine = (parse_confine(raw["confine"], f"{path}: confine", seeds_by_host)
-               if raw.get("confine") is not None else {})
-
     phases = raw.get("phases")
     if not isinstance(phases, list) or not phases:
         raise CampaignError(f"{path}: phases must be a non-empty array of "
                             f"tables, e.g. phases = [ {{ profile = \"x\", "
                             f"jobs = 4 }} ]")
+    table = None
+    if known is READ_HOSTS_FILE:
+        table = load_hosts()
+        known = list(table)
+    if "hosts" not in raw:
+        return load_seeds_campaign(name, path, raw, phases, known, table)
+    mixed = (["seeds"] if "seeds" in raw else []) + [
+        f"phases[{i}].seeds" for i, ph in enumerate(phases)
+        if isinstance(ph, dict) and "seeds" in ph]
+    if mixed:
+        raise CampaignError(
+            f"{path}: a hosts table cannot be mixed with {', '.join(mixed)}. "
+            f"Either bind seed ranges to hosts in the hosts table, as an "
+            f"archived campaign does, or drop the hosts table, give each "
+            f"phase seeds = \"...\" and let `enqueue --host` split them.")
+
+    seeds_by_host = parse_host_split(raw.get("hosts"), f"{path}: hosts",
+                                     allow_empty=True, known=known)
+    confine = (parse_confine(raw["confine"], f"{path}: confine", seeds_by_host)
+               if raw.get("confine") is not None else {})
     profiles = known_profiles()
     normalised = []
     for index, phase in enumerate(phases):
@@ -2124,7 +2344,8 @@ def load_campaign(name: str, root: Path | None = None) -> dict:
                     f"{', '.join(sorted(profiles))}")
         phase_hosts = None
         if phase.get("hosts") is not None:
-            phase_hosts = parse_host_split(phase["hosts"], f"{where}: hosts")
+            phase_hosts = parse_host_split(phase["hosts"], f"{where}: hosts",
+                                           known=known)
             extra = sorted(set(phase_hosts) - set(seeds_by_host))
             if extra:
                 raise CampaignError(
@@ -2177,7 +2398,172 @@ def load_campaign(name: str, root: Path | None = None) -> dict:
     return {"name": name, "branch": branch, "build": build, "path": path,
             "configs": configs, "config_dirs": config_dirs,
             "results_dirs": staged_results_dirs(normalised, seeds_by_host),
-            "hosts": seeds_by_host, "phases": normalised,
+            "hosts": seeds_by_host, "phases": normalised, "style": "split",
+            "seeds": None, "description": raw.get("description", "")}
+
+
+def build_and_configs(path: Path, raw: dict, normalised: list) -> tuple:
+    """The declaration's build command, configs command and the configs
+    directories of every run phase's profile."""
+    build = raw.get("build", DEFAULT_BUILD_CMD)
+    if not isinstance(build, str) or not build:
+        raise CampaignError(f"{path}: build must be a non-empty string")
+    configs = raw.get("configs")
+    if configs is not None and (not isinstance(configs, str) or not configs):
+        raise CampaignError(f"{path}: configs must be a non-empty string")
+    config_dirs = sorted({profile_configs_dir(phase["profile"])
+                          for phase in normalised if phase_kind(phase) == "run"})
+    return build, configs, config_dirs
+
+
+def check_profile(profile, where: str, kind: str) -> None:
+    """A profile named anywhere must be one this checkout's runner defines;
+    a run phase must name one."""
+    if profile is None and kind != "run":
+        return
+    if not isinstance(profile, str) or not profile:
+        raise CampaignError(f"{where}: no profile, and no top-level "
+                            f"profile to fall back on")
+    profiles = known_profiles()
+    if profile not in profiles:
+        raise CampaignError(
+            f"{where}: run_experiments.py in this checkout defines "
+            f"no profile {profile!r}. A campaign names a profile the "
+            f"runner defines; it does not declare one. Known: "
+            f"{', '.join(sorted(profiles))}")
+
+
+def resolve_confine(table, override) -> dict:
+    """A style-``seeds`` phase's host -> limits map: the phase's own
+    ``confine`` on every host where it has one, else each host's from the
+    hosts file. Empty limits run unconfined, so they are dropped."""
+    out = {}
+    for name, facts in (table or {}).items():
+        limits = override if override is not None else facts["confine"]
+        if limits:
+            out[name] = dict(limits)
+    return out
+
+
+def load_seeds_campaign(name: str, path: Path, raw: dict, phases: list,
+                        known, table) -> dict:
+    """The rest of load_campaign for a declaration that names no host.
+
+    A run or score phase takes ``seeds``, falling back on the top-level
+    ``seeds``. ``confine`` lives in the hosts file, keyed by host; a phase may
+    replace it with a flat ``confine = { cpus = ..., memory_max = ... }``
+    that applies on whichever host runs it. The unseeded kinds keep their
+    host-keyed keys, checked against the hosts file.
+    """
+    if raw.get("confine") is not None:
+        raise CampaignError(
+            f"{path}: confine names a host's CPUs, so in a declaration with "
+            f"no hosts table it lives in the hosts file ({hosts_file()}); a "
+            f"phase may override it with confine = {{ cpus = \"...\", "
+            f"memory_max = \"...\" }}")
+    top = (parse_seed_range(raw["seeds"], f"{path}: seeds")
+           if raw.get("seeds") is not None else None)
+    normalised = []
+    for index, phase in enumerate(phases):
+        where = f"{path}: phases[{index}]"
+        if not isinstance(phase, dict):
+            raise CampaignError(f"{where} is not a table")
+        kind = phase.get("kind", "run")
+        if kind not in PHASE_KINDS:
+            raise CampaignError(f"{where}: kind must be one of "
+                                f"{', '.join(PHASE_KINDS)}, not {kind!r}")
+        allowed = KIND_PHASE_KEYS[kind]
+        unknown = sorted(set(phase) - allowed)
+        if unknown:
+            raise CampaignError(f"{where}: unknown key(s) {', '.join(unknown)} "
+                                f"on a {kind} phase; known: "
+                                f"{', '.join(sorted(allowed))}")
+        override = None
+        if phase.get("confine") is not None:
+            override = parse_limits(phase["confine"], f"{where}: confine")
+        if kind in UNSEEDED_KINDS:
+            named = list(phase.get("hosts") or []) if isinstance(
+                phase.get("hosts"), list) else []
+            named += [phase["host"]] if isinstance(phase.get("host"), str) else []
+            named += [h for h in phase.get("sources") or []
+                      if isinstance(h, str)] if isinstance(
+                phase.get("sources"), list) else []
+            check_host_names(named, known, where)
+            # The normalisers check names against a host list; here that is
+            # the hosts file's (or, on a tick, the names the phase uses).
+            scope = dict.fromkeys([*(known or []), *named])
+            normalise = {"compare": normalise_compare_phase,
+                         "fingerprint": normalise_fingerprint_phase,
+                         "pool": normalise_pool_phase,
+                         "reduce": normalise_reduce_phase}[kind]
+            record = normalise(phase, where, name, scope)
+            if kind == "reduce" and phase.get("sources") is None:
+                # Every host the campaign is enqueued on, known only then.
+                record["sources"] = None
+            record["confine_override"] = override
+            record["confine"] = resolve_confine(table, override)
+            if kind == "reduce" and table is not None:
+                check_reduce_jobs(record, where)
+            normalised.append(record)
+            continue
+        if phase.get("hosts") is not None:
+            raise CampaignError(
+                f"{where}: this declaration has no hosts table, so a phase "
+                f"names no host either. Give the phase seeds = \"...\"; "
+                f"`enqueue --host` splits them over the hosts.")
+        profile = phase.get("profile", raw.get("profile"))
+        if kind == "score":
+            results = phase.get("results")
+            if results is not None and (not isinstance(results, str)
+                                        or not results):
+                raise CampaignError(f"{where}: results must be a non-empty "
+                                    f"string naming a directory under the "
+                                    f"checkout")
+            if results is None and profile is None:
+                raise CampaignError(
+                    f"{where}: a score phase needs `results` (a results "
+                    f"directory) or `profile` (whose results directory it "
+                    f"scores), and has neither")
+        check_profile(profile, where, kind)
+        if phase.get("seeds") is not None:
+            seeds = parse_seed_range(phase["seeds"], f"{where}: seeds")
+        elif top is not None:
+            seeds = list(top)
+        else:
+            raise CampaignError(
+                f"{where}: a {kind} phase needs seeds = \"...\" (inclusive "
+                f"ranges, comma-separated), or a top-level seeds to fall "
+                f"back on")
+        if kind == "score":
+            record = normalise_score_phase(phase, where, profile, None)
+        else:
+            jobs = phase.get("jobs")
+            if jobs is not None and (isinstance(jobs, bool)
+                                     or not isinstance(jobs, int) or jobs < 1):
+                raise CampaignError(f"{where}: jobs must be a positive integer")
+            for key in ("sweeps", "specs"):
+                value = phase.get(key)
+                if value is not None and not (
+                        isinstance(value, list)
+                        and all(isinstance(v, str) for v in value)):
+                    raise CampaignError(f"{where}: {key} must be an array of "
+                                        f"strings")
+            record = {"name": phase.get("name", profile), "kind": "run",
+                      "profile": profile, "jobs": jobs,
+                      "sweeps": phase.get("sweeps"),
+                      "specs": phase.get("specs"), "hosts": None,
+                      "confine_override": override,
+                      "confine": resolve_confine(table, override)}
+        record["seeds"] = seeds
+        normalised.append(record)
+    build, configs, config_dirs = build_and_configs(path, raw, normalised)
+    # Stage runs before the split exists, so every host it stages is held to
+    # every phase's results directory.
+    wanted = staged_results_dirs(normalised, {"*": [0]})["*"]
+    return {"name": name, "branch": raw["branch"], "build": build,
+            "path": path, "configs": configs, "config_dirs": config_dirs,
+            "results_dirs": {}, "results_wanted": wanted, "hosts": {},
+            "phases": normalised, "style": "seeds", "seeds": top,
             "description": raw.get("description", "")}
 
 
@@ -2564,7 +2950,19 @@ def staged_results_dirs(phases: list, seeds_by_host: dict) -> dict:
 
 
 def campaign_hosts(campaign: dict, only: list | None) -> list:
-    """The hosts to act on: every declared one, or the named subset."""
+    """The hosts to act on: every declared one, or the named subset.
+
+    A style-``seeds`` declaration names no host, so the hosts are the ones
+    given, at least one, each declared in the hosts file.
+    """
+    if campaign.get("style") == "seeds":
+        if not only:
+            raise CampaignError(
+                f"{campaign['name']} names no host; pass --host once per "
+                f"host to use (the hosts file {hosts_file()} declares "
+                f"{', '.join(host_names())})")
+        check_host_names(only, host_names(), campaign["name"])
+        return list(dict.fromkeys(only))
     declared = list(campaign["hosts"])
     if not only:
         return declared
@@ -2574,6 +2972,136 @@ def campaign_hosts(campaign: dict, only: list | None) -> list:
             f"{campaign['name']} declares no host(s) {', '.join(unknown)}; "
             f"declared: {', '.join(declared)}")
     return [h for h in declared if h in only]
+
+
+def parse_split_arg(text: str, where: str = "--split") -> dict:
+    """``"av2=0-4,av3=5-9"`` to an ordered host -> seed list map.
+
+    A component without ``=`` continues the host before it, so a host may
+    take a comma-separated range: ``"av2=0-4,20-24,av3=5-19"``.
+    """
+    out: dict = {}
+    host = None
+    for part in text.split(","):
+        part = part.strip()
+        if "=" in part:
+            host, _, part = part.partition("=")
+            host = host.strip()
+            if not host or host in out:
+                raise CampaignError(f"{where}: {host!r} is empty or named "
+                                    f"twice in {text!r}")
+            out[host] = []
+        if host is None:
+            raise CampaignError(f"{where}: {text!r} must start HOST=SEEDS, "
+                                f"e.g. av2=0-14,av3=15-29")
+        out[host].append(part)
+    return {h: parse_seed_range(",".join(parts), f"{where} {h}")
+            for h, parts in out.items()}
+
+
+def plan_split(campaign: dict, hosts: list, explicit: dict | None = None):
+    """Split a style-``seeds`` campaign's seeds over ``hosts``.
+
+    One seed -> host map over the union of every seeded phase's seeds, so a
+    seed is run, and scored, on one host, and every arm of a (subject, seed)
+    lands together. Each phase takes its own seeds' share of the map. By
+    default the union is cut into contiguous, near-equal blocks in the order
+    the hosts are given; ``explicit`` gives the map instead, and must cover
+    every seed exactly once and name no other.
+
+    Returns ``{host: [seeds of phase 0, seeds of phase 1, ...]}``, an
+    unseeded phase's share being empty.
+    """
+    phases = campaign["phases"]
+    union = sorted({s for p in phases if phase_kind(p) in SEEDED_KINDS
+                    for s in p["seeds"]})
+    owner: dict = {}
+    if explicit is None:
+        base, extra = divmod(len(union), len(hosts))
+        at = 0
+        for i, host in enumerate(hosts):
+            size = base + (1 if i < extra else 0)
+            for seed in union[at:at + size]:
+                owner[seed] = host
+            at += size
+    else:
+        stray = [h for h in explicit if h not in hosts]
+        if stray or set(hosts) - set(explicit):
+            raise CampaignError(
+                f"--split names {', '.join(explicit)} and --host names "
+                f"{', '.join(hosts)}; they must name the same hosts")
+        for host, seeds in explicit.items():
+            for seed in seeds:
+                if seed in owner:
+                    raise CampaignError(
+                        f"--split gives seed {seed} to both {owner[seed]} "
+                        f"and {host}; every seed goes to exactly one host")
+                owner[seed] = host
+        gaps = [s for s in union if s not in owner]
+        if gaps:
+            raise CampaignError(
+                f"--split leaves {len(gaps)} seed(s) on no host "
+                f"({format_seed_range(gaps)}); every seed the phases declare "
+                f"goes to exactly one host")
+        foreign = sorted(s for s in owner if s not in set(union))
+        if foreign:
+            raise CampaignError(
+                f"--split names seed(s) {format_seed_range(foreign)}, which "
+                f"no phase of {campaign['name']} declares")
+    if union:
+        idle = [h for h in hosts if h not in set(owner.values())]
+        if idle:
+            raise CampaignError(
+                f"{', '.join(idle)} would take no seed: {len(union)} seed(s) "
+                f"over {len(hosts)} host(s). Name fewer hosts.")
+    return {host: [sorted(s for s in p["seeds"] if owner[s] == host)
+                   if phase_kind(p) in SEEDED_KINDS else []
+                   for p in phases]
+            for host in hosts}
+
+
+def split_rows(campaign: dict, split: dict) -> list:
+    """The split as a table: one row per host and seeded phase."""
+    rows = []
+    for host, per_phase in split.items():
+        for phase, seeds in zip(campaign["phases"], per_phase):
+            if phase_kind(phase) in SEEDED_KINDS:
+                rows.append([host, str(phase["name"]),
+                             format_seed_range(seeds) or "-", str(len(seeds))])
+    return rows
+
+
+ASSIGNMENT_FILE = "assignment.toml"
+
+
+def assignment_path(name: str, root: Path | None = None) -> Path:
+    """The campaign's record of where its seeds went: every enqueue's split
+    and every reassignment. Tracked beside campaign.toml, so the split and
+    any move can be read back from the archive."""
+    return (root or REPO_ROOT) / "experiments" / name / ASSIGNMENT_FILE
+
+
+def read_assignment(name: str, root: Path | None = None) -> dict:
+    path = assignment_path(name, root)
+    if not path.is_file():
+        return {}
+    try:
+        return parse_toml(path.read_text())
+    except TomlError as exc:
+        raise CampaignError(f"{path}: {exc}") from None
+
+
+def append_assignment(name: str, section: str, record: dict,
+                      root: Path | None = None) -> Path:
+    """Add one ``[[section]]`` table to the record, never rewriting earlier
+    ones."""
+    path = assignment_path(name, root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = "" if path.exists() else (
+        "# Written by scripts/campaign.py enqueue and reassign; never edit.\n")
+    with open(path, "a") as handle:
+        handle.write(f"{head}\n[[{section}]]\n{dump_toml(record)}")
+    return path
 
 
 def phase_seeds(phase: dict, host: str, default: list) -> list:
@@ -3024,6 +3552,13 @@ def confirm_discard(host: str, probe: HostProbe, refusals: list) -> bool:
     return True
 
 
+def staged_results_for(campaign: dict, host: str) -> list:
+    """The results directories stage demands on one host."""
+    if campaign.get("style") == "seeds":
+        return list(campaign.get("results_wanted") or [])
+    return (campaign.get("results_dirs") or {}).get(host) or []
+
+
 def cmd_stage(args: argparse.Namespace) -> int:
     try:
         campaign = load_campaign(args.campaign)
@@ -3085,8 +3620,7 @@ def cmd_stage(args: argparse.Namespace) -> int:
             host, stage_apply_script(source_path(host), branch, sha,
                                      campaign["build"], campaign["configs"],
                                      campaign["config_dirs"], args.force,
-                                     (campaign.get("results_dirs") or {})
-                                     .get(host)),
+                                     staged_results_for(campaign, host)),
             timeout=args.build_timeout)
         result = parse_sections(text or "")
         if err or "err" in result or "end" not in result:
@@ -3181,8 +3715,26 @@ def log_line(entry: dict, message: str) -> None:
     entry["updated"] = stamp
 
 
+def frozen_hosts(names) -> dict:
+    """ssh alias and checkout of each named host, for an entry to carry to a
+    lab host that may have no hosts file of its own."""
+    out = {}
+    for name in dict.fromkeys(names):
+        if name == LOCAL:
+            continue
+        facts = host_facts(name)
+        out[name] = {"ssh": facts["ssh"], "root": facts["root"]}
+    return out
+
+
 def new_entry(campaign: dict, host: str, max_attempts: int,
-              commit: str) -> dict:
+              commit: str, split: dict | None = None) -> dict:
+    """A queue entry. For a style-``seeds`` campaign, ``split`` is
+    plan_split's answer and the entry freezes this host's share of it, the
+    hosts it was enqueued with, the host's confine and every named host's
+    address, since the tick reads no hosts file."""
+    if campaign.get("style") == "seeds":
+        return new_seeds_entry(campaign, host, max_attempts, commit, split)
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
     entry = {
         "campaign": campaign["name"],
@@ -3217,6 +3769,43 @@ def new_entry(campaign: dict, host: str, max_attempts: int,
     return entry
 
 
+def new_seeds_entry(campaign: dict, host: str, max_attempts: int,
+                    commit: str, split: dict) -> dict:
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
+    hosts = list(split)
+    per_phase = split[host]
+    named = list(hosts)
+    for phase in campaign["phases"]:
+        named += [*(phase.get("sources") or []), *(phase.get("hosts") or [])]
+    confine = (host_facts(host)["confine"] if host != LOCAL else {}) or {}
+    entry = {
+        "campaign": campaign["name"],
+        "host": host,
+        "branch": campaign["branch"],
+        "commit": commit,
+        "build": campaign["build"],
+        # This host's share of the split, frozen phase by phase.
+        "seeds": format_seed_range(sorted({s for p in per_phase for s in p})),
+        "phase_seeds": [format_seed_range(p) for p in per_phase],
+        "hosts": hosts,
+        "confine": confine,
+        "remotes": frozen_hosts(named),
+        "phase": 0,
+        "phases": len(campaign["phases"]),
+        "state": "queued",
+        "attempts": 0,
+        "max_attempts": max_attempts,
+        "created": stamp,
+        "updated": stamp,
+        "last_error": "",
+        "log": [],
+    }
+    log_line(entry, f"queued: {len(campaign['phases'])} phase(s), seeds "
+                    f"{entry['seeds'] or 'none'} of a split over "
+                    f"{', '.join(hosts)}")
+    return entry
+
+
 ENQUEUE_SCRIPT = r"""
 cd @ROOT@ 2>/dev/null || { echo "@M@ERR not a directory: @ROOT@"; exit 3; }
 mkdir -p @QUEUE@ || { echo "@M@ERR cannot create @QUEUE@"; exit 4; }
@@ -3238,14 +3827,37 @@ echo "@M@END"
 # it crosses ssh into a zsh login shell.
 
 
+def enqueue_plan(campaign: dict, args: argparse.Namespace) -> tuple:
+    """(hosts, split) for an enqueue: split is None for a style-``split``
+    declaration, whose hosts table already fixes it."""
+    explicit = None
+    split_text = ",".join(getattr(args, "split", None) or [])
+    if split_text:
+        if campaign.get("style") != "seeds":
+            raise CampaignError(
+                f"{campaign['name']} binds its seeds to hosts in its hosts "
+                f"table, so --split has nothing to decide")
+        explicit = parse_split_arg(split_text)
+    only = list(args.host or []) or (list(explicit) if explicit else [])
+    hosts = campaign_hosts(campaign, only)
+    if campaign.get("style") != "seeds":
+        return hosts, None
+    return hosts, plan_split(campaign, hosts, explicit)
+
+
 def cmd_enqueue(args: argparse.Namespace) -> int:
     import base64  # noqa: PLC0415
     try:
         campaign = load_campaign(args.campaign)
-        hosts = campaign_hosts(campaign, args.host)
+        hosts, split = enqueue_plan(campaign, args)
     except CampaignError as exc:
         print(f"error: {exc}")
         return 2
+    if split is not None:
+        print(f"Seed split of {campaign['name']} over {', '.join(hosts)}:")
+        print(render_table(split_rows(campaign, split),
+                           ["HOST", "PHASE", "SEEDS", "COUNT"]))
+        print()
     branch = campaign["branch"]
     sha, err = git_output(["rev-parse", branch])
     if err:
@@ -3260,6 +3872,7 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
             return 1
         print(f"pushed {branch} to origin at {sha[:7]}")
     rows, ok = [], True
+    written: dict = {}
     for host in hosts:
         root = source_path(host) if host != LOCAL else str(REPO_ROOT)
         text, err = run_shell(host, render_script(
@@ -3282,7 +3895,7 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
             continue
         index = max([entry_index(n) for n in names] + [0]) + 1
         name = f"{index:03d}-{campaign['name']}.toml"
-        entry = new_entry(campaign, host, args.max_attempts, sha)
+        entry = new_entry(campaign, host, args.max_attempts, sha, split)
         body = dump_toml(entry_body(entry))
         if args.dry_run:
             rows.append([host, name, "dry run"])
@@ -3302,7 +3915,20 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
             rows.append([host, name, f"failed: {why}"])
             continue
         rows.append([host, name, f"queued, {entry['seeds'] or 'no seeds'}"])
+        written[host] = name
     print(render_table(rows, ["HOST", "ENTRY", "RESULT"]))
+    if split is not None and written:
+        path = append_assignment(campaign["name"], "enqueue", {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "commit": sha,
+            "hosts": hosts,
+            "entries": written,
+            "phase_seeds": {h: [format_seed_range(p) for p in split[h]]
+                            for h in written},
+        })
+        print(f"\nRecorded the split in {path}; commit it beside "
+              f"campaign.toml, since `reassign` reads it when a host has "
+              f"gone away.")
     if ok and not args.dry_run:
         print(f"\nThe cron tick will pick these up, staging {branch} at "
               f"{sha[:7]} first where the host is on something else. Do not "
@@ -3788,8 +4414,17 @@ def cmd_tick(args: argparse.Namespace) -> int:
             code = restart_after_stage(lock, entry)
         if code is not None:
             return code
+        # A lab host need not have a hosts file: enqueue checked every host
+        # name, and the entry carries the addresses a reduce phase needs.
+        FROZEN_HOSTS.clear()
+        for name, facts in (entry.get("remotes") or {}).items():
+            if isinstance(facts, dict):
+                FROZEN_HOSTS[name] = {"name": name,
+                                      "ssh": facts.get("ssh", name),
+                                      "root": facts.get("root", ""),
+                                      "confine": {}}
         try:
-            campaign = load_campaign(entry["campaign"], root)
+            campaign = load_campaign(entry["campaign"], root, known=None)
         except CampaignError as exc:
             fail_or_requeue(entry, f"declaration unusable: {exc}")
             write_entry(entry["path"], entry)
@@ -3825,7 +4460,7 @@ def tick_entry(entry: dict, campaign: dict, root: Path,
         log_line(entry, "no phases left")
         write_entry(entry["path"], entry)
         return 0
-    phase = campaign["phases"][index]
+    phase = entry_phase(campaign, campaign["phases"][index], entry)
     if phase_kind(phase) in UNSEEDED_KINDS:
         return tick_compare_phase(entry, campaign, phase, index, root, args)
     text = entry_phase_seeds(entry, index)
@@ -3873,6 +4508,26 @@ def tick_entry(entry: dict, campaign: dict, root: Path,
     return finish_phase(entry, campaign, phase, index, code)
 
 
+def entry_phase(campaign: dict, phase: dict, entry: dict) -> dict:
+    """A phase as one entry runs it.
+
+    A style-``split`` phase is as declared. A style-``seeds`` phase takes the
+    confine the entry froze from the hosts file, unless the phase overrides
+    it, and a reduce phase with no ``sources`` gathers from every host the
+    campaign was enqueued on.
+    """
+    if campaign.get("style") != "seeds":
+        return phase
+    host = entry.get("host") or ""
+    override = phase.get("confine_override")
+    limits = override if override is not None else (entry.get("confine")
+                                                    or {})
+    out = dict(phase, confine={host: dict(limits)} if limits else {})
+    if phase_kind(phase) == "reduce" and out.get("sources") is None:
+        out["sources"] = list(entry.get("hosts") or [host])
+    return out
+
+
 def finish_phase(entry: dict, campaign: dict, phase: dict, index: int,
                  code: int, why: str | None = None) -> int:
     """Record a phase's exit: advance on 0, spend an attempt otherwise."""
@@ -3905,10 +4560,16 @@ def tick_compare_phase(entry: dict, campaign: dict, phase: dict, index: int,
     row, so a killed pass spends an attempt and the next one resumes.
     """
     host = entry.get("host") or ""
-    if not phase_runs_on(phase, host, []):
+    moved = bool(entry.get("reassigned_from"))
+    if moved or not phase_runs_on(phase, host, []):
         entry["phase"] = index + 1
-        log_line(entry, f"phase {index} ({phase['name']}) does not run on "
-                        f"{host}; skipped")
+        if moved:
+            log_line(entry, f"phase {index} ({phase['name']}) is not split "
+                            f"by seed, and a reassigned entry runs only "
+                            f"moved seeds; skipped")
+        else:
+            log_line(entry, f"phase {index} ({phase['name']}) does not run "
+                            f"on {host}; skipped")
         entry["state"] = ("done" if entry["phase"] >= len(campaign["phases"])
                           else "queued")
         write_entry(entry["path"], entry)
@@ -4241,7 +4902,11 @@ def queue_rows(reports: list) -> list:
 
 
 def cmd_queue(args: argparse.Namespace) -> int:
-    hosts = [args.host] if args.host else list(HOSTS)
+    try:
+        hosts = hosts_or_all(args.host)
+    except HostsError as exc:
+        print(f"error: {exc}")
+        return 2
     targets = [(h, source_path(h)) for h in hosts if h != LOCAL]
     if not args.host or args.host == LOCAL:
         targets.append((LOCAL, str(REPO_ROOT)))
@@ -4387,27 +5052,34 @@ def cmd_dequeue(args: argparse.Namespace) -> int:
     if isinstance(found, int):
         return found
     root, entry = found
-    was = str(entry.get("state", "?"))
-    if was == "cancelled":
+    if str(entry.get("state", "?")) == "cancelled":
         print(f"{host}: {args.entry} is already cancelled.")
         return 0
+    return cancel_entry(host, root, args.entry, entry,
+                        args.reason or "dequeued by hand", args.dry_run)
+
+
+def cancel_entry(host: str, root: str, name: str, entry: dict, why: str,
+                 dry_run: bool) -> int:
+    """Mark one entry cancelled on its host, killing the tick that holds it
+    and that tick's children first. Shared by dequeue and reassign."""
+    was = str(entry.get("state", "?"))
     # Only a `running` entry names a live tick. The pid on any other state is
     # long dead and may since have been reused.
     try:
         pid = int(entry.get("pid", 0)) if was == "running" else 0
     except (TypeError, ValueError):
         pid = 0
-    why = args.reason or "dequeued by hand"
     entry["state"] = "cancelled"
     entry["last_error"] = why
     log_line(entry, f"cancelled while {was}: {why}")
     text, err = run_shell(host, render_script(
         DEQUEUE_SCRIPT,
         ROOT=shlex.quote(root),
-        PATH=shlex.quote(f"{QUEUE_DIR}/{args.entry}"),
+        PATH=shlex.quote(f"{QUEUE_DIR}/{name}"),
         PID=str(pid),
-        KILL="no" if args.dry_run else "yes",
-        WRITE="no" if args.dry_run else "yes",
+        KILL="no" if dry_run else "yes",
+        WRITE="no" if dry_run else "yes",
         B64=entry_b64(entry)), timeout=SSH_TIMEOUT_S + 10)
     sections = parse_sections(text or "")
     if err or "err" in sections or "end" not in sections:
@@ -4417,18 +5089,437 @@ def cmd_dequeue(args: argparse.Namespace) -> int:
         print(f"note: {note}")
     tree = " ".join(sections.get("tree", [])).split()
     if was == "running" and not tree:
-        print(f"note: {args.entry} reads running and no tick holds it; "
+        print(f"note: {name} reads running and no tick holds it; "
               f"nothing to kill.")
-    if args.dry_run:
-        print(f"{host}: would cancel {args.entry} ({was})"
+    if dry_run:
+        print(f"{host}: would cancel {name} ({was})"
               + (f", killing {len(tree)} process(es): {' '.join(tree)}"
                  if tree else ""))
         return 0
     if tree:
         print(f"{host}: killed {len(tree)} process(es): {' '.join(tree)}")
-    print(f"{host}: {args.entry} cancelled; `campaign.py requeue` puts it "
+    print(f"{host}: {name} cancelled; `campaign.py requeue` puts it "
           f"back.")
     return 0
+
+
+# -- reassign -----------------------------------------------------------------
+#
+# A host that has gone away hands the seeds it had not finished to another.
+# The moved seeds rerun whole on the new host, every seeded phase of them,
+# under the commit the old entry froze; collect then keeps the new host's rows
+# of those seeds and drops the old host's, so the arms of one (subject, seed)
+# always come from one host.
+
+SEED_PROGRESS_SCRIPT = r"""
+cd @ROOT@ 2>/dev/null || { echo "@M@ERR not a directory: @ROOT@"; exit 3; }
+@BODY@
+echo "@M@END"
+"""
+
+
+def seed_progress_script(root: str, phase: dict, seeds: list) -> str:
+    """Shell asking a host, seed by seed, how far one phase got.
+
+    A run phase asks the runner's own plan for the seed alone. A score phase
+    counts the seed's run directories against its curves.
+    """
+    lines = []
+    for seed in seeds:
+        lines.append(f'echo "{MARK}SEED {seed}"')
+        if phase_kind(phase) == "run":
+            plan = dict(phase, seeds=[seed])
+            lines.append(f"{REMOTE_PYTHON} scripts/run_experiments.py "
+                         f"{plan_args(plan)} 2>/dev/null"
+                         f' | sed -n "s/^Plan:/{MARK}PLAN/p" | head -1')
+            continue
+        names = ([f"*_{spec}_seed{seed}" for spec in phase["specs"]]
+                 if phase.get("specs") else [f"*_seed{seed}"])
+        for name in names:
+            lines.append(
+                f'echo "{MARK}RUNS $(find {shlex.quote(phase["results"])} '
+                f"-maxdepth 1 -mindepth 1 -type d -name {shlex.quote(name)} "
+                f'2>/dev/null | wc -l)"')
+            lines.append(
+                f'echo "{MARK}CURVES $(find {shlex.quote(phase["out"])} '
+                f"-maxdepth 1 -type f -name {shlex.quote(name + '.csv')} "
+                f'2>/dev/null | wc -l)"')
+    return render_script(SEED_PROGRESS_SCRIPT, ROOT=shlex.quote(root),
+                         BODY="\n".join(lines))
+
+
+def parse_seed_progress(text: str) -> dict:
+    """seed -> finished, from seed_progress_script's answer. A seed with no
+    answer is unfinished."""
+    out: dict = {}
+    seed, counts = None, {}
+
+    def flush():
+        if seed is None:
+            return
+        if "rows_planned" in counts:
+            out[seed] = (counts["rows_planned"] > 0 and counts.get(
+                "rows_done_plan", 0) >= counts["rows_planned"])
+        else:
+            runs, curves = counts.get("runs", 0), counts.get("curves", 0)
+            out[seed] = runs > 0 and curves >= runs
+
+    for line in text.splitlines():
+        if not line.startswith(MARK):
+            continue
+        tag, _, rest = line[len(MARK):].partition(" ")
+        rest = rest.strip()
+        if tag == "SEED" and rest.isdigit():
+            flush()
+            seed, counts = int(rest), {}
+        elif tag == "PLAN":
+            counts.update(parse_plan_line(rest))
+        elif tag in ("RUNS", "CURVES") and rest.isdigit():
+            key = tag.lower()
+            counts[key] = counts.get(key, 0) + int(rest)
+    flush()
+    return out
+
+
+def unfinished_seeds(host: str, root: str, campaign: dict,
+                     entries: list) -> set:
+    """The seeds the given entries of one host had not finished, phase by
+    phase: a phase the entry has passed finished every seed of it, the one
+    it is on is asked seed by seed, and any later one finished none."""
+    left: set = set()
+    for entry in entries:
+        done_all = entry.get("state") == "done"
+        at = int(entry.get("phase", 0))
+        for index, phase in enumerate(campaign["phases"]):
+            if phase_kind(phase) not in SEEDED_KINDS:
+                continue
+            text = entry_phase_seeds(entry, index)
+            seeds = parse_seed_range(text, entry["file"]) if text else []
+            if done_all or index < at or not seeds:
+                continue
+            if index > at:
+                left |= set(seeds)
+                continue
+            answer, err = run_shell(host, seed_progress_script(
+                root, phase, seeds), timeout=MEASURE_TIMEOUT_S)
+            finished = parse_seed_progress(answer or "")
+            left |= {s for s in seeds if not finished.get(s)}
+    return left
+
+
+def entry_seeds_by_phase(campaign: dict, entries: list) -> list:
+    """Per phase, the union of the seeds the entries freeze for it."""
+    out = [set() for _ in campaign["phases"]]
+    for entry in entries:
+        for index in range(len(campaign["phases"])):
+            text = entry_phase_seeds(entry, index)
+            if text and phase_kind(campaign["phases"][index]) in SEEDED_KINDS:
+                out[index] |= set(parse_seed_range(text, entry["file"]))
+    return out
+
+
+def recorded_share(campaign: dict, host: str) -> tuple:
+    """(per-phase seeds, commit, build, entry names) of a host that cannot be
+    reached, from the assignment record or, for a declaration with a hosts
+    table, from the declaration itself."""
+    record = read_assignment(campaign["name"])
+    enqueues = [r for r in record.get("enqueue", [])
+                if host in (r.get("entries") or {})]
+    phases = campaign["phases"]
+    if enqueues:
+        last = enqueues[-1]
+        per_phase = [set(parse_seed_range(t, "assignment")) if t else set()
+                     for t in last["phase_seeds"][host]]
+        commit, names = last.get("commit", ""), [last["entries"][host]]
+    elif campaign.get("style") != "seeds" and host in campaign["hosts"]:
+        per_phase = [set(phase_seeds(p, host, campaign["hosts"][host]))
+                     if phase_kind(p) in SEEDED_KINDS else set()
+                     for p in phases]
+        commit, names = "", []
+    else:
+        raise CampaignError(
+            f"no record of {host}'s share of {campaign['name']}: it is in "
+            f"neither {assignment_path(campaign['name'])} nor the "
+            f"declaration's hosts table")
+    for move in record.get("reassign", []):
+        moved = [set(parse_seed_range(t, "assignment")) if t else set()
+                 for t in move.get("phase_seeds", [])]
+        for index, seeds in enumerate(moved[:len(per_phase)]):
+            if move.get("to") == host:
+                per_phase[index] |= seeds
+            if move.get("from") == host:
+                per_phase[index] -= seeds
+    return per_phase, commit, names
+
+
+def reassign_targets(campaign: dict, per_phase: list) -> list:
+    """What collect must filter for a move: each seeded phase's results CSV
+    or curves directory, its specs, and the seeds moved in it."""
+    targets = []
+    for phase, seeds in zip(campaign["phases"], per_phase):
+        if not seeds or phase_kind(phase) not in SEEDED_KINDS:
+            continue
+        target = {}
+        if phase_kind(phase) == "run":
+            target["csv"] = Path(R.PROFILES[phase["profile"]]
+                                 ["results_csv"]).name
+        else:
+            target["curves"] = Path(phase["out"]).name
+        if phase.get("specs"):
+            target["specs"] = list(phase["specs"])
+        target["seeds"] = format_seed_range(sorted(seeds))
+        targets.append(target)
+    return targets
+
+
+def queue_entry_on(host: str, campaign_name: str, entry: dict,
+                   dry_run: bool) -> tuple:
+    """Write a new entry into a host's queue: (file name, error)."""
+    import base64  # noqa: PLC0415
+    root = source_path(host) if host != LOCAL else str(REPO_ROOT)
+    text, err = run_shell(host, render_script(
+        ENQUEUE_SCRIPT, ROOT=shlex.quote(root), QUEUE=shlex.quote(QUEUE_DIR)))
+    sections = parse_sections(text or "")
+    if err or "err" in sections or "end" not in sections:
+        return None, " ".join(sections.get("err", [])) or err or "no answer"
+    names = [n.strip() for n in sections.get("names", []) if n.strip()]
+    index = max([entry_index(n) for n in names] + [0]) + 1
+    name = f"{index:03d}-{campaign_name}.toml"
+    if dry_run:
+        return name, None
+    encoded = base64.b64encode(dump_toml(entry_body(entry)).encode()).decode()
+    text, err = run_shell(host, render_script(
+        WRITE_ENTRY_SCRIPT, ROOT=shlex.quote(root),
+        QUEUE=shlex.quote(QUEUE_DIR), PATH=shlex.quote(f"{QUEUE_DIR}/{name}"),
+        B64=shlex.quote(encoded)))
+    sections = parse_sections(text or "")
+    if err or "err" in sections or "end" not in sections:
+        return name, " ".join(sections.get("err", [])) or err or "no answer"
+    return name, None
+
+
+def read_queue(host: str) -> tuple:
+    """(entries, error) of one host's queue."""
+    try:
+        root = source_path(host) if host != LOCAL else str(REPO_ROOT)
+    except HostsError as exc:
+        return None, str(exc)
+    text, err = run_shell(host, render_script(
+        QUEUE_PROBE_SCRIPT, ROOT=shlex.quote(root),
+        QUEUE=shlex.quote(QUEUE_DIR)))
+    if text and f"{MARK}ERR" in text:
+        err = text.split(f"{MARK}ERR", 1)[1].splitlines()[0].strip()
+    if err is not None or not text or f"{MARK}END" not in text:
+        return None, err or "no answer"
+    return parse_toml_blocks(text, "QFILE"), None
+
+
+def cmd_reassign(args: argparse.Namespace) -> int:
+    """Move the seeds one host had not finished to another host's queue."""
+    source, target = args.source, args.target
+    try:
+        campaign = load_campaign(args.campaign)
+        if source == target:
+            raise CampaignError("--from and --to name the same host")
+        host_facts(target)
+    except CampaignError as exc:
+        print(f"error: {exc}")
+        return 2
+    name = campaign["name"]
+    entries, err = read_queue(source)
+    if entries is not None:
+        mine = [e for e in entries if e.get("campaign") == name
+                and e.get("host", source) == source
+                and e.get("state") != "cancelled" and not e.get("error")]
+        if not mine:
+            print(f"error: {source} answers and holds no live entry for "
+                  f"{name}; nothing to move")
+            return 2
+        commit = str(max(mine, key=lambda e: entry_index(e["file"]))
+                     .get("commit", ""))
+        mine = [e for e in mine if str(e.get("commit", "")) == commit]
+        build = str(mine[-1].get("build") or campaign["build"])
+        per_phase = entry_seeds_by_phase(campaign, mine)
+        froms = [e["file"] for e in mine]
+        root = source_path(source) if source != LOCAL else str(REPO_ROOT)
+        if not args.dry_run:
+            for e in mine:
+                if cancel_entry(source, root, e["file"], entry_body(e),
+                                f"reassigned to {target}", False):
+                    return 1
+        left = unfinished_seeds(source, root, campaign, mine)
+        progress = "read"
+        print(f"{source} answered: {', '.join(froms)} at {commit[:7]}; "
+              f"{len(left)} seed(s) unfinished")
+    else:
+        try:
+            per_phase, commit, froms = recorded_share(campaign, source)
+        except CampaignError as exc:
+            print(f"error: {source} cannot be reached ({err}), and {exc}")
+            return 2
+        left = {s for seeds in per_phase for s in seeds}
+        progress = "unreachable"
+        build = campaign["build"]
+        print(f"{source} cannot be reached ({err}): moving every seed of its "
+              f"share, {format_seed_range(sorted(left)) or 'none'}, since "
+              f"what it finished cannot be read. Its queue entry is not "
+              f"cancelled; dequeue it if {source} comes back.")
+    if not commit:
+        commit, err = git_output(["rev-parse", campaign["branch"]])
+        if err:
+            print(f"error: no commit recorded for {source}'s entry and no "
+                  f"local branch {campaign['branch']} ({err})")
+            return 2
+        print(f"note: no commit recorded for {source}'s share; using "
+              f"{campaign['branch']} at {commit[:7]}")
+    moved = [sorted(s & left) for s in per_phase]
+    seeds = sorted({s for p in moved for s in p})
+    if not seeds:
+        print(f"{source} finished every seed it held; nothing to move.")
+        return 0
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
+    entry = {
+        "campaign": name, "host": target, "branch": campaign["branch"],
+        "commit": commit, "build": build,
+        "seeds": format_seed_range(seeds),
+        "phase_seeds": [format_seed_range(p) for p in moved],
+        "hosts": [target],
+        "confine": (host_facts(target)["confine"]
+                    if target != LOCAL else {}) or {},
+        "remotes": frozen_hosts([target]),
+        "reassigned_from": source,
+        "reassigned_entries": froms,
+        "reassigned_progress": progress,
+        "phase": 0, "phases": len(campaign["phases"]), "state": "queued",
+        "attempts": 0, "max_attempts": args.max_attempts,
+        "created": stamp, "updated": stamp, "last_error": "", "log": [],
+    }
+    log_line(entry, f"queued: seeds {entry['seeds']} reassigned from "
+                    f"{source} ({progress})")
+    print(render_table([[str(p["name"]), format_seed_range(s) or "-"]
+                        for p, s in zip(campaign["phases"], moved)
+                        if phase_kind(p) in SEEDED_KINDS],
+                       ["PHASE", f"MOVED {source} -> {target}"]))
+    skipped = [str(p["name"]) for p in campaign["phases"]
+               if phase_kind(p) in UNSEEDED_KINDS]
+    if skipped:
+        print(f"note: {', '.join(skipped)} are not split by seed and are not "
+              f"moved; the new entry skips them")
+    file, err = queue_entry_on(target, name, entry, args.dry_run)
+    if err:
+        print(f"error: queueing on {target} failed: {err}")
+        return 1
+    if args.dry_run:
+        print(f"\nDry run: would queue {file} on {target}; nothing written, "
+              f"nothing cancelled.")
+        return 0
+    path = append_assignment(name, "reassign", {
+        "at": stamp, "from": source, "to": target, "entry": file,
+        "from_entries": froms, "progress": progress, "commit": commit,
+        "seeds": entry["seeds"], "phase_seeds": entry["phase_seeds"],
+        "targets": reassign_targets(campaign, moved),
+    })
+    print(f"\nQueued {file} on {target}. Recorded in {path}; commit it, since "
+          f"collect reads it to keep {target}'s rows of the moved seeds and "
+          f"drop {source}'s.")
+    return 0
+
+
+def reassignments(kind: str, name: str, root: Path | None = None) -> list:
+    """Every recorded move touching one results CSV (``kind`` ``csv``) or
+    curves directory (``curves``): dicts of from, to, seeds and specs."""
+    out = []
+    for path in sorted(((root or REPO_ROOT) / "experiments")
+                       .glob(f"*/{ASSIGNMENT_FILE}")):
+        try:
+            record = parse_toml(path.read_text())
+        except (TomlError, OSError) as exc:
+            print(f"  WARNING: {path} unreadable ({exc}); its moves are not "
+                  f"applied")
+            continue
+        for move in record.get("reassign", []):
+            for target in move.get("targets", []):
+                if target.get(kind) != name:
+                    continue
+                out.append({"from": move.get("from"), "to": move.get("to"),
+                            "seeds": set(parse_seed_range(
+                                target["seeds"], str(path))),
+                            "specs": target.get("specs"),
+                            "campaign": path.parent.name})
+    return out
+
+
+def seed_of_run(run: str):
+    """The seed a run name ends in (``..._seed17``), or None."""
+    match = re.search(r"_seed(\d+)$", run)
+    return int(match.group(1)) if match else None
+
+
+def moved_row(row: dict, move: dict) -> bool:
+    seed = str(row.get("seed", ""))
+    return (seed.isdigit() and int(seed) in move["seeds"]
+            and (not move["specs"] or row.get("spec") in move["specs"]))
+
+
+def rewrite_rows(path: Path, keep) -> int:
+    """Rewrite a CSV keeping the rows ``keep`` accepts; the count dropped."""
+    header, rows = merge.read_rows(path)
+    kept = [r for r in rows if keep(r)]
+    if len(kept) == len(rows):
+        return 0
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=header)
+        writer.writeheader()
+        writer.writerows(kept)
+    os.replace(tmp, path)
+    return len(rows) - len(kept)
+
+
+def apply_moves(csv_name: str, pulled: dict, results_csv: Path) -> None:
+    """Drop the old host's rows of every moved seed from what it sent, and
+    let the new host's rows replace the local copies of the same keys, so
+    the merge keeps the new host's. Says what it dropped."""
+    for move in reassignments("csv", csv_name):
+        source, target = move["from"], move["to"]
+        what = (f"{move['campaign']}: seeds "
+                f"{format_seed_range(sorted(move['seeds']))} moved "
+                f"{source} -> {target}")
+        if source in pulled:
+            dropped = rewrite_rows(pulled[source],
+                                   lambda r: not moved_row(r, move))
+            print(f"  {what}: dropped {dropped} row(s) of {source}'s")
+        if target in pulled:
+            _, rows = merge.read_rows(pulled[target])
+            keys = {merge.key_of(r) for r in rows if moved_row(r, move)}
+            replaced = rewrite_rows(results_csv,
+                                    lambda r: merge.key_of(r) not in keys)
+            if replaced:
+                print(f"  {what}: {replaced} local row(s) replaced by "
+                      f"{target}'s")
+        else:
+            print(f"  {what}: {target} sent nothing, so local rows of those "
+                  f"seeds are left as they are")
+
+
+def apply_curve_moves(out_name: str, per_host: dict) -> None:
+    """collect --curves' twin of apply_moves: the old host's curves of a
+    moved seed are not joined."""
+    for move in reassignments("curves", out_name):
+        source = move["from"]
+        curves = per_host.get(source)
+        if not curves:
+            continue
+        drop = [run for run in curves
+                if seed_of_run(run) in move["seeds"]
+                and (not move["specs"] or any(
+                    run.endswith(f"_{spec}_seed{seed_of_run(run)}")
+                    for spec in move["specs"]))]
+        for run in drop:
+            del curves[run]
+        print(f"  {move['campaign']}: seeds "
+              f"{format_seed_range(sorted(move['seeds']))} moved {source} -> "
+              f"{move['to']}: dropped {len(drop)} curve(s) of {source}'s")
 
 
 def cron_line(host: str, root: str) -> str:
@@ -4473,9 +5564,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="verb", required=True)
 
     status = sub.add_parser("status", help="Live campaign state, per host.")
-    status.add_argument("--host", choices=[*HOSTS, LOCAL],
-                        help="Only this host (default: every host plus the "
-                             "local checkout).")
+    status.add_argument("--host", type=host_arg(),
+                        help="Only this host (default: every host in the "
+                             "hosts file, plus the local checkout).")
     status.add_argument("--campaign", metavar="PROFILE",
                         help="Only this profile's campaign.")
     status.add_argument("--all", action="store_true",
@@ -4494,8 +5585,9 @@ def build_parser() -> argparse.ArgumentParser:
     collect.add_argument("--profile",
                          help="Profile whose CSV to collect. Required unless "
                               "--csv or --curves is given.")
-    collect.add_argument("--host", choices=list(HOSTS),
-                         help="Only this host (default: every host).")
+    collect.add_argument("--host", type=host_arg(local=False),
+                         help="Only this host (default: every host in the "
+                              "hosts file).")
     collect.add_argument("--dry-run", action="store_true",
                          help="Report what would be transferred; transfer "
                               "nothing and write nothing.")
@@ -4525,9 +5617,10 @@ def build_parser() -> argparse.ArgumentParser:
         "stage", help="Put each host on the campaign's branch and rebuild.")
     stage.add_argument("campaign", help="Campaign name, i.e. the directory "
                                         "under experiments/.")
-    stage.add_argument("--host", action="append", choices=[*HOSTS, LOCAL],
-                       help="Only this host; repeatable (default: every host "
-                            "the campaign declares).")
+    stage.add_argument("--host", action="append", type=host_arg(),
+                       help="A host to stage; repeatable. Required for a "
+                            "declaration with no hosts table; otherwise only "
+                            "this host (default: every host it declares).")
     stage.add_argument("--force", action="store_true",
                        help="Stage a host that is dirty, busy or on another "
                             "branch. Names what it will discard and asks; "
@@ -4543,7 +5636,15 @@ def build_parser() -> argparse.ArgumentParser:
     enqueue = sub.add_parser(
         "enqueue", help="Add the campaign to each host's queue for the tick.")
     enqueue.add_argument("campaign")
-    enqueue.add_argument("--host", action="append", choices=[*HOSTS, LOCAL])
+    enqueue.add_argument("--host", action="append", type=host_arg(),
+                         help="A host to queue on; repeatable. A declaration "
+                              "with no hosts table needs at least one, and "
+                              "its seeds are split over them in the order "
+                              "given.")
+    enqueue.add_argument("--split", action="append", metavar="HOST=SEEDS,...",
+                         help="The seed split, stated: e.g. av2=0-14,av3=15-29. "
+                              "Every seed goes to exactly one host. Default: "
+                              "contiguous, near-equal blocks.")
     enqueue.add_argument("--max-attempts", type=int,
                          default=DEFAULT_MAX_ATTEMPTS, metavar="N",
                          help=f"Failed phases before the entry stops "
@@ -4555,27 +5656,45 @@ def build_parser() -> argparse.ArgumentParser:
     enqueue.set_defaults(func=cmd_enqueue)
 
     queue = sub.add_parser("queue", help="Every host's queue, read-only.")
-    queue.add_argument("--host", choices=[*HOSTS, LOCAL])
+    queue.add_argument("--host", type=host_arg())
     queue.add_argument("--json", action="store_true")
     add_colour_flag(queue)
     queue.set_defaults(func=cmd_queue)
 
     requeue = sub.add_parser(
         "requeue", help="Clear a failed entry's attempts so it runs again.")
-    requeue.add_argument("--host", choices=[*HOSTS, LOCAL], required=True)
+    requeue.add_argument("--host", type=host_arg(), required=True)
     requeue.add_argument("entry", help="Entry file name, e.g. 001-tlsf.toml.")
     requeue.set_defaults(func=cmd_requeue)
 
     dequeue = sub.add_parser(
         "dequeue",
         help="Take an entry out of the queue, killing its tick if one holds it.")
-    dequeue.add_argument("--host", choices=[*HOSTS, LOCAL], required=True)
+    dequeue.add_argument("--host", type=host_arg(), required=True)
     dequeue.add_argument("entry", help="Entry file name, e.g. 001-tlsf.toml.")
     dequeue.add_argument("--reason", default="",
                          help="What to record in the entry's log and NOTE.")
     dequeue.add_argument("--dry-run", action="store_true",
                          help="Say what would be killed, and kill nothing.")
     dequeue.set_defaults(func=cmd_dequeue)
+
+    reassign = sub.add_parser(
+        "reassign",
+        help="Move the seeds a host had not finished to another host.")
+    reassign.add_argument("campaign")
+    # --from is not checked against the hosts file: a host that has gone
+    # away may already be out of it.
+    reassign.add_argument("--from", dest="source", required=True,
+                          metavar="HOST", help="The host that has gone away.")
+    reassign.add_argument("--to", dest="target", required=True,
+                          type=host_arg(), metavar="HOST",
+                          help="The host that takes its unfinished seeds.")
+    reassign.add_argument("--max-attempts", type=int,
+                          default=DEFAULT_MAX_ATTEMPTS, metavar="N")
+    reassign.add_argument("--dry-run", action="store_true",
+                          help="Read and report; cancel, queue and record "
+                               "nothing.")
+    reassign.set_defaults(func=cmd_reassign)
 
     tick = sub.add_parser(
         "tick", help="Run the next phase of the lowest-numbered queued entry. "
@@ -4592,7 +5711,7 @@ def build_parser() -> argparse.ArgumentParser:
     tick.set_defaults(func=cmd_tick)
 
     cron = sub.add_parser("cron", help="Print the crontab line for a host.")
-    cron.add_argument("--host", choices=[*HOSTS, LOCAL], required=True)
+    cron.add_argument("--host", type=host_arg(), required=True)
     # A no-op: cmd_cron prints whether or not it is passed. It stays accepted
     # because `cron --print` is the documented invocation.
     cron.add_argument("--print", dest="print_only", action="store_true",

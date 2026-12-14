@@ -1,0 +1,21 @@
+# The lab hosts campaign.py may use, one table per host. Copy this file to
+# ~/.config/peredur/hosts.toml (or point $PEREDUR_HOSTS_FILE at a copy) and
+# edit it to the hosts on offer this week. Only the machine that runs
+# stage, enqueue, status, queue, reassign and collect needs it; a tick on a
+# lab host reads what it needs from its queue entry.
+#
+#   ssh      the ssh-config alias (default: the table name). Use the alias,
+#            not a fully qualified name, which falls through to password
+#            auth under BatchMode.
+#   root     the absolute path of the PEREDUR checkout on the host.
+#   confine  optional: cpus (a taskset list) and memory_max (a systemd size)
+#            for every run and score phase on the host. A phase's own flat
+#            confine table replaces it.
+
+[av2]
+ssh = "av2"
+root = "/home/benandrew/projects/counter"
+confine = { cpus = "0-15", memory_max = "24G" }
+
+[av3]
+root = "/home/benandrew/projects/counter"
