@@ -92,6 +92,11 @@ check(A.row_matches_plan({"sweep": "J", "level_name": "base", "spec": "fsm",
       True, "a collected row matches its plan-CSV row")
 
 
+check(A.wanted_scripts({"phases": [{"kind": "aurus"}]})[-2:],
+      ["aurus_campaign.py", "aurus_rewrite.py"],
+      "an aurus phase vendors its driver and the rewrite it reads")
+
+
 # ── backup ───────────────────────────────────────────────────────────────────
 
 def make_campaign(root: Path, name: str) -> Path:

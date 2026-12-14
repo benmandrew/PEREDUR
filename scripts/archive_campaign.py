@@ -82,6 +82,8 @@ PHASE_SCRIPTS = {
     "fingerprint": ("fingerprint_members.py", "draw_black.py", "fpdraw.cpp"),
     "pool": ("pool_members.py",),
     "reduce": ("pooled_reduce.py",),
+    # aurus_rewrite.py writes the aurus.tsv verdicts the phase reads.
+    "aurus": ("aurus_campaign.py", "aurus_rewrite.py"),
 }
 JOINT_SCRIPT = "joint_measures.py"
 
