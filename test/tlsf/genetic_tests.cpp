@@ -205,9 +205,36 @@ TEST(test_temporal_mutation_changes_skeleton) {
            "one seed");
 }
 
+// The temporal mutation rewrites one node and keeps the rest of the formula.
+// In `G a & G c` a rewrite inside one conjunct keeps the other, and every rule
+// at the root keeps one or both, so some conjunct survives verbatim.
+TEST(test_temporal_mutation_rewrites_one_node) {
+    Config cfg;
+    cfg.tlsf.mutation.p_temporal = 1.0;
+    cfg.mutation.p_monotone = 0.0;
+    cfg.mutation.p_add_assumption = 0.0;
+    cfg.mutation.p_remove_guarantee = 0.0;
+    const tlsf::Specification original =
+        parse_main("INPUTS { a; } OUTPUTS { c; } GUARANTEE { G a & G c; }");
+    const auto conjuncts =
+        original.m_guarantee.front().m_formula.binary_children();
+    expect(conjuncts.has_value(), "one-node rewrite: the subject is binary");
+    const std::string left = conjuncts->first.to_string();
+    const std::string right = conjuncts->second.to_string();
+    for (std::size_t seed = 0; seed < 64; ++seed) {
+        const RandomSource rng = make_random_source_from_seed(seed);
+        const std::string mutated = tlsf_mutate(original, rng, cfg)
+                                        .m_guarantee.front()
+                                        .m_formula.to_string();
+        expect(mutated.find(left) != std::string::npos ||
+                   mutated.find(right) != std::string::npos,
+               "one-node rewrite: a conjunct survives, got " + mutated);
+    }
+}
+
 TEST(test_temporal_mutation_can_emit_an_implication) {
     // pick_binary_kind draws Implies since 2026-08-21. Case (3) of
-    // mutate_temporal is the default branch over any binary node, Iff
+    // mutate_temporal is the rule at any drawn binary node, Iff
     // included, so widening that draw is what puts `<->` → `->` in reach —
     // the sole ideal for ltl2dba-r-2, ltl2dba-theta-2 and ltl2dba27. Starting
     // from a biconditional with no implication anywhere in it, some seed must
@@ -236,7 +263,7 @@ TEST(test_temporal_mutation_can_emit_an_implication) {
 }
 
 // Case (2d) of mutate_temporal is the arm firing at an atom or a unary node.
-// It grafts a drawn anchor onto the mutated child under a connective, and
+// It grafts a drawn anchor onto the child under a connective, and
 // that menu draws an implication, so a guarded response -- the shape of every
 // minimal guarantee weakening -- is one draw away at exactly the nodes where a
 // guard has to be introduced.

@@ -264,7 +264,7 @@ TLSF mode
 
 ``[tlsf.mutation]`` applies on the TLSF path alone and is ignored on the FRETISH one. TLSF repair evolves the whole specification at once, as the FRETISH path does. The ``[tlsf] repair_mode = "muc"`` loop, which evolved a minimal unrealisable core and reintegrated it, was removed on 2026-10-30 with ``muc_max_iterations``; the ``mucs`` tool still extracts the core (see :doc:`tlsf`).
 
-``[tlsf.mutation]`` tunes the TLSF operators. ``p_assumption`` (0.3) is the probability of mutating an assumption-side section (``INITIALLY``, ``REQUIRE``, ``ASSUME``) rather than a guarantee-side one (``PRESET``, ``ASSERT``, ``GUARANTEE``); the guarantee side takes the complement. ``p_temporal`` (0.2) is the probability that a chosen formula gets the temporal-structure mutation — inserting, dropping or swapping ``X``/``F``/``G``/``U``/``R``/``W`` — rather than the skeleton-preserving propositional rewrite. At ``p_temporal = 0`` the temporal skeleton of an existing formula is never altered.
+``[tlsf.mutation]`` tunes the TLSF operators. ``p_assumption`` (0.3) is the probability of mutating an assumption-side section (``INITIALLY``, ``REQUIRE``, ``ASSUME``) rather than a guarantee-side one (``PRESET``, ``ASSERT``, ``GUARANTEE``); the guarantee side takes the complement. ``p_temporal`` (0.2) is the probability that a chosen formula gets the temporal-structure mutation — inserting, dropping or swapping ``X``/``F``/``G``/``U``/``R``/``W`` at one uniformly drawn node — rather than the skeleton-preserving propositional rewrite. At ``p_temporal = 0`` the temporal skeleton of an existing formula is never altered.
 
 Filters
 -------

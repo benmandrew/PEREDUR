@@ -24,13 +24,14 @@ struct ParentContextT;
 /// GUARANTEE) with the complement. The chosen side falls back to the other when
 /// it holds no formulae, then one formula is drawn uniformly across that side's
 /// non-empty sections. With probability `cfg.tlsf.mutation.p_temporal` the
-/// chosen formula is rewritten by the temporal-structure mutation (a recursive
-/// re-implementation of Brizzio et al.'s operator, which may insert, drop, or
-/// swap X/F/G/U/R/W nodes); otherwise only its propositional subtrees are
-/// rewritten and the temporal operator skeleton is preserved. Assumption-side
-/// mutations draw atoms from inputs ∪ outputs, as guarantee-side ones do, an
-/// initial condition keeping to its own side's signals. If no mutable formula
-/// exists the specification is returned unchanged.
+/// chosen formula is rewritten by the temporal-structure mutation (Brizzio et
+/// al.'s node rules applied at one uniformly drawn node, which may insert,
+/// drop, or swap X/F/G/U/R/W nodes); otherwise only its propositional subtrees
+/// are rewritten and the temporal operator skeleton is preserved.
+/// Assumption-side mutations draw atoms from inputs ∪ outputs, as
+/// guarantee-side ones do, an initial condition keeping to its own side's
+/// signals. If no mutable formula exists the specification is returned
+/// unchanged.
 ///
 /// With probability `cfg.mutation.p_monotone` the chosen formula takes a
 /// monotone rewrite (monotone_rewrite) instead of either of those two, its

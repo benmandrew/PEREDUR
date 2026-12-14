@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -118,193 +117,111 @@ std::string flip_or_replace_atom(const std::string& atom,
 // A re-implementation of the mutation operator from Brizzio et al.,
 // "Automated Repair of Unrealisable LTL Specifications Guided by Model
 // Counting". Unlike mutate_propositional_parts it may add, remove, or swap
-// temporal operators, so it changes a formula's temporal skeleton. At each node
-// one rewrite rule is drawn uniformly and applied, recursing into children; the
-// three top-level cases mirror the paper's (1) atom/constant, (2) unary
-// operator, (3) binary operator. @p atoms is the section-appropriate atom pool
-// (inputs ∪ outputs outside an initial condition), assumed non-empty.
+// temporal operators, so it changes a formula's temporal skeleton. One node is
+// drawn uniformly over the whole formula, and one rewrite rule of that node's
+// case is drawn uniformly and applied to it; the rest of the formula, the
+// node's children included, is kept. The three cases mirror the paper's: (1)
+// atom or constant, (2) unary operator, (3) binary operator. @p atoms is the
+// section-appropriate atom pool (inputs ∪ outputs outside an initial
+// condition), assumed non-empty.
 //
-// The recursion runs on an explicit stack, since a formula can be as deep as
-// it is long, and builds on one Assembler, since joining copies of the
-// mutated children at every level cost O(n * d). A frame comes back to its
-// node after each child, so every draw happens where the recursive version
-// made it: a binary node draws its case, then its new operators, then its
-// children left to right; a unary node draws after its child.
-class TemporalMutator {
-   public:
-    TemporalMutator(const std::vector<std::string>& atoms,
-                    const RandomSource& random_source)
-        : m_atoms(atoms), m_random(random_source) {}
+// Draws come in order: the node, the rule, then the rule's operators and
+// atoms, each into its own local.
+Formula mutate_temporal_atom(const Formula& atom,
+                             const std::vector<std::string>& atoms,
+                             const RandomSource& random_source) {
+    // (1a)/(1b) replace the atom, or (1c) wrap it in a unary op.
+    if (random_source.next_index(3) == 0) {
+        const Formula::Kind kind = pick_unary_kind(random_source);
+        return Formula::make_unary(kind, atom);
+    }
+    return Formula::make_atom(
+        flip_or_replace_atom(*atom.atom_name(), atoms, random_source));
+}
 
-    Formula run(const Formula& formula) {
-        m_stack.push_back(Frame{formula.root()});
-        while (!m_stack.empty()) {
-            const Frame frame = m_stack.back();
-            m_stack.pop_back();
-            switch (frame.m_stage) {
-                case Stage::Enter:
-                    enter(frame.m_node);
-                    break;
-                case Stage::AfterChild:
-                    finish_unary(frame.m_node);
-                    break;
-                case Stage::AfterLeft: {
-                    Frame next = frame;
-                    next.m_stage = Stage::AfterRight;
-                    m_stack.push_back(next);
-                    m_stack.push_back(Frame{frame.m_node.right()});
-                    break;
-                }
-                case Stage::AfterRight:
-                    finish_binary(frame);
-                    break;
-            }
+// Case (2): φ = o1 φ1.
+Formula mutate_temporal_unary(Formula::Kind kind, const Formula& child,
+                              const std::vector<std::string>& atoms,
+                              const RandomSource& random_source) {
+    switch (random_source.next_index(4)) {
+        case 0:  // (a) drop o1.
+            return child;
+        case 1: {  // (b) replace o1.
+            const Formula::Kind replacement = pick_unary_kind(random_source);
+            return Formula::make_unary(replacement, child);
         }
-        assert(m_done.size() == 1);
-        return m_out.build(m_done.back());
-    }
-
-   private:
-    using Id = Formula::Assembler::Id;
-    enum class Stage : std::uint8_t {
-        Enter,
-        AfterChild,
-        AfterLeft,
-        AfterRight
-    };
-    // A binary node's frame also carries its case and the operators drawn
-    // for it.
-    struct Frame {
-        Formula::Subtree m_node;
-        Stage m_stage = Stage::Enter;
-        std::size_t m_case = 0;
-        Formula::Kind m_outer = Formula::Kind::Atom;
-        Formula::Kind m_inner = Formula::Kind::Atom;
-    };
-
-    Id pop_done() {
-        const Id top = m_done.back();
-        m_done.pop_back();
-        return top;
-    }
-
-    void enter(const Formula::Subtree& node) {
-        switch (node.kind()) {
-            case Formula::Kind::Atom: {
-                // Case (1): (a)/(b) replace the atom, or (c) wrap it in a
-                // unary op.
-                if (m_random.next_index(3) == 0) {
-                    const Formula::Kind kind = pick_unary_kind(m_random);
-                    m_done.push_back(m_out.unary(kind, m_out.add(node)));
-                } else {
-                    m_done.push_back(
-                        m_out.add(Formula::make_atom(flip_or_replace_atom(
-                            *node.atom_name(), m_atoms, m_random))));
-                }
-                break;
-            }
-            case Formula::Kind::Not:
-            case Formula::Kind::Next:
-            case Formula::Kind::Eventually:
-            case Formula::Kind::Globally:
-                m_stack.push_back(Frame{node, Stage::AfterChild});
-                m_stack.push_back(Frame{node.child()});
-                break;
-            default:
-                enter_binary(node);
-                break;
+        case 2: {  // (c) prepend a unary op, keeping o1.
+            const Formula::Kind outer = pick_unary_kind(random_source);
+            return Formula::make_unary(outer, Formula::make_unary(kind, child));
         }
-    }
-
-    // Case (3): φ = φ1 o2 φ2 (any binary node, temporal or boolean), Iff
-    // included, which is what makes `<->` → `->` reachable now that
-    // pick_binary_kind draws Implies.
-    //
-    // Case (d) is PEREDUR's own, not Brizzio's. It preserves the node's own
-    // connective, and without it an implication was reachable only to be
-    // destroyed: a guarded implication — the shape of every minimal guarantee
-    // weakening — survived no arm. It is also this path's only
-    // structure-preserving move; every other arm regenerates the conjunct.
-    void enter_binary(const Formula::Subtree& node) {
-        Frame after{node, Stage::AfterLeft};
-        after.m_case = m_random.next_index(4);
-        switch (after.m_case) {
-            case 3:  // (d) keep o2, mutating both children.
-                break;
-            case 0: {  // (a) collapse to one mutated child.
-                const bool first = m_random.next_bool();
-                m_stack.push_back(Frame{first ? node.left() : node.right()});
-                return;
-            }
-            case 1:  // (b) mutate both children under a new binary op.
-                after.m_inner = pick_binary_kind(m_random);
-                break;
-            case 2:  // (c) as (b), then wrap in a unary op.
-                after.m_outer = pick_unary_kind(m_random);
-                after.m_inner = pick_binary_kind(m_random);
-                break;
-            default:
-                assert(false);
-                __builtin_unreachable();
+        case 3: {  // (d) p o2' (o1' φ1).
+            Formula anchor = Formula::make_atom(
+                atoms[random_source.next_index(atoms.size())]);
+            const Formula::Kind inner_kind = pick_unary_kind(random_source);
+            Formula inner = Formula::make_unary(inner_kind, child);
+            const Formula::Kind connective =
+                pick_connective_kind(random_source);
+            return Formula::make_binary(connective, std::move(anchor),
+                                        std::move(inner));
         }
-        m_stack.push_back(after);
-        m_stack.push_back(Frame{node.left()});
+        default:
+            assert(false);
+            __builtin_unreachable();
     }
+}
 
-    // Case (2): φ = o1 φ1, with φ1 mutated.
-    void finish_unary(const Formula::Subtree& node) {
-        const Id mutated_child = pop_done();
-        switch (m_random.next_index(4)) {
-            case 0:  // (a) drop o1.
-                m_done.push_back(mutated_child);
-                break;
-            case 1:  // (b) replace o1.
-                m_done.push_back(
-                    m_out.unary(pick_unary_kind(m_random), mutated_child));
-                break;
-            case 2: {  // (c) prepend a unary op, keeping o1.
-                const Formula::Kind outer = pick_unary_kind(m_random);
-                m_done.push_back(m_out.unary(
-                    outer, m_out.unary(node.kind(), mutated_child)));
-                break;
-            }
-            case 3: {  // (d) p o2' (o1' mutate(φ1)).
-                const Id anchor = m_out.add(Formula::make_atom(
-                    m_atoms[m_random.next_index(m_atoms.size())]));
-                const Id inner =
-                    m_out.unary(pick_unary_kind(m_random), mutated_child);
-                m_done.push_back(m_out.binary(pick_connective_kind(m_random),
-                                              anchor, inner));
-                break;
-            }
-            default:
-                assert(false);
-                __builtin_unreachable();
+// Case (3): φ = φ1 o2 φ2, any binary node, temporal or boolean, Iff included,
+// which is what makes `<->` → `->` reachable since pick_binary_kind draws
+// Implies.
+Formula mutate_temporal_binary(const Formula& left, const Formula& right,
+                               const RandomSource& random_source) {
+    switch (random_source.next_index(3)) {
+        case 0:  // (a) keep one child.
+            return random_source.next_bool() ? left : right;
+        case 1: {  // (b) the children under a new binary op.
+            const Formula::Kind kind = pick_binary_kind(random_source);
+            return Formula::make_binary(kind, left, right);
         }
+        case 2: {  // (c) as (b), then wrap in a unary op.
+            const Formula::Kind outer = pick_unary_kind(random_source);
+            const Formula::Kind inner = pick_binary_kind(random_source);
+            return Formula::make_unary(
+                outer, Formula::make_binary(inner, left, right));
+        }
+        default:
+            assert(false);
+            __builtin_unreachable();
     }
-
-    void finish_binary(const Frame& frame) {
-        const Id right = pop_done();
-        const Id left = pop_done();
-        const Formula::Kind kind =
-            frame.m_case == 3 ? frame.m_node.kind() : frame.m_inner;
-        const Id joined = m_out.binary(kind, left, right);
-        m_done.push_back(frame.m_case == 2 ? m_out.unary(frame.m_outer, joined)
-                                           : joined);
-    }
-
-    const std::vector<std::string>& m_atoms;
-    const RandomSource& m_random;
-    Formula::Assembler m_out;
-    // The mutated subtrees finished so far, a right child above its left.
-    std::vector<Id> m_done;
-    std::vector<Frame> m_stack;
-};
+}
 
 Formula mutate_temporal(const Formula& formula,
                         const std::vector<std::string>& atoms,
                         const RandomSource& random_source) {
-    return TemporalMutator(atoms, random_source).run(formula);
+    const std::size_t site = random_source.next_index(formula.root().size());
+    std::size_t visited = 0;
+    // Views, not copies: only the drawn node's subtree is copied.
+    return formula.rewrite_subtrees(
+        [&](const Formula::Subtree& subtree) -> std::optional<Formula> {
+            if (visited++ != site) {
+                return std::nullopt;
+            }
+            switch (subtree.kind()) {
+                case Formula::Kind::Atom:
+                    return mutate_temporal_atom(subtree.formula(), atoms,
+                                                random_source);
+                case Formula::Kind::Not:
+                case Formula::Kind::Next:
+                case Formula::Kind::Eventually:
+                case Formula::Kind::Globally:
+                    return mutate_temporal_unary(subtree.kind(),
+                                                 subtree.child().formula(),
+                                                 atoms, random_source);
+                default:
+                    return mutate_temporal_binary(subtree.left().formula(),
+                                                  subtree.right().formula(),
+                                                  random_source);
+            }
+        });
 }
 
 // The three section vectors on one side of the specification, paired so a
