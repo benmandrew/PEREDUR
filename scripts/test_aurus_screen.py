@@ -6,8 +6,9 @@ usage: nix develop -c python3 scripts/test_aurus_screen.py [PEREDUR]
 
 PEREDUR (default: this checkout) is a checkout with build-release/ltl built,
 or LTL_BIN names the binary; ltlsynt and ltlfilt come from PATH (PEREDUR's
-dev shell). Without them the test is skipped, as in CI. fixtures/journal/aurus/ is an aurus_results.csv as
-aurus_campaign.py writes it, with two runs of simple-arbiter-aurus: seed 0
+dev shell). Without them the test is skipped, as in CI.
+fixtures/journal/aurus/ is an aurus_results.csv as aurus_campaign.py
+writes it, with two runs of simple-arbiter-aurus: seed 0
 holds four hand-made solutions, the subject with one change each, and seed 1
 found none. Its input path names another host, so the script finds it under
 PEREDUR.
