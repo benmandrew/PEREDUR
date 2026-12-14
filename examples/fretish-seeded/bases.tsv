@@ -1,0 +1,67 @@
+# The realisable bases of the FRETISH seeded corpus, one per line: id, path from
+# the repository root, cluster and source. The bases are the checked FRETISH
+# translations in examples/syntcomp-real-fret (class equivalent or
+# equivalent-after-lift in its checks.csv) of the SYNTCOMP 2026 v2 bases chosen
+# for translation, found REALIZABLE within 10 s, and with 2 to 20 guarantees
+# that are neither fixed nor unweakenable. The id, cluster and source are those
+# of the TLSF base the translation is of (examples/tlsf-seeded/bases.tsv).
+# scripts/import_translated_bases.py writes this file.
+id	path	cluster	source
+sc26-alarm-88c5c1c3	examples/syntcomp-real-fret/alarm-88c5c1c3/spec.json	tsl_smart_home_jarvis/alarm	syntcomp2026
+sc26-allheating-d6376bf9	examples/syntcomp-real-fret/allheating-d6376bf9/spec.json	tsl_smart_home_jarvis/heating	syntcomp2026
+sc26-amba-decomposed-tburst4	examples/syntcomp-real-fret/amba-decomposed-tburst4/spec.json	amba/amba_decomposed	syntcomp2026
+sc26-automata	examples/syntcomp-real-fret/automata/spec.json	tsl_paper/automata	syntcomp2026
+sc26-button	examples/syntcomp-real-fret/button/spec.json	tsl_paper/button	syntcomp2026
+sc26-checkalarmbroken1-1a2942e3	examples/syntcomp-real-fret/checkalarmbroken1-1a2942e3/spec.json	tsl_smart_home_jarvis/alarm	syntcomp2026
+sc26-checkwarnlightbroken1-70523fbe	examples/syntcomp-real-fret/checkwarnlightbroken1-70523fbe/spec.json	tsl_smart_home_jarvis/warnlight	syntcomp2026
+sc26-cockpitboard-efe2feaf	examples/syntcomp-real-fret/cockpitboard-efe2feaf/spec.json	tsl_smart_home_jarvis/cockpitboard	syntcomp2026
+sc26-core-solved-974f4a68	examples/syntcomp-real-fret/core-solved-974f4a68/spec.json	tsl_smart_home_jarvis/core	syntcomp2026
+sc26-enemeymodule	examples/syntcomp-real-fret/enemeymodule/spec.json	tsl_paper/enemeymodule	syntcomp2026
+sc26-escalatorcountinginit	examples/syntcomp-real-fret/escalatorcountinginit/spec.json	tsl_paper/escalator	syntcomp2026
+sc26-escalatorsmart	examples/syntcomp-real-fret/escalatorsmart/spec.json	tsl_paper/escalator	syntcomp2026
+sc26-example1-d6376bf9	examples/syntcomp-real-fret/example1-d6376bf9/spec.json	tsl_smart_home_jarvis/example1	syntcomp2026
+sc26-gamemodule	examples/syntcomp-real-fret/gamemodule/spec.json	tsl_paper/game	syntcomp2026
+sc26-heating-b209ff21	examples/syntcomp-real-fret/heating-b209ff21/spec.json	tsl_smart_home_jarvis/heating	syntcomp2026
+sc26-kitchentimerv10	examples/syntcomp-real-fret/kitchentimerv10/spec.json	tsl_paper/kitchentimer	syntcomp2026
+sc26-kitchentimerv5	examples/syntcomp-real-fret/kitchentimerv5/spec.json	tsl_paper/kitchentimer	syntcomp2026
+sc26-lights-9cac58d3	examples/syntcomp-real-fret/lights-9cac58d3/spec.json	tsl_smart_home_jarvis/light	syntcomp2026
+sc26-lilydemo16	examples/syntcomp-real-fret/lilydemo16/spec.json	lily	syntcomp2026
+sc26-lilydemo22	examples/syntcomp-real-fret/lilydemo22/spec.json	lily	syntcomp2026
+sc26-load-balancer-pb-3-pe	examples/syntcomp-real-fret/load-balancer-pb-3-pe/spec.json	load_balancer	syntcomp2026
+sc26-load-balancer-pb-5-pe	examples/syntcomp-real-fret/load-balancer-pb-5-pe/spec.json	load_balancer	syntcomp2026
+sc26-load-balancer-unreal2-pb-2-pe	examples/syntcomp-real-fret/load-balancer-unreal2-pb-2-pe/spec.json	load_balancer_unreal	syntcomp2026
+sc26-morningmin-d6c5ac79	examples/syntcomp-real-fret/morningmin-d6c5ac79/spec.json	tsl_smart_home_jarvis/morning	syntcomp2026
+sc26-musicappfeedback	examples/syntcomp-real-fret/musicappfeedback/spec.json	tsl_paper/musicapp	syntcomp2026
+sc26-musicappsimple	examples/syntcomp-real-fret/musicappsimple/spec.json	tsl_paper/musicapp	syntcomp2026
+sc26-mux-pb-12-pe	examples/syntcomp-real-fret/mux-pb-12-pe/spec.json	mux	syntcomp2026
+sc26-mux-pb-8-pe	examples/syntcomp-real-fret/mux-pb-8-pe/spec.json	mux	syntcomp2026
+sc26-onecounter	examples/syntcomp-real-fret/onecounter/spec.json	tsl_paper/onecounter	syntcomp2026
+sc26-onecounterinrangea3	examples/syntcomp-real-fret/onecounterinrangea3/spec.json	tsl_paper/onecounter	syntcomp2026
+sc26-prioritized-arbiter-enc-pb-8-pe	examples/syntcomp-real-fret/prioritized-arbiter-enc-pb-8-pe/spec.json	prioritized_arbiter_log	syntcomp2026
+sc26-prioritized-arbiter-pb-1-pe	examples/syntcomp-real-fret/prioritized-arbiter-pb-1-pe/spec.json	prioritized_arbiter	syntcomp2026
+sc26-prioritized-arbiter-pb-7-pe	examples/syntcomp-real-fret/prioritized-arbiter-pb-7-pe/spec.json	prioritized_arbiter	syntcomp2026
+sc26-radarboard	examples/syntcomp-real-fret/radarboard/spec.json	tsl_paper/radarboard	syntcomp2026
+sc26-regmanager	examples/syntcomp-real-fret/regmanager/spec.json	tsl_paper/regmanager	syntcomp2026
+sc26-round-robin-arbiter-pb-2-pe	examples/syntcomp-real-fret/round-robin-arbiter-pb-2-pe/spec.json	round_robin_arbiter	syntcomp2026
+sc26-round-robin-arbiter-pb-3-pe	examples/syntcomp-real-fret/round-robin-arbiter-pb-3-pe/spec.json	round_robin_arbiter	syntcomp2026
+sc26-sensorinit	examples/syntcomp-real-fret/sensorinit/spec.json	tsl_paper/sensor	syntcomp2026
+sc26-sensorpart	examples/syntcomp-real-fret/sensorpart/spec.json	tsl_paper/sensor	syntcomp2026
+sc26-shades-6479ef9a	examples/syntcomp-real-fret/shades-6479ef9a/spec.json	tsl_smart_home_jarvis/shades	syntcomp2026
+sc26-shift-pb-10-pe	examples/syntcomp-real-fret/shift-pb-10-pe/spec.json	shift	syntcomp2026
+sc26-shift-pb-8-pe	examples/syntcomp-real-fret/shift-pb-8-pe/spec.json	shift	syntcomp2026
+sc26-simple-arbiter-enc-pb-8-pe	examples/syntcomp-real-fret/simple-arbiter-enc-pb-8-pe/spec.json	simple_arbiter_log	syntcomp2026
+sc26-sliderdelayed	examples/syntcomp-real-fret/sliderdelayed/spec.json	tsl_paper/slider	syntcomp2026
+sc26-sliderscored	examples/syntcomp-real-fret/sliderscored/spec.json	tsl_paper/slider	syntcomp2026
+sc26-spireadsdi	examples/syntcomp-real-fret/spireadsdi/spec.json	tsl_paper/spi	syntcomp2026
+sc26-test2-f2774e0b	examples/syntcomp-real-fret/test2-f2774e0b/spec.json	tsl_smart_home_jarvis/test	syntcomp2026
+sc26-test3-efe2feaf	examples/syntcomp-real-fret/test3-efe2feaf/spec.json	tsl_smart_home_jarvis/test	syntcomp2026
+sc26-timer-a50cadd7	examples/syntcomp-real-fret/timer-a50cadd7/spec.json	tsl_smart_home_jarvis/time	syntcomp2026
+sc26-tmp-13cfc6f2	examples/syntcomp-real-fret/tmp-13cfc6f2/spec.json	tsl_smart_home_jarvis/tmp	syntcomp2026
+sc26-torcssimple	examples/syntcomp-real-fret/torcssimple/spec.json	tsl_paper/torcs	syntcomp2026
+sc26-torcssteeringsmart	examples/syntcomp-real-fret/torcssteeringsmart/spec.json	tsl_paper/torcs	syntcomp2026
+sc26-twocounters3	examples/syntcomp-real-fret/twocounters3/spec.json	tsl_paper/twocounters	syntcomp2026
+sc26-twocountersrefinedrefined	examples/syntcomp-real-fret/twocountersrefinedrefined/spec.json	tsl_paper/twocounters	syntcomp2026
+sc26-window2-6479ef9a	examples/syntcomp-real-fret/window2-6479ef9a/spec.json	tsl_smart_home_jarvis/window	syntcomp2026
+sc26-windowmin-a5f99bc6	examples/syntcomp-real-fret/windowmin-a5f99bc6/spec.json	tsl_smart_home_jarvis/window	syntcomp2026
+sc26-zoo0	examples/syntcomp-real-fret/zoo0/spec.json	tsl_paper/zoo	syntcomp2026
+sc26-zoo5	examples/syntcomp-real-fret/zoo5/spec.json	tsl_paper/zoo	syntcomp2026
