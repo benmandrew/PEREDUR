@@ -273,6 +273,24 @@ def test_journal_scalarised_uses_the_papers_weights():
         assert line in text, line
 
 
+def test_final_reads_the_measures_of_the_named_campaign():
+    c, d = campaign()
+    quiet(A.cmd_write, c, d)
+    pilot = c.parent / "2026-12-test-pilot"
+    seen = []
+    saved = A.measure_problems, A.registry_problems
+    A.measure_problems = lambda where: seen.append(where) or []
+    A.registry_problems = lambda: []
+    try:
+        assert quiet(A.main, ["check", str(c), "--defaults", str(d),
+                              "--final"])[0] == 0
+        assert quiet(A.main, ["check", str(c), "--defaults", str(d),
+                              "--final", "--campaign", str(pilot)])[0] == 0
+    finally:
+        A.measure_problems, A.registry_problems = saved
+    assert seen == [c, pilot], seen
+
+
 def test_design_contrasts_follow_the_profile():
     every = ["base", "plus-novelty", "plus-remove", "full", "ladder",
              "scalarised", "random"]

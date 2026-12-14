@@ -28,7 +28,9 @@ campaign's `configs` line, which `stage` and each tick run. With `--final` it
 also refuses a registry that still has `candidate` entries, a journal
 profile with no subject, or a measure of campaign.toml's `[measures]` table
 with no producing phase, so the final campaign cannot launch on a partial
-subject list or with a measure nothing computes.
+subject list or with a measure nothing computes. `--campaign DIR` reads the
+measures of the campaign.toml in DIR instead, for a campaign such as the
+pilot that runs another declaration's arms.
 
 `verify` reads each run directory under the result trees. A run's
 `config.toml` (the arm's file with the `parallel` line the runner adds) must
@@ -474,7 +476,8 @@ def measure_problems(campaign: Path) -> list[str]:
 
 
 def cmd_check(campaign: Path, final: bool,
-              defaults_path: Path = DEFAULTS_PATH) -> int:
+              defaults_path: Path = DEFAULTS_PATH,
+              measures_of: Path | None = None) -> int:
     try:
         want = expected_files(campaign, defaults_path)
     except DeclarationError as exc:
@@ -491,7 +494,7 @@ def cmd_check(campaign: Path, final: bool,
             problems.append(f"differs from the declaration: {rel}")
     if final:
         problems += registry_problems()
-        problems += measure_problems(campaign)
+        problems += measure_problems(measures_of or campaign)
         problems += [f"{rel}: no subject" for rel, text in sorted(want.items())
                      if rel.parts[0] == "lists" and not text]
     for p in problems:
@@ -625,6 +628,10 @@ def main(argv: list[str] | None = None) -> int:
                            help="also refuse a registry with candidates, "
                                 "a journal profile with no subject, or a "
                                 "measure with no producing phase")
+            p.add_argument("--campaign", type=Path, dest="measures_of",
+                           help="with --final, the campaign directory whose "
+                                "campaign.toml declares the measures "
+                                "(default: the arms.toml directory)")
         if name == "verify":
             p.add_argument("--results", type=Path, nargs="+", required=True,
                            help="result trees holding the run directories")
@@ -633,7 +640,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "write":
             return cmd_write(args.campaign, args.defaults)
         if args.cmd == "check":
-            return cmd_check(args.campaign, args.final, args.defaults)
+            return cmd_check(args.campaign, args.final, args.defaults,
+                             args.measures_of)
         return cmd_verify(args.campaign, args.results, args.defaults)
     except DeclarationError as exc:
         print(f"arm_configs: {exc}", file=sys.stderr)
