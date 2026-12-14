@@ -172,10 +172,10 @@ def _value(v) -> str:
 
 def render(campaign_name: str, arm: str, config: dict) -> str:
     """One arm's config as TOML, every key in template order."""
-    lines = [f"# Written by scripts/arm_configs.py from "
-             f"experiments/{campaign_name}/arms.toml, arm {arm}.",
-             "# Do not edit: change arms.toml and run "
-             "`arm_configs.py write`."]
+    lines = [(f"# Written by scripts/arm_configs.py from "
+              f"experiments/{campaign_name}/arms.toml, arm {arm}."),
+             ("# Do not edit: change arms.toml and run "
+              "`arm_configs.py write`.")]
     section = None
     for key, value in config.items():
         head, _, name = key.rpartition(".")
@@ -228,7 +228,7 @@ def cmd_write(campaign: Path, defaults_path: Path = DEFAULTS_PATH) -> int:
 def registry_problems() -> list[str]:
     """Why the registry cannot yet give the final campaign its subjects."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import run_experiments as rx  # noqa: E402  (imports the registry)
+    import run_experiments as rx  # imports the registry
     problems = []
     candidates: dict[str, int] = {}
     for _, language, role in rx.REGISTRY_ROLES:

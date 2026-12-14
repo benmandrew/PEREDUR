@@ -10,7 +10,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import arm_configs as A  # noqa: E402
+import arm_configs as A
 
 DEFAULTS = """\
 [genetic]
