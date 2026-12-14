@@ -269,7 +269,7 @@ def main(argv=None) -> int:
     for name in ("tools", "specs", "ltl", "ltlsynt", "vacuity", "out"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--synt-timeout", type=float, default=600)
+    ap.add_argument("--synt-timeout", type=float, default=7200)
     ap.add_argument("--read-timeout", type=float, default=900)
     ap.add_argument("--vacuity-timeout", type=float, default=3600)
     args = ap.parse_args(argv)

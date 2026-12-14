@@ -274,8 +274,8 @@ def main(argv=None):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--peredur", type=Path)
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--synt-timeout", type=float, default=600)
-    ap.add_argument("--sat-timeout", type=float, default=120)
+    ap.add_argument("--synt-timeout", type=float, default=7200)
+    ap.add_argument("--sat-timeout", type=float, default=3600)
     ap.add_argument("--read-timeout", type=float, default=900)
     args = ap.parse_args(argv)
     try:

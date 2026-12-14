@@ -72,7 +72,7 @@ To do, in order:
 Open findings for the author:
 
 - The GR(1) screen at the current PEREDUR finds 32 JVTS-Repair repairs of PCar 888 vacuous that the paper's run (at ab2d549b) found not vacuous, after #374 changed how enum comparisons are encoded; all 32 were already not well-separated, so valid counts do not change, but the paper's non-vacuous count (342) becomes 310 when its numbers are regenerated from the `gr1-screen` phase.
-- Robot_224's well-separation verdict hits the 600 s cap under load (load ~30) and takes 323 s on an idle machine, so the `gr1-screen` phase's verdict depends on host load.
+- The screens (`gr1_screen.py`, `aurus_screen.py`) give `ltlsynt` 7,200 s per well-separation query and `ltlfilt` 3,600 s per satisfiability query. At the paper's 600 s, Robot_224's original hit the cap under load (load ~30) though it takes 323 s idle; the paper's 600 s run left 3 originals undecided, which the longer cap may decide.
 - `tab:construction`'s status reasons are now `Undecided` and `Verdict` (no `Pattern`, `Since`, `Ltlsynt`), over 24 imported files: the paper's macros follow when its tables are regenerated.
 - The FRETISH and PSP seeded corpora have 8 trivial controls each against a target of 10; PSP keeps a minimum of 3 guarantees (EVALUATION open item 2), which leaves 8 two-guarantee PSP bases unseeded.
 - FRETISH seeded faults are drawn by `scripts/fretish_seeding.py` (the classes of the 2026-11-13 corpus), since the engine has no FRETISH seeded edits; 146 of the 150 satisfiability rejections carry `conflict-output` or `conjoin-output`.
