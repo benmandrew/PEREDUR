@@ -105,6 +105,10 @@ semantics.txt
 !/experiments/*/lists/*.txt
 # The seed split enqueue froze and every reassign since: collect reads it.
 !/experiments/*/assignment.toml
+# External tools' runs a campaign's analysis phases read but cannot rerun
+# (2026-12-journal/gr1/, the GR(1) repair tools): tracked whole, with their
+# provenance, since no host reproduces them.
+!/experiments/*/gr1/
 # Retrofitted copies of the drivers each campaign ran, recovered from history.
 # Same problem one level down: re-open descent into scripts/ before negating,
 # then re-exclude its contents so only the .py files come back.
