@@ -377,13 +377,13 @@ TEST(test_trace_hash_distinguishes_order_and_bounds) {
 }
 
 TEST(test_generation_draw_sequence_is_pinned) {
-    constexpr std::size_t k_expected_draws = 179;
+    constexpr std::size_t k_expected_draws = 169;
     // Re-pinned, with the population golden below, when golden_config() moved
     // from Nsga2Truncate to Nsga2Apportion: selection draws nothing, but it
     // picks the parents later generations breed from, so the stream moves.
     // Re-pinned with both population goldens when breeding moved mutation
     // before crossover and stopped drawing the parent as its own partner.
-    constexpr std::uint64_t k_expected_hash = 14663891274758330562ULL;
+    constexpr std::uint64_t k_expected_hash = 9566448338399902090ULL;
 
     const GoldenRun run = run_golden_evolution();
     const std::uint64_t hash = fnv1a(render_trace(*run.trace));
@@ -713,7 +713,7 @@ TEST(test_step_scaling_costs_no_draw_when_off) {
 }
 
 TEST(test_evolved_population_is_pinned) {
-    constexpr std::uint64_t k_expected_hash = 150710506225633149ULL;
+    constexpr std::uint64_t k_expected_hash = 7248612125263491319ULL;
 
     const GoldenRun run = run_golden_evolution();
     const std::uint64_t hash = fnv1a(render_population(run.population));
@@ -734,7 +734,7 @@ TEST(test_evolved_population_is_pinned) {
 // from the build before maximality_removal existed, so it pins that the key,
 // off, changes neither.
 TEST(test_demotion_run_is_pinned_with_removal_off) {
-    constexpr std::uint64_t k_expected_hash = 14105344584807068880ULL;
+    constexpr std::uint64_t k_expected_hash = 18422555250773021779ULL;
 
     Config cfg = golden_config();
     cfg.genetic.maximality_demotion = true;

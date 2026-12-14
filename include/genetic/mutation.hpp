@@ -28,14 +28,19 @@ struct Specification;
 Formula draw_literal(const std::vector<std::string>& pool,
                      const RandomSource& random_source);
 
-/// Mutates a formula according to a propositional GA mutation strategy. Atom
-/// names are replaced by atoms drawn from @p atoms; if @p atoms is empty,
-/// atom names are left unchanged.
+/// Rewrites one node of a formula: the node is drawn uniformly over the
+/// formula's non-temporal nodes, and one of its kind's rules is applied.
 ///
-/// An atom has three moves: rename, negate, or graft a drawn anchor onto it
-/// under a drawn connective, which is what guards a positive literal in one
-/// draw. A rename prefers a name the atom does not already have. With @p atoms
-/// empty there is no anchor to draw, so the graft is dropped.
+/// - An atom is renamed to another atom of @p atoms, negated, or joined to a
+///   drawn anchor literal under a drawn connective, which is what guards a
+///   positive literal in one draw. A rename is offered only where @p atoms
+///   holds another name, and the graft only where @p atoms is not empty.
+/// - `!a` loses its negation, or, where @p atoms is not empty, becomes
+///   `anchor op !a`.
+/// - `a op b` becomes `a` or `b`, `!(a op' b)` for any connective op', or
+///   `a op' b` for a connective op' other than op.
+///
+/// Every rule changes its node, so the result differs from @p formula.
 ///
 /// @param formula        The formula to mutate
 /// @param atoms          Pool of atom names to draw replacements from

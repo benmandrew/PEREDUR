@@ -1,7 +1,9 @@
 #include "genetic/mutation.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
 #include <mutex>
 #include <optional>
@@ -50,10 +52,25 @@ std::string mutate_atom_name(const std::string& atom,
     // Without this a rename is a no-op one time in the pool size, which on a
     // two-signal specification is every other draw. The step past costs no
     // draw.
-    if (atoms[index] == atom && atoms.size() > 1) {
-        return atoms[(index + 1) % atoms.size()];
+    for (std::size_t step = 0; step < atoms.size(); ++step) {
+        const std::string& name = atoms[(index + step) % atoms.size()];
+        if (name != atom) {
+            return name;
+        }
     }
-    return atoms[index];
+    return atom;
+}
+
+// Whether @p atoms holds a name other than @p atom, so that a rename changes
+// the atom. A boolean constant always renames, to the other constant.
+bool can_rename(const std::string& atom,
+                const std::vector<std::string>& atoms) {
+    if (atom == "true" || atom == "false") {
+        return true;
+    }
+    return std::any_of(
+        atoms.begin(), atoms.end(),
+        [&atom](const std::string& name) { return name != atom; });
 }
 
 // Rename the atom, negate it, or graft a drawn anchor onto it under a fresh
@@ -66,6 +83,9 @@ std::string mutate_atom_name(const std::string& atom,
 // the consequence: minepump's ideals guard a positive antecedent, and PEREDUR
 // reached one in 1 of 20 seeds while AuRUS, whose add-disjunct rule has no
 // such gate, reached it in 30 of 30.
+//
+// Every move changes the atom. A rename is offered only where the pool holds
+// another name, and the graft only where the pool holds an anchor.
 Formula mutate_atom_formula(const Formula& formula,
                             const std::vector<std::string>& atoms,
                             const RandomSource& random_source) {
@@ -74,16 +94,22 @@ Formula mutate_atom_formula(const Formula& formula,
         assert(false);
         __builtin_unreachable();
     }
-    // Without a pool there is no anchor to draw, so the graft case is dropped
-    // rather than guarded inside it.
-    const std::size_t n_moves = atoms.empty() ? 2 : 3;
-    switch (random_source.next_index(n_moves)) {
-        case 0:
+    enum class Move : std::uint8_t { Rename, Negate, Graft };
+    std::vector<Move> moves;
+    if (can_rename(*atom, atoms)) {
+        moves.push_back(Move::Rename);
+    }
+    moves.push_back(Move::Negate);
+    if (!atoms.empty()) {
+        moves.push_back(Move::Graft);
+    }
+    switch (moves[random_source.next_index(moves.size())]) {
+        case Move::Rename:
             return Formula::make_atom(
                 mutate_atom_name(*atom, atoms, random_source));
-        case 1:
+        case Move::Negate:
             return Formula::make_unary(Formula::Kind::Not, formula);
-        default: {
+        case Move::Graft: {
             // Sequenced into locals: each call draws, and the evaluation order
             // of a call's arguments is unspecified. The anchor's polarity is
             // drawn as well: a guard is as often negative as positive, and
@@ -103,39 +129,79 @@ Formula mutate_atom_formula(const Formula& formula,
                                 : Formula::make_binary(kind, formula, anchor);
         }
     }
+    assert(false);
+    __builtin_unreachable();
 }
 
-Formula mutate_not_subtree(Formula child, const std::vector<std::string>& atoms,
+// At `!child`: strip the negation, or, where the pool holds an anchor, join
+// one to the negation under a drawn connective. Both change the node.
+Formula mutate_not_subtree(const Formula& child,
+                           const std::vector<std::string>& atoms,
                            const RandomSource& random_source) {
-    const int selector = static_cast<int>(random_source.next_index(3));
-    switch (selector) {
-        case 0:
-            return child;
-        case 1:
-            return Formula::make_unary(Formula::Kind::Not, child);
-        case 2:
-            break;
-        default:
-            assert(false);
-            __builtin_unreachable();
+    if (atoms.empty() || random_source.next_bool()) {
+        return child;
     }
     const Formula anchor =
         Formula::make_atom(random_atom(atoms, random_source));
-    return Formula::make_binary(pick_binary_kind(random_source), anchor,
+    const Formula::Kind kind = pick_binary_kind(random_source);
+    return Formula::make_binary(kind, anchor,
                                 Formula::make_unary(Formula::Kind::Not, child));
 }
 
-Formula mutate_binary_subtree(const std::pair<Formula, Formula>& children,
+// A connective drawn uniformly from pick_binary_kind's four other than
+// @p kind. One draw.
+Formula::Kind pick_other_binary_kind(Formula::Kind kind,
+                                     const RandomSource& random_source) {
+    constexpr std::array<Formula::Kind, 4> k_kinds = {
+        Formula::Kind::And, Formula::Kind::Or, Formula::Kind::Implies,
+        Formula::Kind::Iff};
+    std::vector<Formula::Kind> others;
+    for (const Formula::Kind other : k_kinds) {
+        if (other != kind) {
+            others.push_back(other);
+        }
+    }
+    return others[random_source.next_index(others.size())];
+}
+
+// At `left op right`: keep one operand, or rebuild the node, either negated
+// under any connective or unnegated under a connective other than op. Each
+// changes the node.
+Formula mutate_binary_subtree(Formula::Kind kind,
+                              const std::pair<Formula, Formula>& children,
                               const RandomSource& random_source) {
     if (!random_source.next_bool()) {
         return random_source.next_bool() ? children.first : children.second;
     }
-    Formula combined = Formula::make_binary(pick_binary_kind(random_source),
-                                            children.first, children.second);
-    if (!random_source.next_bool()) {
-        return combined;
+    if (random_source.next_bool()) {
+        return Formula::make_unary(
+            Formula::Kind::Not,
+            Formula::make_binary(pick_binary_kind(random_source),
+                                 children.first, children.second));
     }
-    return Formula::make_unary(Formula::Kind::Not, combined);
+    return Formula::make_binary(pick_other_binary_kind(kind, random_source),
+                                children.first, children.second);
+}
+
+bool is_temporal_kind(Formula::Kind kind) {
+    switch (kind) {
+        case Formula::Kind::Next:
+        case Formula::Kind::Eventually:
+        case Formula::Kind::Globally:
+        case Formula::Kind::Until:
+        case Formula::Kind::Release:
+        case Formula::Kind::WeakUntil:
+            return true;
+        case Formula::Kind::Atom:
+        case Formula::Kind::Not:
+        case Formula::Kind::And:
+        case Formula::Kind::Or:
+        case Formula::Kind::Implies:
+        case Formula::Kind::Iff:
+            return false;
+    }
+    assert(false);
+    __builtin_unreachable();
 }
 
 }  // namespace
@@ -149,45 +215,44 @@ Formula draw_literal(const std::vector<std::string>& pool,
                : atom;
 }
 
+// One site, drawn uniformly over the formula's non-temporal nodes, as
+// crossover's graft_at_uniform_site draws over every node, and that node's
+// rule. FRETISH formulae are propositional; the TLSF path calls this only on
+// propositional subtrees, and a temporal node is never a site. Every rule
+// changes its node, so the formula changes.
 Formula mutate_formula(const Formula& formula,
                        const std::vector<std::string>& atoms,
                        const RandomSource& random_source) {
     assert(random_source);
-    const std::size_t n_subformulas = formula.n_subformulae();
-    // Views, not copies: a subtree is copied only where a draw fires, so the
-    // walk is linear in the formula rather than in the sum of subtree sizes.
-    const auto mutation_function =
+    std::size_t n_sites = 0;
+    formula.visit_post_order(
+        [&n_sites](Formula::Kind kind, const std::string*) {
+            n_sites += is_temporal_kind(kind) ? 0 : 1;
+        });
+    // Every leaf is an atom, so a formula has a site.
+    assert(n_sites > 0);
+    const std::size_t site = random_source.next_index(n_sites);
+    std::size_t visited = 0;
+    // Views, not copies: only the drawn site's subtree is copied.
+    auto mutated = formula.rewrite_subtrees(
         [&](const Formula::Subtree& subtree) -> std::optional<Formula> {
-        if (random_source.next_index(n_subformulas) != 0) {
-            return std::nullopt;
-        }
-        switch (subtree.kind()) {
-            case Formula::Kind::Atom:
-                return mutate_atom_formula(subtree.formula(), atoms,
-                                           random_source);
-            case Formula::Kind::Not:
-                return mutate_not_subtree(subtree.child().formula(), atoms,
-                                          random_source);
-            case Formula::Kind::And:
-            case Formula::Kind::Or:
-            case Formula::Kind::Implies:
-            case Formula::Kind::Iff:
-                return mutate_binary_subtree(
-                    {subtree.left().formula(), subtree.right().formula()},
-                    random_source);
-            // FRETISH formulae are propositional; temporal operators never
-            // occur here. Leave any such subtree unmutated.
-            case Formula::Kind::Next:
-            case Formula::Kind::Eventually:
-            case Formula::Kind::Globally:
-            case Formula::Kind::Until:
-            case Formula::Kind::Release:
-            case Formula::Kind::WeakUntil:
+            if (is_temporal_kind(subtree.kind()) || visited++ != site) {
                 return std::nullopt;
-        }
-        return std::nullopt;
-    };
-    auto mutated = formula.rewrite_subtrees(mutation_function);
+            }
+            switch (subtree.kind()) {
+                case Formula::Kind::Atom:
+                    return mutate_atom_formula(subtree.formula(), atoms,
+                                               random_source);
+                case Formula::Kind::Not:
+                    return mutate_not_subtree(subtree.child().formula(), atoms,
+                                              random_source);
+                default:
+                    return mutate_binary_subtree(
+                        subtree.kind(),
+                        {subtree.left().formula(), subtree.right().formula()},
+                        random_source);
+            }
+        });
     mutated.remove_double_negation();
     return mutated;
 }

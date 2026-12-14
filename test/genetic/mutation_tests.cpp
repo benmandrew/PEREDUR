@@ -8,6 +8,7 @@
 #include "config.hpp"
 #include "fixtures.hpp"
 #include "genetic/mutation.hpp"
+#include "genetic/random_source.hpp"
 #include "prop_formula.hpp"
 #include "requirement.hpp"
 #include "test_registry.hpp"
@@ -17,14 +18,33 @@ namespace {
 
 constexpr std::string_view k_test_suite = "mutation";
 
-TEST(test_mutation_with_false_source_leaves_formula_unchanged) {
-    const Formula formula("P & Q");
-    // P & Q has 3 subformulae; fallback 1 gives next_index(3) = 1 != 0, so no
-    // subformula is selected and the formula is left unchanged.
-    const Formula mutated = mutate_formula(formula, {}, make_source({}, 1));
-    expect(mutated.to_string() == "(P) & (Q)",
-           "mutation: source that never selects a subformula should leave "
-           "formula unchanged");
+// One node is rewritten, and every rule changes its node, so a rewrite never
+// returns its input. Checked over every site of formulae holding each node
+// kind, with a pool that offers every move, one that offers no rename, and an
+// empty one.
+TEST(test_mutation_always_changes_the_formula) {
+    const std::vector<Formula> formulae = {Formula("P"),
+                                           Formula("!P"),
+                                           Formula("P & Q"),
+                                           Formula("P | !Q"),
+                                           Formula("(P -> Q) <-> !(P & R)"),
+                                           Formula("true"),
+                                           Formula("!(P | (Q & !R))")};
+    const std::vector<std::vector<std::string>> pools = {
+        {"P", "Q", "R"}, {"P"}, {}};
+    for (const Formula& formula : formulae) {
+        for (const std::vector<std::string>& pool : pools) {
+            for (std::size_t seed = 0; seed < 64; ++seed) {
+                const Formula mutated = mutate_formula(
+                    formula, pool, make_random_source_from_seed(seed));
+                expect(!(mutated == formula),
+                       "mutation: " + formula.to_string() + " with seed " +
+                           std::to_string(seed) + " and a pool of " +
+                           std::to_string(pool.size()) +
+                           " was returned unchanged");
+            }
+        }
+    }
 }
 
 TEST(test_mutation_renames_atom_to_one_from_atoms_list) {
@@ -60,25 +80,31 @@ TEST(test_mutation_grafts_an_anchor_onto_an_atom) {
            "mutation: the graft branch can draw a negated anchor");
 }
 
-// With no atom pool there is no anchor to draw, so the atom keeps its two
-// original moves and the graft case is not reachable.
-TEST(test_mutation_without_atoms_never_grafts) {
+// With no atom pool there is no other name to rename to and no anchor to
+// draw, so negation is the atom's one move and costs no draw beyond the site.
+TEST(test_mutation_without_atoms_negates) {
     const Formula formula("P");
-    const Formula mutated =
-        mutate_formula(formula, {}, make_source({0, 1}, 0U));
+    const Formula mutated = mutate_formula(formula, {}, make_source({0}, 1U));
     expect(mutated.to_string() == "!(P)",
-           "mutation: an empty atom pool leaves rename and negate only");
+           "mutation: an empty atom pool leaves negation only");
 }
 
-TEST(test_mutation_atom_unchanged_when_no_atoms_provided) {
-    // Select the subformula (0), then move 0, the rename; with no atoms to
-    // draw from the name is left alone.
+// A pool holding only the atom's own name offers no rename.
+TEST(test_mutation_never_renames_to_the_same_atom) {
     const Formula formula("P");
     const Formula mutated =
-        mutate_formula(formula, {}, make_source({0, 0}, 0U));
-    expect(mutated.to_string() == "P",
-           "mutation: atom name should be left unchanged when atoms list is "
-           "empty");
+        mutate_formula(formula, {"P"}, make_source({0, 0}, 0U));
+    expect(mutated.to_string() == "!(P)",
+           "mutation: move 0 is negation when no other name is in the pool");
+}
+
+// The site is drawn over the nodes in post-order, so site 1 of `P & Q` is Q.
+TEST(test_mutation_rewrites_one_site) {
+    const Formula formula("P & Q");
+    const Formula mutated =
+        mutate_formula(formula, {"P", "Q"}, make_source({1, 1}, 0U));
+    expect(mutated.to_string() == "(P) & (!(Q))",
+           "mutation: only the drawn site changes, got " + mutated.to_string());
 }
 
 TEST(test_mutation_atom_selected_from_atoms_list) {

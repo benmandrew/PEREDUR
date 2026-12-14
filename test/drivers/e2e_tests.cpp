@@ -1672,7 +1672,8 @@ std::set<std::string> repair_specifications(const std::filesystem::path& dir) {
 // three orders it climbs at least as often and writes a summary of the work.
 // It no longer reproduces the run's repairs: the run's output comes from its
 // final population, which it does not record, and the replay climbs from the
-// maximal accumulated repairs instead.
+// maximal accumulated repairs instead. Seed 2 is one whose climb accumulates
+// a repair, which the replay must leave out.
 TEST_IN("driver_climb_replay", test_climb_replay_reproduces_a_run) {
     const TempDir dir("e2e_climb_replay");
     const std::string input =
@@ -1683,7 +1684,7 @@ TEST_IN("driver_climb_replay", test_climb_replay_reproduces_a_run) {
     std::filesystem::create_directories(run_dir);
     const DriverRun run = run_driver(
         "peredur", {"--input", input, "--output-dir", run_dir.string(),
-                    "--config", config, "--seed", "1"});
+                    "--config", config, "--seed", "2"});
     expect(run.m_exit_code == 0, "climb-replay: the run exits zero");
     // The replay reads the config beside the run, as a campaign leaves it.
     write_text(run_dir / "config.toml", k_config_climb);

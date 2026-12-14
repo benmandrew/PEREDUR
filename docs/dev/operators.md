@@ -2,6 +2,10 @@
 
 The breeding grammar on both front ends, what each operator is for, and the measurements behind each change to it.
 
+## Mutation
+
+A formula rewrite (`mutate_formula`, `src/genetic/mutation.cpp`) draws one site uniformly over the formula's non-temporal nodes, as the crossover draws its graft site, and applies one rule of that node's kind. An atom is renamed to another pool atom, negated, or joined to a drawn anchor literal under a drawn connective. `!a` loses its negation or becomes `anchor op !a`. `a op b` keeps one operand, becomes `!(a op' b)` for any connective, or becomes `a op' b` for a connective other than `op`. Every rule changes its node, and a rule that needs a pool atom the pool lacks is not offered, so a rewrite always changes the formula; `test_mutation_always_changes_the_formula` pins it. FRETISH and PSP fields are propositional, and TLSF calls the rewrite only on propositional subtrees.
+
 ## Crossover
 
 Each offspring slot starts as a copy of its parent, mutates with probability `mutation_rate`, and is then crossed with probability `crossover_rate`. The partner is drawn uniformly from the other parents that breed, so a parent is never crossed with itself; with two parents the partner is the other one and costs no draw, and a lone parent is never crossed. Mutation comes first so that the parent's status, refused guarantees and lineage describe the specification mutation edits. Before 2026-12-04 crossover came first and the partner draw could return the parent (see "Config vintage" in `docs/dev/config-and-provenance.md`).
@@ -14,7 +18,7 @@ Deleted and non-weakenable requirements are never target or donor. AuRUS's `≤ 
 
 Two timings that both carry a tick count (`within`, `for`, `after`) can swap counts. `after 0` is the only zero count, and lent to `within` or `for` it gives `immediately`, which is how the loader reads `within 0` and `for 0`; `timing_implies` asserts it never sees either.
 
-The condition type and the scope are each taken whole from one parent on a coin after the timing's draw: two ungated draws per crossover. `test_generation_draw_sequence_is_pinned` holds the stream at 179 draws. The scope keeps its mode, which is sound because `crossover_specifications` refuses parents whose declared modes differ.
+The condition type and the scope are each taken whole from one parent on a coin after the timing's draw: two ungated draws per crossover. `test_generation_draw_sequence_is_pinned` holds the stream at 169 draws. The scope keeps its mode, which is sound because `crossover_specifications` refuses parents whose declared modes differ.
 
 ### Order crossover
 
