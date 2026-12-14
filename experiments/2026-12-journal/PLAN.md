@@ -51,7 +51,7 @@ In flight:
 
 To do, in order:
 
-1. [ ] A `[measures]` table in `campaign.toml`: one entry per measure, with its languages, corpora and producing phase, and `arm_configs.py check --final` refusing a measure of `EVALUATION.md` with no producer.
+1. [x] A `[measures]` table in `campaign.toml`: one entry per measure, with its languages, corpora and producing phase, and `arm_configs.py check --final` refusing a measure of `EVALUATION.md` with no producer. No measure names a phase yet; each analysis step below adds its measures' `phase`.
 2. [ ] Move the scorers and reducers here from the paper repository's `data/closeness-2026-12/` and `data/journal-2026-12/`: `closeness.py`, `similarity.py`, `recovery.py`, `aurus_screen.py`, `reduce.py`, `tables.py`, with their tests. Fix the stale "FRETISH and PSP write no sidecars" in `reduce.py --check-inputs`.
 3. [ ] A generic analysis phase kind (declared command, inputs, output directory; done on exit 0; resumes by rerunning). Per-run steps split by seed on each host: climb-free rebuilds (`climb_free.py`), closeness on runs and rebuilds, recovery, the AuRUS validity screen, the per-run `maximal` reduction of AuRUS output. Cross-seed steps on av2 after it pulls av3's trees: pool, fingerprint, reduce (`pooled_balls`, `strength`), `reduce.py`, `tables.py`.
 4. [ ] Pooling and fingerprinting for TLSF and Spectra (`pool_members.py`, `fpdraw`, `fingerprint_members.py`), and pooling of AuRUS output.
@@ -61,11 +61,11 @@ To do, in order:
 8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`).
 9. [ ] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`).
 10. [ ] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts.
-11. [ ] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
-12. [ ] `journal-spectra` limited to the SYNTECH folders; `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` regenerated from `examples/spectra-syntech/manifest.csv`.
+11. [x] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
+12. [ ] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` regenerated from `examples/spectra-syntech/manifest.csv`.
 13. [ ] FRETISH and PSP seeded corpora with `seed_corpus.py`, under the TLSF corpus's rules, probed with `probe_seeded.py`, selected and tracked, so the registry has `seeded-mutant` rows for both.
 14. [ ] The Spectra assumption stratum, from `~/asm-seed-2026-12-12-main-t1800/merged/` on av2, tracked in `examples/spectra-assumption-seeded`.
-15. [ ] AuRUS and PEREDUR seeds on the same host, or `--check-inputs` checking it, so wall time pairs.
+15. [x] AuRUS and PEREDUR seeds on the same host, so wall time pairs: `enqueue` splits every seeded phase by one seed-to-host map, and `test_campaign.py` holds the journal declaration to it. `reassign` moves a host's unfinished seeds per phase, so a reassignment can still split a pair.
 16. [ ] Stale text: `EVALUATION.md` (native Spectra importer pending, 43 readable files, AuRUS on the seeded corpus); the paper's `setup.tex` strength frontier wording, once the other session's paper edits are committed.
 17. [ ] A full-chain pilot rerun that fills every cell of every table for every language, then `check --final`.
 
