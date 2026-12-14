@@ -4096,11 +4096,15 @@ def analysis_args(phase: dict, host: str, root: Path,
 
 def analysis_gather_command(phase: dict, path: str, source: str,
                             root: Path) -> list:
-    """rsync of one tree of another host into `<collected>/<host>/<path>/`,
-    over ssh from source_root, as a reduce phase gathers."""
-    return ["rsync", "-a", "--delete", "-e", " ".join(["ssh", *SSH_OPTS]),
-            f"{source_root(source)}/{path}/",
-            f"{root / phase['collected'] / source / path}/"]
+    """rsync of one path of another host, a tree or a file such as a tree's
+    harness CSV beside it, into `<collected>/<host>/<path>`, over ssh from
+    source_root, as a reduce phase gathers. `-R` with the `/./` marker keeps
+    the path below the checkout, so one command serves a file and a
+    directory. A path the host lacks fails the gather."""
+    return ["rsync", "-a", "--delete", "-R", "-e",
+            " ".join(["ssh", *SSH_OPTS]),
+            f"{source_root(source)}/./{path}",
+            f"{root / phase['collected'] / source}/"]
 
 
 def analysis_env(phase: dict, root: Path, prefix: list) -> dict | None:
@@ -4188,9 +4192,9 @@ def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
              + (f" under {' '.join(prefix)}" if prefix else ""))
     write_entry(entry["path"], entry)
     for source in sources:
+        (root / phase["collected"] / source).mkdir(parents=True,
+                                                   exist_ok=True)
         for path in phase["gather"]:
-            (root / phase["collected"] / source / path).mkdir(parents=True,
-                                                             exist_ok=True)
             code = run_step(root, analysis_gather_command(phase, path, source,
                                                           root), log_path)
             if code != 0:

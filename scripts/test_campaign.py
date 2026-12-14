@@ -1426,7 +1426,7 @@ scope = "cross"
 script = "scripts/echo_args.py"
 args = ["experiments/tree", "experiments/gathered/*/experiments/tree"]
 after = ["per-host"]
-gather = ["experiments/tree"]
+gather = ["experiments/tree", "experiments/tree.csv"]
 collected = "experiments/gathered"
 
 [measures.m]
@@ -1440,7 +1440,8 @@ script = "echo_args.py"
     host_ph, cross_ph = loaded["phases"][1], loaded["phases"][2]
     check((host_ph["scope"], host_ph["after_index"], cross_ph["after_index"],
            cross_ph["gather"], cross_ph["collected"]),
-          ("host", 0, 1, ["experiments/tree"], "experiments/gathered"),
+          ("host", 0, 1, ["experiments/tree", "experiments/tree.csv"],
+           "experiments/gathered"),
           "analysis phases parse: scope, dependencies and the gather")
     check(C.phase_args(host_ph, [], "h1"),
           ["experiments/out-h1", "--jobs", "2"],
@@ -1545,6 +1546,7 @@ phases = [ {{ kind = "analysis", name = "a", {body} }} ]
     other = ana_root / "h2-checkout"
     (other / "experiments" / "tree").mkdir(parents=True)
     (other / "experiments" / "tree" / "run.txt").write_text("h2's run\n")
+    (other / "experiments" / "tree.csv").write_text("seed\n1\n")
     (ana_root / "experiments" / "tree").mkdir(parents=True)
     C.source_readiness = lambda e, needed, source, **kw: ("ready", "")
     C.source_root = lambda host: str(ana_root / f"{host}-checkout")
@@ -1556,6 +1558,9 @@ phases = [ {{ kind = "analysis", name = "a", {body} }} ]
           f"then gathers and runs: {printed}")
     check((ana_root / "experiments/gathered/h2/experiments/tree/run.txt")
           .read_text(), "h2's run\n", "h2's tree lands under collected/h2/")
+    check((ana_root / "experiments/gathered/h2/experiments/tree.csv")
+          .read_text(), "seed\n1\n",
+          "and a gathered file, such as the harness CSV beside a tree, too")
     check(calls.read_text().split("|")[0],
           "experiments/tree experiments/gathered/h2/experiments/tree",
           "and a glob argument names every gathered copy")

@@ -160,6 +160,7 @@ args = ["experiments/2026-12-journal/designs/pooled-pilot.toml", "experiments/jo
 after = ["maximal-curves-climb-free"]
 gather = [
     "experiments/results-journal-pilot",
+    "experiments/results-journal-pilot.csv",
     "experiments/journal-aurus-pilot",
     "experiments/journal-climb-free",
     "experiments/journal-pilot-analysis"

@@ -333,6 +333,23 @@ def test_design_contrasts(tmp):
        f"several designs' contrasts merge: {got}")
 
 
+def test_gathered_harness(tmp):
+    # A cross phase gathers another host's tree and the harness CSV beside it
+    # to <collected>/<host>/experiments/, so the copy's CSV is found as the
+    # local tree's is, and its runs get their harness rows.
+    local = tmp / "gh" / "experiments" / "results-journal-subject"
+    copy = (tmp / "gh" / "experiments" / "journal-gathered" / "av3"
+            / "experiments" / "results-journal-subject")
+    for tree in (local, copy):
+        tree.mkdir(parents=True)
+        tree.with_name(tree.name + ".csv").write_text(
+            "level_name,selection,spec,seed\n")
+    got = red.harness_csvs([local, copy], None)
+    ok(got == [local.with_name("results-journal-subject.csv"),
+               copy.with_name("results-journal-subject.csv")],
+       f"a gathered tree's harness CSV is read beside it: {got}")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -341,6 +358,7 @@ def main():
         test_fixture(tmp)
         test_structured_sidecars(tmp)
         test_design_contrasts(tmp)
+        test_gathered_harness(tmp)
     print(f"ok: {CHECKS} checks")
 
 

@@ -252,7 +252,8 @@ after = ["climb-free"]
 # Each pooled design (designs/, from arms.toml): the members pooled over
 # every host's seeds, their fingerprints, and the strength and pooled ball
 # radii. The first pool phase waits for every host phase on the other hosts,
-# then copies their trees.
+# then copies their trees and the harness CSV beside each run tree, which
+# journal_reduce.py reads for a run's harness row (results-journal-<tag>.csv).
 
 [[phases]]
 kind = "analysis"
@@ -267,6 +268,11 @@ gather = [
     "experiments/results-journal-reach",
     "experiments/results-journal-spectra",
     "experiments/results-journal-spectra-seeded",
+    "experiments/results-journal-subject.csv",
+    "experiments/results-journal-seeded.csv",
+    "experiments/results-journal-reach.csv",
+    "experiments/results-journal-spectra.csv",
+    "experiments/results-journal-spectra-seeded.csv",
     "experiments/journal-aurus-subject",
     "experiments/journal-aurus-seeded",
     "experiments/journal-climb-free",
