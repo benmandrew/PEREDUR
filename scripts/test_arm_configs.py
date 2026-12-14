@@ -115,6 +115,13 @@ def test_declaration_errors():
         '[arms.base]\n[arms.base.genetic]\nnovelty = true\n': "quoted",
         '[arms.Base]\n': "lowercase",
         'extra = 1\n[arms.base]\n': "unknown top-level",
+        '[arms.base]\n[lists."a.txt"]\nrole = "subject"\n': "exactly role",
+        '[arms.base]\n[lists."A.txt"]\nrole = "subject"\nlanguages = ["tlsf"]\n':
+            "list name",
+        '[arms.base]\n[lists."a.txt"]\nrole = "subject"\nlanguages = []\n':
+            "non-empty",
+        '[arms.base]\n[lists."a.txt"]\nrole = "subject"\nlanguages = ["x"]\n':
+            "no registry entry",
     }
     for body, want in cases.items():
         c, d = campaign('sweep = "J"\n' + body)
@@ -222,6 +229,27 @@ def test_verify_refuses_mixed_commits():
     run_dir(results, "b", texts["base"], m)
     rc, out = quiet(A.cmd_verify, c, [results], d)
     assert rc == 1 and "more than one commit" in out, out
+
+
+def test_lists_follow_the_registry():
+    import run_experiments as rx
+    c, d = campaign(ARMS + '[lists."tlsf-subjects.txt"]\nrole = "subject"\n'
+                    'languages = ["tlsf"]\n')
+    rc, out = quiet(A.main, ["write", str(c), "--defaults", str(d)])
+    assert rc == 0, out
+    lines = (c / "lists" / "tlsf-subjects.txt").read_text().splitlines()
+    want = rx.registry_role("subject", ("tlsf",))
+    assert len(lines) == len(want) and all(
+        (A.REPO_ROOT / line).resolve() ==
+        Path(rx.SPECS[n]["input"]).resolve()
+        for line, n in zip(lines, want)), lines[:3]
+    # A list edited by hand, or left behind by a registry change, fails.
+    (c / "lists" / "tlsf-subjects.txt").write_text("examples/x/spec.tlsf\n")
+    rc, out = quiet(A.main, ["check", str(c), "--defaults", str(d)])
+    assert rc == 1 and "differs" in out, out
+    (c / "lists" / "stray.txt").write_text("")
+    rc, out = quiet(A.main, ["check", str(c), "--defaults", str(d)])
+    assert "not declared: lists/stray.txt" in out, out
 
 
 def test_committed_journal_configs_are_current():

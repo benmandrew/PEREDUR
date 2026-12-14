@@ -15,6 +15,13 @@ selection scheme from: `configs/<scheme>/wkoff/log/sweep_<S>_<arm>.toml`.
     python3 scripts/arm_configs.py verify experiments/2026-12-journal \\
         --results experiments/results-journal-subject [...]
 
+A `[lists.<file>]` table declares a subject list for a phase that runs no
+profile, such as an aurus phase: `role` and `languages` select registry
+entries as `run_experiments.registry_role` does, and `write` puts their input
+paths, one per line, in `lists/<file>` beside the declaration. `check` treats
+a list like a config, so a registry change that moves an entry's role is
+caught at every stage until the list is rewritten.
+
 `check` exits 1 when `configs/` differs from what `write` would produce, so a
 hand edit, a stale tree or a moved default is caught before any run. It is the
 campaign's `configs` line, which `stage` and each tick run. With `--final` it
@@ -118,7 +125,7 @@ def load_declaration(campaign: Path, defaults: dict) -> dict:
         raise DeclarationError(f"{path}: no arms.toml")
     with path.open("rb") as fh:
         decl = tomllib.load(fh)
-    unknown_top = set(decl) - {"sweep", "shared", "arms",
+    unknown_top = set(decl) - {"sweep", "shared", "arms", "lists",
                                "stopped_by_expected"}
     if unknown_top:
         raise DeclarationError(f"{path}: unknown top-level key(s) "
@@ -156,7 +163,40 @@ def load_declaration(campaign: Path, defaults: dict) -> dict:
         configs[name] = {**defaults, **shared,
                          **overrides(table, f"[arms.{name}]")}
     stopped_by = decl.get("stopped_by_expected", STOPPED_BY_DEFAULT)
-    return {"sweep": sweep, "arms": configs, "stopped_by": stopped_by}
+    lists = {}
+    for name, table in (decl.get("lists") or {}).items():
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*\.txt", name):
+            raise DeclarationError(f"{path}: list name {name!r}: use "
+                                   f"lowercase letters, digits, hyphens "
+                                   f"and .txt")
+        if not isinstance(table, dict) or set(table) != {"role",
+                                                          "languages"}:
+            raise DeclarationError(f"{path}: lists.{name} takes exactly "
+                                   f"role and languages")
+        languages = table["languages"]
+        if not isinstance(table["role"], str) or \
+                not isinstance(languages, list) or not languages:
+            raise DeclarationError(f"{path}: lists.{name}: role is a string "
+                                   f"and languages a non-empty list")
+        lists[name] = (table["role"], tuple(languages))
+    return {"sweep": sweep, "arms": configs, "stopped_by": stopped_by,
+            "lists": lists}
+
+
+def render_list(role: str, languages: tuple) -> str:
+    """The registry's entries of `role` in `languages`, one input path per
+    line, relative to the repository root, in registry order."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import run_experiments as rx  # imports the registry
+    unknown = set(languages) - {lang for _, lang, _ in rx.REGISTRY_ROLES}
+    if unknown:
+        raise DeclarationError(f"no registry entry is in language(s) "
+                               f"{', '.join(sorted(unknown))}")
+    lines = []
+    for name in rx.registry_role(role, languages):
+        path = Path(rx.SPECS[name]["input"]).resolve()
+        lines.append(str(path.relative_to(REPO_ROOT)))
+    return "".join(f"{line}\n" for line in lines)
 
 
 def _value(v) -> str:
@@ -196,17 +236,22 @@ def expected_files(campaign: Path, defaults_path: Path = DEFAULTS_PATH
                    ) -> dict[Path, str]:
     defaults = load_defaults(defaults_path)
     decl = load_declaration(campaign, defaults)
-    return {config_path(decl["sweep"], arm, cfg):
-            render(campaign.resolve().name, arm, cfg)
-            for arm, cfg in decl["arms"].items()}
+    files = {config_path(decl["sweep"], arm, cfg):
+             render(campaign.resolve().name, arm, cfg)
+             for arm, cfg in decl["arms"].items()}
+    for name, (role, languages) in decl["lists"].items():
+        files[Path("lists") / name] = render_list(role, languages)
+    return files
 
 
 def existing_files(campaign: Path) -> dict[Path, str]:
-    root = campaign / "configs"
-    if not root.is_dir():
-        return {}
-    return {p.relative_to(campaign): p.read_text()
-            for p in sorted(root.rglob("*.toml"))}
+    out = {}
+    for sub, pattern in (("configs", "*.toml"), ("lists", "*.txt")):
+        root = campaign / sub
+        if root.is_dir():
+            out.update({p.relative_to(campaign): p.read_text()
+                        for p in sorted(root.rglob(pattern))})
+    return out
 
 
 def cmd_write(campaign: Path, defaults_path: Path = DEFAULTS_PATH) -> int:
@@ -218,10 +263,13 @@ def cmd_write(campaign: Path, defaults_path: Path = DEFAULTS_PATH) -> int:
         path = campaign / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    for d in sorted((campaign / "configs").rglob("*"), reverse=True):
-        if d.is_dir() and not any(d.iterdir()):
-            d.rmdir()
-    print(f"wrote {len(want)} config(s) under {campaign / 'configs'}")
+    for sub in ("configs", "lists"):
+        root = campaign / sub
+        dirs = sorted(root.rglob("*"), reverse=True) if root.is_dir() else []
+        for d in [*dirs, root]:
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+    print(f"wrote {len(want)} file(s) under {campaign}")
     return 0
 
 
@@ -264,6 +312,8 @@ def cmd_check(campaign: Path, final: bool,
             problems.append(f"differs from the declaration: {rel}")
     if final:
         problems += registry_problems()
+        problems += [f"{rel}: no subject" for rel, text in sorted(want.items())
+                     if rel.parts[0] == "lists" and not text]
     for p in problems:
         print(f"arm_configs: {p}", file=sys.stderr)
     if problems:
@@ -274,7 +324,7 @@ def cmd_check(campaign: Path, final: bool,
             print(f"arm_configs: for config drift, run `arm_configs.py write "
                   f"{campaign}` and commit the result", file=sys.stderr)
         return 1
-    print(f"arm_configs: {len(want)} config(s) match {campaign / 'arms.toml'}")
+    print(f"arm_configs: {len(want)} file(s) match {campaign / 'arms.toml'}")
     return 0
 
 
