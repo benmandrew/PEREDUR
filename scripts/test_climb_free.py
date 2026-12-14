@@ -131,11 +131,29 @@ with tempfile.TemporaryDirectory() as tmp:
               PRE, ["gen02_0001.json", "gen04_0003.json"])
     write_run(tree / "run-flat", SEARCH, ["b", "a"], False, PRE, PRE)
     (tree / "run-killed" / "accumulated").mkdir(parents=True)
+    # Killed at the cap with the climb on: copied whole, as it never climbed.
+    capped = tree / "run-capped"
+    (capped / "accumulated").mkdir(parents=True)
+    (capped / "accumulated" / "maximal.tsv").write_text("file\ngen01_0000.json\n")
+    (capped / "accumulated" / "gen01_0000.json").write_text(json.dumps(spec("a")))
+    (capped / "harness.json").write_text(json.dumps({"outcome": "timeout"}))
+    (capped / "config.toml").write_text("[filters]\nclimb_output = true\n")
+    # Killed at the cap with the climb off: not a climb-free reading's.
+    flat_capped = tree / "run-capped-flat"
+    (flat_capped / "accumulated").mkdir(parents=True)
+    (flat_capped / "harness.json").write_text(json.dumps({"outcome": "timeout"}))
+    (flat_capped / "config.toml").write_text("[filters]\nclimb_output = false\n")
     out_root = root / "rebuilds"
     check(C.rebuild_trees([tree], out_root), 0, "a tree rebuilds")
     check(sorted(p.name for p in (out_root / "results-x").iterdir()),
-          ["run-climbed"],
-          "only the climbed run, under the tree's and the run's names")
+          ["run-capped", "run-climbed"],
+          "only the climbed run and the capped climber, under the tree's and "
+          "the run's names")
+    check(((out_root / "results-x" / "run-capped" / "accumulated"
+            / "maximal.tsv").read_text(),
+           (out_root / "results-x" / "run-capped" / "run.json").exists()),
+          ("file\ngen01_0000.json\n", False),
+          "a capped climber is copied as it is, still without run.json")
     stamp = (out_root / "results-x" / "run-climbed" / "run.json").stat()
     check(C.rebuild_trees([tree], out_root), 0, "a second pass succeeds")
     check((out_root / "results-x" / "run-climbed" / "run.json").stat()

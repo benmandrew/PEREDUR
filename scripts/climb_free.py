@@ -38,8 +38,12 @@ Usage:
 
 With `--out-root`, each argument is a results tree, and every run in it that
 climbed is rebuilt into `<dir>/<tree name>/<run name>`, the layout a campaign
-phase reads the rebuilds in. A run already rebuilt there, a run that did not
-climb and a run with no `run.json` (killed at the cap) are skipped. A rebuild
+phase reads the rebuilds in. A run already rebuilt there and a run that did
+not climb are skipped. A run of a climbing arm that the harness killed at the
+cap (no `run.json`, `harness.json` outcome `timeout`) never reached the climb,
+so it is its own climb-free run and is copied whole, for the pooled
+`-preclimb` arms and the climb-free closeness to count it as the climbed
+reading does. Any other run with no `run.json` is skipped. A rebuild or copy
 is written beside its place and renamed into it, so a killed pass leaves no
 half-written run. It exits 1 if any run that climbed cannot be rebuilt, after
 trying every other.
@@ -55,6 +59,13 @@ import json
 import shutil
 import sys
 from pathlib import Path
+
+# tomllib arrived in Python 3.11, which the lab hosts have; tomli is the same
+# parser for a workstation on 3.10.
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib  # type: ignore[no-redef]
 
 ACCUMULATED = "accumulated"
 INDEX = "index.tsv"
@@ -262,19 +273,41 @@ def climbed(run: Path) -> bool:
                 .get("climb_output", False))
 
 
+def capped_climber(run: Path) -> bool:
+    """Whether a run with the climb on was killed at the cap before it.
+
+    Such a run has no run.json, so its climb is read from the config.toml the
+    harness wrote beside it, and its end from harness.json."""
+    if (run / MANIFEST).exists():
+        return False
+    try:
+        harness = json.loads((run / "harness.json").read_text())
+        config = tomllib.loads((run / "config.toml").read_text())
+    except (OSError, ValueError):
+        return False
+    return (isinstance(harness, dict) and harness.get("outcome") == "timeout"
+            and bool(config.get("filters", {}).get("climb_output", False)))
+
+
 def rebuild_trees(trees: list[Path], out_root: Path) -> int:
     """Rebuild every climbed run of each tree under out_root/<tree name>/."""
-    done = skipped = 0
+    done = skipped = copied = 0
     failed = []
     for tree in trees:
         for run in sorted(p for p in tree.iterdir() if p.is_dir()):
             dest = out_root / tree.name / run.name
-            if dest.exists() or not climbed(run):
+            cap = not dest.exists() and capped_climber(run)
+            if dest.exists() or not (cap or climbed(run)):
                 skipped += 1
                 continue
             part = dest.with_name(dest.name + ".part")
             if part.exists():
                 shutil.rmtree(part)
+            if cap:
+                shutil.copytree(run, part)
+                part.rename(dest)
+                copied += 1
+                continue
             try:
                 rebuild(run, part)
             except (RebuildError, OSError, KeyError, ValueError) as exc:
@@ -285,7 +318,8 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
             done += 1
     for line in failed:
         print(line, file=sys.stderr)
-    print(f"rebuilt {done} run(s), skipped {skipped}, failed {len(failed)}")
+    print(f"rebuilt {done} run(s), copied {copied} capped, skipped "
+          f"{skipped}, failed {len(failed)}")
     return 1 if failed else 0
 
 

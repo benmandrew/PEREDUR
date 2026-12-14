@@ -41,12 +41,18 @@ walking arms in design order, seeds in ascending order, and each run's members
 in their own order.
 
 A missing run directory fails the subject unless --allow-missing is given,
-since a pool built from half the seeds reads as a complete one. So does one
-without run.json, which the search writes last: a killed run leaves its
-directory behind without it. An AuRUS run is finished once aurus_maximal.py
-has written its maximal.tsv, which it does only for runs with a row in
-aurus_results.csv. A finished run directory with no members (no
-maximal.tsv, or no repair) contributes nothing and is counted.
+since a pool built from half the seeds reads as a complete one. A run
+directory counts when it holds run.json, which the search writes last, or
+when its harness.json says the harness killed it at the time cap (outcome
+`timeout`). A capped run is a run of the design like any other: its members
+are what its accumulator held when it was killed, the files named in
+accumulated/maximal.tsv whatever `members` says, as journal_reduce.py counts
+its output and as AuRUS's killed runs are counted. A directory with neither,
+such as a crash or a run still going, fails the subject as a missing one
+does. An AuRUS run is finished once aurus_maximal.py has written its
+maximal.tsv, which it does only for runs with a row in aurus_results.csv. A
+finished run directory with no members (no maximal.tsv, or no repair)
+contributes nothing and is counted.
 
 Writes OUT_DIR/<subject>.jsonl.gz, one node a line:
 
@@ -57,7 +63,8 @@ Writes OUT_DIR/<subject>.jsonl.gz, one node a line:
 `members` lists every (arm, seed, file) holding the node, the file relative
 to its run directory. The gzip header carries no name or mtime, so the same
 inputs give the same bytes. Also writes OUT_DIR/index.csv with one row per
-subject and arm, rewritten after each subject, and one progress row per
+subject and arm, rewritten after each subject (runs counts the capped ones,
+which runs_capped also counts), and one progress row per
 finished subject to OUT_DIR/done-<subjects file stem>.csv (done.csv with
 --subjects), which a --manifest names for `campaign.py status`. Exits 0 only
 when every subject is pooled or copied.
@@ -114,17 +121,39 @@ def listed(tsv: str) -> list:
     return [n for n in (line.split("\t")[0].strip() for line in lines) if n]
 
 
-def finished(run: str, source: str) -> bool:
-    marker = AURUS_LISTING if source == "aurus" else "run.json"
-    return os.path.isfile(os.path.join(run, marker))
+def capped(run: str) -> bool:
+    """Whether the harness killed the run at the time cap: no run.json, and
+    harness.json (scripts/run_experiments.py) records outcome `timeout`."""
+    if os.path.isfile(os.path.join(run, "run.json")):
+        return False
+    try:
+        with open(os.path.join(run, "harness.json")) as handle:
+            record = json.load(handle)
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, dict) and record.get("outcome") == "timeout"
 
 
-def run_members(run: str, source: str) -> list:
-    """(file relative to the run directory, spec) for each member of a run."""
+def run_state(run: str, source: str):
+    """"done", "capped", or None for a run that does not count (missing,
+    crashed or unfinished)."""
+    if source == "aurus":
+        return ("done" if os.path.isfile(os.path.join(run, AURUS_LISTING))
+                else None)
+    if os.path.isfile(os.path.join(run, "run.json")):
+        return "done"
+    return "capped" if capped(run) else None
+
+
+def run_members(run: str, source: str, state: str = "done") -> list:
+    """(file relative to the run directory, spec) for each member of a run.
+
+    A capped run wrote no output, so its members are its accumulator's
+    maximal set whatever ``source`` says."""
     if source == "aurus":
         return [(name, read_member(os.path.join(run, name)))
                 for name in listed(os.path.join(run, AURUS_LISTING))]
-    if source == "maximal":
+    if source == "maximal" or state == "capped":
         tsv = os.path.join(run, "accumulated", "maximal.tsv")
         if not os.path.exists(tsv):
             return []
@@ -154,7 +183,8 @@ def run_path(roots, results: str, name: str) -> str:
 
 def pool(root, subject: dict, allow_missing: bool) -> tuple:
     nodes: dict = {}
-    stats = {arm: {"runs": 0, "missing": 0, "empty": 0, "members": 0}
+    stats = {arm: {"runs": 0, "missing": 0, "empty": 0, "capped": 0,
+                   "members": 0}
              for arm in subject["arms"]}
     missing = []
     for arm in subject["arms"]:
@@ -162,12 +192,15 @@ def pool(root, subject: dict, allow_missing: bool) -> tuple:
         for seed in source["seeds"]:
             run = run_path(root, source["results"],
                            D.run_dir_name(subject, arm, seed))
-            if not finished(run, source["members"]):
+            state = run_state(run, source["members"])
+            if state is None:
                 stats[arm]["missing"] += 1
                 missing.append(run)
                 continue
             stats[arm]["runs"] += 1
-            members = run_members(run, source["members"])
+            if state == "capped":
+                stats[arm]["capped"] += 1
+            members = run_members(run, source["members"], state)
             if not members:
                 stats[arm]["empty"] += 1
             for rel, spec in members:
@@ -187,7 +220,8 @@ def pool(root, subject: dict, allow_missing: bool) -> tuple:
     if missing and not allow_missing:
         raise D.DesignError(
             f"{subject['name']}: {len(missing)} run director(ies) missing or "
-            f"unfinished (no run.json, or for AuRUS no {AURUS_LISTING}), "
+            f"unfinished (no run.json and no capped harness.json, or for "
+            f"AuRUS no {AURUS_LISTING}), "
             f"first {missing[0]}. Finish or collect "
             f"every seed first, or pass --allow-missing to pool what is there.")
     return list(nodes.values()), stats
@@ -204,7 +238,8 @@ def write_jsonl_gz(path: str, nodes: list) -> str:
 
 
 INDEX_HEADER = ["subject", "arm", "runs", "runs_missing", "runs_empty",
-                "members", "nodes", "nodes_total", "sha256_jsonl"]
+                "members", "nodes", "nodes_total", "sha256_jsonl",
+                "runs_capped"]
 
 
 def read_index(path: str) -> list:
@@ -292,6 +327,7 @@ def pool_one(args, subject: dict) -> tuple:
         s = stats[arm]
         rows.append({"subject": name, "arm": arm, "runs": s["runs"],
                      "runs_missing": s["missing"], "runs_empty": s["empty"],
+                     "runs_capped": s["capped"],
                      "members": s["members"],
                      "nodes": sum(arm in n["arms"] for n in nodes),
                      "nodes_total": len(nodes), "sha256_jsonl": sha})

@@ -400,6 +400,36 @@ contrasts = [
     check([r["subject"] for r in csv.DictReader(
         open(host_out / "done-subjects-h.csv"))], ["fsm"],
           "and the progress file holds only what this pass finished")
+    # A run the harness killed at the cap has no run.json, and its
+    # accumulator's maximal set is its output.
+    capped_run = pd_root / "res" / "only_x_big_seed01"
+    (capped_run / "harness.json").write_text(json.dumps(
+        {"outcome": "crash", "returncode": -11}))
+    proc = run_host_pool()
+    check(proc.returncode, 1, f"a crashed run still fails its subject: "
+                              f"{proc.stderr}")
+    (capped_run / "harness.json").write_text(json.dumps(
+        {"outcome": "timeout", "wall_s": 7200.4, "timeout_s": 7200}))
+    (capped_run / "accumulated" / "gen02_0000.json").write_text(
+        json.dumps({"fp": "09", "i": 9}))
+    (capped_run / "accumulated" / "maximal.tsv").write_text(
+        "file\ngen02_0000.json\n")
+    proc = run_host_pool()
+    check(proc.returncode, 0, f"a capped run is pooled: {proc.stderr}")
+    with _gzip.open(host_out / "big.jsonl.gz", "rt") as handle:
+        capped_nodes = [json.loads(line) for line in handle]
+    check([n["members"] for n in capped_nodes if n["spec"].get("i") == 9],
+          [[["x/only", 1, "accumulated/gen02_0000.json"]]],
+          "with its accumulated maximal set as its members")
+    capped_rows = {r["arm"]: r for r in csv.DictReader(
+        open(host_out / "index.csv", newline="")) if r["subject"] == "big"}
+    check((capped_rows["x/only"]["runs"], capped_rows["x/only"]["runs_capped"],
+           capped_rows["x/only"]["runs_missing"],
+           capped_rows["x/full"]["runs_capped"]), ("2", "1", "0", "0"),
+          "and the index counts it as a run and as capped")
+    (capped_run / "harness.json").unlink()
+    (capped_run / "accumulated" / "gen02_0000.json").unlink()
+    (capped_run / "accumulated" / "maximal.tsv").unlink()
     (pd_root / "res" / "only_x_big_seed01" / "run.json").write_text("{}")
     with _gzip.open(committed / "fsm.jsonl.gz", "wt") as handle:
         handle.write("{}\n")
