@@ -1,0 +1,4 @@
+solution,seconds,generation,fitness,timestamp
+spec0.tlsf,0.35,1,0.9,2026-09-22T10:00:00.350000Z
+spec1.tlsf,1.2,3,0.8,2026-09-22T10:00:01.200000Z
+spec2.tlsf,12.5,20,0.7,2026-09-22T10:00:12.500000Z
