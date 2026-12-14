@@ -77,7 +77,6 @@ BASE_SCRIPTS = ("gen_configs.py", "run_experiments.py", "merge_experiments.py",
 # files those run by path rather than import. Imports are followed separately.
 PHASE_SCRIPTS = {
     "run": ("run_experiments.py",),
-    "score": ("score_campaign.py", "score_curves.py"),
     "compare": ("compare_pairs.py",),
     "fingerprint": ("fingerprint_members.py", "draw_black.py", "fpdraw.cpp"),
     "pool": ("pool_members.py",),
@@ -1043,7 +1042,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("campaign_dir")
     c.add_argument("--collected", action="append", metavar="PATH",
                    help="a collected results CSV, results directory, "
-                        "manifest or curves directory; repeatable")
+                        "manifest or output directory; repeatable")
     c.add_argument("--plan", action="append", metavar="[CSV=]FILE",
                    help="saved run_experiments.py --dry-run output, one per "
                         "host; checks coverage cell by cell")

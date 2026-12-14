@@ -46,12 +46,6 @@ Climb and gate is the one pair that leans towards overlap, and most of its inter
 
 **Why not to repeat them.** At 30 seeds the largest effect in either experiment reaches only p = 0.07, so a null here does not show that two features are independent; a rerun at the same scale would return the same nulls. A real test needs several times the seeds or a corpus with more subjects. The seeded corpus (`2026-11-13-seeded-corpus`) answers the question that motivated the pairs: its `lean` arm, `full` without demote, scale, crossover and verdict, matches `full` on ideal rate (−2.2 pp, p = 0.17), so dropping those features together costs nothing measurable. Both experiments also measure only ideal and found-repair rates, and pooled repair strength is a different measure, which neither one tests. The paper carried both analyses in its evaluation (commits `f3fa112` and `0944277` in the paper repository) and dropped them in `2c9bf36` on 2026-11-16.
 
-## Scoring phases
-
-From "Scoring phases" in `docs/dev/campaigns.md`.
-
-`2026-08-29-aurus-matched` and `2026-09-04-aurus-rematch` each hand-rolled a `score_curves.py --maximality` pass after their search from ssh'd bash scripts, at 716 and 312 worker-hours. A `score` phase runs that pass as a phase.
-
 ## Ubuntu mirror
 
 From `docs/vm.md`, on the `UBUNTU_MIRROR` setting.

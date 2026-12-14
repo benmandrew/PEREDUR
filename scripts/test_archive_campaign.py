@@ -106,7 +106,7 @@ def make_campaign(root: Path, name: str) -> Path:
         f'name = "{name}"\nbranch = "campaign/x"\nprofile = "x"\n'
         f'hosts = {{ h1 = "0-1" }}\n'
         f'phases = [ {{ profile = "x", jobs = 1 }},\n'
-        f'           {{ kind = "score", out = "curves-x" }} ]\n')
+        f'           {{ kind = "reduce", out = "reduced-x" }} ]\n')
     return d
 
 
@@ -251,11 +251,11 @@ git(repo, "config", "tag.gpgsign", "false")
     "!/experiments/*/PROVENANCE.json\n!/experiments/*/scripts/\n"
     "/experiments/*.csv\n/experiments/*.json\n")
 for name in ("gen_configs.py", "merge_experiments.py", "campaign.py",
-             "score_curves.py", "common.py", "compare_pairs.py"):
+             "common.py", "compare_pairs.py"):
     (repo / "scripts" / name).write_text(f"# {name} v1\n")
 (repo / "scripts" / "run_experiments.py").write_text(
     "import os\nfrom common import thing\n")
-(repo / "scripts" / "score_campaign.py").write_text("import common\n")
+(repo / "scripts" / "pooled_reduce.py").write_text("import common\n")
 camp = make_campaign(repo, "2026-12-01-close")
 git(repo, "add", "-A")
 git(repo, "commit", "-q", "-m", "one")
@@ -316,9 +316,8 @@ vend = prov["vendored_scripts"]
 check(vend["commit"], c1, "scripts are vendored at the rows' commit, not HEAD")
 check(sorted(vend["files"]),
       sorted(["gen_configs.py", "run_experiments.py", "merge_experiments.py",
-              "campaign.py", "score_campaign.py", "score_curves.py",
-              "common.py"]),
-      "the base scripts, the score phase's and their imports are vendored")
+              "campaign.py", "pooled_reduce.py", "common.py"]),
+      "the base scripts, the reduce phase's and their imports are vendored")
 check((camp / "scripts" / "run_experiments.py").read_text(),
       "import os\nfrom common import thing\n",
       "a vendored script is its content at the campaign's commit")
@@ -433,7 +432,7 @@ check(status, 1, "check fails once nothing holds a recorded commit")
 
 # A phase script that did not exist at the commit cannot be vendored.
 (camp / "campaign.toml").write_text(
-    (camp / "campaign.toml").read_text().replace('kind = "score"',
+    (camp / "campaign.toml").read_text().replace('kind = "reduce"',
                                                  'kind = "pool"'))
 git(repo, "tag", "-a", "provenance/2026-12-01-close", c3, "-m", "hold")
 status, out = run(["close", camp, *collected, "--force"])

@@ -22,7 +22,7 @@ branch = "campaign/journal"               # the branch every host runs from
 profile = "journal-subject"               # default profile for phases that omit one
 build = "cmake --build build-release"     # optional, this is the default
 configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"  # optional, no default
-seeds = "0-9"                             # the default for every run and score phase
+seeds = "0-9"                             # the default for every run phase
 
 [[phases]]
 name = "subject"
@@ -34,21 +34,15 @@ profile = "journal-seeded"
 seeds = "0-4"                             # this phase alone
 jobs = 8
 confine = { memory_max = "48G" }          # replaces the host's confine for this phase
-
-[[phases]]
-kind = "score"
-profile = "journal-subject"
-workers = 8
-cores = 1
 ```
 
 `configs` runs on the host during `stage`, after the build and before the version check so a failing generator reports as itself, in a subshell so `&&` behaves as written. It has no default, since no line suits every campaign.
 
-A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run or score phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `score`, `aurus`, `compare`, `fingerprint`, `pool` or `reduce`; all but `run` take their own keys and refuse the others by name. Run, score and aurus phases are split by seed; the other four are not.
+A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `aurus`, `compare`, `fingerprint`, `pool` or `reduce`; all but `run` take their own keys and refuse the others by name. Run and aurus phases are split by seed; the other four are not.
 
 A phase states its own seeds because `run_experiments.py --seeds` replaces a profile's seed list rather than intersecting it, so paths with different sample sizes cannot share one range without silently changing the row count.
 
-A declaration names a profile `run_experiments.py` defines and never redefines one, since archived campaigns vendor that file. The load fails on an unknown profile, a `name` that disagrees with its directory, a malformed range, an unknown key, a run or score phase with no seeds, and a run or score phase that names a host.
+A declaration names a profile `run_experiments.py` defines and never redefines one, since archived campaigns vendor that file. The load fails on an unknown profile, a `name` that disagrees with its directory, a malformed range, an unknown key, a run phase with no seeds, and a run phase that names a host.
 
 ### The hosts file
 
@@ -84,7 +78,7 @@ A phase that runs no profile, such as an `aurus` phase, reads its subjects from 
 
 ### Confining a host
 
-A host shared with other users' jobs carries `confine = { cpus = "0-15", memory_max = "24G" }` in its table of the hosts file, and every run, compare, fingerprint, pool and reduce phase on that host is confined by it. A phase may carry a flat `confine` table of its own, which replaces the host's on whichever host runs the phase; `confine = {}` runs it unconfined. A score phase pins its own workers with `taskset` and refuses the key by name. `cpus` is a `taskset -c` list without strides, and `memory_max` a systemd size, a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix or a percentage from 1% to 100%. The load refuses anything else and an unknown key. A declaration with a hosts table keeps its host-keyed form, `confine = { av2 = { cpus = "0-15" } }`, at the top level and per phase, and refuses a host not in `hosts`.
+A host shared with other users' jobs carries `confine = { cpus = "0-15", memory_max = "24G" }` in its table of the hosts file, and every run, compare, fingerprint, pool and reduce phase on that host is confined by it. A phase may carry a flat `confine` table of its own, which replaces the host's on whichever host runs the phase; `confine = {}` runs it unconfined. `cpus` is a `taskset -c` list without strides, and `memory_max` a systemd size, a whole number with an optional `K`, `M`, `G`, `T`, `P` or `E` suffix or a percentage from 1% to 100%. The load refuses anything else and an unknown key. A declaration with a hosts table keeps its host-keyed form, `confine = { av2 = { cpus = "0-15" } }`, at the top level and per phase, and refuses a host not in `hosts`.
 
 `enqueue` freezes the host's confine into the entry, so editing the hosts file does not move a queued campaign.
 
@@ -118,7 +112,7 @@ python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3
 python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3 --split av2=0-9,av3=10-29
 ```
 
-`enqueue` splits the seeds of every run and score phase into contiguous, near-equal blocks, one per host in the order the hosts are given, the first hosts taking any remainder. `--split` states the blocks instead, as `HOST=RANGE` parts separated by commas; a part with no `=` continues the host before it (`av2=0-4,20-24`). The split is one map from seed to host over every phase, so a seed is run and scored on the same host. A split that gives a seed to two hosts, leaves one out, names a seed no phase declares, names other hosts than `--host`, or leaves a host with no seed is refused. The split is by seed only; a host's share of a phase is the phase's seeds that fall in its block.
+`enqueue` splits the seeds of every run and aurus phase into contiguous, near-equal blocks, one per host in the order the hosts are given, the first hosts taking any remainder. `--split` states the blocks instead, as `HOST=RANGE` parts separated by commas; a part with no `=` continues the host before it (`av2=0-4,20-24`). The split is one map from seed to host over every phase, so every phase runs a seed on the same host. A split that gives a seed to two hosts, leaves one out, names a seed no phase declares, names other hosts than `--host`, or leaves a host with no seed is refused. The split is by seed only; a host's share of a phase is the phase's seeds that fall in its block.
 
 `enqueue` prints the split, freezes each host's share into its entry as `phase_seeds`, and appends it to `experiments/<name>/assignment.toml` with the commit and the entry each host was given. Commit that file beside `campaign.toml`: `reassign` reads it when a host cannot be reached, and `collect` reads the moves recorded in it. No verb takes a seed range from the prompt except through `--split`, and editing the declaration mid-flight cannot move seeds under written rows, since the entry froze them.
 
@@ -129,47 +123,15 @@ python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3 --dry-ru
 python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3
 ```
 
-`reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, a score phase by counting the seed's run directories against its curves. Seeds of phases it had passed are finished; seeds of later phases are not. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`, or from the hosts table of an older declaration) and says so; its entry is left alone, and should be dequeued if the host comes back.
+`reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, an aurus phase by counting the seed's rows in its CSV against its subject list. Seeds of phases it had passed are finished; seeds of later phases are not. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`, or from the hosts table of an older declaration) and says so; its entry is left alone, and should be dequeued if the host comes back.
 
-The new entry runs at the old entry's commit and records `reassigned_from`, the old entries and whether the progress was read. It skips compare, fingerprint, pool and reduce phases, which are not split by seed. The move is appended to `assignment.toml` with the results CSV or curves directory of each phase it touched; commit it.
+The new entry runs at the old entry's commit and records `reassigned_from`, the old entries and whether the progress was read. It skips compare, fingerprint, pool and reduce phases, which are not split by seed. The move is appended to `assignment.toml` with the results CSV or output tree of each phase it touched; commit it.
 
-`collect` reads every recorded move. For a results CSV it drops the old host's rows of the moved seeds from what that host sent, replaces local rows of the same keys with the new host's, and prints both counts; for `--curves` it drops the old host's curves of the moved seeds. A row the old host wrote before the move therefore never reaches the merge, even where the new host has not yet rerun that seed.
-
-## Scoring phases
-
-A `score` phase runs a `score_curves.py --maximality` pass over the search's results as a phase of the campaign ("Scoring phases" in `docs/dev/history.md` has the hand-rolled passes it replaced).
-
-```toml
-[[phases]]
-profile = "tlsf"
-jobs = 16
-
-[[phases]]
-kind = "score"          # scores the run phase's results directory
-workers = 8             # scorers in flight, each pinned to `cores` cores
-cores = 4               # cores per scorer, also score_curves.py --jobs
-cuts = 20
-maximal_timeout = 900   # seconds per maximal call, per cut
-compare_timeout = 600   # seconds for the compare call
-deadline_s = 4500       # score_curves.py stops adding cuts after this
-wall_cap_s = 5400       # the outer timeout on one scorer; default deadline_s + 900
-```
-
-`results` defaults to the profile's results directory and `out` to `curves-<stem>`. Budgets default to `score_campaign.DEFAULTS` and are always written to the command line, so the manifest records the values used rather than a default that moved.
-
-The host runs `scripts/score_campaign.py`. Run directories are queued smallest first by `accumulated/index.tsv` length, so heavy families land last. Each worker holds `cores` cores under `taskset -c` and runs `score_curves.py --maximality` under `timeout <wall_cap_s>` in its own session, so a cap kills the `maximal` and `compare` it forked too. A curve is written as `<out>/<run>.csv.part` and moved into place only on a zero exit with a non-empty file. A failed attempt lands as `rc run` in `<out>/failures.txt`, every attempt in `<out>/timings.txt` with its budgets, and output in `<out>/warnings.log`. Startup refuses `workers x cores` above the host's CPU count, since `taskset -c` on a missing core exits 1 and drains the queue into `failures.txt`, and exits 2 when no run directory matches this host's seeds, so a tick cannot mark an empty pass done.
-
-A host scores only run directories ending `_seed<N>` for its own seeds, so the union `collect --curves` verifies is disjoint by construction. A campaign split between hosts by spec rather than by seed gives each score phase `specs`, an array passed as `--specs`, which keeps only run directories ending `_<spec>_seed<N>`. Without it, a results directory that also holds another host's specs at the same seeds, from an earlier split, has those runs scored on both hosts. Each curve carries wall-time columns, so the two copies differ and `collect --curves` refuses the merge.
-
-The runner's freshness gate covers `build-release/maximal` and `build-release/compare`. The declaration has no `--allow-stale-binary` key, because curves carry no commit, the manifest is the only record, and an override belongs at a prompt where somebody answers for it.
-
-The pass exits 0 only when every run has a curve; otherwise the tick spends an attempt and requeues it, and the resume skips existing non-empty CSVs. To raise a budget, commit to `campaign.toml` and `enqueue` again.
-
-`stage` and the tick refuse a score phase whose results directory is missing, unless an earlier run phase of the campaign writes it. To reproduce an archived pass, declare a campaign of one score phase.
+`collect` reads every recorded move. For a results CSV it drops the old host's rows of the moved seeds from what that host sent, replaces local rows of the same keys with the new host's, and prints both counts; for an aurus phase's `--outputs` tree it drops the old host's rows of the moved seeds from its `aurus_results.csv`. A row the old host wrote before the move therefore never reaches the merge, even where the new host has not yet rerun that seed.
 
 ## Compare phases
 
-A `compare` phase runs `compare` once per row of a pair list planned elsewhere, through `scripts/compare_pairs.py`. It is not seed-split, so a campaign of compare phases alone declares no seeds and runs on the hosts `enqueue --host` names. A declaration with a hosts table gives each host `""` there instead, and its load refuses `""` wherever a run or score phase would fall back on it.
+A `compare` phase runs `compare` once per row of a pair list planned elsewhere, through `scripts/compare_pairs.py`. It is not seed-split, so a campaign of compare phases alone declares no seeds and runs on the hosts `enqueue --host` names. A declaration with a hosts table gives each host `""` there instead, and its load refuses `""` wherever a run phase would fall back on it.
 
 ```toml
 [[phases]]
@@ -307,8 +269,6 @@ Tables are coloured only on a terminal, since `tick` logs to `$HOME/.peredur-que
 
 A `~` before ROWS means the whole CSV was counted because the runner returned no plan, which overstates progress. A `!` after BRANCH means the checkout has left the manifest's branch, so a resume would produce rows from other code. A `*` after BINARY means the launch used `--allow-stale-binary`, so its rows name a commit they did not come from.
 
-A score phase appears as `score:<out>`, read from `score-manifest-<host>.json`: ROWS counts curves against the frozen queue, STALE is the newest file's age, BINARY is `maximal`'s commit, and the same three-hour rule applies. `--campaign <out>` selects it.
-
 ## The binary freshness gate
 
 `run_experiments.py` and `stage` both refuse a binary whose commit differs from HEAD, built dirty, or unable to answer `--version`.
@@ -377,29 +337,25 @@ python scripts/campaign.py collect --profile journal-subject
 
 `collect` rsyncs each host's results and merges on the natural key through `merge_experiments.py`, verifying a union rather than a sum: disjoint ranges overlap on nothing, a re-collect on everything, and only the union separates either from a silent loss. A host that answers with nothing prints INCOMPLETE, since arithmetic over the hosts that answered agrees with itself. For a profile absent from `run_experiments.PROFILES` (an unmerged branch, or a retired campaign), give `--csv` and `--results-dir`; `collect` refuses to guess.
 
-`collect --curves <out>` copies each host's `experiments/<out>/` into `experiments/<out>/<host>/` and joins curves into `experiments/<out>.csv`. Identical duplicates collapse, differing duplicates are MISMATCH, mixed headers are refused, and a silent host is INCOMPLETE. The joined file is written only if every curve passes.
-
 Closing a campaign means the archive can be read without the git history. `scripts/archive_campaign.py close` does the mechanical part, and refuses rather than guesses where the outputs disagree:
 
 ```sh
 python3 scripts/archive_campaign.py close experiments/<campaign> \
     --collected experiments/results-x.csv --collected experiments/results-x \
-    --collected experiments/curves-x \
     --plan experiments/results-x-plan-av2.csv --plan experiments/results-x-plan-av3.csv
 python3 scripts/archive_campaign.py close --check experiments/<campaign>
 ```
 
 `close` reads the binary commit from the results CSVs' `commit` and `dirty` columns, every `run.json` and every launch manifest it is given. It refuses when they name more than one commit, a dirty build or a commit this repository lacks; `--allow-mixed-commits` records them all, lists them, and vendors from the commit with the most rows. It then checks that `main` or a `provenance/*` tag holds every recorded commit, including each launch manifest's `git.head`. Where neither does, it prints the `git tag -a provenance/<name> <sha> -m ...` and `git push` lines and writes nothing; cut and push the tag, then run `close` again. It never creates or pushes a tag itself.
 
-With those checks passed, `close` vendors `gen_configs.py`, `run_experiments.py`, `merge_experiments.py`, `campaign.py`, the script each phase kind launches (`score_campaign.py` and `score_curves.py` for score, `compare_pairs.py`, `fingerprint_members.py` with `draw_black.py` and `fpdraw.cpp`, `pool_members.py`, `pooled_reduce.py`, `aurus_campaign.py` with `aurus_rewrite.py` and, with `joint = true`, `joint_measures.py`) and every `scripts/` module those import, all at that commit, into `experiments/<campaign>/scripts/`. It checks each copy with `git hash-object` against the commit's blob. It writes `PROVENANCE.json` with `status: closed` and `attribution: recorded`, the run window in UTC, each results CSV's rows, keys and per-arm, per-spec seed coverage, the binary and profile commits, the `campaign.toml` sha, the vendored blob shas and the outputs' SHA-256 ("Large outputs"). Coverage is measured against the plans given with `--plan`, one or more per host, or against a bare `--planned N` where there is no plan. A plan is either the `<stem>-plan-<host>.csv` that `run_experiments.py` writes beside its manifest at each launch, which names every factor and needs no configs afterwards, or `run_experiments.py --dry-run` output, which needs the configs tree and so must be saved before the host is reused. Rows planned on two hosts, as after a reassignment, count once. A file already in `PROVENANCE.json` keeps its other fields, a closed one is rewritten only with `--force`, and `--force` keeps a decision a person wrote.
+With those checks passed, `close` vendors `gen_configs.py`, `run_experiments.py`, `merge_experiments.py`, `campaign.py`, the script each phase kind launches (`compare_pairs.py`, `fingerprint_members.py` with `draw_black.py` and `fpdraw.cpp`, `pool_members.py`, `pooled_reduce.py`, `aurus_campaign.py` with `aurus_rewrite.py` and, with `joint = true`, `joint_measures.py`) and every `scripts/` module those import, all at that commit, into `experiments/<campaign>/scripts/`. It checks each copy with `git hash-object` against the commit's blob. It writes `PROVENANCE.json` with `status: closed` and `attribution: recorded`, the run window in UTC, each results CSV's rows, keys and per-arm, per-spec seed coverage, the binary and profile commits, the `campaign.toml` sha, the vendored blob shas and the outputs' SHA-256 ("Large outputs"). Coverage is measured against the plans given with `--plan`, one or more per host, or against a bare `--planned N` where there is no plan. A plan is either the `<stem>-plan-<host>.csv` that `run_experiments.py` writes beside its manifest at each launch, which names every factor and needs no configs afterwards, or `run_experiments.py --dry-run` output, which needs the configs tree and so must be saved before the host is reused. Rows planned on two hosts, as after a reassignment, count once. A file already in `PROVENANCE.json` keeps its other fields, a closed one is rewritten only with `--force`, and `--force` keeps a decision a person wrote.
 
 `close --check` repeats every check on an archive: the vendored blobs against both the copies and the commit, the declaration's sha, the output sums, and that each recorded commit is still held. `--no-outputs` skips the sums on a machine without the outputs. Run it again after any rebase or split of the campaign's branch.
 
-A person still does four things:
+A person still does three things:
 
 - Rename the directory to `experiments/<YYYY-MM-DD>-<name>/` before `close`, since the archive records paths.
 - Write `decision`, which `close` leaves `null`, against the decision rule `PLAN.md` pre-registered, together with the question, endpoints and any deviation.
-- Where the campaign ran a score phase, assemble its `maximality_pass` block from the score manifests under `experiments/<out>/<host>/`: the `invocation` template, the budgets, both scoring binaries' commits, the seeds each host scored, the start and finish stamps and the counts are all fields of `score-manifest-<host>.json`, and the failed and partial curves are read off `failures.txt` and `timings.txt` beside it. Nothing in that block is reconstructed from memory.
 - If a C++ default flipped between the campaign running and the close, add it to the "Config vintage" note in `docs/dev/config-and-provenance.md`. An archived config only holds the keys a sweep overrode, so a changed default silently changes what every one of them means.
 
 `campaign.toml` and `assignment.toml` stay in the archive, keeping the seed split reproducible; queue entries do not.
@@ -415,7 +371,7 @@ The raw outputs on the hosts are lost once a host is restaged for another campai
 ```sh
 python3 scripts/archive_campaign.py backup experiments/<campaign> --store <dir> \
     --from <host>:<checkout>/experiments/results-x --from <host>:<checkout>/experiments/results-x.csv \
-    --from '<host>:<checkout>/experiments/results-x-manifest-*.json' --from <host>:<checkout>/experiments/curves-x
+    --from '<host>:<checkout>/experiments/results-x-manifest-*.json'
 python3 scripts/archive_campaign.py backup --verify <dir>/<campaign>/<stamp>
 ```
 
@@ -429,12 +385,11 @@ The pool under `experiments/2026-11-09-fretish-order-pooled/members/` predates t
 
 ```sh
 python3 scripts/test_campaign.py
-python3 scripts/test_score_campaign.py
 python3 scripts/test_pooled.py
 python3 scripts/test_aurus_campaign.py
 python3 scripts/test_archive_campaign.py
 ```
 
-`test_campaign.py` covers `campaign.py`; `test_archive_campaign.py` covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell; `test_score_campaign.py`, `test_pooled.py` and `test_aurus_campaign.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: `PEREDUR_HOSTS_FILE` points at a temporary hosts file, remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_SCORER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD`, `PEREDUR_JOINT_CMD` and `PEREDUR_AURUS_CMD` stubs that record their arguments. `test_aurus_campaign.py` runs `aurus_campaign.py` against a stub AuRUS checkout whose `unreal-repair.sh` writes an `out.txt`. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. `score_campaign.py` uses a fake results tree, a `PEREDUR_SCORE_CURVES_CMD` stub, and stub binaries under `PEREDUR_BIN_DIR`. New launch-path code must be tested the same way.
+`test_campaign.py` covers `campaign.py`; `test_archive_campaign.py` covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell; `test_pooled.py` and `test_aurus_campaign.py` cover the phase scripts it calls. Each is a plain script, no pytest, that reports every failure together at the end; read the summary, not the first `FAIL`. None touches a lab machine: `PEREDUR_HOSTS_FILE` points at a temporary hosts file, remote output is captured, `collect` uses throwaway checkouts, and stage and queue paths use temporary git repositories with `PEREDUR_RUNNER_CMD`, `PEREDUR_COMPARE_PAIRS_CMD`, `PEREDUR_FINGERPRINT_CMD`, `PEREDUR_POOL_CMD`, `PEREDUR_REDUCE_CMD`, `PEREDUR_JOINT_CMD` and `PEREDUR_AURUS_CMD` stubs that record their arguments. `test_aurus_campaign.py` runs `aurus_campaign.py` against a stub AuRUS checkout whose `unreal-repair.sh` writes an `out.txt`. `compare_pairs.py` runs against a stub `compare`, and `fingerprint_members.py` against a stub `fpdraw` and draw script. New launch-path code must be tested the same way.
 
 `campaign.py` reads TOML through `tomllib`, which the hosts' Python 3.12 provides, and falls back to `tomli` on Python 3.10. Remote shell scripts never use bare globs, since zsh's `NOMATCH` aborts on an unmatched pattern and every later section vanishes in silence.

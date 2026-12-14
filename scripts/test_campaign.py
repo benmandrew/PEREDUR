@@ -288,7 +288,7 @@ try:
                    f"the inventory script must reach ##END under {shell} "
                    f"with no manifest present")
         check_true("##MANIFESTS" in proc.stdout
-                   and "##SCOREMANIFESTS" in proc.stdout,
+                   and "##COMPAREMANIFESTS" in proc.stdout,
                    f"and still emit every section under {shell}")
 finally:
     shutil.rmtree(empty, ignore_errors=True)
@@ -447,159 +447,6 @@ check_true(any("dirty" in n for n in C.status_notes([live])),
            "and the flag is explained in a note")
 
 
-# ── A score phase in the status table ─────────────────────────────────────────
-#
-# The scoring pass runs for days and must not read as `stalled` while it is
-# running, nor as `running` once it has stopped moving. Its manifest sits
-# inside its output directory, its progress is a count of curves in that
-# directory, and the process that claims it is score_campaign.py naming that
-# directory rather than a runner naming a profile.
-
-SCORE_MANIFEST = """{
-  "kind": "score",
-  "hostname": "av3",
-  "started": "2026-08-11T10:00:00+0100",
-  "finished": null,
-  "results": "experiments/results-rematch",
-  "out": "experiments/curves-rematch",
-  "seeds": [15, 16],
-  "git": {"branch": "campaign/aurus-rematch", "head": "abc1234def"},
-  "binaries": {"maximal": {"commit_short": "abc1234", "dirty": "0"},
-               "compare": {"commit_short": "abc1234", "dirty": "0"}},
-  "allow_stale_binary": false,
-  "counts": {"queued": 30, "already_scored": 0, "scored": 0, "failed": 0}
-}"""
-
-SCORE_INVENTORY = f"""##PS
-zsh -zsh
-python3 python3 scripts/score_campaign.py --results experiments/results-rematch --out experiments/curves-rematch --seeds 15 16
-maximal build-release/maximal --x
-##HOST
-av3
-1786460000
-##GIT
-campaign/aurus-rematch
-abc1234
-0
-##MANIFESTS
-##SCOREMANIFESTS
-##SFILE experiments/curves-rematch/score-manifest-av3.json
-{SCORE_MANIFEST}
-##ENDSFILE
-##END
-"""
-
-sinv = C.parse_inventory(SCORE_INVENTORY)
-check(len(sinv["score_manifests"]), 1, "a score manifest is parsed")
-check(sinv["score_manifests"][0]["file"],
-      "experiments/curves-rematch/score-manifest-av3.json",
-      "with the path it was read from")
-check(sinv["manifests"], [], "and is not mistaken for a run manifest")
-check(C.parse_inventory("##SCOREMANIFESTS\n##SFILE x\n{no\n##ENDSFILE\n##END\n")
-      ["score_manifests"], [], "an unparseable score manifest is skipped")
-
-sprocs = C.live_processes(sinv["ps"])
-check([p["comm"] for p in sprocs], ["python3", "maximal"],
-      "the scorer and maximal are live processes")
-check((sprocs[0].get("kind"), sprocs[0].get("out"), sprocs[0]["profile"]),
-      ("score", "experiments/curves-rematch", None),
-      "the scorer is read as a scorer naming its output directory, and no "
-      "profile")
-check(C.live_processes(["python3 python3 scripts/score_campaign.py --out x "
-                        "--dry-run"]), [],
-      "a --dry-run scorer is a probe, not a pass")
-
-srec = C.campaigns_from_score_manifests(sinv["score_manifests"])
-check(len(srec), 1, "one record per score manifest")
-s = srec[0]
-check((s["kind"], s["profile"], s["label"], s["out"]),
-      ("score", "curves-rematch", "score:curves-rematch",
-       "experiments/curves-rematch"),
-      "keyed on the output directory's name, labelled as a score phase")
-check((s["branch"], s["binary_commit"], s["rows_planned"]),
-      ("campaign/aurus-rematch", "abc1234", 30),
-      "carrying the branch, maximal's commit and the queued count")
-check(s["dirty_binary"], False, "a clean gate is not flagged")
-check(C.campaigns_from_score_manifests(
-    [dict(json.loads(SCORE_MANIFEST), allow_stale_binary=True)])[0]
-    ["dirty_binary"], True, "but an overridden gate is, like a dirty binary")
-
-sdetail = C.detail_script("/r", srec)
-check_true("##CAMPAIGN curves-rematch" in sdetail
-           and "experiments/curves-rematch -maxdepth 1 -type f -name '*.csv'"
-           in sdetail and "OUTMTIME" in sdetail,
-           f"the detail probe counts curves and the newest file: {sdetail}")
-check_true("run_experiments.py" not in sdetail,
-           "and asks the runner for no plan on a score phase")
-sparsed = C.parse_detail("##CAMPAIGN curves-rematch\n##CSVS 12\n"
-                         "##OUTMTIME 1786459940.5\n##END\n")["curves-rematch"]
-check((sparsed["rows_done"], sparsed["log_mtime"]), (12, 1786459940),
-      "curves written is the done count, and the newest file the staleness")
-check_true("rows_from_csv" not in sparsed,
-           "which is not a whole-CSV fallback and is not marked as one")
-
-
-def score_annotated(csvs, mtime, procs, finished=None, epoch=1786460000):
-    record = dict(s, rows_done=csvs, log_mtime=mtime, finished=finished)
-    C.annotate(record, {"epoch": epoch, "processes": procs})
-    return record
-
-
-scorer_proc = {"comm": "python3", "profile": None, "kind": "score",
-               "out": "experiments/curves-rematch"}
-check(score_annotated(12, 1786459940, [scorer_proc])["state"], "running",
-      "a scorer naming this output directory means running")
-check(score_annotated(12, 1786459940, [scorer_proc, {"comm": "maximal",
-                                                      "profile": None}])
-      ["state"], "running", "with or without its maximal beside it")
-check(score_annotated(12, 1786459940, [dict(scorer_proc, out="/abs/path/to/"
-                                             "curves-rematch")])["state"],
-      "running", "matched by name, so an absolute --out still claims it")
-check(score_annotated(12, 1786459940, [dict(scorer_proc, out="experiments/"
-                                             "curves-other")])["state"],
-      "stalled", "a scorer on another directory is not this pass")
-check(score_annotated(12, 1786459940,
-                      [{"comm": "python3", "profile": "curves-rematch"}])
-      ["state"], "stalled",
-      "and a runner is never a scorer, whatever its profile is called")
-check(score_annotated(12, 1786459940, [])["state"], "stalled",
-      "no scorer and 12 of 30 is stalled")
-check(score_annotated(30, 1786459940, [])["state"], "done",
-      "every queued run with a curve is done")
-check(score_annotated(12, 1786460000 - C.STALE_RUN_S - 60, [scorer_proc])
-      ["state"], "stuck", "a scorer over a directory nothing has touched for "
-                           "longer than one run's scoring is stuck")
-check_true(score_annotated(12, 1786459940, [scorer_proc])["eta_s"] is not None,
-           "and a running pass gets an ETA off its curve rate")
-
-shost = {"host": "av3", "reachable": True, "hostname": "av3",
-         "branch": "campaign/aurus-rematch", "head": "abc1234", "dirty": False,
-         "hidden": 0, "processes": [scorer_proc],
-         "campaigns": [score_annotated(12, 1786459940, [scorer_proc])]}
-srow = C.status_rows([shost])[0]
-check(srow[1], "score:curves-rematch", "the row is labelled as a score phase")
-check(srow[2], "12/30", "curves written against runs queued")
-check((srow[3], srow[4], srow[7], srow[8]), ("40%", "running",
-                                               "campaign/aurus-rematch",
-                                               "abc1234"),
-      "with its percentage, state, branch and maximal's commit")
-check_true(any("scorer live on --out experiments/curves-rematch" in n
-               for n in C.status_notes([shost])),
-           "and the scorer is noted as live")
-stuck_host = dict(shost, campaigns=[score_annotated(
-    12, 1786460000 - C.STALE_RUN_S - 60, [scorer_proc])])
-check_true(any("scorer is alive" in n and "producing nothing" in n
-               for n in C.status_notes([stuck_host])),
-           "a stuck pass is explained in the scorer's own words")
-stale_host = dict(shost, campaigns=[dict(score_annotated(
-    12, 1786459940, [scorer_proc]), dirty_binary=True)])
-check(C.status_rows([stale_host])[0][8], "abc1234*",
-      "a pass that overrode the freshness gate is flagged on BINARY")
-check(C.status_rows([dict(shost, campaigns=[score_annotated(
-    None, None, [scorer_proc])])])[0][2], "?/30",
-      "a pass whose output directory is not there yet has no curve count")
-
-
 # ── status for a compare phase ────────────────────────────────────────────────
 #
 # compare_pairs.py writes its manifest under one fixed directory, and the
@@ -628,7 +475,6 @@ campaign/pooled-rq2
 abc1234
 0
 ##MANIFESTS
-##SCOREMANIFESTS
 ##COMPAREMANIFESTS
 ##CFILE experiments/compare-manifests/rq2.subsumption.json
 {COMPARE_MANIFEST}
@@ -641,8 +487,7 @@ check_true("experiments/compare-manifests -maxdepth 1" in
            "the inventory sweeps the compare manifest directory with find")
 cinv = C.parse_inventory(COMPARE_INVENTORY)
 check(len(cinv["compare_manifests"]), 1, "a compare manifest is parsed")
-check((cinv["manifests"], cinv["score_manifests"]), ([], []),
-      "and is mistaken for neither other kind")
+check(cinv["manifests"], [], "and is not mistaken for a run manifest")
 cprocs = C.live_processes(cinv["ps"])
 check((cprocs[0].get("kind"), cprocs[0].get("manifest")),
       ("compare", "experiments/compare-manifests/rq2.subsumption.json"),
@@ -863,153 +708,6 @@ try:
     write_csv(lossy, [row(0)])
     check(C.verify_merge(lossy, {merge.key_of(row(9))}, {}), False,
           "a row present before the merge and absent after must fail")
-
-    # ── collect --curves ──────────────────────────────────────────────────────
-    #
-    # A score phase's output is one CSV per run under <out>/ on each host,
-    # beside the timings, failures and warnings files and the host's score
-    # manifest. Each host's directory comes across whole, and the per-run
-    # CSVs are joined into one file by run name: disjoint seeds give disjoint
-    # run names, so a run on both hosts is a split violation, and a host that
-    # answers nothing is the same silent loss the results merge guards.
-    CURVE_HEADER = "spec,seed,metric,elapsed_s,value,censored"
-
-    def curve(host: str, run: str, rows: int = 2, value: int = 1) -> Path:
-        path = hosts[host] / "experiments" / "curves-fixture" / f"{run}.csv"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        spec, seed = run.rsplit("_seed", 1)
-        path.write_text(CURVE_HEADER + "\n" + "".join(
-            f"{spec},{seed},solutions,{i * 10},{value},0\n"
-            for i in range(rows)))
-        return path
-
-    def side_files(host: str, failed: int = 0) -> None:
-        out = hosts[host] / "experiments" / "curves-fixture"
-        (out / "timings.txt").write_text("3 10 0 amba_seed0 900/600/4500\n")
-        (out / "failures.txt").write_text("3 x/fail_seed0\n" * failed)
-        (out / "warnings.log").write_text("scored amba_seed0\n")
-        (out / f"score-manifest-{host}.json").write_text(
-            json.dumps({"kind": "score", "counts": {"queued": 2}}))
-
-    for run in ("amba_seed0", "amba_seed1"):
-        curve("h1", run)
-    for run in ("amba_seed2", "amba_seed3"):
-        curve("h2", run, rows=3)
-    side_files("h1")
-    side_files("h2", failed=1)
-    merged_curves = dest / "experiments" / "curves-fixture.csv"
-
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        code = C.cmd_collect(collect_args(curves="curves-fixture",
-                                          dry_run=True))
-    check(code, 0, f"a curves dry run verifies: {buffer.getvalue()}")
-    check_true(not merged_curves.exists()
-               and not (dest / "experiments" / "curves-fixture").exists(),
-               "and transfers nothing and writes nothing")
-    check_true("WOULD TRANSFER" in buffer.getvalue(),
-               "while reporting what it would move")
-
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        code = C.cmd_collect(collect_args(curves="curves-fixture"))
-    printed = buffer.getvalue()
-    check(code, 0, f"a clean two-host curves collect verifies: {printed}")
-    check(C.count_csv_rows(merged_curves), 10,
-          "every per-run row lands in the joined file, header once")
-    check(merged_curves.read_text().count(CURVE_HEADER), 1,
-          "with the header written exactly once")
-    check(merged_curves.read_text().splitlines()[1].split(","),
-          ["amba", "0", "solutions", "0", "1", "0"],
-          "and the runs in name order")
-    for host in ("h1", "h2"):
-        pulled = dest / "experiments" / "curves-fixture" / host
-        check(sorted(p.name for p in pulled.iterdir()),
-              sorted([f"amba_seed{s}.csv" for s in
-                      ((0, 1) if host == "h1" else (2, 3))]
-                     + ["timings.txt", "failures.txt", "warnings.log",
-                        f"score-manifest-{host}.json"]),
-              f"{host}'s whole directory is kept under its own name")
-    check_true("OK: every curve is present exactly once" in printed,
-               "and the verification passes")
-    check_true("h2: 2 curves, 1 failed attempt(s)" in printed,
-               "noting each host's failures.txt")
-
-    check(C.cmd_collect(collect_args(curves="curves-fixture")), 0,
-          "re-collecting still verifies")
-    check(C.count_csv_rows(merged_curves), 10, "and adds no rows")
-
-    # A run scored on both hosts is a seed split violation. Byte-identical
-    # copies are one curve and pass; differing ones are reported.
-    curve("h2", "amba_seed1")
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        code = C.cmd_collect(collect_args(curves="curves-fixture"))
-    check(code, 0, "an identical curve on both hosts is one curve")
-    check_true("overlap h1/h2: 1 run(s)" in buffer.getvalue(),
-               "and the overlap is reported")
-    check(C.count_csv_rows(merged_curves), 10, "written once")
-    # A different size as well as a different value: rsync's quick check is
-    # size and mtime, and the two writes land inside one second.
-    curve("h2", "amba_seed1", rows=3, value=7)
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        code = C.cmd_collect(collect_args(curves="curves-fixture"))
-    check(code, 1, "two differing curves for one run fail the collect")
-    check_true("MISMATCH" in buffer.getvalue()
-               and "amba_seed1" in buffer.getvalue(),
-               "naming the run")
-    check(C.count_csv_rows(merged_curves), 10,
-          "without touching the merged file")
-    (hosts["h2"] / "experiments" / "curves-fixture" / "amba_seed1.csv").unlink()
-    (dest / "experiments" / "curves-fixture" / "h2" / "amba_seed1.csv").unlink()
-
-    # A curve from another vintage of score_curves.py carries a different
-    # header and must not be concatenated under this one's columns.
-    odd = curve("h2", "amba_seed3")
-    odd.write_text("spec,seed,other\namba,3,1\n")
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        code = C.cmd_collect(collect_args(curves="curves-fixture"))
-    check(code, 1, "a curve with another header fails the collect")
-    check_true("2 different headers" in buffer.getvalue()
-               and "spec,seed,other" in buffer.getvalue()
-               and "amba_seed3" in buffer.getvalue(),
-               f"naming both headers and a curve carrying the odd one: "
-               f"{buffer.getvalue()!r}")
-    check(C.count_csv_rows(merged_curves), 10,
-          "and the merged file from the last good collect is left standing")
-    curve("h2", "amba_seed3", rows=3)
-
-    # A host that contributes nothing is INCOMPLETE, whether the transfer
-    # failed or the directory holds no curve.
-    for label, sabotage in (
-        ("rsync fails", lambda: shutil.rmtree(
-            hosts["h2"] / "experiments" / "curves-fixture")),
-        ("no curves", lambda: [p.unlink() for p in (
-            hosts["h2"] / "experiments" / "curves-fixture").glob("*.csv")]),
-    ):
-        shutil.rmtree(dest / "experiments" / "curves-fixture" / "h2",
-                      ignore_errors=True)
-        sabotage()
-        buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer):
-            code = C.cmd_collect(collect_args(curves="curves-fixture"))
-        check(code, 1, f"a curves collect losing a host exits non-zero "
-                       f"({label})")
-        check_true("INCOMPLETE" in buffer.getvalue()
-                   and "h2" in buffer.getvalue(),
-                   f"and names the host it lost ({label})")
-        check_true("OK: every curve" not in buffer.getvalue(),
-                   f"and does not print the OK line ({label})")
-        for run in ("amba_seed2", "amba_seed3"):
-            curve("h2", run, rows=3)
-        side_files("h2")
-    check(C.count_csv_rows(merged_curves), 4,
-          "what did arrive was still joined")
-    check(C.cmd_collect(collect_args(curves="curves-fixture")), 0,
-          "and the recovered host collects clean afterwards")
-    check(C.count_csv_rows(merged_curves), 10, "restoring every row")
 
     # ── collect --outputs ─────────────────────────────────────────────────────
     #
@@ -1244,17 +942,6 @@ phases = [ {{ profile = "journal-subject", jobs = 1 }} ]
 """)
         check_true(want in got, f"confine = {bad} must be refused with "
                                 f"{want!r} ({got!r})")
-    got = declaration_error(decl_root, "confined", """
-name = "confined"
-branch = "feat/x"
-hosts = { av2 = "0-1" }
-phases = [ { profile = "journal-subject", jobs = 1 },
-           { kind = "score", profile = "journal-subject", confine = { av2 = { cpus = "0-3" } } } ]
-""")
-    check_true("unknown key(s) confine on a score phase" in got,
-               f"a score phase, which pins its own workers, refuses confine "
-               f"({got!r})")
-
     # The unseeded kinds take confine too, so a compare pass can share a host.
     write_declaration(decl_root, "confunseeded", """
 name = "confunseeded"
@@ -1415,8 +1102,6 @@ jobs = 28
           ("compare", "subsumption", 28, 300, 700, 8000000, None),
           "a compare phase parses, its budgets defaulting to compare_pairs.py's")
     check(pairs["config_dirs"], [], "and reads no configs directory")
-    check(pairs["results_dirs"], {"av1": [], "av2": [], "av3": []},
-          "nor any results directory")
     check(C.phase_args(cmp_phase, [], "av1"),
           ["experiments/pairs/pairs-av1.csv", "/abs/out-av1.csv",
            "--jobs", "28", "--black-timeout", "300", "--wall-timeout", "700",
@@ -1511,8 +1196,7 @@ out = "experiments/fp-out/subsumption-{host}.csv"
           ("fingerprint", "draw", 32768, 3, 4, 30, None),
           "a fingerprint phase parses, its budgets defaulting to "
           "fingerprint_members.py's")
-    check((fprint["config_dirs"], fprint["results_dirs"]["av1"]), ([], []),
-          "and reads no configs or results directory")
+    check(fprint["config_dirs"], [], "and reads no configs directory")
     check(C.phase_args(fp_phase, [], "av2"),
           ["experiments/fprint/subjects-av2.txt", "experiments/fprint/members",
            "experiments/fp-work", "experiments/fp-out/fp",
@@ -1782,54 +1466,6 @@ phases = [ { kind = "fingerprint", subjects = "s-{host}.txt", members = "m", wor
     finally:
         shutil.rmtree(red_root, ignore_errors=True)
 
-    write_declaration(decl_root, "scorespecs", """
-    name = "scorespecs"
-    branch = "b"
-    profile = "journal-pilot"
-    hosts = { av1 = "", av2 = "" }
-    phases = [
-      { kind = "score", specs = ["arbiter"], hosts = { av1 = "0-2" } },
-      { kind = "score", name = "all", hosts = { av2 = "0-2" } },
-    ]
-    """)
-    narrowed, whole = C.load_campaign("scorespecs", decl_root)["phases"]
-    nargs = C.phase_args(narrowed, [0, 1, 2], "av1")
-    check((nargs[nargs.index("--specs") + 1], "--specs" in C.phase_args(
-        whole, [0], "av2")), ("arbiter", False),
-          "a score phase's specs reach the scorer, and only when declared")
-    write_declaration(decl_root, "scorespecsbad", """
-    name = "scorespecsbad"
-    branch = "b"
-    profile = "journal-pilot"
-    hosts = { av1 = "0-2" }
-    phases = [ { kind = "score", specs = [] } ]
-    """)
-    try:
-        C.load_campaign("scorespecsbad", decl_root)
-        got = "accepted"
-    except C.CampaignError as exc:
-        got = str(exc)
-    check_true("specs must be a non-empty array" in got,
-               f"an empty score specs list is refused ({got!r})")
-    import score_campaign as SC  # noqa: E402
-    sc_root = Path(tempfile.mkdtemp(prefix="score-specs-"))
-    try:
-        for name in ("sweep_O_base_x_wkoff_log_rad-core-1-18_seed00",
-                     "sweep_O_base_x_wkoff_log_rad-core-17-18_seed00",
-                     "sweep_O_base_x_wkoff_log_rad-core-1-18_seed01",
-                     "sweep_O_base_x_wkoff_log_rad-core-10_seed00"):
-            (sc_root / name).mkdir()
-        check(sorted(r.name for r in SC.queue_runs(sc_root, [0, 1],
-                                                   ["rad-core-1-18"])),
-              ["sweep_O_base_x_wkoff_log_rad-core-1-18_seed00",
-               "sweep_O_base_x_wkoff_log_rad-core-1-18_seed01"],
-              "score_campaign.py --specs keeps only that spec's run directories, "
-              "and rad-core-1-18 does not match rad-core-17-18")
-        check(len(SC.queue_runs(sc_root, [0])), 3,
-              "and without it every spec at the host's seeds is queued")
-    finally:
-        shutil.rmtree(sc_root, ignore_errors=True)
-
     design_root = Path(tempfile.mkdtemp(prefix="fpdesign-"))
     try:
         (design_root / "s-av1.txt").write_text("fsm\n")
@@ -1940,130 +1576,8 @@ phases = [ { profile = "journal-subject", hosts = { av2 = "9-0" } } ]
     check_true("backwards" in phase_bad,
                f"and a malformed phase range is refused: {phase_bad!r}")
 
-    # ── score phases ──────────────────────────────────────────────────────────
-    #
-    # A second phase kind: the offline maximality pass two campaigns needed
-    # after their search, hand-rolled both times. Every declaration written
-    # before the key existed has to load exactly as it did, so `kind` absent
-    # means `run` and the run-phase records above carry that spelled out.
     check(narrowed["phases"][0]["kind"], "run",
           "a phase that names no kind is a run phase")
-
-    write_declaration(decl_root, "scored", """
-name = "scored"
-branch = "feat/scored"
-profile = "journal-pilot"
-hosts = { av2 = "0-9", av3 = "10-19" }
-
-[[phases]]
-jobs = 4
-
-[[phases]]
-kind = "score"
-
-[[phases]]
-kind = "score"
-name = "old"
-results = "experiments/results-old"
-out = "experiments/curves-again"
-workers = 2
-cores = 8
-cuts = 5
-maximal_timeout = 60
-compare_timeout = 30
-deadline_s = 100
-hosts = { av2 = "0-4" }
-""")
-    scored = C.load_campaign("scored", decl_root)
-    run, score, old = scored["phases"]
-    check(run["kind"], "run", "the first phase is the search")
-    check(score["kind"], "score", "the second is a score phase")
-    check(score["results"], C.profile_results_dir("journal-pilot"),
-          "which scores the campaign profile's results directory by default")
-    check(score["results"], "experiments/results-journal-pilot",
-          "relative to the checkout, as the configs directory is")
-    check(score["out"], "experiments/curves-journal-pilot",
-          "and writes to curves-<stem> beside it")
-    check(score["name"], "curves-journal-pilot", "named after its output by default")
-    check({k: score[k] for k in C.SCORE_BUDGET_KEYS},
-          {"workers": 8, "cores": 4, "cuts": 20, "maximal_timeout": 900,
-           "compare_timeout": 600, "deadline_s": 4500, "wall_cap_s": 5400},
-          "every budget defaults to the scorer's own value, and the wall cap "
-          "sits 900s past the deadline")
-    check(C.score_defaults(),
-          __import__("score_campaign").DEFAULTS,
-          "the defaults come from score_campaign.py, not from a copy")
-    check((old["results"], old["out"], old["name"], old["profile"]),
-          ("experiments/results-old", "experiments/curves-again", "old",
-           "journal-pilot"),
-          "an explicit results and out are carried through")
-    check({k: old[k] for k in C.SCORE_BUDGET_KEYS},
-          {"workers": 2, "cores": 8, "cuts": 5, "maximal_timeout": 60,
-           "compare_timeout": 30, "deadline_s": 100, "wall_cap_s": 1000},
-          "and so is every budget it states")
-    check(old["hosts"], {"av2": list(range(5))},
-          "a score phase narrows the split exactly as a run phase does")
-    check(scored["config_dirs"], [C.profile_configs_dir("journal-pilot")],
-          "score phases add no configs directory to the stage check")
-    check(scored["results_dirs"],
-          {"av2": ["experiments/results-old"], "av3": []},
-          "and the stage check wants only the results directory no earlier "
-          "run phase of this campaign writes, on the hosts the phase runs on")
-    check(C.curves_dir_for("experiments/results"), "experiments/curves",
-          "the bare `results` directory scores into `curves`")
-    check(C.curves_dir_for("results-x"), "curves-x",
-          "and a bare name stays bare")
-
-    write_declaration(decl_root, "dironly", """
-name = "dironly"
-branch = "feat/x"
-hosts = { av2 = "0-1" }
-phases = [ { kind = "score", results = "experiments/results-rematch" } ]
-""")
-    dironly = C.load_campaign("dironly", decl_root)
-    check(dironly["phases"][0]["profile"], None,
-          "a score phase naming a directory needs no profile at all")
-    check(dironly["phases"][0]["out"], "experiments/curves-rematch",
-          "results-rematch scores into curves-rematch")
-    check(dironly["config_dirs"], [],
-          "and a campaign of score phases alone checks no configs directory")
-    check(dironly["results_dirs"], {"av2": ["experiments/results-rematch"]},
-          "but does check the results directory it reads")
-
-    for text, expect_in, why in (
-        ('phases = [ { kind = "score" } ]', "neither",
-         "a score phase with no results and no profile"),
-        ('phases = [ { kind = "score", profile = "nope" } ]',
-         "defines no profile", "a score phase on an unknown profile"),
-        ('phases = [ { kind = "score", results = "x", jobs = 2 } ]',
-         "unknown key(s) jobs on a score phase", "jobs on a score phase"),
-        ('phases = [ { kind = "score", results = "x", sweeps = ["R"] } ]',
-         "unknown key(s) sweeps on a score phase", "sweeps on a score phase"),
-        ('phases = [ { kind = "score", results = "x", specs = "a" } ]',
-         "specs must be a non-empty array", "a bare string of specs on a "
-         "score phase"),
-        ('phases = [ { profile = "journal-subject", workers = 2 } ]',
-         "unknown key(s) workers on a run phase", "a budget on a run phase"),
-        ('phases = [ { kind = "grade", profile = "journal-subject" } ]',
-         "kind must be one of", "an unknown kind"),
-        ('phases = [ { kind = "score", results = "x", workers = 0 } ]',
-         "workers must be a positive integer", "zero workers"),
-        ('phases = [ { kind = "score", results = "x", cores = true } ]',
-         "cores must be a positive integer", "a boolean core count"),
-        ('phases = [ { kind = "score", results = "x", deadline_s = "1" } ]',
-         "deadline_s must be a positive integer", "a string deadline"),
-        ('phases = [ { kind = "score", results = "" } ]',
-         "results must be a non-empty string", "an empty results"),
-        ('phases = [ { kind = "score", results = "x", out = 3 } ]',
-         "out must be a non-empty string", "a numeric out"),
-    ):
-        got = declaration_error(decl_root, "badscore", f"""
-name = "badscore"
-branch = "feat/x"
-hosts = {{ av2 = "0-1" }}
-{text}
-""")
-        check_true(expect_in in got, f"{why} must be refused ({got!r})")
 finally:
     shutil.rmtree(decl_root, ignore_errors=True)
 
@@ -2083,22 +1597,6 @@ check(C.phase_args(phase, [0, 1, 2]),
 check_true(C.phase_command(phase, [0, 1]).startswith(C.RUNNER_CMD + " "),
            "and a run phase's command is the runner's")
 
-score_phase = {"name": "curves", "kind": "score", "profile": None,
-               "results": "experiments/results-x", "out": "experiments/curves-x",
-               "workers": 3, "cores": 2, "cuts": 5, "maximal_timeout": 60,
-               "compare_timeout": 30, "deadline_s": 100, "wall_cap_s": 1000}
-check(C.phase_args(score_phase, [0, 1]),
-      ["--results", "experiments/results-x", "--out", "experiments/curves-x",
-       "--workers", "3", "--cores", "2", "--cuts", "5",
-       "--maximal-timeout", "60", "--compare-timeout", "30",
-       "--deadline-s", "100", "--wall-cap-s", "1000", "--seeds", "0", "1"],
-      "a score phase becomes scorer arguments, every budget stated, seeds last")
-check(C.phase_command(score_phase, [0, 1]),
-      C.SCORER_CMD + " --results experiments/results-x --out "
-      "experiments/curves-x --workers 3 --cores 2 --cuts 5 "
-      "--maximal-timeout 60 --compare-timeout 30 --deadline-s 100 "
-      "--wall-cap-s 1000 --seeds 0 1",
-      "and its command is the scorer's, not the runner's")
 check(C.phase_launcher({"profile": "journal-pilot"}), C.RUNNER_CMD,
       "a phase record with no kind at all launches the runner")
 
@@ -2632,17 +2130,6 @@ branch = "feat/other"
 build = "true"
 hosts = { local = "4-5" }
 phases = [ { profile = "journal-subject", jobs = 1 } ]
-"""
-
-SCORED_DECL = """
-name = "scored"
-branch = "feat/scored"
-build = "true"
-hosts = { local = "6-7" }
-phases = [
-  { profile = "journal-subject", jobs = 1 },
-  { kind = "score", profile = "journal-subject", workers = 2, cores = 1, deadline_s = 10 },
-]
 """
 
 queue_root = Path(tempfile.mkdtemp(prefix="campaign-queue-"))
@@ -3281,92 +2768,8 @@ os.execvp(args[i], args[i:])
     check(rows[0][4], "done", "beside its state")
     check(rows[0][5], "1/1", "and the next phase against the total")
 
-    # ── a score phase in the queue ────────────────────────────────────────────
-    #
-    # The offline pass after the search, as a phase: the tick runs it in the
-    # foreground under the lock exactly as a run phase, against the scorer
-    # rather than the runner, and refuses it by name where the results
-    # directory it would read is not on this host.
-    scorer_dir = queue_root / "scorer"
-    scorer_dir.mkdir()
-    stub_scorer = scorer_dir / "stub_scorer.py"
-    stub_scorer.write_text(STUB_RUNNER)
-    scorer_calls = scorer_dir / "calls.txt"
-    C.SCORER_CMD = f"{sys.executable} {stub_scorer}"
-    calls.unlink() if calls.exists() else None
-
-    git(repo, "checkout", "-q", "-b", "feat/scored")
-    write_declaration(repo, "scored", SCORED_DECL)
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "--no-verify", "-m", "scored campaign")
-    with contextlib.redirect_stdout(io.StringIO()):
-        code = C.cmd_enqueue(argparse.Namespace(
-            campaign="scored", host=["local"], max_attempts=3, again=False,
-            dry_run=False))
-    check(code, 0, "a campaign with a score phase is enqueued")
-    git(repo, "checkout", "-q", "feat/other")
-
     def last_entry() -> dict:
         return C.queue_entries(repo)[-1]
-
-    check(last_entry()["phase_seeds"], ["6-7", "6-7"],
-          "the score phase's seeds are frozen beside the run phase's")
-    code, printed = tick()
-    check(code, 0, f"the run phase runs first: {printed}")
-    check((last_entry()["state"], last_entry()["phase"]), ("queued", 1),
-          "leaving the score phase queued")
-    check_true("--profile journal-subject --jobs 1 --seeds 6 7" in calls.read_text(),
-               "having run the search over this host's seeds")
-    check_true(not scorer_calls.exists(), "and not the scorer")
-
-    # The results directory the phase reads does not exist on this host: the
-    # search above was a stub, and wrote nothing. A dry run says what it
-    # would run and what blocks it, and spends nothing.
-    code, printed = tick(dry_run=True)
-    check(code, 0, "a dry run of the score phase exits 0")
-    check_true(f"would run: {C.SCORER_CMD} "
-               f"--results experiments/results-journal-subject "
-               f"--out experiments/curves-journal-subject "
-               f"--workers 2 --cores 1 --cuts 20 "
-               f"--maximal-timeout 900 --compare-timeout 600 --deadline-s 10 "
-               f"--wall-cap-s 910 --seeds 6 7" in printed,
-               f"printing the scorer command it would run: {printed!r}")
-    check_true("blocked: no results directory" in printed,
-               "and the missing results directory that blocks it")
-    check((last_entry()["state"], last_entry()["attempts"]), ("queued", 0),
-          "without spending an attempt")
-
-    code, printed = tick()
-    check(code, 1, "a score phase whose results directory is missing fails")
-    entry = last_entry()
-    check_true("no results directory" in entry["last_error"]
-               and "experiments/results-journal-subject" in entry["last_error"]
-               and "curves" in entry["last_error"],
-               f"with the directory and the phase named in the entry: "
-               f"{entry['last_error']!r}")
-    check((entry["state"], entry["attempts"], entry["phase"]),
-          ("queued", 1, 1), "costing an attempt, not the phase")
-    check_true(not scorer_calls.exists(),
-               "and the scorer never reached, so the reason is the "
-               "directory rather than an exit status")
-
-    (repo / "experiments" / "results-journal-subject").mkdir(parents=True)
-    entry.update({"state": "queued", "attempts": 0})
-    C.write_entry(entry["path"], entry)
-    code, printed = tick()
-    check(code, 0, f"with the directory in place the score phase runs: "
-                   f"{printed}")
-    check(last_entry()["state"], "done", "and finishes the entry")
-    check(scorer_calls.read_text().strip(),
-          "--results experiments/results-journal-subject "
-          "--out experiments/curves-journal-subject "
-          "--workers 2 --cores 1 --cuts 20 --maximal-timeout 900 "
-          "--compare-timeout 600 --deadline-s 10 --wall-cap-s 910 "
-          "--seeds 6 7",
-          "the scorer got every budget and this host's seeds, and nothing "
-          "from the runner's vocabulary")
-    check(calls.read_text().count("\n"), 1,
-          "and the runner was not invoked a second time")
 
     # ── a compare phase in the queue ──────────────────────────────────────────
     #
@@ -4196,10 +3599,9 @@ jobs = 1
 confine = { cpus = "0-3" }
 
 [[phases]]
-kind = "score"
+name = "again"
 profile = "journal-subject"
-workers = 1
-cores = 1
+jobs = 1
 """
     write_declaration(seeds_root, "split", SEEDS_DECL)
     use_hosts(LAB_HOSTS + 'confine = { cpus = "0-15", memory_max = "24G" }\n')
@@ -4277,8 +3679,8 @@ hosts = ["av2"]
     check(two["av3"], [[0, 1, 2, 3, 4], [0, 1, 2, 3], [0, 1, 2, 3, 4]],
           "the default split is contiguous, in the order the hosts are given")
     check(two["av2"], [[5, 6, 7, 8, 9], [], [5, 6, 7, 8, 9]],
-          "and one seed -> host map serves every phase, so a seed is run and "
-          "scored on one host")
+          "and one seed -> host map serves every phase, so a seed runs on one "
+          "host")
     three = C.plan_split(split_campaign, ["av1", "av2", "av3"])
     check([len(three[h][0]) for h in ("av1", "av2", "av3")], [4, 3, 3],
           "near-equal blocks, the first hosts taking the remainder")
@@ -4547,15 +3949,6 @@ phases = [ { profile = "journal-subject", jobs = 1 } ]
                    "and collect says what it dropped")
         check_true("overlap" not in printed, "so the hosts no longer overlap")
 
-        curves = {"h1": {"x_amba_seed1": Path("a"), "x_amba_seed0": Path("b")}}
-        C.append_assignment("flow", "reassign", {
-            "from": "h1", "to": "h2", "seeds": "1",
-            "targets": [{"curves": "curves-flow", "specs": ["amba"],
-                         "seeds": "1"}]})
-        with contextlib.redirect_stdout(io.StringIO()):
-            C.apply_curve_moves("curves-flow", curves)
-        check(list(curves["h1"]), ["x_amba_seed0"],
-              "collect --curves drops the old host's curves of a moved seed")
     finally:
         merge.REPO_ROOT = real_merge_root
 finally:
