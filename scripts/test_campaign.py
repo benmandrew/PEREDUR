@@ -3849,6 +3849,81 @@ finally:
     shutil.rmtree(HOSTS_DIR, ignore_errors=True)
 
 
+# ── Declared measures ─────────────────────────────────────────────────────────
+#
+# Every measure the paper reports is declared with what produces it, and
+# `arm_configs.py check --final` refuses a measure with no producing phase, so
+# the final campaign cannot launch with a table cell nothing fills.
+
+measures_root = Path(tempfile.mkdtemp(prefix="campaign-measures-"))
+HOSTS_DIR.mkdir(exist_ok=True)
+use_hosts(LAB_HOSTS)
+try:
+    MEASURES_DECL = """
+name = "m-x"
+branch = "feat/m-x"
+seeds = "0-1"
+
+[[phases]]
+kind = "aurus"
+name = "aurus-x"
+subjects = "s.txt"
+out = "o"
+only_inputs_a = true
+
+[measures.found-repair-rate]
+languages = ["tlsf"]
+corpora = ["subject"]
+phase = "aurus-x"
+script = "reduce.py"
+output = "runs.csv"
+
+[measures.strength]
+languages = ["tlsf", "spectra"]
+corpora = ["subject"]
+"""
+    write_declaration(measures_root, "m-x", MEASURES_DECL)
+    loaded = C.load_campaign("m-x", measures_root, known=None)
+    check(loaded["measures"]["found-repair-rate"],
+          {"languages": ["tlsf"], "corpora": ["subject"], "phase": "aurus-x",
+           "script": "reduce.py", "output": "runs.csv"},
+          "a measure loads with its languages, corpora and producer")
+    check(loaded["measures"]["strength"]["phase"], None,
+          "a measure may name no producer yet")
+    check(C.measure_problems(loaded),
+          ["measure strength: no producing phase declared"],
+          "and --final lists each measure with no producing phase")
+    got = declaration_error(measures_root, "m-x", MEASURES_DECL.replace(
+        'phase = "aurus-x"', 'phase = "aurus-y"'))
+    check_true("phase 'aurus-y' is not a phase" in got,
+               f"a measure's phase must be declared ({got!r})")
+    got = declaration_error(measures_root, "m-x", MEASURES_DECL.replace(
+        'script = "reduce.py"', 'scripts = "reduce.py"'))
+    check_true("unknown key(s) scripts" in got,
+               f"a measure's keys are checked by name ({got!r})")
+    got = declaration_error(measures_root, "m-x", MEASURES_DECL.replace(
+        'languages = ["tlsf"]', 'languages = []'))
+    check_true("languages must be a non-empty array" in got,
+               f"a measure states its languages ({got!r})")
+    bare = MEASURES_DECL.split("[measures.")[0]
+    write_declaration(measures_root, "m-x", bare)
+    check(C.measure_problems(C.load_campaign("m-x", measures_root, known=None)),
+          ["m-x: no [measures] table"],
+          "--final refuses a declaration with no [measures] table")
+
+    # The journal declares every measure of EVALUATION.md's Measures table.
+    journal = C.load_campaign("2026-12-journal", known=["av2", "av3"])
+    check(sorted(journal["measures"]),
+          sorted(["found-repair-rate", "output-size", "validity", "strength",
+                  "diversity", "closeness", "hypervolume", "recovery",
+                  "cost"]),
+          "the journal declares each measure the paper reports")
+
+finally:
+    shutil.rmtree(measures_root, ignore_errors=True)
+    shutil.rmtree(HOSTS_DIR, ignore_errors=True)
+
+
 if FAILURES:
     print(f"\n{len(FAILURES)} campaign.py test(s) failed.")
     sys.exit(1)

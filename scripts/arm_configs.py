@@ -25,9 +25,10 @@ caught at every stage until the list is rewritten.
 `check` exits 1 when `configs/` differs from what `write` would produce, so a
 hand edit, a stale tree or a moved default is caught before any run. It is the
 campaign's `configs` line, which `stage` and each tick run. With `--final` it
-also refuses a registry that still has `candidate` entries, or a journal
-profile with no subject, so the final campaign cannot launch on a partial
-subject list.
+also refuses a registry that still has `candidate` entries, a journal
+profile with no subject, or a measure of campaign.toml's `[measures]` table
+with no producing phase, so the final campaign cannot launch on a partial
+subject list or with a measure nothing computes.
 
 `verify` reads each run directory under the result trees. A run's
 `config.toml` (the arm's file with the `parallel` line the runner adds) must
@@ -294,6 +295,20 @@ def registry_problems() -> list[str]:
     return problems
 
 
+def measure_problems(campaign: Path) -> list[str]:
+    """Why the campaign's declared measures cannot all be produced: its
+    campaign.toml has no [measures] table, or a measure has no producing
+    phase (campaign.measure_problems)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import campaign as cp
+    root = campaign.resolve()
+    try:
+        loaded = cp.load_campaign(root.name, root.parent.parent, known=None)
+    except cp.CampaignError as exc:
+        return [str(exc)]
+    return cp.measure_problems(loaded)
+
+
 def cmd_check(campaign: Path, final: bool,
               defaults_path: Path = DEFAULTS_PATH) -> int:
     try:
@@ -312,6 +327,7 @@ def cmd_check(campaign: Path, final: bool,
             problems.append(f"differs from the declaration: {rel}")
     if final:
         problems += registry_problems()
+        problems += measure_problems(campaign)
         problems += [f"{rel}: no subject" for rel, text in sorted(want.items())
                      if rel.parts[0] == "lists" and not text]
     for p in problems:
@@ -442,8 +458,9 @@ def main(argv: list[str] | None = None) -> int:
                        help="the template of every key at its default")
         if name == "check":
             p.add_argument("--final", action="store_true",
-                           help="also refuse a registry with candidates or "
-                                "a journal profile with no subject")
+                           help="also refuse a registry with candidates, "
+                                "a journal profile with no subject, or a "
+                                "measure with no producing phase")
         if name == "verify":
             p.add_argument("--results", type=Path, nargs="+", required=True,
                            help="result trees holding the run directories")

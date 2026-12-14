@@ -77,3 +77,59 @@ out = "experiments/journal-aurus-reach"
 seeds = "0-2"
 only_inputs_a = true
 aurus_commit = "e1cfadf"
+
+# The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
+# table each: the languages and corpora it covers, and the phase, script and
+# output that produce it. Corpora are named as the run phases above. A measure
+# with no `phase` has no producer yet, and `arm_configs.py check --final`
+# refuses the campaign until every measure names one.
+
+[measures.found-repair-rate]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+script = "reduce.py"
+
+[measures.output-size]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+script = "reduce.py"
+
+# PEREDUR's repairs are valid by construction; this screens AuRUS's and the
+# GR(1) tools'.
+[measures.validity]
+languages = ["tlsf", "spectra"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
+script = "aurus_screen.py"
+
+[measures.strength]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
+script = "pooled_reduce.py"
+output = "strength/accepted-share.csv"
+
+[measures.diversity]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
+script = "pooled_reduce.py"
+output = "ball-radii-pooled/pooled.csv"
+
+[measures.closeness]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+script = "closeness.py"
+
+# RQ2 only, from the closeness scores.
+[measures.hypervolume]
+languages = ["tlsf", "fretish", "psp"]
+corpora = ["subject", "seeded"]
+
+[measures.recovery]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["seeded", "spectra-seeded"]
+script = "recovery.py"
+
+# Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
+[measures.cost]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+script = "reduce.py"

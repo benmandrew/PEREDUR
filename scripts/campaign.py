@@ -1511,7 +1511,7 @@ class CampaignError(Exception):
 
 
 CAMPAIGN_KEYS = {"name", "branch", "profile", "phases", "build",
-                 "configs", "description", "seeds"}
+                 "configs", "description", "seeds", "measures"}
 # A phase is a search run (`kind = "run"`, the default) or one of the kinds
 # below. Each kind reads its own keys, and a key from another kind is refused
 # by name.
@@ -1567,6 +1567,13 @@ KIND_PHASE_KEYS = {"run": RUN_PHASE_KEYS,
                    "fingerprint": FINGERPRINT_PHASE_KEYS,
                    "pool": POOL_PHASE_KEYS, "reduce": REDUCE_PHASE_KEYS,
                    "aurus": AURUS_PHASE_KEYS}
+# A `[measures.<name>]` table declares one measure the paper reports: the
+# languages and corpora it covers and what produces it. `phase` names the
+# declared phase whose output holds the measure, `script` the script that
+# computes it and `output` the file it writes. Each may be left out while its
+# producer is still to come; `measure_problems` lists every measure with no
+# phase, and `arm_configs.py check --final` refuses the campaign on any.
+MEASURE_ENTRY_KEYS = {"languages", "corpora", "phase", "script", "output"}
 
 
 def parse_seed_range(text: str, where: str) -> list:
@@ -2043,10 +2050,62 @@ def load_phases(name: str, path: Path, raw: dict, phases: list,
         record["seeds"] = seeds
         normalised.append(record)
     build, configs, config_dirs = build_and_configs(path, raw, normalised)
+    measures = load_measures(path, raw.get("measures"), normalised)
     return {"name": name, "branch": raw["branch"], "build": build,
             "path": path, "configs": configs, "config_dirs": config_dirs,
-            "phases": normalised, "seeds": top,
+            "phases": normalised, "seeds": top, "measures": measures,
             "description": raw.get("description", "")}
+
+
+def load_measures(path: Path, table, phases: list) -> dict:
+    """The ``[measures]`` table as name -> {languages, corpora, phase,
+    script, output}. A phase it names must be one the declaration has; a
+    measure may name none yet."""
+    if table is None:
+        return {}
+    if not isinstance(table, dict):
+        raise CampaignError(f"{path}: measures must be a table of tables, "
+                            f"e.g. [measures.strength]")
+    names = {str(p["name"]) for p in phases}
+    out = {}
+    for name, entry in table.items():
+        where = f"{path}: measures.{name}"
+        if not isinstance(entry, dict):
+            raise CampaignError(f"{where} is not a table")
+        unknown = sorted(set(entry) - MEASURE_ENTRY_KEYS)
+        if unknown:
+            raise CampaignError(f"{where}: unknown key(s) {', '.join(unknown)};"
+                                f" known: {', '.join(sorted(MEASURE_ENTRY_KEYS))}")
+        record = {}
+        for key in ("languages", "corpora"):
+            value = entry.get(key)
+            if not (isinstance(value, list) and value
+                    and all(isinstance(v, str) and v for v in value)):
+                raise CampaignError(f"{where}: {key} must be a non-empty "
+                                    f"array of strings")
+            record[key] = list(value)
+        for key in ("phase", "script", "output"):
+            value = entry.get(key)
+            if value is not None and (not isinstance(value, str) or not value):
+                raise CampaignError(f"{where}: {key} must be a non-empty "
+                                    f"string")
+            record[key] = value
+        if record["phase"] is not None and record["phase"] not in names:
+            raise CampaignError(f"{where}: phase {record['phase']!r} is not a "
+                                f"phase of this declaration; known: "
+                                f"{', '.join(sorted(names))}")
+        out[name] = record
+    return out
+
+
+def measure_problems(campaign: dict) -> list:
+    """Why the declared measures cannot all be produced: no [measures] table,
+    or a measure with no producing phase."""
+    measures = campaign.get("measures") or {}
+    if not measures:
+        return [f"{campaign['name']}: no [measures] table"]
+    return [f"measure {name}: no producing phase declared"
+            for name, m in measures.items() if not m.get("phase")]
 
 
 def phase_seed_list(phase: dict, top, where: str, kind: str) -> list:
