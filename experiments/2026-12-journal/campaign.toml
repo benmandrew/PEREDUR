@@ -11,8 +11,9 @@ profile = "journal-subject"
 # the registry, and a registry or profile the final campaign cannot run on.
 configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal --final"
 seeds = "0-9"
-# fpdraw, which the pooled fingerprints need, is outside the default target.
-build = "cmake --build build-release --target all fpdraw"
+# fpdraw, which the pooled fingerprints need, and gr1-vacuity, which the GR(1)
+# screen needs, are outside the default target.
+build = "cmake --build build-release --target all fpdraw gr1-vacuity"
 
 # Every arm on every specification subject (RQ1-RQ3).
 [[phases]]
@@ -378,6 +379,19 @@ args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-jour
         "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/collected", "experiments/journal-pooled/spectra-seeded/reduce"]
 after = ["fingerprint-spectra-seeded"]
 
+# The GR(1) tools' repairs (gr1/tools/, their run on the SYNTECH files),
+# split into Spectra files and screened for well-separation and vacuity.
+[[phases]]
+kind = "analysis"
+name = "gr1-screen"
+scope = "cross"
+script = "scripts/gr1_screen.py"
+args = ["--tools", "experiments/2026-12-journal/gr1/tools", "--specs", "examples/spectra-syntech",
+        "--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/spot-2.16.3/bin/ltlsynt",
+        "--vacuity", "build-release/gr1-vacuity", "--out", "experiments/journal-analysis/gr1-screen",
+        "--jobs", "8"]
+after = []
+
 # One row per run and the per-subject measures (journal_reduce.py), the
 # pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
 # (journal_rq1.py) and the closeness numbers (closeness_tables.py).
@@ -410,6 +424,7 @@ args = ["--out", "experiments/journal-tables",
         "--validity",
         "experiments/journal-analysis/screen/screen.tsv",
         "experiments/journal-gathered/*/experiments/journal-analysis/screen/screen.tsv",
+        "experiments/journal-analysis/gr1-screen/screen.tsv",
         "--",
         "experiments/results-journal-subject",
         "experiments/journal-gathered/*/experiments/results-journal-subject",
@@ -470,6 +485,41 @@ args = ["--out", "experiments/journal-tables/numbers-closeness.tex",
         "experiments/journal-analysis/closeness/aurus.csv",
         "experiments/journal-gathered/*/experiments/journal-analysis/closeness/aurus.csv"]
 after = ["journal-reduce"]
+
+# tab:construction: PEREDUR's status on the files the GR(1) tools ran on,
+# from its own Spectra verdicts (examples/spectra-syntech/manifest.csv); the
+# tools' outcomes beside it; and their screened repairs against full's.
+[[phases]]
+kind = "analysis"
+name = "gr1-status"
+scope = "cross"
+script = "scripts/gr1_construction.py"
+args = ["status", "--manifest", "examples/spectra-syntech/manifest.csv",
+        "--tools", "experiments/2026-12-journal/gr1/tools",
+        "--out", "experiments/journal-tables/gr1/peredur-status.csv"]
+after = []
+
+[[phases]]
+kind = "analysis"
+name = "gr1-outcomes"
+scope = "cross"
+script = "scripts/gr1_construction.py"
+args = ["outcomes", "--outcomes", "experiments/2026-12-journal/gr1/tools/outcomes.tsv",
+        "--status", "experiments/journal-tables/gr1/peredur-status.csv",
+        "--out", "experiments/journal-tables/gr1"]
+after = ["gr1-status"]
+
+[[phases]]
+kind = "analysis"
+name = "gr1-compare"
+scope = "cross"
+script = "scripts/gr1_construction.py"
+args = ["compare", "--screen", "experiments/journal-analysis/gr1-screen/screen.tsv",
+        "--repairs", "experiments/journal-analysis/gr1-screen/repairs",
+        "--compare", "build-release/compare", "--out", "experiments/journal-tables/gr1",
+        "experiments/results-journal-spectra",
+        "experiments/journal-gathered/*/experiments/results-journal-spectra"]
+after = ["gr1-screen", "journal-reduce"]
 
 
 # The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
@@ -544,3 +594,20 @@ corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"
+
+# tab:construction's Outcome columns and PEREDUR's status, per GR(1) tool.
+[measures.gr1-outcomes]
+languages = ["spectra"]
+corpora = ["spectra"]
+phase = "gr1-outcomes"
+script = "gr1_construction.py"
+output = "experiments/journal-tables/gr1/numbers-gr1.tex"
+
+# tab:construction's comparison columns: the tools' screened, maximal
+# repairs against full's.
+[measures.gr1-construction]
+languages = ["spectra"]
+corpora = ["spectra"]
+phase = "gr1-compare"
+script = "gr1_construction.py"
+output = "experiments/journal-tables/gr1/construction.csv"

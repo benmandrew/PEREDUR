@@ -506,9 +506,10 @@ def parse_detail(text: str) -> dict:
 
 # -- Process detection --------------------------------------------------------
 
-# `maximal` runs under score_curves.py. `counter` is the engine binary's name
-# before the rename to peredur.
-ENGINE_COMMS = ("peredur", "counter", "compare", "maximal", "ltlsynt", "black")
+# `maximal` runs under score_curves.py, `gr1-vacuity` under gr1_screen.py.
+# `counter` is the engine binary's name before the rename to peredur.
+ENGINE_COMMS = ("peredur", "counter", "compare", "maximal", "ltlsynt", "black",
+                "gr1-vacuity")
 
 
 def live_processes(ps_lines: list[str]) -> list[dict]:

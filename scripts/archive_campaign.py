@@ -85,6 +85,10 @@ PHASE_SCRIPTS = {
     # An analysis phase names its own script, added by wanted_scripts.
     "analysis": (),
 }
+# Files an analysis script runs by path rather than imports.
+ANALYSIS_EXTRAS = {
+    "gr1_screen.py": ("gr1_vacuity.cpp",),
+}
 
 DECISION_NOTE = ("A person writes the decision against the decision rule "
                  "PLAN.md pre-registered. archive_campaign.py never writes one.")
@@ -610,8 +614,10 @@ def wanted_scripts(decl: dict) -> list:
         if kind not in PHASE_SCRIPTS:
             raise ArchiveError(f"campaign.toml: unknown phase kind {kind!r}")
         names += PHASE_SCRIPTS[kind]
-    names += [Path(p["script"]).name for p in decl.get("phases") or []
-              if p.get("kind") == "analysis" and p.get("script")]
+    for p in decl.get("phases") or []:
+        if p.get("kind") == "analysis" and p.get("script"):
+            name = Path(p["script"]).name
+            names += [name, *ANALYSIS_EXTRAS.get(name, ())]
     return list(dict.fromkeys(names))
 
 

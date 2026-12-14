@@ -59,10 +59,10 @@ To do, in order:
 6. [ ] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`.
 7. [ ] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`.
 8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`).
-9. [ ] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`). `gr1_construction.py` is not yet a phase: its inputs, and the GR(1) screen that the Spectra validity needs, live in the paper repository.
+9. [x] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`): the cross phases `gr1-screen`, `gr1-status`, `gr1-outcomes` and `gr1-compare`, over the tools' runs tracked in `gr1/`.
 10. [ ] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts.
 11. [x] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
-12. [ ] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` regenerated from `examples/spectra-syntech/manifest.csv`.
+12. [ ] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` written from `examples/spectra-syntech/manifest.csv` by the `gr1-status` phase (done).
 13. [ ] FRETISH and PSP seeded corpora with `seed_corpus.py`, under the TLSF corpus's rules, probed with `probe_seeded.py`, selected and tracked, so the registry has `seeded-mutant` rows for both.
 14. [ ] The Spectra assumption stratum, from `~/asm-seed-2026-12-12-main-t1800/merged/` on av2, tracked in `examples/spectra-assumption-seeded`.
 15. [x] AuRUS and PEREDUR seeds on the same host, so wall time pairs: `enqueue` splits every seeded phase by one seed-to-host map, and `test_campaign.py` holds the journal declaration to it. `reassign` moves an unfinished seed with every seeded phase its host holds it in (`seeds_to_move`), so a reassignment keeps each pair on one host.

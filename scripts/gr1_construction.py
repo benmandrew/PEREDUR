@@ -2,20 +2,34 @@
 """tab:construction: the GR(1) repair tools' outcomes, and their screened
 repairs against full's.
 
-usage: gr1_construction.py outcomes --outcomes OUTCOMES.tsv
+usage: gr1_construction.py status --manifest MANIFEST.csv --tools DIR
+           --out STATUS.csv
+       gr1_construction.py outcomes --outcomes OUTCOMES.tsv
            --status STATUS.csv --out DIR
        gr1_construction.py compare --screen SCREEN.tsv --repairs DIR
            --compare BIN --out DIR [--prefix st-] TREE...
 
+status is a pure reduction. It reads PEREDUR's own Spectra verdicts,
+examples/spectra-syntech/manifest.csv (file, label, verdict, seconds: the
+verdict of PEREDUR's `realize` on each file, or refused where the reader
+refuses it), and the GR(1) tools' run directory DIR, whose readable.txt and
+unreadable.txt list the files the run covers. It writes STATUS.csv (spec,
+folder, status, reason, verdict), one row per covered file in the
+manifest's order: status `imported` where the folder's label and PEREDUR's
+verdict are both unrealizable, which are the files run_experiments.py
+registers as Spectra subjects, and otherwise `excluded`, with the reason
+`realize undecided`, `verdict differs from Spectra` or `reader refuses the
+file`. A covered file the manifest lacks stops the script.
+
 outcomes is a pure reduction. It reads the tool run's outcomes.tsv (tool,
 id, file, outcome, distinct, ...: one row per tool and SYNTECH file, from
-the GR(1) tools' summarise.py) and STATUS.csv (spec, folder, status,
-reason, verdict: the rows of PEREDUR's examples/psp-syntech/manifest.csv
-the run covers, in table order). It writes DIR/gr1-grid.csv, one row per
-file with PEREDUR's import status and each tool's outcome and count of
+the GR(1) tools' summarise.py) and STATUS.csv, as status writes it. It
+writes DIR/gr1-grid.csv, one row per file with PEREDUR's status (entry,
+undecided, verdict or unreadable) and each tool's outcome and count of
 distinct repairs (the supplementary per-file table), and
 DIR/numbers-gr1.tex, the Outcome columns of tab:construction and the counts
-of PEREDUR's import status.
+of PEREDUR's status. A file is unreadable to the tools and to PEREDUR
+independently: the artifact's parser and PEREDUR's reader differ.
 
 compare is not a pure reduction: it runs PEREDUR's compare. Its inputs are
 the screen's screen.tsv (tool, id, repair, status, wellsep, vacuous, ...),
@@ -55,17 +69,20 @@ import journal_reduce as red  # noqa: E402
 
 TOOLS = {"GLASS": "glass", "JVTS-Repair": "jvts", "AMT13": "amt"}
 MACRO_TOOLS = {"glass": "Glass", "jvts": "Jvts", "amt": "Amt"}
-MACRO_STATUS = {"entry": "Imported", "pattern": "Pattern", "since": "Since",
-                "ltlsynt": "Ltlsynt", "verdict": "Verdict",
-                "unreadable": "Unreadable"}
+MACRO_STATUS = {"entry": "Imported", "undecided": "Undecided",
+                "verdict": "Verdict", "unreadable": "Unreadable"}
 OUTCOMES = {"repair", "cap", "timeout", "no-repair", "out-of-memory",
             "crash", "unreadable"}
 REASONS = {
-    "unsupported: pattern": "pattern",
-    "unsupported: SINCE": "since",
-    "ltlsynt timeout": "ltlsynt",
+    "realize undecided": "undecided",
     "verdict differs from Spectra": "verdict",
+    "reader refuses the file": "unreadable",
 }
+# PEREDUR's realize verdict on a file, as STATUS.csv's reason for leaving it
+# out of the Spectra subjects.
+VERDICT_REASONS = {"undecided": "realize undecided",
+                   "realizable": "verdict differs from Spectra",
+                   "refused": "reader refuses the file"}
 FAMILIES = [
     ("ColorSort", "ColorSort"), ("Gyro", "Gyro"), ("Humanoid", "Humanoid"),
     ("PCar", "PCar"), ("Pcar", "PCar"), ("SelfParking", "SelfParking"),
@@ -87,6 +104,44 @@ OVERRIDES = {
     "SmartNeighborhood_sprint01_ver1": "Neighbourhood-v1",
 }
 REPAIR = re.compile(r"^repair_(\d+)\.spectra$")
+
+
+# status ----------------------------------------------------------------------
+
+def status(args):
+    covered = []
+    for name in ("readable.txt", "unreadable.txt"):
+        path = args.tools / name
+        covered += path.read_text().split() if path.exists() else []
+    with open(args.manifest, newline="") as handle:
+        manifest = {r["file"]: r for r in csv.DictReader(handle)}
+    missing = [f for f in covered if f not in manifest]
+    if missing:
+        raise SystemExit(f"status: {len(missing)} file(s) the tools ran on "
+                         f"are not in {args.manifest}, first {missing[0]}")
+    wanted = set(covered)
+    rows = []
+    for file, r in manifest.items():
+        if file not in wanted:
+            continue
+        imported = r["label"] == "unrealizable" == r["verdict"]
+        if not imported and r["verdict"] not in VERDICT_REASONS:
+            raise SystemExit(f"status: {file} has verdict {r['verdict']!r}")
+        path = Path(file)
+        rows.append({"spec": path.stem, "folder": str(path.parent),
+                     "status": "imported" if imported else "excluded",
+                     "reason": "" if imported
+                     else VERDICT_REASONS[r["verdict"]],
+                     "verdict": r["verdict"]})
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with open(args.out, "w", newline="") as handle:
+        w = csv.DictWriter(handle, ["spec", "folder", "status", "reason",
+                                    "verdict"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{args.out}: {len(rows)} rows, "
+          f"{sum(r['status'] == 'imported' for r in rows)} imported")
+    return 0
 
 
 # outcomes --------------------------------------------------------------------
@@ -120,7 +175,7 @@ def outcome_numbers(rows):
              "Do not edit.",
              f"\\newcommand{{\\GroneSpecs}}{{{len(rows)}}}",
              "\\newcommand{\\GroneReadable}{%d}"
-             % sum(r[1] != "unreadable" for r in rows)]
+             % sum(r[2] != "unreadable" for r in rows)]
     for status, name in MACRO_STATUS.items():
         lines.append("\\newcommand{\\GronePeredur%s}{%d}"
                      % (name, sum(r[1] == status for r in rows)))
@@ -143,23 +198,20 @@ def outcomes(args):
                          f"files and {len(TOOLS)} tools")
     rows = []
     for s in status:
-        if s["status"] == "imported":
-            peredur = "entry"
-        elif s["reason"].startswith("parse:"):
-            peredur = "unreadable"
-        else:
-            peredur = REASONS[s["reason"]]
+        peredur = ("entry" if s["status"] == "imported"
+                   else REASONS[s["reason"]])
         row = [short(s["spec"]), peredur]
+        unreadable = set()
         for tool in TOOLS:
             o = got[tool, s["spec"]]
             if o["outcome"] not in OUTCOMES:
                 raise SystemExit(f"outcomes: unknown outcome {o}")
-            # A file the artifact cannot parse is the one PEREDUR's import
-            # cannot read either.
-            if (o["outcome"] == "unreadable") != (peredur == "unreadable"):
-                raise SystemExit(f"outcomes: {s['spec']} is unreadable to "
-                                 "one of the tool and PEREDUR only")
+            unreadable.add(o["outcome"] == "unreadable")
             row += [o["outcome"], o["distinct"] or "0"]
+        # The tools share one parser, the artifact's.
+        if len(unreadable) != 1:
+            raise SystemExit(f"outcomes: {s['spec']} is unreadable to some "
+                             f"of the tools only")
         rows.append(row)
     names = [r[0] for r in rows]
     if len(set(names)) != len(names):
@@ -327,6 +379,10 @@ def main(argv=None):
         description=__doc__.split("\n")[0],
         formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
+    st = sub.add_parser("status")
+    st.add_argument("--manifest", type=Path, required=True)
+    st.add_argument("--tools", type=Path, required=True)
+    st.add_argument("--out", type=Path, required=True)
     o = sub.add_parser("outcomes")
     o.add_argument("--outcomes", type=Path, required=True)
     o.add_argument("--status", type=Path, required=True)
@@ -340,7 +396,8 @@ def main(argv=None):
     c.add_argument("--prefix", default="st-")
     c.add_argument("--timeout", type=int, default=14400)
     args = ap.parse_args(argv)
-    return outcomes(args) if args.command == "outcomes" else compare(args)
+    return {"status": status, "outcomes": outcomes,
+            "compare": compare}[args.command](args)
 
 
 if __name__ == "__main__":

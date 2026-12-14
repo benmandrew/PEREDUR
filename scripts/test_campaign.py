@@ -4208,12 +4208,13 @@ corpora = ["subject"]
           ["m-x: no [measures] table"],
           "--final refuses a declaration with no [measures] table")
 
-    # The journal declares every measure of EVALUATION.md's Measures table.
+    # The journal declares every measure of EVALUATION.md's Measures table,
+    # and tab:construction's two parts.
     journal = C.load_campaign("2026-12-journal", known=["av2", "av3"])
     check(sorted(journal["measures"]),
           sorted(["found-repair-rate", "output-size", "validity", "strength",
                   "diversity", "closeness", "hypervolume", "recovery",
-                  "cost"]),
+                  "cost", "gr1-outcomes", "gr1-construction"]),
           "the journal declares each measure the paper reports")
 
     # ── AuRUS and PEREDUR seeds pair by host ──────────────────────────────────

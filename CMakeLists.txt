@@ -313,6 +313,13 @@ add_executable(fpdraw EXCLUDE_FROM_ALL scripts/fpdraw.cpp)
 target_include_directories(fpdraw PRIVATE src)
 target_link_libraries(fpdraw PRIVATE peredur_fitness)
 
+# gr1-vacuity (scripts/gr1_vacuity.cpp): PEREDUR's vacuity check of one Spectra
+# file, which scripts/gr1_screen.py runs on the GR(1) tools' repairs. Out of
+# `all`, as fpdraw is.
+add_executable(gr1-vacuity EXCLUDE_FROM_ALL scripts/gr1_vacuity.cpp)
+target_include_directories(gr1-vacuity PRIVATE src)
+target_link_libraries(gr1-vacuity PRIVATE peredur_fitness)
+
 add_executable(lint-ideals src/lint_ideals.cpp)
 target_link_libraries(lint-ideals PRIVATE peredur_fitness)
 

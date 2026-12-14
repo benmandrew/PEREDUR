@@ -56,9 +56,9 @@ def test_outcomes(tmp):
              "Elevator_unrealizable_ver1", "PCar_bad_123"]
     (tmp / "status.csv").write_text(
         "spec,folder,status,reason,verdict\n"
-        f"{specs[0]},S15,excluded,unsupported: pattern,\n"
-        f"{specs[1]},S20,imported,,\n"
-        f"{specs[2]},S20,excluded,parse: no viable alternative,\n")
+        f"{specs[0]},S15,excluded,realize undecided,undecided\n"
+        f"{specs[1]},S20,imported,,unrealizable\n"
+        f"{specs[2]},S20,excluded,reader refuses the file,refused\n")
     lines = ["tool\tid\tfile\toutcome\tdistinct\traw\twall_s\tnote"]
     for tool, outs in (("GLASS", ("repair", "timeout", "unreadable")),
                        ("JVTS-Repair", ("no-repair", "timeout",
@@ -74,7 +74,7 @@ def test_outcomes(tmp):
     grid = rows(out / "gr1-grid.csv")
     check([r["spec"] for r in grid] == ["ColorSort-689", "Elevator-v1",
                                         "PCar-123"], "short names")
-    check([r["peredur"] for r in grid] == ["pattern", "entry",
+    check([r["peredur"] for r in grid] == ["undecided", "entry",
                                            "unreadable"], "PEREDUR status")
     tex = (out / "numbers-gr1.tex").read_text()
     # JVTS-Repair timed out on the Elevator file with a repair: Repair.
@@ -83,6 +83,44 @@ def test_outcomes(tmp):
                  "\\GroneJvtsNoRepair}{1}", "\\GroneJvtsRepair}{1}",
                  "\\GroneAmtMemCrash}{1}", "\\GroneAmtRepair}{1}"):
         check(line in tex, f"numbers-gr1.tex has {line}")
+
+
+def test_status(tmp):
+    tools = tmp / "tools"
+    tools.mkdir()
+    (tools / "readable.txt").write_text("S15/u/A_1.spectra\nS17/u/B_2.spectra\n"
+                                        "S17/u/C_3.spectra\n")
+    (tools / "unreadable.txt").write_text("S20/u/D_4.spectra\n")
+    (tmp / "manifest.csv").write_text(
+        "file,label,verdict,seconds\n"
+        "S17/u/C_3.spectra,unrealizable,realizable,1.0\n"
+        "S15/u/A_1.spectra,unrealizable,unrealizable,2.0\n"
+        "S17/r/Z_9.spectra,realizable,realizable,1.0\n"
+        "S17/u/B_2.spectra,unrealizable,undecided,\n"
+        "S20/u/D_4.spectra,unrealizable,refused,\n")
+    out = tmp / "status" / "peredur-status.csv"
+    check(g.main(["status", "--manifest", str(tmp / "manifest.csv"),
+                  "--tools", str(tools), "--out", str(out)]) == 0,
+          "status exits 0")
+    got = [(r["spec"], r["folder"], r["status"], r["reason"], r["verdict"])
+           for r in rows(out)]
+    check(got == [("C_3", "S17/u", "excluded", "verdict differs from Spectra",
+                   "realizable"),
+                  ("A_1", "S15/u", "imported", "", "unrealizable"),
+                  ("B_2", "S17/u", "excluded", "realize undecided",
+                   "undecided"),
+                  ("D_4", "S20/u", "excluded", "reader refuses the file",
+                   "refused")],
+          f"one row per covered file from PEREDUR's verdicts, in the "
+          f"manifest's order: {got}")
+    (tools / "unreadable.txt").write_text("S20/u/E_5.spectra\n")
+    try:
+        g.main(["status", "--manifest", str(tmp / "manifest.csv"),
+                "--tools", str(tools), "--out", str(out)])
+        why = "accepted"
+    except SystemExit as exc:
+        why = str(exc)
+    check("not in" in why, f"a covered file the manifest lacks stops it: {why}")
 
 
 def test_maximal():
@@ -168,6 +206,7 @@ def main():
     test_maximal()
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
+        test_status(tmp)
         test_outcomes(tmp)
         if os.name == "posix":
             test_compare(tmp)
