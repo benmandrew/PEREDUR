@@ -2618,10 +2618,53 @@ def plan_split(campaign: dict, hosts: list, explicit: dict | None = None):
             raise CampaignError(
                 f"{', '.join(idle)} would take no seed: {len(union)} seed(s) "
                 f"over {len(hosts)} host(s). Name fewer hosts.")
-    return {host: [sorted(s for s in p["seeds"] if owner[s] == host)
-                   if phase_kind(p) in SEEDED_KINDS else []
-                   for p in phases]
-            for host in hosts}
+    split = {host: [sorted(s for s in p["seeds"] if owner[s] == host)
+                    if phase_kind(p) in SEEDED_KINDS else []
+                    for p in phases]
+             for host in hosts}
+    bare = host_phase_gaps(campaign, split)
+    if bare:
+        raise CampaignError(
+            "the split leaves " + "; ".join(bare) + ". A host phase reads "
+            "its own host's output of those phases, so every host needs "
+            "at least one seed of each. Interleave the seeds instead, "
+            "such as --split " + interleaved_split(union, hosts))
+    return split
+
+
+def host_phase_inputs(campaign: dict, phase: dict) -> list:
+    """The seeded phases a host analysis phase reads, through `after` and
+    the phases those name in turn."""
+    by_name = {p["name"]: p for p in campaign["phases"]}
+    seen, todo, out = set(), list(phase.get("after") or []), []
+    while todo:
+        name = todo.pop()
+        if name in seen or name not in by_name:
+            continue
+        seen.add(name)
+        dep = by_name[name]
+        if phase_kind(dep) in SEEDED_KINDS:
+            out.append(name)
+        todo += list(dep.get("after") or [])
+    return sorted(out)
+
+
+def host_phase_gaps(campaign: dict, split: dict) -> list:
+    """Each (host, seeded phase) a split leaves without a seed while a host
+    analysis phase reads that phase's output on every host."""
+    names = [p["name"] for p in campaign["phases"]]
+    needed = sorted({dep for p in campaign["phases"]
+                     if phase_kind(p) == "analysis" and p["scope"] == "host"
+                     for dep in host_phase_inputs(campaign, p)})
+    return [f"{host} with no seed of {dep}"
+            for host, per_phase in split.items() for dep in needed
+            if not per_phase[names.index(dep)]]
+
+
+def interleaved_split(union: list, hosts: list) -> str:
+    """A --split giving the seeds to the hosts in turn."""
+    return ",".join(f"{h}=" + ",".join(str(s) for s in union[i::len(hosts)])
+                    for i, h in enumerate(hosts))
 
 
 def split_rows(campaign: dict, split: dict) -> list:

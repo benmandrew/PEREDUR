@@ -4227,10 +4227,28 @@ corpora = ["subject"]
                  ("reach", "aurus-reach")):
         check_true(all(n in names for n in pair),
                    f"the journal declares {pair[0]} and {pair[1]}: {names}")
-    for hosts, explicit in ((["av2", "av3"], None), (["av3", "av2"], None),
+    # The default contiguous split leaves av3 without the seeded, reach and
+    # AuRUS phases' seeds, which its host phases read; it is refused, with
+    # an interleaved split that serves.
+    got = ""
+    try:
+        C.plan_split(journal, ["av2", "av3"])
+    except C.CampaignError as exc:
+        got = str(exc)
+    check_true("av3 with no seed of seeded" in got
+               and "--split av2=0,2,4,6,8,av3=1,3,5,7,9" in got,
+               f"a split leaving a host without a phase its host phases read "
+               f"is refused, with an interleaved one offered ({got!r})")
+    for hosts, explicit in ((["av2", "av3"],
+                             C.parse_split_arg("av2=0,2,4,6,8,av3=1,3,5,7,9")),
+                            (["av3", "av2"],
+                             C.parse_split_arg("av2=0,2,4,6,8,av3=1,3,5,7,9")),
                             (["av2", "av3"],
                              C.parse_split_arg("av2=1,3,5,7,9,av3=0,2,4,6,8"))):
         split = C.plan_split(journal, hosts, explicit)
+        check(C.host_phase_gaps(journal, split), [],
+              f"the interleaved split gives every host a seed of every "
+              f"phase ({hosts})")
         owner: dict = {}
         clash = []
         for host, per_phase in split.items():
@@ -4238,8 +4256,7 @@ corpora = ["subject"]
                 for seed in seeds:
                     if owner.setdefault(seed, host) != host:
                         clash.append((name, seed, host, owner[seed]))
-        check(clash, [], f"every phase runs a seed on one host ({hosts}, "
-                         f"{'--split' if explicit else 'default'})")
+        check(clash, [], f"every phase runs a seed on one host ({hosts})")
         for run, aurus in (("subject", "aurus-subject"),
                            ("seeded", "aurus-seeded"),
                            ("reach", "aurus-reach")):
