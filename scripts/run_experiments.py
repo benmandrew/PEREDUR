@@ -1138,6 +1138,16 @@ def _journal_profiles() -> dict[str, dict]:
                 f"pilot specification {n} is not in SPECS"
                 for names in JOURNAL_PILOT.values() for n in names
                 if n not in SPECS)),
+        # `base` and `full` at seed 0 on every registry candidate, under the
+        # journal's configs and cap: the timings that settle each candidate's
+        # role (scripts/registry_probe.py). Two halves, alternate candidates
+        # in registry order, so two hosts can share a probe of one seed. The
+        # names do not start `journal-`, so `check --final` does not refuse
+        # them once the registry has no candidates left.
+        "registry-probe-a": _journal_profile(
+            "probe", registry_role("candidate")[0::2], ("base", "full"), 8),
+        "registry-probe-b": _journal_profile(
+            "probe", registry_role("candidate")[1::2], ("base", "full"), 8),
     }
 
 

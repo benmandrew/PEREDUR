@@ -28,10 +28,10 @@ A subject's reach runs are its seeds 0–2 of `full` in `journal-subject`, so `j
 
 ## Before the final campaign is enqueued
 
-1. The slow probe has timed every `candidate`, and `build_registry.py` has rerun, so the registry has no candidate left.
+1. The registry probe, `experiments/2026-12-journal-probe-a/` and `-b/`, has run `base` and `full` at seed 0 on every `candidate` under this campaign's configs, `scripts/registry_probe.py` has written `examples/registry-probe.csv` from both halves, and `build_registry.py` has rerun, so the registry has no candidate left. Each half is one seed, so each goes to one host. A crashed run leaves its entry a candidate until it is rerun.
 2. The FRETISH and PSP seeded corpora are in the registry, and the Spectra assumption stratum is tracked in `examples/spectra-assumption-seeded`.
 3. `python3 scripts/arm_configs.py check experiments/2026-12-journal --final` exits 0. The campaign's `configs` line runs it at every stage and tick.
-4. The pilot campaign, `experiments/2026-12-journal-pilot/`, has run every arm on the named specifications of `journal-pilot` and AuRUS on three TLSF entries, at seed 0. `arm_configs.py verify` passes on its runs, and the paper repository's `data/journal-2026-12/reduce.py --check-inputs` finds every measure's inputs, with the pilot tree read as both a subject and a seeded corpus. The slow probe's `base` and `full` on `lift-plus-cruise-full`, `ventilator-controller` and whole `rad` are rerun with the controller store off, to confirm their roles under the 7,200 s cap. The pilot's wall times set each phase's `jobs`.
+4. The pilot campaign, `experiments/2026-12-journal-pilot/`, has run every arm on the named specifications of `journal-pilot` and AuRUS on three TLSF entries, at seed 0. `arm_configs.py verify` passes on its runs, and the paper repository's `data/journal-2026-12/reduce.py --check-inputs` finds every measure's inputs, with the pilot tree read as both a subject and a seeded corpus. The pilot's wall times set each phase's `jobs`.
 5. The engine commit is tagged `provenance/2026-12-journal` before the branch is enqueued.
 
 ## After

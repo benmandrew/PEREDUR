@@ -26,9 +26,9 @@ next time this script runs. It reads:
   tables below (the AuRUS corpus, the FRET case studies, and the
   specifications written for this project). A directory none of them names is
   listed as excluded, so a new one is never dropped in silence.
-- `examples/registry-probe.csv`, when present: the slow probe's results, one
-  row per registry path, with columns `path`, `verdict`, `base_seconds`,
-  `full_seconds` and `guarantee_slots`. A value there replaces the one the
+- `examples/registry-probe.csv`, when present: the registry probe's results,
+  written by `registry_probe.py`, one row per registry path, with columns
+  `path`, `verdict`, `base_seconds`, `full_seconds` and `guarantee_slots`. A value there replaces the one the
   sources give.
 
 Roles (EVALUATION.md, "Roles"):
