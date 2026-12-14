@@ -34,6 +34,41 @@ A subject's reach runs are its seeds 0–2 of `full` in `journal-subject`, so `j
 4. The pilot campaign, `experiments/2026-12-journal-pilot/`, has run every arm on the named specifications of `journal-pilot` and AuRUS on three TLSF entries, at seed 0. `arm_configs.py verify` passes on its runs, and the paper repository's `data/journal-2026-12/reduce.py --check-inputs` finds every measure's inputs, with the pilot tree read as both a subject and a seeded corpus. The pilot's wall times set each phase's `jobs`.
 5. The engine commit is tagged `provenance/2026-12-journal` before the branch is enqueued.
 
+## Work to close before the final campaign
+
+Every number in §5 must come from a phase of this declaration, with every script in this repository. Hosts: av2 and av3 only, never av1. av2 is the analysis host, since it reaches av3 over ssh and av3 does not reach av2. Nothing here enqueues the final campaign; that is the author's step. Pushes go to `campaign/journal` only.
+
+Done:
+
+- [x] Archived-campaign code removed (score and compare phases, hosts-table declarations, old profiles, catalogue).
+- [x] Strength reduced to the accepted-trace share over the union of each run's maximal set (`pooled_reduce.py --strength`); `EVALUATION.md` states it.
+
+In flight:
+
+- [ ] Registry probe: half a on av2, half b on av3 after the pilot. Then `registry_probe.py` on both trees, `build_registry.py`, and a rerun of any crashed run.
+- [ ] Pilot on av3 (runs, then AuRUS at `e1cfadf`). Then `arm_configs.py verify` on its tree.
+- [ ] AuRUS slot sidecars: review and same-seed equivalence of `feat/slot-output` against `e1cfadf`, then commit, push and re-pin `aurus_commit`. If equivalence fails, AuRUS stays at `e1cfadf` and AuRUS closeness has no producer.
+
+To do, in order:
+
+1. [ ] A `[measures]` table in `campaign.toml`: one entry per measure, with its languages, corpora and producing phase, and `arm_configs.py check --final` refusing a measure of `EVALUATION.md` with no producer.
+2. [ ] Move the scorers and reducers here from the paper repository's `data/closeness-2026-12/` and `data/journal-2026-12/`: `closeness.py`, `similarity.py`, `recovery.py`, `aurus_screen.py`, `reduce.py`, `tables.py`, with their tests. Fix the stale "FRETISH and PSP write no sidecars" in `reduce.py --check-inputs`.
+3. [ ] A generic analysis phase kind (declared command, inputs, output directory; done on exit 0; resumes by rerunning). Per-run steps split by seed on each host: climb-free rebuilds (`climb_free.py`), closeness on runs and rebuilds, recovery, the AuRUS validity screen, the per-run `maximal` reduction of AuRUS output. Cross-seed steps on av2 after it pulls av3's trees: pool, fingerprint, reduce (`pooled_balls`, `strength`), `reduce.py`, `tables.py`.
+4. [ ] Pooling and fingerprinting for TLSF and Spectra (`pool_members.py`, `fpdraw`, `fingerprint_members.py`), and pooling of AuRUS output.
+5. [ ] A journal `design.toml` for the pooled pass, with the `-preclimb` arms read from the rebuilds.
+6. [ ] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`.
+7. [ ] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`.
+8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`).
+9. [ ] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`).
+10. [ ] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts.
+11. [ ] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
+12. [ ] `journal-spectra` limited to the SYNTECH folders; `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` regenerated from `examples/spectra-syntech/manifest.csv`.
+13. [ ] FRETISH and PSP seeded corpora with `seed_corpus.py`, under the TLSF corpus's rules, probed with `probe_seeded.py`, selected and tracked, so the registry has `seeded-mutant` rows for both.
+14. [ ] The Spectra assumption stratum, from `~/asm-seed-2026-12-12-main-t1800/merged/` on av2, tracked in `examples/spectra-assumption-seeded`.
+15. [ ] AuRUS and PEREDUR seeds on the same host, or `--check-inputs` checking it, so wall time pairs.
+16. [ ] Stale text: `EVALUATION.md` (native Spectra importer pending, 43 readable files, AuRUS on the seeded corpus); the paper's `setup.tex` strength frontier wording, once the other session's paper edits are committed.
+17. [ ] A full-chain pilot rerun that fills every cell of every table for every language, then `check --final`.
+
 ## After
 
 `archive_campaign.py backup` copies each host's raw output off the host while the campaign runs, and `archive_campaign.py close` vendors the scripts and writes `PROVENANCE.json` when it ends. `arm_configs.py verify` runs on every collected tree before analysis.
