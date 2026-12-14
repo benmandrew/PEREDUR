@@ -1,0 +1,15 @@
+{
+  "base": "sc26-gamemodule",
+  "cluster": "tsl_paper/game",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[0] ;; guarantee[3]",
+  "edits": "swap-signal,swap-signal,swap-signal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (((outpoint_scoreboardpoint) | (outpoint_radarboardpoint)) | (outpoint_cockpitboardpoint)) holds. ;; Globally, it is always the case that (!(((!(((outpoint_radarboardpoint) & (!(outpoint_cockpitboardpoint))) <-> ((outpoint_cockpitboardpoint) & (!(outpoint_radarboardpoint))))) & (!((outpoint_scoreboardpoint) | (outpoint_outpoint)))) <-> ((!(((outpoint_scoreboardpoint) & (!(outpoint_outpoint))) <-> ((outpoint_outpoint) & (!(outpoint_scoreboardpoint))))) & (!((outpoint_radarboardpoint) | (outpoint_cockpitboardpoint)))))) holds. ;; Globally, it is always the case that (((outpoint_scoreboardpoint) | (outpoint_radarboardpoint)) | (outpoint_radarboardpoint)) holds.",
+  "after": "Globally, it is always the case that (((outpoint_scoreboardpoint) | (outpoint_radarboardpoint)) | (outpoint_radarboardpoint)) holds. ;; Globally, it is always the case that (!(((!(((outpoint_radarboardpoint) & (!(outpoint_cockpitboardpoint))) <-> ((outpoint_scoreboardpoint) & (!(outpoint_radarboardpoint))))) & (!((outpoint_scoreboardpoint) | (outpoint_outpoint)))) <-> ((!(((outpoint_scoreboardpoint) & (!(outpoint_outpoint))) <-> ((outpoint_outpoint) & (!(outpoint_scoreboardpoint))))) & (!((outpoint_radarboardpoint) | (outpoint_cockpitboardpoint)))))) holds. ;; Globally, it is always the case that (((outpoint_radarboardpoint) | (outpoint_radarboardpoint)) | (outpoint_radarboardpoint)) holds.",
+  "base_path": "examples/syntcomp-real-psp/gamemodule/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

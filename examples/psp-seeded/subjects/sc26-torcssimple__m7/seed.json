@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssimple",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[4]",
+  "edits": "narrow-field,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((accel_con_3) & (!((accel_con_3p8) | (accel_accel)))) <-> ((!(((accel_con_3p8) & (!(accel_accel))) <-> ((accel_accel) & (!(accel_con_3p8))))) & (!(accel_con_3))))) holds. ;; Globally, it is always the case that ((lt_speed_sub_target_speed_multp_abs_steer_con_4888) -> (accel_con_3p8)) holds.",
+  "after": "Globally, it is always the case that ((!(((accel_con_3) & (!((accel_con_3p8) | (accel_accel)))) <-> ((!(((accel_con_3p8) & (!(accel_accel))) <-> ((accel_accel) & (!(accel_con_3p8))))) & (!(accel_con_3))))) & (gear_min_con6_add_gear_con_4)) holds. ;; Globally, it is always the case that ((lt_rpm_con3_3_3_3) -> (accel_con_3p8)) holds.",
+  "base_path": "examples/syntcomp-real-psp/torcssimple/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-core-solved-974f4a68",
+  "cluster": "tsl_smart_home_jarvis/core",
+  "source": "syntcomp2026",
+  "slots": "assumption[1] ;; assumption[0] ;; guarantee[2]",
+  "edits": "drop-assumption,drop-assumption,conjoin-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"(room_somebody_leaves) & (room_empty)\", \"condition-type\": \"continual\", \"response\": \"room_empty\", \"timing\": {\"stop\": \"room_somebody_enters\", \"type\": \"Until\"}} ;; {\"condition\": \"room_somebody_enters\", \"condition-type\": \"continual\", \"response\": \"!(room_empty)\", \"timing\": {\"stop\": \"(room_somebody_leaves) & (room_empty)\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((shades_intend_open) & (!((shades_intend_closed) | (shades_intend_shades_intend)))) <-> ((!(((shades_intend_closed) & (!(shades_intend_shades_intend))) <-> ((shades_intend_shades_intend) & (!(shades_intend_closed))))) & (!(shades_intend_open))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "(dropped) ;; (dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((shades_intend_open) & (!((shades_intend_closed) | (shades_intend_shades_intend)))) <-> ((!(((shades_intend_closed) & (!(shades_intend_shades_intend))) <-> ((shades_intend_shades_intend) & (!(shades_intend_closed))))) & (!(shades_intend_open))))) & (!(roomlight_intend_off))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/core-solved-974f4a68/spec.json",
+  "stratum": "headline",
+  "p1": 0.0092,
+  "p2": 0.0012
+}

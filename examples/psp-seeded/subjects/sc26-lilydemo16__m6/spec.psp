@@ -1,0 +1,67 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "p": "r_1",
+      "pattern": "response",
+      "s": "a_1",
+      "scope": "globally"
+    },
+    {
+      "p": "r1",
+      "pattern": "response",
+      "s": "a1",
+      "scope": "globally"
+    },
+    {
+      "p": "(r) | (r1)",
+      "pattern": "response",
+      "s": "a_1",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((a_1) & (a1))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((a_1) & (a))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((a1) & (a))",
+      "scope": "globally"
+    },
+    {
+      "count": 1,
+      "p": "a_1",
+      "pattern": "bounded-invariance",
+      "s": "r_1",
+      "scope": "globally"
+    },
+    {
+      "p": "a1",
+      "pattern": "precedence",
+      "s": "r1",
+      "scope": "globally"
+    },
+    {
+      "p": "a",
+      "pattern": "response",
+      "s": "r",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "r",
+    "r1",
+    "r_1"
+  ],
+  "out_atoms": [
+    "a",
+    "a1",
+    "a_1"
+  ]
+}

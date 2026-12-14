@@ -1,0 +1,94 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((finished_p1dbt) & (!((finished_p1dbf) | (finished_finished)))) <-> ((!(((finished_p1dbf) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_p1dbf))))) & (!(finished_p1dbt))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((!(((!(((out_const_5) & (!(out_const6))) <-> ((out_const6) & (!(out_const_5))))) & (!(((out_out) | (out_const4)) | (out_const8)))) <-> ((!(((out_const4) & (!((out_const8) | (out_out)))) <-> ((!(((out_const8) & (!(out_out))) <-> ((out_out) & (!(out_const8))))) & (!(out_const4))))) & (!((out_const_5) | (out_const6)))))) & (!(((((out_none) | (out_const7)) | (out_const5)) | (out_const3)) | (out_const_4)))) <-> ((!(((!(((out_const3) & (!(out_const7))) <-> ((out_const7) & (!(out_const3))))) & (!(((out_const_4) | (out_const5)) | (out_none)))) <-> ((!(((out_const5) & (!((out_none) | (out_const_4)))) <-> ((!(((out_none) & (!(out_const_4))) <-> ((out_const_4) & (!(out_none))))) & (!(out_const5))))) & (!((out_const3) | (out_const7)))))) & (!(((((out_const8) | (out_const6)) | (out_const4)) | (out_const_5)) | (out_out)))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "start",
+      "timing": {
+        "type": "Before",
+        "stop": "!((start) -> (out_const_4))"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "out_none",
+      "timing": {
+        "type": "Until",
+        "stop": "start"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "out_const8",
+      "timing": {
+        "type": "Before",
+        "stop": "!(finished_p1dbf)"
+      }
+    },
+    {
+      "fixed": "G((out_const_4) -> (X((wait) R (((wait) -> (out_const_5)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const_5) -> (X((wait) R (((wait) -> (out_const3)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const3) -> (X((wait) R (((wait) -> (out_const4)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const4) -> (X((wait) R (((wait) -> (out_const5)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const5) -> (X((wait) R (((wait) -> (out_const6)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const6) -> (X((wait) R (((wait) -> (out_const7)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const7) -> (X((wait) R (((wait) -> (out_const8)) & ((!(wait)) -> (out_none))))))"
+    },
+    {
+      "fixed": "G((out_const8) -> (X((wait) R ((((wait) -> (((start) R ((start) -> (out_const_4))) & ((out_none) W (start)))) & ((!(wait)) -> (out_none))) & ((wait) <-> (finished_p1dbt))))))"
+    },
+    {
+      "fixed": "G((finished_p1dbt) -> (X((out_const8) R (finished_p1dbf))))"
+    }
+  ],
+  "in_atoms": [
+    "start",
+    "wait"
+  ],
+  "out_atoms": [
+    "finished_finished",
+    "finished_p1dbf",
+    "finished_p1dbt",
+    "out_const3",
+    "out_const4",
+    "out_const5",
+    "out_const6",
+    "out_const7",
+    "out_const8",
+    "out_const_4",
+    "out_const_5",
+    "out_none",
+    "out_out"
+  ]
+}

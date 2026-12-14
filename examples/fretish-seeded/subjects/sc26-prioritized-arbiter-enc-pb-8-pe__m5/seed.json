@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-enc-pb-8-pe",
+  "cluster": "prioritized_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; assumption[0] ;; guarantee[1] ;; guarantee[0]",
+  "edits": "flip-literal,drop-assumption,widen-condition,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"(((true) & (request_2)) & (!(request_1))) & (!(request))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (!(grant))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((request) | (request_1)) | (request_2)\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"(((true) & (!(request_2))) & (request_1)) & (!(request))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"(((true) & (!(request_2))) & (!(request_1))) & (request)\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant)\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"(((true) & (request_2)) & (!(request_1))) & (!(request))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant))\", \"timing\": {\"type\": \"Eventually\"}} ;; (dropped) ;; {\"condition\": \"((true) & (request_1)) & (!(request))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"(((true) & (!(request_2))) & (!(request_1))) & (request_2)\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant)\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/prioritized-arbiter-enc-pb-8-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

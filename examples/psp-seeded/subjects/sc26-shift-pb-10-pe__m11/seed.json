@@ -1,0 +1,15 @@
+{
+  "base": "sc26-shift-pb-10-pe",
+  "cluster": "shift",
+  "source": "syntcomp2026",
+  "slots": "guarantee[9] ;; guarantee[2] ;; guarantee[1]",
+  "edits": "swap-signal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((in_9) <-> (out)) holds. ;; Globally, it is always the case that ((in_2) <-> (out_3)) holds. ;; Globally, it is always the case that ((in_1) <-> (out_2)) holds.",
+  "after": "Globally, it is always the case that ((in_2) <-> (out)) holds. ;; Globally, it is always the case that ((in_2) <-> (!(out_3))) holds. ;; Globally, it is always the case that ((in_1) <-> (out_5)) holds.",
+  "base_path": "examples/syntcomp-real-psp/shift-pb-10-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

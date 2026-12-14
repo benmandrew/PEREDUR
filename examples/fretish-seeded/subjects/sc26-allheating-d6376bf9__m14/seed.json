@@ -1,0 +1,15 @@
+{
+  "base": "sc26-allheating-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1] ;; guarantee[2]",
+  "edits": "flip-literal,swap-signal,bound-eventually",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (!(heating_ctrl_heating_ctrl))) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"gt_outside_temperature_room_temperature\", \"condition-type\": \"continual\", \"response\": \"heating_off\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((!(heating_ctrl_heating_turn_off)) & (!(heating_ctrl_heating_ctrl))) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"gt_outside_temperature_room_temperature\", \"condition-type\": \"continual\", \"response\": \"heating_off\", \"timing\": {\"ticks\": 3, \"type\": \"WithinTicks\"}}",
+  "base_path": "examples/syntcomp-real-fret/allheating-d6376bf9/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

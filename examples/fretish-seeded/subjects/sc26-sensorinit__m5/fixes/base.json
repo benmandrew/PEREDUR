@@ -1,0 +1,99 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((!(((finished_bot) & (!((finished_top) | (finished_finished)))) <-> ((!(((finished_top) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_top))))) & (!(finished_bot))))) & (!(((reg_manager_cmd_reg_manager_cmd) & (!(reg_manager_cmd_no_command))) <-> ((reg_manager_cmd_no_command) & (!(reg_manager_cmd_reg_manager_cmd)))))) & (!(((sensor_type_acc_gyr) & (!((sensor_type_mag) | (sensor_type_sensor_type)))) <-> ((!(((sensor_type_mag) & (!(sensor_type_sensor_type))) <-> ((sensor_type_sensor_type) & (!(sensor_type_mag))))) & (!(sensor_type_acc_gyr)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!(((!(((!(((spi_control_write_cmd_reg_5) & (!(spi_control_write_cmd_reg6))) <-> ((spi_control_write_cmd_reg6) & (!(spi_control_write_cmd_reg_5))))) & (!((spi_control_write_cmd_none) | (spi_control_write_cmd_reg4)))) <-> ((!(((spi_control_write_cmd_none) & (!(spi_control_write_cmd_reg4))) <-> ((spi_control_write_cmd_reg4) & (!(spi_control_write_cmd_none))))) & (!((spi_control_write_cmd_reg_5) | (spi_control_write_cmd_reg6)))))) & (!(((((spi_control_write_cmd_reg7) | (spi_control_write_cmd_reg5)) | (spi_control_write_cmd_reg3)) | (spi_control_write_cmd_reg_4)) | (spi_control_spi_control)))) <-> ((!(((!(((spi_control_write_cmd_reg_4) & (!(spi_control_write_cmd_reg5))) <-> ((spi_control_write_cmd_reg5) & (!(spi_control_write_cmd_reg_4))))) & (!(((spi_control_spi_control) | (spi_control_write_cmd_reg3)) | (spi_control_write_cmd_reg7)))) <-> ((!(((spi_control_write_cmd_reg3) & (!((spi_control_write_cmd_reg7) | (spi_control_spi_control)))) <-> ((!(((spi_control_write_cmd_reg7) & (!(spi_control_spi_control))) <-> ((spi_control_spi_control) & (!(spi_control_write_cmd_reg7))))) & (!(spi_control_write_cmd_reg3))))) & (!((spi_control_write_cmd_reg_4) | (spi_control_write_cmd_reg5)))))) & (!((((spi_control_write_cmd_reg6) | (spi_control_write_cmd_reg4)) | (spi_control_write_cmd_reg_5)) | (spi_control_write_cmd_none)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "(on_start_init) R ((on_start_init) -> (spi_control_write_cmd_reg_4))"
+  },
+  {
+   "fixed": "(spi_control_write_cmd_none) W (on_start_init)"
+  },
+  {
+   "fixed": "(spi_control_write_cmd_reg7) R (finished_bot)"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(((((((spi_control_write_cmd_none) | (spi_control_write_cmd_reg_4)) | (spi_control_write_cmd_reg_5)) | (spi_control_write_cmd_reg3)) | (spi_control_write_cmd_reg4)) | (spi_control_write_cmd_reg5)) | (spi_control_write_cmd_reg6)) | (spi_control_write_cmd_reg7)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg_4) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_write_cmd_reg_5)) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg_5) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_write_cmd_reg3)) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg3) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_write_cmd_reg4)) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg4) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_write_cmd_reg5)) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg5) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_write_cmd_reg6)) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg6) -> (X((spi_finished_spi_response) R (((spi_finished_spi_response) -> (spi_control_write_cmd_reg7)) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))))))"
+  },
+  {
+   "fixed": "G((spi_control_write_cmd_reg7) -> (X((spi_finished_spi_response) R ((((spi_finished_spi_response) -> (((on_start_init) R ((on_start_init) -> (spi_control_write_cmd_reg_4))) & ((spi_control_write_cmd_none) W (on_start_init)))) & ((!(spi_finished_spi_response)) -> (spi_control_write_cmd_none))) & ((spi_finished_spi_response) <-> (finished_top))))))"
+  },
+  {
+   "fixed": "G((finished_top) -> (X((spi_control_write_cmd_reg7) R (finished_bot))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "reg_manager_cmd_no_command",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G(((((spi_control_write_cmd_reg_4) | (spi_control_write_cmd_reg_5)) | (spi_control_write_cmd_reg3)) | (spi_control_write_cmd_reg4)) -> (X((spi_finished_spi_response) R (sensor_type_acc_gyr))))"
+  },
+  {
+   "fixed": "G((((spi_control_write_cmd_reg5) | (spi_control_write_cmd_reg6)) | (spi_control_write_cmd_reg7)) -> (X((spi_finished_spi_response) R (sensor_type_mag))))"
+  }
+ ],
+ "in_atoms": [
+  "spi_finished_spi_response",
+  "on_start_init"
+ ],
+ "out_atoms": [
+  "spi_control_write_cmd_reg7",
+  "spi_control_write_cmd_reg6",
+  "spi_control_write_cmd_reg5",
+  "spi_control_write_cmd_reg4",
+  "spi_control_write_cmd_reg3",
+  "spi_control_write_cmd_reg_5",
+  "spi_control_write_cmd_reg_4",
+  "spi_control_write_cmd_none",
+  "spi_control_spi_control",
+  "sensor_type_mag",
+  "sensor_type_acc_gyr",
+  "sensor_type_sensor_type",
+  "reg_manager_cmd_no_command",
+  "reg_manager_cmd_reg_manager_cmd",
+  "finished_top",
+  "finished_bot",
+  "finished_finished"
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-timer-a50cadd7",
+  "cluster": "tsl_smart_home_jarvis/time",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[2] ;; guarantee[3]",
+  "edits": "swap-signal,swap-signal,conjoin-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((system_start_new_timer_hour_4) & (!(system_start_new_timer_system_start_new_timer))) <-> ((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_hour_4))))) & (!((system_start_new_timer_hour_5) | (system_start_new_timer_min_5_3)))) <-> ((!(((system_start_new_timer_hour_5) & (!(system_start_new_timer_min_5_3))) <-> ((system_start_new_timer_min_5_3) & (!(system_start_new_timer_hour_5))))) & (!((system_start_new_timer_hour_4) | (system_start_new_timer_system_start_new_timer)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"system_start_new_timer_hour_4\", \"condition-type\": \"continual\", \"response\": \"timeout\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"system_start_new_timer_hour_5\", \"condition-type\": \"continual\", \"response\": \"timeout\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_system_start_new_timer))) <-> ((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_hour_4))))) & (!((system_start_new_timer_hour_5) | (system_start_new_timer_min_5_3)))) <-> ((!(((system_start_new_timer_hour_5) & (!(system_start_new_timer_min_5_3))) <-> ((system_start_new_timer_min_5_3) & (!(system_start_new_timer_hour_5))))) & (!((system_start_new_timer_hour_4) | (system_start_new_timer_system_start_new_timer)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"system_start_new_timer_system_start_new_timer\", \"condition-type\": \"continual\", \"response\": \"timeout\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"system_start_new_timer_hour_5\", \"condition-type\": \"continual\", \"response\": \"(timeout) & (system_start_new_timer_hour_5)\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/timer-a50cadd7/spec.json",
+  "stratum": "trivial",
+  "p1": 0.1112,
+  "p2": 0.0942
+}

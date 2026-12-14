@@ -1,0 +1,110 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & ((((!(g_4)) & (!(g_5))) & (true)) | ((((!(g_4)) & (true)) | ((true) & (!(g_5)))) & (!(g_6))))) | (((((!(g_0)) & (!(g_1))) & (((!(g_2)) & (true)) | ((true) & (!(g_3))))) | ((((!(g_0)) & (true)) | ((true) & (!(g_1)))) & ((!(g_2)) & (!(g_3))))) & (((!(g_4)) & (!(g_5))) & (!(g_6))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((!(g_m)) & (g_0))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((g_m) & (g_1))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((g_m) & (g_2))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((g_m) & (g_3))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((g_m) & (g_4))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((g_m) & (g_5))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((g_m) & (g_6))",
+      "scope": "globally"
+    },
+    {
+      "p": "r_0",
+      "pattern": "response",
+      "s": "g_0",
+      "scope": "globally"
+    },
+    {
+      "p": "r_1",
+      "pattern": "response",
+      "s": "g_1",
+      "scope": "globally"
+    },
+    {
+      "p": "r_2",
+      "pattern": "response",
+      "s": "g_2",
+      "scope": "globally"
+    },
+    {
+      "p": "r_3",
+      "pattern": "response",
+      "s": "g_3",
+      "scope": "globally"
+    },
+    {
+      "p": "r_4",
+      "pattern": "response",
+      "s": "g_4",
+      "scope": "globally"
+    },
+    {
+      "p": "r_5",
+      "pattern": "response",
+      "s": "g_5",
+      "scope": "globally"
+    },
+    {
+      "p": "r_6",
+      "pattern": "response",
+      "s": "g_6",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((r_m) -> (X((((((((!(g_0)) & (!(g_1))) & (!(g_2))) & (!(g_3))) & (!(g_4))) & (!(g_5))) & (!(g_6))) U (g_m))))"
+    }
+  ],
+  "in_atoms": [
+    "r_m",
+    "r_0",
+    "r_1",
+    "r_2",
+    "r_3",
+    "r_4",
+    "r_5",
+    "r_6"
+  ],
+  "out_atoms": [
+    "g_m",
+    "g_0",
+    "g_1",
+    "g_2",
+    "g_3",
+    "g_4",
+    "g_5",
+    "g_6"
+  ]
+}

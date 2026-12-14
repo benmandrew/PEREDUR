@@ -1,0 +1,15 @@
+{
+  "base": "sc26-zoo5",
+  "cluster": "tsl_paper/zoo",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; assumption[1] ;; guarantee[0]",
+  "edits": "narrow-field,drop-assumption,narrow-field",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that ((activated_toggle) <-> (counter_button_set_label_counter_button_minus_one)) holds. ;; Globally, it is always the case that (!((clicked_toggle_button) & (clicked_counter_button))) holds. ;; Globally, it is always the case that (!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((counter_button_set_label_counter_button_minus_one) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))) holds.",
+  "after": "Globally, it is always the case that (((activated_toggle) <-> (counter_button_set_label_counter_button_minus_one)) & (!(clicked_counter_button))) holds. ;; (dropped) ;; Globally, it is always the case that ((!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((counter_button_set_label_counter_button_minus_one) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))) & (!(value_inc_value))) holds.",
+  "base_path": "examples/syntcomp-real-psp/zoo5/spec.psp",
+  "stratum": "trivial",
+  "p1": 0.0222,
+  "p2": 0.0104
+}

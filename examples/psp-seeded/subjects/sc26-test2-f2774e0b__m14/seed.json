@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test2-f2774e0b",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; guarantee[5]",
+  "edits": "narrow-field,swap-signal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that ((a_c_5) <-> (c_c3)) holds. ;; Globally, it is always the case that (((in_5) & (in3)) -> ((d_fun_p1db_in_5) | (e_e))) holds.",
+  "after": "Globally, it is always the case that (((a_c_5) <-> (c_c3)) & (!(f_f))) holds. ;; Globally, it is always the case that (((in_5) & (in_5)) -> ((d_fun_p1db_in_5) | (e_e))) holds.",
+  "base_path": "examples/syntcomp-real-psp/test2-f2774e0b/spec.psp",
+  "stratum": "trivial",
+  "p1": 0.0196,
+  "p2": 0.008
+}

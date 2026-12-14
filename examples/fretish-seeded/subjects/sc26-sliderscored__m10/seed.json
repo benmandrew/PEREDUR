@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderscored",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[6] ;; guarantee[3]",
+  "edits": "flip-literal,conjoin-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"left_most_pos\", \"condition-type\": \"continual\", \"response\": \"!(pos_sub_pos_vel)\", \"timing\": {\"stop\": \"right_most_pos\", \"type\": \"Until\"}} ;; {\"condition\": \"left_most_pos\", \"condition-type\": \"continual\", \"response\": \"pos_add_pos_vel\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"!(left_most_pos)\", \"condition-type\": \"continual\", \"response\": \"!(pos_sub_pos_vel)\", \"timing\": {\"stop\": \"right_most_pos\", \"type\": \"Until\"}} ;; {\"condition\": \"left_most_pos\", \"condition-type\": \"continual\", \"response\": \"(pos_add_pos_vel) & (score_score)\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/sliderscored/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

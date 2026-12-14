@@ -1,0 +1,68 @@
+{
+ "assumptions": [
+  {
+   "fixed": "G(((r) & (!(g))) -> (X(r)))"
+  },
+  {
+   "fixed": "G(((!(r)) & (g)) -> (X(!(r))))"
+  },
+  {
+   "pattern": "response",
+   "p": "true",
+   "s": "!((r) & (g))"
+  },
+  {
+   "fixed": "G(((r_1) & (!(g_1))) -> (X(r_1)))"
+  },
+  {
+   "fixed": "G(((!(r_1)) & (g_1)) -> (X(!(r_1))))"
+  },
+  {
+   "pattern": "response",
+   "p": "true",
+   "s": "!((r_1) & (g_1))"
+  },
+  {
+   "fixed": "G(((r_2) & (!(g_2))) -> (X(r_2)))"
+  },
+  {
+   "fixed": "G(((!(r_2)) & (g_2)) -> (X(!(r_2))))"
+  },
+  {
+   "pattern": "response",
+   "p": "true",
+   "s": "!((r_2) & (g_2))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "(((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))"
+  },
+  {
+   "pattern": "response",
+   "p": "r",
+   "s": "g"
+  },
+  {
+   "pattern": "response",
+   "p": "r_1",
+   "s": "g_1"
+  },
+  {
+   "pattern": "response",
+   "p": "r_2",
+   "s": "g_2"
+  }
+ ],
+ "in_atoms": [
+  "r",
+  "r_1",
+  "r_2"
+ ],
+ "out_atoms": [
+  "g",
+  "g_1",
+  "g_2"
+ ]
+}

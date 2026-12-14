@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderdelayed",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[3] ;; guarantee[0] ;; guarantee[0]",
+  "edits": "swap-signal,pattern-step,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that if left_most_pos holds, then pos_add_pos_vel eventually holds. ;; Globally, it is always the case that (!(((pos_add_pos_vel) & (!((score_score) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that (!(((!(pos_add_pos_vel)) & (!((score_score) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds.",
+  "after": "Globally, it is always the case that (!(((pos_add_pos_vel) & (!((score_score) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that if left_most_pos holds, then pos_add_pos_vel holds after at most 1 time units. ;; Globally, it is always the case that (!(((!(pos_add_pos_vel)) & (!((score_score) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that (!(((!(pos_add_pos_vel)) & (!((score_score) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(vel_vel))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/sliderdelayed/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

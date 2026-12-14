@@ -1,0 +1,15 @@
+{
+  "base": "sc26-spireadsdi",
+  "cluster": "tsl_paper/spi",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[0] ;; guarantee[1]",
+  "edits": "flip-literal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((eq_counter_two) | (eq_counter_three)) -> (sdi_high)) holds. ;; Globally, it is always the case that (!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (sdi_sdi)))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))) holds. ;; Globally, it is always the case that (((eq_counter_two) | (!(eq_counter_three))) -> (sdi_high)) holds.",
+  "after": "Globally, it is always the case that (((eq_counter_two) | (!(eq_counter_three))) -> (sdi_high)) holds. ;; Globally, it is always the case that (!(((sdi_high) & (!((sdi_high) | (sdi_sdi)))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))) holds. ;; Globally, it is always the case that (((gte_counter_four) | (!(eq_counter_three))) -> (sdi_high)) holds.",
+  "base_path": "examples/syntcomp-real-psp/spireadsdi/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

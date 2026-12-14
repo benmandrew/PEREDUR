@@ -1,0 +1,68 @@
+{
+  "assumptions": [
+    {
+      "fixed": "G((pos_add_pos_vel) -> (X(!(left_most_pos))))"
+    },
+    {
+      "fixed": "G((pos_sub_pos_vel) -> (X(!(right_most_pos))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((score_zero) & (!((score_add_score_one) | (score_score)))) <-> ((!(((score_add_score_one) & (!(score_score))) <-> ((score_score) & (!(score_add_score_one))))) & (!(score_zero))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((vel_one) & (!((vel_add_vel_one) | (vel_vel)))) <-> ((!(((vel_add_vel_one) & (!(vel_vel))) <-> ((vel_vel) & (!(vel_add_vel_one))))) & (!(vel_one))))"
+    },
+    {
+      "pattern": "response",
+      "p": "left_most_pos",
+      "s": "pos_add_pos_vel"
+    },
+    {
+      "pattern": "response",
+      "p": "right_most_pos",
+      "s": "pos_sub_pos_vel"
+    },
+    {
+      "pattern": "response",
+      "p": "(!(left_most_pos)) & (!(right_most_pos))",
+      "s": "(pos_sub_pos_vel) | (pos_add_pos_vel)"
+    },
+    {
+      "fixed": "G((left_most_pos) -> ((!(pos_sub_pos_vel)) W (right_most_pos)))"
+    },
+    {
+      "fixed": "G((right_most_pos) -> ((!(pos_add_pos_vel)) W (left_most_pos)))"
+    },
+    {
+      "fixed": "G(((X(center_pos)) & (clicked_button)) <-> (X((score_add_score_one) & (vel_add_vel_one))))"
+    },
+    {
+      "fixed": "G(((X(!(center_pos))) & (clicked_button)) <-> (X((score_zero) & (vel_one))))"
+    }
+  ],
+  "in_atoms": [
+    "center_pos",
+    "clicked_button",
+    "left_most_pos",
+    "right_most_pos"
+  ],
+  "out_atoms": [
+    "pos_add_pos_vel",
+    "pos_pos",
+    "pos_sub_pos_vel",
+    "score_add_score_one",
+    "score_score",
+    "score_zero",
+    "vel_add_vel_one",
+    "vel_one",
+    "vel_vel"
+  ]
+}

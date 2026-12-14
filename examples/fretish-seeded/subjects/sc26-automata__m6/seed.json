@@ -1,0 +1,15 @@
+{
+  "base": "sc26-automata",
+  "cluster": "tsl_paper/automata",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[0] ;; guarantee[2]",
+  "edits": "flip-literal,swap-signal,conflict-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"out_none\", \"timing\": {\"stop\": \"start\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((finished_p1dbt) & (!((finished_p1dbf) | (finished_finished)))) <-> ((!(((finished_p1dbf) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_p1dbf))))) & (!(finished_p1dbt))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"start\", \"timing\": {\"stop\": \"!((start) -> (out_const_4))\", \"type\": \"Before\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(out_none)\", \"timing\": {\"stop\": \"start\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((finished_p1dbt) & (!((out_const6) | (finished_finished)))) <-> ((!(((finished_p1dbf) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_p1dbf))))) & (!(finished_p1dbt))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"(start) & (out_none)\", \"timing\": {\"stop\": \"!((start) -> (out_const_4))\", \"type\": \"Before\"}}",
+  "base_path": "examples/syntcomp-real-fret/automata/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

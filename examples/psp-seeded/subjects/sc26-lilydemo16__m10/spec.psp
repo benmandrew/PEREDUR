@@ -1,0 +1,66 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "p": "r_1",
+      "pattern": "response",
+      "s": "a",
+      "scope": "globally"
+    },
+    {
+      "p": "r1",
+      "pattern": "precedence",
+      "s": "a1",
+      "scope": "globally"
+    },
+    {
+      "p": "r",
+      "pattern": "response",
+      "s": "a",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((a_1) & (a1))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((a_1) & (a))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((a1) & (a))",
+      "scope": "globally"
+    },
+    {
+      "p": "a_1",
+      "pattern": "precedence",
+      "s": "r_1",
+      "scope": "globally"
+    },
+    {
+      "p": "a1",
+      "pattern": "precedence",
+      "s": "r1",
+      "scope": "globally"
+    },
+    {
+      "p": "a",
+      "pattern": "precedence",
+      "s": "r",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "r",
+    "r1",
+    "r_1"
+  ],
+  "out_atoms": [
+    "a",
+    "a1",
+    "a_1"
+  ]
+}

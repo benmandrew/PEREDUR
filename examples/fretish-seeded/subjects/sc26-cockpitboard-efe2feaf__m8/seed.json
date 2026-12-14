@@ -1,0 +1,15 @@
+{
+  "base": "sc26-cockpitboard-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/cockpitboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[16] ;; guarantee[7]",
+  "edits": "flip-literal,swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((color_color) & (!((color_whitecolor) | (color_tmpcolor)))) <-> ((!(((color_whitecolor) & (!(color_tmpcolor))) <-> ((color_tmpcolor) & (!(color_whitecolor))))) & (!(color_color))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(eqz_counter) <-> (bxcoord_xcoord)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((bycoord_ycoord) & (!(bycoord_bycoord))) <-> ((bycoord_bycoord) & (!(bycoord_ycoord))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((color_color) & (!((color_whitecolor) | (color_tmpcolor)))) <-> ((!(((color_whitecolor) & (!(color_tmpcolor))) <-> ((color_tmpcolor) & (color_whitecolor)))) & (!(color_color))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(lt_getenemyradius_enemies_dec_counter_tmpdist) <-> (bxcoord_xcoord)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(bycoord_ycoord)) & (!(bycoord_bycoord))) <-> ((bycoord_bycoord) & (!(bycoord_ycoord))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/cockpitboard-efe2feaf/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

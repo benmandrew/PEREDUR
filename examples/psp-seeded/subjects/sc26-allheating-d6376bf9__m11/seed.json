@@ -1,0 +1,15 @@
+{
+  "base": "sc26-allheating-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2]",
+  "edits": "swap-signal,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then heating_off eventually holds. ;; Globally, it is always the case that if window_opened holds, then heating_off eventually holds.",
+  "after": "Globally, it is always the case that if window_opened holds, then heating_off eventually holds. ;; Globally, it is always the case that if window_opened holds, then ((heating_off) & (heating_ctrl_heating_turn_on)) eventually holds.",
+  "base_path": "examples/syntcomp-real-psp/allheating-d6376bf9/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0012
+}

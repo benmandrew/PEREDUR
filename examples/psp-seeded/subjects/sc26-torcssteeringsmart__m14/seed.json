@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssteeringsmart",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[2]",
+  "edits": "swap-signal,pattern-step",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((x_x) & (!(x_turning))) <-> ((x_turning) & (!(x_x))))) holds. ;; Globally, it is always the case that if x_turning holds, then (!(clear_road_track)) previously held.",
+  "after": "Globally, it is always the case that (!(((x_x) & (!(x_turning))) <-> ((x_x) & (!(x_x))))) holds. ;; Globally, it is always the case that if x_turning holds, then (!(clear_road_track)) holds for at least 1 time units.",
+  "base_path": "examples/syntcomp-real-psp/torcssteeringsmart/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

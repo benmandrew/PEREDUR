@@ -1,0 +1,15 @@
+{
+  "base": "sc26-cockpitboard-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/cockpitboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[11] ;; guarantee[7] ;; guarantee[6] ;; guarantee[17]",
+  "edits": "swap-signal,narrow-field,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (tmpcolor_getenemycolor_enemies_dec_counter)) holds. ;; Globally, it is always the case that (!(((bycoord_ycoord) & (!(bycoord_bycoord))) <-> ((bycoord_bycoord) & (!(bycoord_ycoord))))) holds. ;; Globally, it is always the case that (!(((bxcoord_xcoord) & (!(bxcoord_bxcoord))) <-> ((bxcoord_bxcoord) & (!(bxcoord_xcoord))))) holds. ;; Globally, it is always the case that ((eqz_counter) <-> (bycoord_ycoord)) holds.",
+  "after": "Globally, it is always the case that ((((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (color_color)) holds. ;; Globally, it is always the case that ((!(((bycoord_ycoord) & (!(bycoord_bycoord))) <-> ((bycoord_bycoord) & (!(bycoord_ycoord))))) & (tmpcolor_tmpcolor)) holds. ;; Globally, it is always the case that (!(((bxcoord_xcoord) & (!(bxcoord_bxcoord))) <-> ((!(bxcoord_bxcoord)) & (!(bxcoord_xcoord))))) holds. ;; Globally, it is always the case that ((!(eqz_counter)) <-> (bycoord_ycoord)) holds.",
+  "base_path": "examples/syntcomp-real-psp/cockpitboard-efe2feaf/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-simple-arbiter-enc-pb-8-pe",
+  "cluster": "simple_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[2]",
+  "edits": "narrow-field,pattern-swap",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if ((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))) eventually holds. ;; Globally, it is always the case that if ((((true) & (!(request_2))) & (request_1)) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0))) eventually holds.",
+  "after": "Globally, it is always the case that if ((((true) & (!(request_2))) & (!(request_1))) & (!(request_0))) holds, then ((((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))) & (!(request_0))) eventually holds. ;; Globally, it is always the case that if ((((true) & (!(request_2))) & (request_1)) & (!(request_0))) holds, then (((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0))) previously held.",
+  "base_path": "examples/syntcomp-real-psp/simple-arbiter-enc-pb-8-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

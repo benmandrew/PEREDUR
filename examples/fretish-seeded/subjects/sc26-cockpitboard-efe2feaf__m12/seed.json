@@ -1,0 +1,15 @@
+{
+  "base": "sc26-cockpitboard-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/cockpitboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[8] ;; guarantee[11] ;; guarantee[9] ;; guarantee[17]",
+  "edits": "flip-literal,swap-signal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"counter_incmod_counter_inc_enemycount\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (tmpcolor_getenemycolor_enemies_dec_counter)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(eqz_counter) <-> (xcoord_inc_coord_xcoord)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(eqz_counter) <-> (bycoord_ycoord)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(counter_incmod_counter_inc_enemycount)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(eqz_counter)) & (eqz_counter)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (tmpcolor_getenemycolor_enemies_dec_counter)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(eqz_counter) <-> (ycoord_inc_coord_ycoord)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(eqz_counter) <-> (counter_counter)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/cockpitboard-efe2feaf/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-load-balancer-pb-3-pe",
+  "cluster": "load_balancer",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; guarantee[5] ;; guarantee[8]",
+  "edits": "flip-literal,flip-literal,pattern-swap",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((request_0) -> (grant_1)) holds. ;; Globally, it is always the case that ((request_0) -> (grant_2)) holds. ;; Globally, it is always the case that if true holds, then ((!(request_1)) | (grant_1)) eventually holds.",
+  "after": "Globally, it is always the case that ((request_0) -> (!(grant_1))) holds. ;; Globally, it is always the case that ((request_0) -> (!(grant_2))) holds. ;; Globally, it is always the case that if true holds, then ((!(request_1)) | (grant_1)) previously held.",
+  "base_path": "examples/syntcomp-real-psp/load-balancer-pb-3-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

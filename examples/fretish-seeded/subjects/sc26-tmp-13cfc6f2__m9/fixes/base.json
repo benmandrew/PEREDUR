@@ -1,0 +1,179 @@
+{
+ "assumptions": [
+  {
+   "condition": "light_ctrl_do_turn_on",
+   "condition-type": "continual",
+   "response": "is_on_light_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "light_ctrl_do_turn_off",
+   "condition-type": "continual",
+   "response": "is_off_light_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(light_ctrl_light_ctrl) & (is_on_light_input)",
+   "condition-type": "continual",
+   "response": "is_on_light_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(light_ctrl_light_ctrl) & (!(is_on_light_input))",
+   "condition-type": "continual",
+   "response": "!(is_on_light_input)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(light_ctrl_light_ctrl) & (is_off_light_input)",
+   "condition-type": "continual",
+   "response": "is_off_light_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(light_ctrl_light_ctrl) & (!(is_off_light_input))",
+   "condition-type": "continual",
+   "response": "!(is_off_light_input)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((is_on_light_input) & (is_off_light_input))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((G(F((shutter_ctrl_do_close) & ((!((shutter_ctrl_do_open) | (shutter_ctrl_do_stop))) W (is_closed_shutter_input))))) -> (F(is_closed_shutter_input)))"
+  },
+  {
+   "fixed": "G((G(F((shutter_ctrl_do_open) & ((!((shutter_ctrl_do_close) | (shutter_ctrl_do_stop))) W (is_open_shutter_input))))) -> (F(is_open_shutter_input)))"
+  },
+  {
+   "condition": "(shutter_ctrl_do_stop) & (is_open_shutter_input)",
+   "condition-type": "continual",
+   "response": "is_open_shutter_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_do_stop) & (!(is_open_shutter_input))",
+   "condition-type": "continual",
+   "response": "!(is_open_shutter_input)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_do_stop) & (is_closed_shutter_input)",
+   "condition-type": "continual",
+   "response": "is_closed_shutter_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_do_stop) & (!(is_closed_shutter_input))",
+   "condition-type": "continual",
+   "response": "!(is_closed_shutter_input)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_shutter_ctrl) & (is_open_shutter_input)",
+   "condition-type": "continual",
+   "response": "is_open_shutter_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_shutter_ctrl) & (!(is_open_shutter_input))",
+   "condition-type": "continual",
+   "response": "!(is_open_shutter_input)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_shutter_ctrl) & (is_closed_shutter_input)",
+   "condition-type": "continual",
+   "response": "is_closed_shutter_input",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "(shutter_ctrl_shutter_ctrl) & (!(is_closed_shutter_input))",
+   "condition-type": "continual",
+   "response": "!(is_closed_shutter_input)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "!((is_open_shutter_input) & (is_closed_shutter_input))",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(((light_ctrl_do_turn_on) & (!((light_ctrl_do_turn_off) | (light_ctrl_light_ctrl)))) <-> ((!(((light_ctrl_do_turn_off) & (!(light_ctrl_light_ctrl))) <-> ((light_ctrl_light_ctrl) & (!(light_ctrl_do_turn_off))))) & (!(light_ctrl_do_turn_on))))) & (!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (!(shutter_ctrl_do_stop))))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl))))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "env_outside_is_bright",
+   "condition-type": "continual",
+   "response": "!(is_on_light_input)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "fixed": "G((user_is_sleeping) -> (F((is_closed_shutter_input) W (!(user_is_sleeping)))))"
+  },
+  {
+   "fixed": "G(((env_outside_is_bright) & (!(user_is_sleeping))) -> (F((is_open_shutter_input) W (!((env_outside_is_bright) & (!(user_is_sleeping)))))))"
+  }
+ ],
+ "in_atoms": [
+  "is_open_shutter_input",
+  "is_closed_shutter_input",
+  "is_off_light_input",
+  "is_on_light_input",
+  "user_is_sleeping",
+  "env_outside_is_bright"
+ ],
+ "out_atoms": [
+  "shutter_ctrl_do_stop",
+  "shutter_ctrl_do_open",
+  "shutter_ctrl_do_close",
+  "shutter_ctrl_shutter_ctrl",
+  "light_ctrl_do_turn_off",
+  "light_ctrl_do_turn_on",
+  "light_ctrl_light_ctrl"
+ ]
+}

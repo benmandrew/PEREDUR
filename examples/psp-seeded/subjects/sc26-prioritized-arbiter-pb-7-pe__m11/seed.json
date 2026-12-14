@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-pb-7-pe",
+  "cluster": "prioritized_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; guarantee[4] ;; guarantee[10] ;; guarantee[4]",
+  "edits": "swap-signal,flip-literal,pattern-step,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!((g_m) & (g_3))) holds. ;; Globally, it is always the case that (!((g_4) & (g_3))) holds. ;; Globally, it is always the case that if r_2 holds, then g_2 eventually holds. ;; Globally, it is always the case that (!((g_4) & (!(g_3)))) holds.",
+  "after": "Globally, it is always the case that (!((g_4) & (g_3))) holds. ;; Globally, it is always the case that (!((g_4) & (!(g_3)))) holds. ;; Globally, it is always the case that if r_2 holds, then g_2 holds after at most 1 time units. ;; Globally, it is always the case that (!((g_4) & (!(g_m)))) holds.",
+  "base_path": "examples/syntcomp-real-psp/prioritized-arbiter-pb-7-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

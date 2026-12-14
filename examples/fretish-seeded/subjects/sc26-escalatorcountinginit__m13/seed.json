@@ -1,0 +1,15 @@
+{
+  "base": "sc26-escalatorcountinginit",
+  "cluster": "tsl_paper/escalator",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[1]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((users_dec_users) & (!(users_users))) <-> ((users_users) & (!(users_dec_users))))) & (!((users_inc_users) | (users_reset_to_zero)))) <-> ((!(((users_inc_users) & (!(users_reset_to_zero))) <-> ((users_reset_to_zero) & (!(users_inc_users))))) & (!((users_dec_users) | (users_users)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((users_dec_users) & (!(steps_stop))) <-> ((users_users) & (!(users_dec_users))))) & (!((users_inc_users) | (users_reset_to_zero)))) <-> ((!(((users_inc_users) & (!(users_reset_to_zero))) <-> ((users_reset_to_zero) & (!(users_inc_users))))) & (!((users_dec_users) | (users_users)))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((users_dec_users) & (!(steps_stop))) <-> ((users_users) & (!(users_dec_users))))) & (!((users_inc_users) | (users_reset_to_zero)))) <-> ((!(((users_inc_users) & (!(users_reset_to_zero))) <-> ((users_reset_to_zero) & (!(users_inc_users))))) & (!((users_dec_users) | (users_users)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((users_dec_users) & (!(steps_stop))) <-> ((users_users) & (!(users_dec_users))))) & (!((users_inc_users) | (users_reset_to_zero)))) <-> ((!(((!(users_inc_users)) & (!(users_reset_to_zero))) <-> ((users_reset_to_zero) & (!(users_inc_users))))) & (!((users_dec_users) | (users_users)))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/escalatorcountinginit/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

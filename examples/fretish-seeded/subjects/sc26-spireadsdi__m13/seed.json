@@ -1,0 +1,15 @@
+{
+  "base": "sc26-spireadsdi",
+  "cluster": "tsl_paper/spi",
+  "source": "syntcomp2026",
+  "slots": "assumption[1] ;; assumption[0] ;; guarantee[0]",
+  "edits": "drop-assumption,drop-assumption,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((gte_counter_four) & (eq_counter_three))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((gte_counter_four) & (eq_counter_two))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (sdi_sdi)))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "(dropped) ;; (dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (!(sdi_sdi))))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/spireadsdi/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

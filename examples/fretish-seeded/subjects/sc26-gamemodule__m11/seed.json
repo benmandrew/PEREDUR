@@ -1,0 +1,15 @@
+{
+  "base": "sc26-gamemodule",
+  "cluster": "tsl_paper/game",
+  "source": "syntcomp2026",
+  "slots": "assumption[2] ;; guarantee[1] ;; guarantee[2]",
+  "edits": "drop-assumption,widen-condition,widen-condition",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((iscockpitmode_gamemode) & (isscoremode_gamemode))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"on_gameover\", \"condition-type\": \"continual\", \"response\": \"outpoint_scoreboardpoint\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"!(on_gameover)\", \"condition-type\": \"continual\", \"response\": \"(((isscoremode_gamemode) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (outpoint_radarboardpoint))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "(dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"outpoint_scoreboardpoint\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((isscoremode_gamemode) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (outpoint_radarboardpoint))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/gamemodule/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,69 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "!(decide)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "hready",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "!(ready2)",
+   "condition-type": "continual",
+   "response": "!(decide)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  }
+ ],
+ "guarantees": [
+  {
+   "fixed": "G((decide) -> (X(X((((burst4) & (locked)) -> ((!(ready2)) U (((hready) & (!(ready2))) & (X((!(ready2)) U (((hready) & (!(ready2))) & (X((!(ready2)) U (((hready) & (!(ready2))) & (X((!(ready2)) U (((hready) & (!(ready2))) & (X(ready2)))))))))))))) & ((!((burst4) & (locked))) -> (ready2))))))"
+  },
+  {
+   "condition": "ready2",
+   "condition-type": "continual",
+   "response": "(!(decide)) -> (ready2)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "ready2",
+   "condition-type": "continual",
+   "response": "(decide) -> (!(ready2))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "fixed": "G((ready2) -> (X((decide) -> (X(!(ready2))))))"
+  },
+  {
+   "condition": "true",
+   "condition-type": "trigger",
+   "response": "ready2",
+   "timing": {
+    "type": "Immediately"
+   }
+  }
+ ],
+ "in_atoms": [
+  "decide",
+  "locked",
+  "hready",
+  "burst4"
+ ],
+ "out_atoms": [
+  "ready2"
+ ]
+}

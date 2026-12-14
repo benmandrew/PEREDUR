@@ -1,0 +1,15 @@
+{
+  "base": "sc26-windowmin-a5f99bc6",
+  "cluster": "tsl_smart_home_jarvis/window",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[1] ;; guarantee[1] ;; guarantee[0]",
+  "edits": "swap-signal,flip-literal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl))))) holds. ;; Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((room_heating_ctrl_turn_on) & (!(music_ctrl_music_ctrl))))) holds. ;; Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((room_heating_ctrl_turn_on) & (music_ctrl_music_ctrl)))) holds. ;; Globally, it is always the case that (!(((room_heating_ctrl_turn_off) & (!((room_heating_ctrl_turn_on) | (room_heating_ctrl_room_heating_ctrl)))) <-> ((!(((room_heating_ctrl_turn_on) & (!(room_heating_ctrl_room_heating_ctrl))) <-> ((room_heating_ctrl_room_heating_ctrl) & (!(room_heating_ctrl_turn_on))))) & (!(room_heating_ctrl_turn_off))))) holds.",
+  "after": "Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((room_heating_ctrl_turn_on) & (!(music_ctrl_music_ctrl))))) holds. ;; Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((room_heating_ctrl_turn_on) & (music_ctrl_music_ctrl)))) holds. ;; Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((room_heating_ctrl_turn_on) & (room_heating_ctrl_room_heating_ctrl)))) holds. ;; Globally, it is always the case that (!(((room_heating_ctrl_turn_off) & (!((room_heating_ctrl_turn_on) | (room_heating_ctrl_room_heating_ctrl)))) <-> ((!(((room_heating_ctrl_turn_on) & (!(room_heating_ctrl_room_heating_ctrl))) <-> ((room_heating_ctrl_room_heating_ctrl) & (!(room_heating_ctrl_turn_on))))) & (!(music_ctrl_music_ctrl))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/windowmin-a5f99bc6/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

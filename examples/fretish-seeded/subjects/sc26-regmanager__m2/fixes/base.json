@@ -1,0 +1,83 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((reg_data_zero) & (!((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) | (reg_data_reg_data)))) <-> ((!(((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) & (!(reg_data_reg_data))) <-> ((reg_data_reg_data) & (!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer))))) & (!(reg_data_zero))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!(((reg_type_regnone) & (!((reg_type_extract_reg_reg_manager_cmd) | (reg_type_reg_type)))) <-> ((!(((reg_type_extract_reg_reg_manager_cmd) & (!(reg_type_reg_type))) <-> ((reg_type_reg_type) & (!(reg_type_extract_reg_reg_manager_cmd))))) & (!(reg_type_regnone))))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "(firsthalf_reg_manager_cmd) <-> (buffer_extract_dat_reg_manager_cmd)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "secondhalf_reg_manager_cmd",
+      "condition-type": "continual",
+      "response": "reg_type_extract_reg_reg_manager_cmd",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!(secondhalf_reg_manager_cmd)",
+      "condition-type": "continual",
+      "response": "reg_type_regnone",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "secondhalf_reg_manager_cmd",
+      "condition-type": "continual",
+      "response": "reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "!(secondhalf_reg_manager_cmd)",
+      "condition-type": "continual",
+      "response": "reg_data_zero",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "firsthalf_reg_manager_cmd",
+    "secondhalf_reg_manager_cmd"
+  ],
+  "out_atoms": [
+    "buffer_buffer",
+    "buffer_extract_dat_reg_manager_cmd",
+    "reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer",
+    "reg_data_reg_data",
+    "reg_data_zero",
+    "reg_type_extract_reg_reg_manager_cmd",
+    "reg_type_reg_type",
+    "reg_type_regnone"
+  ]
+}

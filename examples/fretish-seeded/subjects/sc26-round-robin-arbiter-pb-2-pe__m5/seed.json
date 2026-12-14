@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-2-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "assumption[2] ;; guarantee[0]",
+  "edits": "drop-assumption,drop-disjunct",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((r) & (g))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((!(g)) & (true)) | ((true) & (!(g_1)))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "(dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(true) & (!(g_1))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/round-robin-arbiter-pb-2-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0008,
+  "p2": 0.0012
+}

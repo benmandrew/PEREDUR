@@ -1,0 +1,15 @@
+{
+  "base": "sc26-cockpitboard-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/cockpitboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[11] ;; guarantee[4] ;; guarantee[13] ;; guarantee[9]",
+  "edits": "swap-signal,swap-signal,narrow-field,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (tmpcolor_getenemycolor_enemies_dec_counter)) holds. ;; Globally, it is always the case that (!(((tmpcolor_blackcolor) & (!((tmpcolor_getenemycolor_enemies_dec_counter) | (tmpcolor_tmpcolor)))) <-> ((!(((tmpcolor_getenemycolor_enemies_dec_counter) & (!(tmpcolor_tmpcolor))) <-> ((tmpcolor_tmpcolor) & (!(tmpcolor_getenemycolor_enemies_dec_counter))))) & (!(tmpcolor_blackcolor))))) holds. ;; Globally, it is always the case that ((eqz_counter) <-> ((color_tmpcolor) | (color_whitecolor))) holds. ;; Globally, it is always the case that ((eqz_counter) <-> (xcoord_inc_coord_xcoord)) holds.",
+  "after": "Globally, it is always the case that ((((!(eqz_counter)) & (lt_getenemyradius_enemies_dec_counter_tmpdist)) & (hitcoord_xcoord_ycoord_getenemyradius_enemies_dec_counter_getenemyangle_enemies_dec_counter_rotation)) <-> (xcoord_inc_coord_xcoord)) holds. ;; Globally, it is always the case that (!(((tmpcolor_blackcolor) & (!((tmpcolor_getenemycolor_enemies_dec_counter) | (tmpcolor_tmpcolor)))) <-> ((!(((tmpcolor_getenemycolor_enemies_dec_counter) & (!(tmpcolor_tmpcolor))) <-> ((counter_counter) & (!(tmpcolor_getenemycolor_enemies_dec_counter))))) & (!(tmpcolor_blackcolor))))) holds. ;; Globally, it is always the case that (((eqz_counter) <-> ((color_tmpcolor) | (color_whitecolor))) & (tmpdist_getenemyradius_enemies_dec_counter)) holds. ;; Globally, it is always the case that ((eq_xcoord_hairlinex) <-> (xcoord_inc_coord_xcoord)) holds.",
+  "base_path": "examples/syntcomp-real-psp/cockpitboard-efe2feaf/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

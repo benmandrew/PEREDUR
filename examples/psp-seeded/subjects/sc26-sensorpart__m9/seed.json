@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sensorpart",
+  "cluster": "tsl_paper/sensor",
+  "source": "syntcomp2026",
+  "slots": "guarantee[14] ;; guarantee[4]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((spi_control_read_cmd_reg3) <-> (reg_manager_cmd_set_register_module_type_one_spi_response)) holds. ;; Globally, it is always the case that (((((((spi_control_read_cmd_none) | (spi_control_read_cmd_reg_4)) | (spi_control_read_cmd_reg_5)) | (spi_control_read_cmd_reg3)) | (spi_control_read_cmd_reg4)) | (spi_control_read_cmd_reg5)) | (spi_control_read_cmd_reg6)) holds.",
+  "after": "Globally, it is always the case that ((spi_control_read_cmd_reg3) <-> (spi_control_read_cmd_reg_5)) holds. ;; Globally, it is always the case that (((((((spi_control_read_cmd_none) | (spi_control_read_cmd_reg_4)) | (spi_control_read_cmd_reg_5)) | (spi_control_read_cmd_reg3)) | (spi_control_read_cmd_reg4)) | (spi_control_read_cmd_reg5)) | (finished_top)) holds.",
+  "base_path": "examples/syntcomp-real-psp/sensorpart/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

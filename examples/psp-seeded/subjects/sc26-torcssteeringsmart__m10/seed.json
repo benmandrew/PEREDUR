@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssteeringsmart",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[2] ;; guarantee[0] ;; guarantee[0]",
+  "edits": "swap-signal,scope-swap,narrow-field,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((!(((steer_straighten_angle) & (!(steer_steer))) <-> ((steer_steer) & (!(steer_straighten_angle))))) & (!((steer_turn_mod_track) | (steer_steer_side_track)))) <-> ((!(((steer_turn_mod_track) & (!(steer_steer_side_track))) <-> ((steer_steer_side_track) & (!(steer_turn_mod_track))))) & (!((steer_straighten_angle) | (steer_steer)))))) holds. ;; Globally, it is always the case that if x_turning holds, then (!(clear_road_track)) previously held. ;; Globally, it is always the case that (!(((!(((steer_straighten_angle) & (!(steer_steer))) <-> ((steer_steer_side_track) & (!(steer_straighten_angle))))) & (!((steer_turn_mod_track) | (steer_steer_side_track)))) <-> ((!(((steer_turn_mod_track) & (!(steer_steer_side_track))) <-> ((steer_steer_side_track) & (!(steer_turn_mod_track))))) & (!((steer_straighten_angle) | (steer_steer)))))) holds. ;; Globally, it is always the case that ((!(((!(((steer_straighten_angle) & (!(steer_steer))) <-> ((steer_steer_side_track) & (!(steer_straighten_angle))))) & (!((steer_turn_mod_track) | (steer_steer_side_track)))) <-> ((!(((steer_turn_mod_track) & (!(steer_steer_side_track))) <-> ((steer_steer_side_track) & (!(steer_turn_mod_track))))) & (!((steer_straighten_angle) | (steer_steer)))))) & (!(x_turning))) holds.",
+  "after": "Globally, it is always the case that (!(((!(((steer_straighten_angle) & (!(steer_steer))) <-> ((steer_steer_side_track) & (!(steer_straighten_angle))))) & (!((steer_turn_mod_track) | (steer_steer_side_track)))) <-> ((!(((steer_turn_mod_track) & (!(steer_steer_side_track))) <-> ((steer_steer_side_track) & (!(steer_turn_mod_track))))) & (!((steer_straighten_angle) | (steer_steer)))))) holds. ;; After close_to_bend_track, it is always the case that if x_turning holds, then (!(clear_road_track)) previously held. ;; Globally, it is always the case that ((!(((!(((steer_straighten_angle) & (!(steer_steer))) <-> ((steer_steer_side_track) & (!(steer_straighten_angle))))) & (!((steer_turn_mod_track) | (steer_steer_side_track)))) <-> ((!(((steer_turn_mod_track) & (!(steer_steer_side_track))) <-> ((steer_steer_side_track) & (!(steer_turn_mod_track))))) & (!((steer_straighten_angle) | (steer_steer)))))) & (!(x_turning))) holds. ;; Globally, it is always the case that ((!(((!(((steer_turn_mod_track) & (!(steer_steer))) <-> ((steer_steer_side_track) & (!(steer_straighten_angle))))) & (!((steer_turn_mod_track) | (steer_steer_side_track)))) <-> ((!(((steer_turn_mod_track) & (!(steer_steer_side_track))) <-> ((steer_steer_side_track) & (!(steer_turn_mod_track))))) & (!((steer_straighten_angle) | (steer_steer)))))) & (!(x_turning))) holds.",
+  "base_path": "examples/syntcomp-real-psp/torcssteeringsmart/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

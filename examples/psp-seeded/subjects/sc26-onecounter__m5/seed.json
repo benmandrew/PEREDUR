@@ -1,0 +1,15 @@
+{
+  "base": "sc26-onecounter",
+  "cluster": "tsl_paper/onecounter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[6] ;; guarantee[2] ;; guarantee[3]",
+  "edits": "swap-signal,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((button_pressed_down) <-> (counter_dec_counter)) holds. ;; Globally, it is always the case that (!(((counter_dec_counter) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))) holds. ;; Globally, it is always the case that ((((in_range_inc_inc_counter) & (in_range_dec_inc_counter)) & (in_range_inc_counter)) -> (button_up_enable)) holds.",
+  "after": "Globally, it is always the case that ((button_pressed_down) <-> (counter_counter)) holds. ;; Globally, it is always the case that (!(((!(counter_dec_counter)) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))) holds. ;; Globally, it is always the case that ((((in_range_inc_inc_counter) & (in_range_dec_inc_counter)) & (in_range_inc_counter)) -> (!(button_up_enable))) holds.",
+  "base_path": "examples/syntcomp-real-psp/onecounter/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

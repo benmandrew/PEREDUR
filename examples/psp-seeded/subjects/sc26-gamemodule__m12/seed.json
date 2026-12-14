@@ -1,0 +1,15 @@
+{
+  "base": "sc26-gamemodule",
+  "cluster": "tsl_paper/game",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[1] ;; guarantee[1] ;; guarantee[2]",
+  "edits": "flip-literal,flip-literal,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((!(on_gameover)) -> ((((isscoremode_gamemode) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (outpoint_radarboardpoint))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint)))) holds. ;; Globally, it is always the case that ((on_gameover) -> (outpoint_scoreboardpoint)) holds. ;; Globally, it is always the case that ((on_gameover) -> (!(outpoint_scoreboardpoint))) holds. ;; Globally, it is always the case that ((!(on_gameover)) -> ((((isscoremode_gamemode) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (!(outpoint_radarboardpoint)))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint)))) holds.",
+  "after": "Globally, it is always the case that ((!(on_gameover)) -> ((((isscoremode_gamemode) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (!(outpoint_radarboardpoint)))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint)))) holds. ;; Globally, it is always the case that ((on_gameover) -> (!(outpoint_scoreboardpoint))) holds. ;; Globally, it is always the case that ((on_gameover) -> (outpoint_scoreboardpoint)) holds. ;; Globally, it is always the case that ((!(on_gameover)) -> ((((!(isscoremode_gamemode)) -> (outpoint_scoreboardpoint)) & ((isradarmode_gamemode) -> (!(outpoint_radarboardpoint)))) & ((iscockpitmode_gamemode) -> (outpoint_cockpitboardpoint)))) holds.",
+  "base_path": "examples/syntcomp-real-psp/gamemodule/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

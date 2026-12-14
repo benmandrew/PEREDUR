@@ -1,0 +1,15 @@
+{
+  "base": "sc26-core-solved-974f4a68",
+  "cluster": "tsl_smart_home_jarvis/core",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[1] ;; guarantee[1]",
+  "edits": "flip-literal,conjoin-output,conjoin-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((shades_intend_open) & (!((shades_intend_closed) | (shades_intend_shades_intend)))) <-> ((!(((shades_intend_closed) & (!(shades_intend_shades_intend))) <-> ((shades_intend_shades_intend) & (!(shades_intend_closed))))) & (!(shades_intend_open))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(roomlight_intend_roomlight_intend))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(roomlight_intend_roomlight_intend))))) & (shades_intend_closed)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((shades_intend_open) & (!((shades_intend_closed) | (shades_intend_shades_intend)))) <-> ((!(((shades_intend_closed) & (!(shades_intend_shades_intend))) <-> ((shades_intend_shades_intend) & (shades_intend_closed)))) & (!(shades_intend_open))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(roomlight_intend_roomlight_intend))))) & (shades_intend_closed)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((!(((roomlight_intend_roomlight_intend) & (!(roomlight_intend_off))) <-> ((roomlight_intend_off) & (!(roomlight_intend_roomlight_intend))))) & (shades_intend_closed)) & (timer_4_start_new_timer_timer_4_start_new_timer)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/core-solved-974f4a68/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,71 @@
+{
+  "assumptions": [
+    {
+      "p": "true",
+      "pattern": "response",
+      "s": "((request) | (request_1)) | (request_2)",
+      "scope": "globally"
+    }
+  ],
+  "guarantees": [
+    {
+      "p": "(((true) & (!(request_2))) & (!(request_1))) & (request)",
+      "pattern": "response",
+      "s": "((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant)",
+      "scope": "globally"
+    },
+    {
+      "p": "(((true) & (!(request_2))) & (request_1)) & (!(request))",
+      "pattern": "response",
+      "s": "((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant))",
+      "scope": "globally"
+    },
+    {
+      "p": "(((true) & (!(request_2))) & (request_1)) & (request)",
+      "pattern": "response",
+      "s": "(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (grant)) & (request)",
+      "scope": "globally"
+    },
+    {
+      "p": "(((true) & (request_2)) & (!(request_1))) & (!(request))",
+      "pattern": "precedence",
+      "s": "((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (!(grant))",
+      "scope": "globally"
+    },
+    {
+      "p": "(((true) & (request_2)) & (!(request_1))) & (request)",
+      "pattern": "response",
+      "s": "((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant)",
+      "scope": "globally"
+    },
+    {
+      "p": "(((true) & (request_2)) & (request_1)) & (!(request))",
+      "pattern": "response",
+      "s": "((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (!(grant))",
+      "scope": "globally"
+    },
+    {
+      "p": "(((true) & (request_2)) & (request_1)) & (request)",
+      "pattern": "response",
+      "s": "((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (grant)",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G(G(((((true) & (!(request_2))) & (!(request_1))) & (!(request))) -> (X((((((((!(((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant))) & (!(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant))))) & (!(((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (grant)))) & (!(((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (!(grant))))) & (!(((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant)))) & (!(((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (!(grant))))) & (!(((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (grant)))) U (((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant)))))))"
+    },
+    {
+      "fixed": "G(F((((grant) <-> (X(grant))) & ((grant_1) <-> (X(grant_1)))) & ((grant_2) <-> (X(grant_2)))))"
+    }
+  ],
+  "in_atoms": [
+    "request",
+    "request_1",
+    "request_2"
+  ],
+  "out_atoms": [
+    "grant",
+    "grant_1",
+    "grant_2",
+    "grant_3"
+  ]
+}

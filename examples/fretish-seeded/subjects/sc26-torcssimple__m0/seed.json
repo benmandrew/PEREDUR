@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssimple",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "assumption[1] ;; guarantee[7] ;; guarantee[4] ;; guarantee[1]",
+  "edits": "drop-assumption,swap-signal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((gt_rpm_con55_3_3) & (lt_rpm_con3_3_3_3))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"lt_rpm_con3_3_3_3\", \"condition-type\": \"continual\", \"response\": \"gear_max_con_4_sub_gear_con_4\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"lt_speed_sub_target_speed_multp_abs_steer_con_4888\", \"condition-type\": \"continual\", \"response\": \"accel_con_3p8\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((gear_max_con_4_sub_gear_con_4) & (!((gear_min_con6_add_gear_con_4) | (gear_gear)))) <-> ((!(((gear_min_con6_add_gear_con_4) & (!(gear_gear))) <-> ((gear_gear) & (!(gear_min_con6_add_gear_con_4))))) & (!(gear_max_con_4_sub_gear_con_4))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "(dropped) ;; {\"condition\": \"lt_rpm_con3_3_3_3\", \"condition-type\": \"continual\", \"response\": \"accel_accel\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"lt_rpm_con3_3_3_3\", \"condition-type\": \"continual\", \"response\": \"accel_con_3p8\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((gear_max_con_4_sub_gear_con_4) & (!((gear_min_con6_add_gear_con_4) | (gear_gear)))) <-> ((!(((gear_min_con6_add_gear_con_4) & (!(gear_gear))) <-> ((gear_gear) & (!(gear_min_con6_add_gear_con_4))))) & (!(gear_gear))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/torcssimple/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

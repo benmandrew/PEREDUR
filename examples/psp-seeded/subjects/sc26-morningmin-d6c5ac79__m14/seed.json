@@ -1,0 +1,15 @@
+{
+  "base": "sc26-morningmin-d6c5ac79",
+  "cluster": "tsl_smart_home_jarvis/morning",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[4] ;; guarantee[1]",
+  "edits": "swap-signal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((radio_ctrl_radio_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))) holds. ;; Globally, it is always the case that (!(((tv_ctrl_tv_ctrl) & (!(tv_ctrl_turn_on))) <-> ((tv_ctrl_turn_on) & (!(tv_ctrl_tv_ctrl))))) holds. ;; Globally, it is always the case that (!(((system_start_new_timer_hour_5) & (!((system_start_new_timer_min_5_3) | (system_start_new_timer_system_start_new_timer)))) <-> ((!(((system_start_new_timer_min_5_3) & (!(system_start_new_timer_system_start_new_timer))) <-> ((system_start_new_timer_system_start_new_timer) & (!(system_start_new_timer_min_5_3))))) & (!(system_start_new_timer_hour_5))))) holds.",
+  "after": "Globally, it is always the case that (!(((radio_ctrl_radio_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(cm_ctrl_make_coffee))))) holds. ;; Globally, it is always the case that (!(((tv_ctrl_tv_ctrl) & (!(tv_ctrl_turn_on))) <-> ((cm_ctrl_make_coffee) & (!(tv_ctrl_tv_ctrl))))) holds. ;; Globally, it is always the case that (!(((system_start_new_timer_hour_5) & (!((system_start_new_timer_min_5_3) | (system_start_new_timer_system_start_new_timer)))) <-> ((!(((system_start_new_timer_min_5_3) & (!(system_start_new_timer_system_start_new_timer))) <-> ((cm_ctrl_make_coffee) & (!(system_start_new_timer_min_5_3))))) & (!(system_start_new_timer_hour_5))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/morningmin-d6c5ac79/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}
