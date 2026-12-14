@@ -14,6 +14,7 @@ row miss and re-runs campaigns that are already finished.
 """
 
 import csv
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -484,6 +485,7 @@ _STUBS = {
 }
 _spec_name = next(iter(R.SPECS))
 _results = {}
+_outcomes = {}
 with tempfile.TemporaryDirectory() as _tmp:
     _tmp = Path(_tmp)
     _cfg = _tmp / "c.toml"
@@ -497,6 +499,8 @@ with tempfile.TemporaryDirectory() as _tmp:
             R.PEREDUR_BIN = _stub
             _results[_name] = R.run_one(_cfg, "G", "mrs", _spec_name, 0, 60,
                                         _tmp, run_id=f"run-{_name}")
+            _outcomes[_name] = json.loads(
+                (_tmp / f"run-{_name}" / "harness.json").read_text())
     finally:
         R.PEREDUR_BIN = _bin
 _row = _results["tooling"] or {}
@@ -511,6 +515,10 @@ check(set(_row) | {"sweep", "level_name", "level_value", "selection",
       set(R.CSV_FIELDS), "a tooling-error row fills every CSV column")
 check(_results["other"], None, "any other exit 1 stays unrecorded")
 check(_results["segv"], None, "a crash stays unrecorded")
+check({k: (v["outcome"], v["returncode"]) for k, v in _outcomes.items()},
+      {"tooling": ("tooling-error", 1), "other": ("crash", 1),
+       "segv": ("crash", -11)},
+      "every run's directory records how the harness saw it end")
 
 # The plan file lists every planned row, aliased and done ones included, in
 # the CSV's own column names, so a close can match it against collected rows.

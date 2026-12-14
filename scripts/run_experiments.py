@@ -1605,6 +1605,19 @@ def derive_config(config_path: Path, output_dir: Path, parallel_k: int) -> Path:
     return derived
 
 
+def write_harness_record(output_dir: Path, outcome: str, wall: float,
+                         timeout: int, returncode: int | None = None) -> None:
+    """How the harness saw a run end, in the run's own directory.
+
+    A crash returns no CSV row and a capped run writes no run.json, so without
+    this a reduction over run directories alone cannot tell the two apart, nor
+    name the host a run's wall time was measured on.
+    """
+    record = {"outcome": outcome, "host": socket.gethostname(),
+              "wall_s": wall, "timeout_s": timeout, "returncode": returncode}
+    (output_dir / "harness.json").write_text(json.dumps(record, indent=1) + "\n")
+
+
 def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
             seed: int, timeout: int, results_dir: Path, parallel_k=None,
             run_id: str | None = None,
@@ -1654,19 +1667,27 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
             )
         except subprocess.TimeoutExpired:
             timed_out = True
+            write_harness_record(output_dir, "timeout",
+                                 round(time.monotonic() - t_start, 2), timeout)
             print(f"    [{run_id}] TIMEOUT after {timeout}s  (see {log_path})")
         except subprocess.CalledProcessError as e:
             log_file.flush()
             wall = round(time.monotonic() - t_start, 2)
             if e.returncode == 1 and is_tooling_error(log_path):
+                write_harness_record(output_dir, "tooling-error", wall,
+                                     timeout, e.returncode)
                 print(f"    [{run_id}] TOOLING ERROR: scoring tooling failed"
                       f" — recorded, not scored  (see {log_path})")
                 return tooling_error_row(spec_name, seed, wall, log_path)
+            write_harness_record(output_dir, "crash", wall, timeout,
+                                 e.returncode)
             ctx = tail_line(log_path)
             print(f"    [{run_id}] ERROR: PEREDUR exited {e.returncode}"
                   f"  (see {log_path})" + (f"\n           {ctx}" if ctx else ""))
             return None
     wall = round(time.monotonic() - t_start, 2)
+    if not timed_out:
+        write_harness_record(output_dir, "exited", wall, timeout, 0)
 
     n_repairs, best_fitness = parse_repair_files(output_dir)
 

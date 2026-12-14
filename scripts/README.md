@@ -292,6 +292,11 @@ the launch planned, done ones included, under the CSV's own key columns
 killed leaves no row in the results CSV; the plan is what shows it missing.
 `archive_campaign.py close --plan` reads it, with no configs tree needed.
 
+Each run's directory gets `harness.json`: how the harness saw the run end
+(`exited`, `timeout`, `tooling-error` or `crash`, with the exit code), the
+host, the wall time and the cap. A crash writes no results row and a capped
+run no `run.json`, so this is the run directory's only record of either.
+
 Before any run starts, the runner compares the binaries' embedded commits
 against the working tree's HEAD and refuses to launch when they differ, when a
 binary was built dirty, or when a binary is too old to answer `--version` at
