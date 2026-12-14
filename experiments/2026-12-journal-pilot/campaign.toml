@@ -544,6 +544,22 @@ args = ["--stratum", "guarantee", "experiments/2026-12-journal/gr1/seeded", "exa
         "--compare", "build-release/compare", "--out", "experiments/journal-pilot/analysis/gr1-recovery", "--jobs", "8"]
 after = []
 
+# tab:gr1-seeded's tool columns counted from gr1-recovery: per stratum, group
+# (weak, side, gar) and tool, the mutants with a repair and those recovered,
+# and the repairs that do and do not imply the target; and the paper's
+# \GroneSeeded and \GroneAsmSeeded macros.
+[[phases]]
+kind = "analysis"
+name = "gr1-seeded-tables"
+scope = "cross"
+script = "scripts/gr1_seeded.py"
+args = ["tables", "--recovery", "experiments/journal-pilot/analysis/gr1-recovery/recovery.tsv",
+        "--stratum", "guarantee", "experiments/2026-12-journal/gr1/seeded", "examples/spectra-seeded/subjects",
+        "--stratum", "assumption", "experiments/2026-12-journal/gr1/asm-seeded",
+        "examples/spectra-assumption-seeded/subjects",
+        "--out", "experiments/journal-pilot/tables/gr1"]
+after = ["gr1-recovery"]
+
 
 # The measures of the paper's section 5, as 2026-12-journal/campaign.toml
 # declares them: the same languages, corpora, phases and scripts, with the
@@ -640,3 +656,11 @@ corpora = ["spectra-seeded"]
 phase = "gr1-recovery"
 script = "gr1_seeded.py"
 output = "experiments/journal-pilot/analysis/gr1-recovery/recovery.tsv"
+
+# tab:gr1-seeded's tool columns by stratum and fault group, from gr1-recovery.
+[measures.gr1-seeded-tools]
+languages = ["spectra"]
+corpora = ["spectra-seeded"]
+phase = "gr1-seeded-tables"
+script = "gr1_seeded.py"
+output = "experiments/journal-pilot/tables/gr1/gr1-seeded-tools.csv"

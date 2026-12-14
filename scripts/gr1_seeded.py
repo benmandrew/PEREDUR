@@ -3,6 +3,8 @@
 
 usage: gr1_seeded.py --stratum NAME RUN SUBJECTS [--stratum ...]
            --compare COMPARE --out DIR [--jobs N] [--timeout S]
+       gr1_seeded.py tables --recovery TSV --stratum NAME RUN SUBJECTS
+           [--stratum ...] --out DIR
 
 Each --stratum names one run of the GR(1) tools (GLASS, JVTS-Repair and
 AMT13) on a Spectra seeded corpus: RUN is the tracked run
@@ -40,10 +42,36 @@ step.
    stratum's NAME as its first column.
 
 Every step runs again on a rerun; nothing is resumed.
+
+`tables` counts tab:gr1-seeded's tool columns from the recovery step's
+OUT/recovery.tsv (--recovery), each stratum's RUN/outcomes.tsv and each
+mutant's SUBJECTS/<id>/seed.json. It is the paper repository's tables.py of
+data/gr1-seeded-2026-12 (stratum `guarantee`) and data/gr1-asm-seeded-2026-12
+(stratum `assumption`), ported. A mutant's group is `weak` when every fault
+is in an assumption (every seed.json slot is asm[...]) and the mutant is
+strictly stronger than its base, `side` when every fault is in an assumption
+and the two are incomparable, and `gar` when a fault is in a guarantee. A
+tool returns a repair on a mutant when its outcome is repair or cap, or a
+timeout that printed repairs; a repair recovers the target when compare
+finds it equivalent to the base or strictly stronger. Adding assumptions
+cannot recover a side mutant under the pair order, since the base's
+assumptions do not imply the mutant's, and the step stops if one is. The
+assumption stratum must hold no gar mutant.
+
+- DIR/gr1-seeded-tools.csv: per stratum, group and tool, the mutants, those
+  with a repair (repair) and those recovered (recovered), and the tool's
+  repairs on them (repairs), split into those that imply the target
+  (implying: equivalent or strictly stronger) and those that do not
+  (not_implying: strictly weaker or incomparable), with compare's timeouts.
+- DIR/numbers-gr1-seeded.tex and DIR/numbers-gr1-asm-seeded.tex: the paper's
+  \\GroneSeeded... and \\GroneAsmSeeded... macros, the same names and values
+  as the paper repository's files of those names.
 """
 from __future__ import annotations
 
 import argparse
+import csv
+import json
 import re
 import shutil
 import subprocess
@@ -121,7 +149,199 @@ def write_tsv(path: Path, columns, rows) -> None:
             handle.write("\t".join(str(r[c]) for c in columns) + "\n")
 
 
+TOOL_MACROS = {"GLASS": "Glass", "JVTS-Repair": "Jvts", "AMT13": "Amt"}
+GROUPS = ("weak", "side", "gar")
+RELATIONS = {"strictly stronger than": "weak", "incomparable": "side"}
+# The stratum names `tables` knows, and the macro file each one writes.
+FAMILIES = {"guarantee": "numbers-gr1-seeded.tex",
+            "assumption": "numbers-gr1-asm-seeded.tex"}
+TABLE_COLUMNS = ("stratum", "group", "tool", "mutants", "repair",
+                 "recovered", "repairs", "implying", "not_implying",
+                 "timeout")
+
+
+def read_rows(path: Path) -> list:
+    with open(path, newline="") as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
+
+
+def mutant_group(seed: dict) -> str:
+    """weak, side or gar, from seed.json's slots and relation."""
+    slots = [s.strip() for s in seed["slots"].split(";;")]
+    if not all(s.startswith("asm[") for s in slots):
+        return "gar"
+    if seed["relation"] not in RELATIONS:
+        raise SystemExit(f"gr1_seeded.py: an assumption-only mutant with "
+                         f"relation {seed['relation']!r}")
+    return RELATIONS[seed["relation"]]
+
+
+def found(row: dict) -> bool:
+    """Whether a tool returned at least one repair: a timeout that printed
+    repairs counts, as tab:construction counts it."""
+    return row["outcome"] in ("repair", "cap") or (
+        row["outcome"] == "timeout" and int(row["distinct"] or 0) > 0)
+
+
+def stratum_counts(name: str, run: Path, subjects: Path,
+                   recovery: dict) -> tuple:
+    """The stratum's mutants ({id: seed.json}) and its rows of
+    gr1-seeded-tools.csv, one per group and tool."""
+    outcomes = read_rows(run / "outcomes.tsv")
+    ids = sorted({r["id"] for r in outcomes})
+    seeds = {}
+    for sid in ids:
+        path = subjects / sid / "seed.json"
+        if not path.is_file():
+            raise SystemExit(f"gr1_seeded.py: no {path}")
+        seeds[sid] = json.loads(path.read_text())
+    pairs = {(r["tool"], r["id"]) for r in outcomes}
+    if (len(pairs) != len(outcomes)
+            or pairs != {(t, i) for t in TOOL_MACROS for i in ids}):
+        raise SystemExit(f"gr1_seeded.py: {run / 'outcomes.tsv'} does not "
+                         f"hold one row per tool and each of its "
+                         f"{len(ids)} mutants")
+    rows = {(g, t): dict(zip(TABLE_COLUMNS, (name, g, t) + (0,) * 7))
+            for g in GROUPS for t in TOOL_MACROS}
+    for row in outcomes:
+        tool, sid = row["tool"], row["id"]
+        group = mutant_group(seeds[sid])
+        rec = recovery.get((name, tool, sid))
+        # Every tool and mutant with a repair has a compare row, and no other.
+        if (rec is not None) != (int(row["distinct"] or 0) > 0):
+            raise SystemExit(f"gr1_seeded.py: {name} {tool} {sid}: "
+                             f"{row['distinct'] or 0} distinct repairs but "
+                             f"{'a' if rec else 'no'} recovery row")
+        implying = (int(rec["equivalent"]) + int(rec["stronger"])
+                    if rec else 0)
+        if implying and group == "side":
+            raise SystemExit(f"gr1_seeded.py: {tool} recovers the sideways "
+                             f"mutant {sid}, which adding assumptions "
+                             f"cannot")
+        r = rows[group, tool]
+        r["mutants"] += 1
+        r["repair"] += found(row)
+        r["recovered"] += implying > 0
+        if rec:
+            r["repairs"] += int(rec["repairs"])
+            r["implying"] += implying
+            r["not_implying"] += (int(rec["weaker"])
+                                  + int(rec["incomparable"]))
+            r["timeout"] += int(rec["timeout"])
+    extra = {k[1:] for k in recovery if k[0] == name} - pairs
+    if extra:
+        raise SystemExit(f"gr1_seeded.py: recovery rows for {name} with no "
+                         f"outcome: {sorted(extra)}")
+    return seeds, [rows[g, t] for g in GROUPS for t in TOOL_MACROS]
+
+
+def macro(name: str, value: int) -> str:
+    return "\\newcommand{\\%s}{%d}" % (name, value)
+
+
+def common_macros(prefix: str, seeds: dict, rows: list) -> list:
+    return [macro(prefix + "Mutants", len(seeds)),
+            macro(prefix + "Bases", len({s["base"] for s in seeds.values()})),
+            macro(prefix + "Clusters",
+                  len({s["cluster"] for s in seeds.values()})),
+            macro(prefix + "Repairs", sum(r["repairs"] for r in rows))]
+
+
+def tool_macros(prefix: str, rows: list, cells: dict) -> list:
+    """One Repair and one Recovered macro per tool and cell, a cell being
+    the groups it adds up."""
+    by = {(r["group"], r["tool"]): r for r in rows}
+    return [macro(prefix + short + cell + what,
+                  sum(by[g, tool][col] for g in groups))
+            for tool, short in TOOL_MACROS.items()
+            for cell, groups in cells.items()
+            for what, col in (("Repair", "repair"),
+                              ("Recovered", "recovered"))]
+
+
+def guarantee_macros(seeds: dict, rows: list) -> list:
+    """numbers-gr1-seeded.tex: Asm is weak and side together."""
+    p = "GroneSeeded"
+    groups = [mutant_group(s) for s in seeds.values()]
+    return (common_macros(p, seeds, rows)
+            + [macro(p + "AsmMutants", sum(g != "gar" for g in groups)),
+               macro(p + "GarMutants", groups.count("gar")),
+               macro(p + "AsmWeakMutants", groups.count("weak")),
+               macro(p + "AsmSideMutants", groups.count("side"))]
+            + tool_macros(p, rows, {"Asm": ("weak", "side"),
+                                    "AsmWeak": ("weak",),
+                                    "AsmSide": ("side",),
+                                    "Gar": ("gar",)}))
+
+
+def assumption_macros(seeds: dict, rows: list) -> list:
+    """numbers-gr1-asm-seeded.tex: every mutant is weak or side."""
+    p = "GroneAsmSeeded"
+    gar = sorted(sid for sid, s in seeds.items() if mutant_group(s) == "gar")
+    if gar:
+        raise SystemExit(f"gr1_seeded.py: the assumption stratum has a "
+                         f"guarantee fault in {gar}")
+    groups = [mutant_group(s) for s in seeds.values()]
+    return (common_macros(p, seeds, rows)
+            + [macro(p + "WeakMutants", groups.count("weak")),
+               macro(p + "SideMutants", groups.count("side"))]
+            + tool_macros(p, rows, {"": ("weak", "side"),
+                                    "Weak": ("weak",),
+                                    "Side": ("side",)}))
+
+
+WRITERS = {"guarantee": guarantee_macros, "assumption": assumption_macros}
+
+
+def tables(argv) -> int:
+    ap = argparse.ArgumentParser(
+        prog="gr1_seeded.py tables",
+        description="Count tab:gr1-seeded's tool columns.")
+    ap.add_argument("--recovery", required=True,
+                    help="the recovery step's OUT/recovery.tsv")
+    ap.add_argument("--stratum", nargs=3, action="append", required=True,
+                    metavar=("NAME", "RUN", "SUBJECTS"))
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args(argv)
+    names = [s[0] for s in args.stratum]
+    if sorted(names) != sorted(FAMILIES):
+        ap.error(f"the strata must be {sorted(FAMILIES)}, once each, not "
+                 f"{names}")
+    recovery = {}
+    for r in read_rows(Path(args.recovery)):
+        key = (r["stratum"], r["tool"], r["id"])
+        if key in recovery:
+            raise SystemExit(f"gr1_seeded.py: {key} twice in "
+                             f"{args.recovery}")
+        recovery[key] = r
+    unknown = sorted({k[0] for k in recovery} - set(names))
+    if unknown:
+        raise SystemExit(f"gr1_seeded.py: {args.recovery} has strata "
+                         f"{unknown} that are not given")
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    every = []
+    for name, run, subjects in args.stratum:
+        seeds, rows = stratum_counts(name, Path(run), Path(subjects),
+                                     recovery)
+        every += rows
+        lines = (["% Generated by scripts/gr1_seeded.py tables. Do not edit."]
+                 + WRITERS[name](seeds, rows))
+        (out / FAMILIES[name]).write_text("\n".join(lines) + "\n")
+        print(f"wrote {out / FAMILIES[name]}")
+    with open(out / "gr1-seeded-tools.csv", "w", newline="") as handle:
+        w = csv.DictWriter(handle, fieldnames=TABLE_COLUMNS,
+                           lineterminator="\n")
+        w.writeheader()
+        w.writerows(every)
+    print(f"wrote {out / 'gr1-seeded-tools.csv'}")
+    return 0
+
+
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["tables"]:
+        return tables(argv[1:])
     ap = argparse.ArgumentParser(
         description=__doc__.split("\n")[0],
         formatter_class=argparse.RawDescriptionHelpFormatter)
