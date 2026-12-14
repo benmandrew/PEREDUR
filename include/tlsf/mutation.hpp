@@ -44,7 +44,9 @@ struct ParentContextT;
 /// probability `cfg.tlsf.mutation.p_clone_assumption` that appended assumption
 /// is instead a copy of an existing live ASSUME conjunct, which later
 /// generations mutate; the template stands in when there is nothing live to
-/// copy.
+/// copy. With no input the template has nothing to oblige, so the copy is
+/// made on every call, and with nothing to copy either the action is not
+/// offered and costs no draw.
 ///
 /// Under `cfg.mutation.blame_targeted_slots`, @p parent narrows the formulae
 /// the slot draw picks from, after the side is drawn and without a draw of its

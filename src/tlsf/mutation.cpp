@@ -361,6 +361,26 @@ Formula apply_consequent_modality(const Formula& body,
     }
 }
 
+// The live ASSUME conjuncts, the clone's pool.
+std::vector<std::size_t> live_assume_indices(const tlsf::Specification& spec) {
+    std::vector<std::size_t> live;
+    for (std::size_t index = 0; index < spec.m_assume.size(); ++index) {
+        if (!spec.m_assume[index].m_removed) {
+            live.push_back(index);
+        }
+    }
+    return live;
+}
+
+// Whether tlsf_add_assumption can append anything: a template needs an input
+// to oblige, and a clone needs p_clone_assumption above 0 and a live ASSUME
+// conjunct.
+bool can_add_assumption(const tlsf::Specification& spec, const Config& cfg) {
+    return !spec.m_inputs.empty() ||
+           (cfg.tlsf.mutation.p_clone_assumption > 0.0 &&
+            !live_assume_indices(spec).empty());
+}
+
 // Appends a new environment assumption to the ASSUME section. Strengthening the
 // environment this way is how the algorithm repairs unrealizability the
 // rewrite-only mutation cannot reach (e.g. the missing request-fairness of an
@@ -407,27 +427,23 @@ tlsf::Specification tlsf_add_assumption(const tlsf::Specification& spec,
     //
     // The probability is read before the RandomSource is touched, so at 0 the
     // clone costs no draw and the stream is what it was before it existed.
+    //
+    // With no input the template has nothing the environment alone can be
+    // obliged to do, so the clone stands in with certainty and costs no
+    // probability draw. tlsf_mutate offers the operator then only where a
+    // clone is possible.
     if (cfg.tlsf.mutation.p_clone_assumption > 0.0) {
-        std::vector<std::size_t> live;
-        for (std::size_t index = 0; index < spec.m_assume.size(); ++index) {
-            if (!spec.m_assume[index].m_removed) {
-                live.push_back(index);
-            }
-        }
-        if (!live.empty() &&
-            random_source.next_real() < cfg.tlsf.mutation.p_clone_assumption) {
+        const std::vector<std::size_t> live = live_assume_indices(spec);
+        if (!live.empty() && (spec.m_inputs.empty() ||
+                              random_source.next_real() <
+                                  cfg.tlsf.mutation.p_clone_assumption)) {
             tlsf::Specification cloned = spec;
             const std::size_t choice = random_source.next_index(live.size());
             cloned.m_assume.push_back(spec.m_assume[live[choice]]);
             return cloned;
         }
     }
-    if (spec.m_inputs.empty()) {
-        // With no input there is nothing the environment alone can be obliged
-        // to do, and every assumption expressible here would be one the system
-        // could defeat.
-        return spec;
-    }
+    assert(!spec.m_inputs.empty());
     tlsf::Specification mutated = spec;
     const Formula body = draw_literal(spec.m_inputs, random_source);
     if (random_source.next_real() >= cfg.mutation.p_conditional_assumption) {
@@ -456,20 +472,6 @@ tlsf::Specification tlsf_add_assumption(const tlsf::Specification& spec,
     return mutated;
 }
 
-// Deletes one live ASSUME conjunct, the mirror of tlsf_add_assumption.
-//
-// PEREDUR could append an assumption and clone one and never delete one, while
-// p_remove_guarantee has done the mirror job on the other side since
-// 2026-08-13. The asymmetry looks unintended rather than argued: five of the
-// corpus's ideals replace an assumption rather than adding beside it, and a
-// specification whose ASSUME section is wrong cannot be repaired by growing it.
-//
-// Deleting an assumption *strengthens* what the system must achieve, so this
-// is the one assumption-side operator that can make a candidate less
-// realizable. That is the point of having it -- an assumption the search added
-// and then needs gone is otherwise permanent -- but it is why the probability
-// defaults low.
-//
 // Deletes one guarantee-side conjunct (PRESET, ASSERT or GUARANTEE) by
 // tombstoning it in place. The slot stays so that crossover still sees a
 // matching shape and the similarity objectives keep pairing the same conjuncts;
@@ -627,11 +629,10 @@ tlsf::Specification tlsf_mutate(
     const tlsf::Specification& spec, const RandomSource& random_source,
     const Config& cfg, const ParentContextT<tlsf::Specification>* parent) {
     // Low-probability structural action: add a new environment assumption.
-    // Available whenever the assumption atom pool (inputs ∪ outputs) is
-    // non-empty, so a spec with outputs but no inputs can still gain one.
-    const bool have_assumption_pool =
-        !spec.m_inputs.empty() || !spec.m_outputs.empty();
-    if (have_assumption_pool &&
+    // Offered only where it can append one, so that no draw is spent on an
+    // operator that would return the specification unchanged, as the FRETISH
+    // operator is offered only with an input.
+    if (can_add_assumption(spec, cfg) &&
         random_source.next_real() < cfg.mutation.p_add_assumption) {
         return tlsf_add_assumption(spec, random_source, cfg);
     }

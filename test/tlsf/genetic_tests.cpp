@@ -382,6 +382,45 @@ TEST(test_add_assumption_can_clone_an_existing_one) {
     }
 }
 
+// With no input the template has nothing to oblige. With no live ASSUME
+// conjunct either, the operator is not offered and costs no draw; with one,
+// the clone stands in on every call.
+TEST(test_add_assumption_without_inputs) {
+    tlsf::Specification spec;
+    spec.m_outputs = {"grant"};
+    spec.m_guarantee = {parse_main("INPUTS { req; } OUTPUTS { grant; } "
+                                   "GUARANTEE { G (F grant); }")
+                            .m_guarantee.front()};
+    const auto draws = [](const tlsf::Specification& subject, double p_add) {
+        Config cfg;
+        cfg.mutation.p_add_assumption = p_add;
+        std::size_t n_draws = 0;
+        const RandomSource source([&n_draws](std::size_t /*bound*/) {
+            ++n_draws;
+            return std::size_t{0};
+        });
+        const tlsf::Specification mutated = tlsf_mutate(subject, source, cfg);
+        return std::make_pair(n_draws, mutated);
+    };
+    const auto off = draws(spec, 0.0);
+    const auto on = draws(spec, 1.0);
+    expect(on.first == off.first && on.second == off.second,
+           "add-assumption: with no input and nothing to clone, no draw is "
+           "spent");
+
+    tlsf::Specification with_assume = spec;
+    with_assume.m_assume = {tlsf::SectionEntry(Formula("G(F(grant))"))};
+    Config cfg;
+    cfg.mutation.p_add_assumption = 1.0;
+    for (std::size_t seed = 0; seed < 20; ++seed) {
+        const tlsf::Specification mutated =
+            tlsf_mutate(with_assume, make_random_source_from_seed(seed), cfg);
+        expect(mutated.m_assume.size() == 2 &&
+                   mutated.m_assume[1] == with_assume.m_assume[0],
+               "add-assumption: with no input the clone stands in");
+    }
+}
+
 // Nothing live to copy, so the template stands in rather than the operator
 // becoming a no-op.
 TEST(test_clone_assumption_falls_back_to_the_template) {
