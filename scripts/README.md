@@ -24,6 +24,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `journal_recovery.py` | Recovery of the seeded runs against time: for each run, `score_curves.py`'s time to the first repair that implies the mutant's target, with the climb and on its `climb_free.py` rebuild. Writes the CSV `journal_reduce.py --curves` reads, with each mutant's `input` for its `seed.json`. A run whose compare fails gets no row, and the script exits 1. |
 | `aurus_screen.py` | Screens AuRUS's TLSF solutions, from an aurus phase's `aurus_results.csv`, for well-separation (`ltlsynt`) and assumption vacuity (`ltlfilt`), reading each through the `ltl` driver. Writes `screen.tsv` (`journal_reduce.py --validity`) and `wellsep.txt` (`closeness.py --keep`). |
 | `journal_rq1.py` | RQ1 and reach. `aurus-runs` reduces an aurus phase's `aurus_results.csv` to one row per run and per solution, dating each solution from `solution-times.csv` on PEREDUR's clock (the offset from `run.log`'s birth time, so it runs on the host before the trees are collected), with validity from `aurus_screen.py` and recovery from `compare`. `tables` writes `tab:rq1`, `tab:reach`, `tab:reach-notations`, `tab:rq1-sections`, `tab:gr1-seeded`'s PEREDUR columns, the corpus counts, the CSVs of `fig:anytime` and `fig:walltime`, and `numbers-rq1.tex`. |
+| `gr1_construction.py` | `tab:construction`. `outcomes` reduces the GR(1) tools' `outcomes.tsv` and PEREDUR's import status to the per-file grid and the Outcome columns. `compare` runs `compare` on each file's screened, maximal tool repairs against the union of `full`'s maximal sets, for the Comparison columns (files with a repair, `n`, `k`, `full` unmatched), with every pair's verdict kept for audit. |
 | `closeness.py`, `similarity.py` | The paper's lifted syntactic and semantic similarity of each returned repair to its original, over the `.slots.tsv` sidecars, for PEREDUR's maximal sets and AuRUS's solutions. `similarity.py` holds Eq. (synsim) and Eq. (semsim) and calls Spot's `ltl2tgba`. |
 | `closeness_tables.py` | RQ1's closeness macros from `closeness.py`'s scores: per-subject medians of `full` and AuRUS, and the Hodges-Lehmann shift between them. |
 | `paired_stats.py` | The exact Wilcoxon signed-rank p and Hodges-Lehmann interval that the journal tables share. |
@@ -750,6 +751,7 @@ python scripts/test_journal_recovery.py # needs build-release/compare, or skips
 python scripts/test_aurus_screen.py     # needs build-release/ltl and Spot, or skips
 python scripts/test_closeness.py        # the semantic half needs ltl2tgba
 python scripts/test_journal_rq1.py
+python scripts/test_gr1_construction.py   # a stub compare
 ```
 
 The journal reductions' tests read `fixtures/journal/`, part real run directories and part synthetic; its `README.txt` says which.
