@@ -521,6 +521,20 @@ args = ["compare", "--screen", "experiments/journal-analysis/gr1-screen/screen.t
         "experiments/journal-gathered/*/experiments/results-journal-spectra"]
 after = ["gr1-screen", "journal-reduce"]
 
+# tab:gr1-seeded's tool columns: the GR(1) tools' repairs of the Spectra
+# seeded mutants (gr1/seeded/, the guarantee stratum; gr1/asm-seeded/, the
+# assumption stratum) compared with each mutant's base.
+[[phases]]
+kind = "analysis"
+name = "gr1-recovery"
+scope = "cross"
+script = "scripts/gr1_seeded.py"
+args = ["--stratum", "guarantee", "experiments/2026-12-journal/gr1/seeded", "examples/spectra-seeded/subjects",
+        "--stratum", "assumption", "experiments/2026-12-journal/gr1/asm-seeded",
+        "examples/spectra-assumption-seeded/subjects",
+        "--compare", "build-release/compare", "--out", "experiments/journal-analysis/gr1-recovery", "--jobs", "8"]
+after = []
+
 
 # The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
 # table each: the languages and corpora it covers, and the phase, script and
@@ -611,3 +625,12 @@ corpora = ["spectra"]
 phase = "gr1-compare"
 script = "gr1_construction.py"
 output = "experiments/journal-tables/gr1/construction.csv"
+
+# tab:gr1-seeded's tool columns: per tool and seeded mutant, the repairs
+# compare finds equivalent to or strictly stronger than the base.
+[measures.gr1-recovery]
+languages = ["spectra"]
+corpora = ["spectra-seeded"]
+phase = "gr1-recovery"
+script = "gr1_seeded.py"
+output = "experiments/journal-analysis/gr1-recovery/recovery.tsv"
