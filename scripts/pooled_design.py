@@ -10,7 +10,7 @@ reported cannot disagree.
     results = "experiments/results-fretish-order"
     run_dir = "sweep_O_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
     seeds = "0-29"                    # every arm must have every seed
-    members = "maximal"               # accumulated/maximal.tsv, or "output"
+    members = "maximal"               # accumulated/maximal.tsv, "output" or "aurus"
     subjects = ["fsm", "fsm-timing"]
     contrasts = [
       { name = "only-climb", a = "nsga2-apportion/only-climb",
@@ -20,7 +20,15 @@ reported cannot disagree.
     "nsga2-apportion/screen" = { results = "experiments/results-screen",
                                  seeds = "0-9" }
 
-An arm is `<scheme>/<level>`, the two fields run_dir names. A subject's arms
+An arm is `<scheme>/<level>`, the two fields run_dir names, or `aurus`, whose
+scheme is `aurus` and level empty. AuRUS output is pooled through a sources
+entry for that arm:
+
+    "aurus" = { results = "experiments/x-aurus", seeds = "0-29",
+                run_dir = "{subject}/seed-{seed:02d}", members = "aurus" }
+
+`members = "aurus"` reads each run's maximal.tsv from
+scripts/aurus_maximal.py (see scripts/pool_members.py). A subject's arms
 are the arms its contrasts name, in order of first appearance; arms no contrast
 names are not pooled. A contrast's net is positive when arm `a` is the
 stronger. `family` groups contrasts for a Holm correction in the report.
@@ -46,7 +54,9 @@ GROUP_KEYS = {"results", "run_dir", "seeds", "members", "subjects",
               "contrasts", "sources"}
 SOURCE_KEYS = {"results", "run_dir", "seeds", "members"}
 CONTRAST_KEYS = {"name", "a", "b", "family"}
-MEMBER_SOURCES = ("maximal", "output")
+MEMBER_SOURCES = ("maximal", "output", "aurus")
+# The one arm that is not <scheme>/<level>: AuRUS has no schemes or levels.
+AURUS_ARM = "aurus"
 
 
 class DesignError(Exception):
@@ -69,6 +79,8 @@ def parse_seeds(text, where: str) -> list:
 
 
 def split_arm(arm: str, where: str) -> tuple:
+    if arm == AURUS_ARM:
+        return AURUS_ARM, ""
     scheme, sep, level = arm.partition("/")
     if not sep or not scheme or not level or "/" in level:
         raise DesignError(f"{where}: arm {arm!r} is not <scheme>/<level>")
@@ -184,6 +196,9 @@ def parse_design(raw: dict, where: str = "design") -> dict:
             if unknown:
                 raise DesignError(f"{where}: unknown key(s) {', '.join(unknown)}")
             sources[arm] = parse_source({**group, **entry}, where)
+            if (arm == AURUS_ARM) != (sources[arm]["members"] == "aurus"):
+                raise DesignError(f"{where}: members = \"aurus\" goes with "
+                                  f"the arm {AURUS_ARM!r} and no other")
         seeds = sorted(set().union(*(s["seeds"] for s in sources.values())))
         for name in names:
             if name in subjects:

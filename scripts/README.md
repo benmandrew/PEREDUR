@@ -13,10 +13,11 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `run_experiments.py` | Runs one phase of a sweep on one host and appends rows to the results CSV. Vendored into every campaign archive. |
 | `score_curves.py` | Scores one finished run's accumulated repairs as curves over time (solutions, ideal, maximal and maximal-ideal, plus time to first repair). |
 | `climb_free.py` | Rebuilds the run a run with `[filters] climb_output` on would have been with the climb off: its output from `accumulated/maximal-preclimb.tsv`, its index without the climb's rows, and its wall time and `ltlsynt` execs from `run.json` (schema 88 and later), so `score_curves.py` reads the climb-free curves. `--against` compares the rebuild with a real climb-free run. |
-| `pool_members.py` | Pools each subject's repairs over its seeds and arms into distinct nodes. Run locally after `collect`, or on a host by a `kind = "pool"` phase. |
-| `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words. What a `kind = "fingerprint"` phase runs. |
+| `pool_members.py` | Pools each subject's repairs over its seeds and arms into distinct nodes: FRETISH and PSP JSON, TLSF and Spectra runs' `.tlsf` text, and AuRUS runs as the arm `aurus` (`members = "aurus"`). Run locally after `collect`, or on a host by a `kind = "pool"` phase. |
+| `aurus_maximal.py` | Reduces each finished AuRUS run (a row of `aurus_results.csv`) to its maximal set with the built `maximal` under the pair order, writing `maximal.tsv` into the run directory for `pool_members.py`. Resumes by run. |
+| `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words, FRETISH, PSP and TLSF (Spectra lowered by the native importer). What a `kind = "fingerprint"` phase runs. |
 | `draw_black.py` | Draws lasso words that satisfy random repairs through `black`. `fingerprint_members.py` calls it. |
-| `fpdraw.cpp` | Source of the `fpdraw` tool that `fingerprint_members.py` calls to write and evaluate words. It is outside the default build: `cmake --build build-release --target fpdraw`. |
+| `fpdraw.cpp` | Source of the `fpdraw` tool that `fingerprint_members.py` calls to write and evaluate words, over FRETISH, PSP, TLSF and Spectra. It is outside the default build: `cmake --build build-release --target fpdraw`. |
 | `pooled_design.py` | Reads the TOML design of a pooled pass (arms, seeds, contrasts) that `pool_members.py` and `pooled_reduce.py` share. |
 | `pooled_reduce.py` | Reduces a pooled pass's collected fingerprints to ball-radii tables, with Holm-corrected signed-rank tests, and with `--strength` to each arm's median accepted-trace share over every node it holds. Run locally, or on a host by a `kind = "reduce"` phase. |
 | `gen_configs.py` | Writes the sweep grid under `experiments/configs/`. No journal profile reads it; `check_config_schema.py` holds its `DEFAULTS` against the binary. |
@@ -58,6 +59,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `syntcomp_fret_parts.py` | Writes `parts.json` for the arbiter instances, for the by-parts check. |
 | `test_syntcomp_fret.py` | Covers the `syntcomp_fret_*` scripts: the by-parts soundness rules, the report classes, and the generators against the tracked translations. |
 | `test_aurus_campaign.py` | Covers `aurus_campaign.py` against a stub AuRUS checkout. |
+| `test_pooled_tlsf.py` | Covers the pooled pass over TLSF, Spectra and AuRUS: `pool_members.py`'s text nodes and `aurus` arm, `aurus_maximal.py` and TLSF node files, against stubs, then the built `fpdraw` and `maximal` on small fixtures when it finds them. |
 | `test_campaign.py` | Covers `campaign.py`. No pytest; run it directly. CI's `python-tests` job runs every `test_*.py` here. |
 | `test_archive_campaign.py` | Covers `archive_campaign.py` against temporary stores and a throwaway git repository, with one `host:path` source through a stub remote shell. |
 | `test_pooled.py` | Covers the pooled pass: `fingerprint_members.py`, `pool_members.py`, `pooled_design.py` and `pooled_reduce.py`, against stub tools. |
@@ -737,6 +739,7 @@ python3 scripts/archive_campaign.py close --check experiments/<campaign> [--no-o
 python scripts/test_campaign.py
 python scripts/test_archive_campaign.py
 python scripts/test_pooled.py           # the pool, fingerprint and reduce phases
+python scripts/test_pooled_tlsf.py      # the same over TLSF, Spectra and AuRUS
 ```
 
 A plain script with no pytest dependency, like `test_experiment_paths.py`. It

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fingerprint pooled FRETISH or PSP repairs on drawn lasso words.
+"""Fingerprint pooled FRETISH, PSP, TLSF or Spectra repairs on drawn lasso
+words.
 
     python3 scripts/fingerprint_members.py SUBJECTS.txt MEMBERS_DIR WORK_DIR OUT_DIR \\
         [--words 32768] [--seed 3] [--workers 8] [--black-timeout 30] \\
@@ -12,6 +13,10 @@ draw (the local attempt's draw.sh, after the frontier-approx batch5.sh):
 
 1. Write each node to WORK_DIR/<subject>/nodes/<node>.json, or <node>.psp
    for a subject whose input is a .psp file, so that fpdraw reads it as PSP.
+   A TLSF node (pool_members.py's text nodes, from TLSF and Spectra runs and
+   from AuRUS) is written as its text under its own extension, `.tlsf`, and
+   fpdraw reads it through PEREDUR's TLSF front end, a `.spectra` subject
+   input through the native Spectra importer.
 2. `fpdraw ltl <input>` over the members, each node listed once per member
    that holds it, so a word's target is drawn by member. <input> is the
    subject's input in run_experiments.SPECS, or examples/<subject>/spec.json
@@ -51,7 +56,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BUILD = REPO_ROOT / "build-release"
 THIRD_PARTY = BUILD / "third_party"
 # draw_black.py and fpdraw.cpp are the 2026-10-01-fretish-frontier-approx
-# scripts, blob for blob (61e922f, 9aef80c on campaign/fretish-rerun-analysis).
+# scripts (61e922f, 9aef80c on campaign/fretish-rerun-analysis), with the TLSF
+# front end added since; their FRETISH and PSP paths are unchanged.
 DRAW_SCRIPT = REPO_ROOT / "scripts" / "draw_black.py"
 
 # The values a fingerprint phase takes when campaign.toml omits a key.
@@ -67,14 +73,16 @@ DEFAULTS = {
 def spec_path(subject: str) -> Path:
     """The specification a subject's members repair.
 
-    A specification under examples/ by its own name; a mutant of the
+    A specification under examples/ by its own name (spec.json, spec.tlsf
+    or spec.spectra); a mutant of the
     sideways seeded corpus by its id less the prefix "sw-", and one of the
     strengthening-only corpus by its id, under that campaign's subjects/
     (as scripts/run_experiments.py resolves them).
     """
     plain = REPO_ROOT / "examples" / subject / "spec.json"
-    if plain.is_file():
-        return plain
+    for name in ("spec.json", "spec.tlsf", "spec.spectra"):
+        if (REPO_ROOT / "examples" / subject / name).is_file():
+            return REPO_ROOT / "examples" / subject / name
     if subject.startswith("sw-"):
         return (REPO_ROOT / "experiments" / "2026-11-18-seeded-corpus-sideways"
                 / "subjects" / subject[3:] / "spec.json")
@@ -99,8 +107,10 @@ def subject_input(subject: str) -> Path:
     return Path(spec["input"]) if spec else spec_path(subject)
 
 
-def node_path(work: str, subject: str, node: int) -> str:
-    ext = ".psp" if subject_input(subject).suffix == ".psp" else ".json"
+def node_path(work: str, subject: str, node: int, ext: str = "") -> str:
+    """A node's file: under @p ext, a text node's own extension, or else
+    .psp or .json by the subject's input."""
+    ext = ext or (".psp" if subject_input(subject).suffix == ".psp" else ".json")
     return os.path.join(work, subject, "nodes", f"{node:05d}{ext}")
 
 
@@ -126,8 +136,9 @@ def materialise(nodes: list, work: str, subject: str) -> list:
     os.makedirs(os.path.join(work, subject, "nodes"), exist_ok=True)
     paths = []
     for n in nodes:
-        path = node_path(work, subject, n["node"])
-        body = json.dumps(n["spec"], sort_keys=True) + "\n"
+        path = node_path(work, subject, n["node"], n.get("ext", ""))
+        body = (n["spec"] if isinstance(n["spec"], str)
+                else json.dumps(n["spec"], sort_keys=True) + "\n")
         if not (os.path.exists(path) and open(path).read() == body):
             write_whole(path, body)
         paths.append(path)
