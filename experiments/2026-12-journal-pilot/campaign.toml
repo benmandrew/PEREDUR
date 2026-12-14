@@ -1,48 +1,125 @@
 # The journal campaign's pilot (2026-12-journal/PLAN.md, "Before the final
-# campaign is enqueued"): every arm and both AuRUS phases' driver at one seed,
-# on the named specifications of the journal-pilot profile, then every
-# analysis phase of the final campaign on them. It reads the final campaign's
-# arms and its pooled design designs/pooled-pilot.toml; its configs line omits
-# --final, since the registry may still hold candidates while it runs.
+# campaign is enqueued"): every phase of 2026-12-journal/campaign.toml, in the
+# same order, with the same scripts and arguments, on the journal-pilot-*
+# profiles (JOURNAL_PILOT in scripts/run_experiments.py), which hold the
+# quickest entry of each language and source the journal's profiles read.
+# It runs the journal's arms unchanged, so `arm_configs.py verify
+# experiments/2026-12-journal` on its trees proves the configs, and it fills
+# every measure of the journal's [measures] table.
+#
+# Two seeds, one a host, so that every step that crosses hosts runs:
+#
+#     campaign.py enqueue 2026-12-journal-pilot --host av2 --host av3 \
+#         --split av2=0,av3=1
+#
+# Run trees sit directly under experiments/, as every profile's must, as
+# results-journal-pilot-<corpus>, apart from the journal's; every other output
+# goes under experiments/journal-pilot/. journal_reduce.py names a run's
+# corpus by its tree, so it reads these as pilot-<corpus>. The pooled designs
+# are designs/pooled-pilot-*.toml of 2026-12-journal/arms.toml.
+# Its configs line omits --final, since the registry may still hold
+# candidates while it runs.
 name = "2026-12-journal-pilot"
 branch = "campaign/journal"
-profile = "journal-pilot"
+profile = "journal-pilot-subject"
 configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
-seeds = "0"
-# fpdraw, which the pooled fingerprints need, is outside the default target.
-build = "cmake --build build-release --target all fpdraw"
+seeds = "0-1"
+# fpdraw, which the pooled fingerprints need, and gr1-vacuity, which the GR(1)
+# screen needs, are outside the default target.
+build = "cmake --build build-release --target all fpdraw gr1-vacuity"
 
+# Every arm on the pilot's subjects: TLSF, FRETish native and translated, PSP
+# translated.
 [[phases]]
-name = "pilot"
-profile = "journal-pilot"
+name = "subject"
+profile = "journal-pilot-subject"
 jobs = 8
 
+# Every arm on one seeded mutant each of TLSF, FRETish and PSP.
+[[phases]]
+name = "seeded"
+profile = "journal-pilot-seeded"
+jobs = 8
+
+# `full` on one TLSF reach entry.
+[[phases]]
+name = "reach"
+profile = "journal-pilot-reach"
+jobs = 8
+
+# `base` and `full` on one SYNTECH file that the GR(1) tools repaired.
+[[phases]]
+name = "spectra"
+profile = "journal-pilot-spectra"
+jobs = 8
+
+# `base` and `full` on one mutant of each Spectra seeded stratum.
+[[phases]]
+name = "spectra-seeded"
+profile = "journal-pilot-spectra-seeded"
+jobs = 8
+
+# AuRUS on the pilot's TLSF subject. -onlyInputsA on every subject, as
+# section 4.1 of the AuRUS paper describes the method; the authors' drivers
+# pass it on some families only. aurus_commit is the slot-output fork: the
+# output-on-timeout fork (e1cfadf), which writes each solution as it is found,
+# plus a .slots.tsv sidecar per solution for closeness.py, and output-
+# equivalent to it.
 [[phases]]
 kind = "aurus"
-name = "aurus-pilot"
-subjects = "experiments/2026-12-journal-pilot/lists/aurus-pilot.txt"
-out = "experiments/journal-aurus-pilot"
+name = "aurus-subject"
+subjects = "experiments/2026-12-journal-pilot/lists/aurus-subjects.txt"
+out = "experiments/journal-pilot/aurus-subject"
 only_inputs_a = true
 aurus_commit = "d06f654"
 
-# The analysis, the journal campaign's chain on the pilot's one corpus
-# (docs/dev/campaigns.md, "Analysis phases"). The pilot runs on one host, so
-# its cross phases run there too and gather nothing. Outputs go under
-# experiments/journal-pilot-*/, apart from the journal campaign's; the
-# climb-free rebuilds share experiments/journal-climb-free/, under the
-# pilot's own tree name. The recovery phase skips the pilot's subjects that
-# are not seeded mutants.
+# AuRUS on the pilot's TLSF seeded mutant. Each subject runs on its
+# aurus.tlsf rewrite where examples/tlsf-seeded/aurus.tsv records it exact
+# (scripts/aurus_campaign.py).
+[[phases]]
+kind = "aurus"
+name = "aurus-seeded"
+subjects = "experiments/2026-12-journal-pilot/lists/aurus-seeded.txt"
+out = "experiments/journal-pilot/aurus-seeded"
+only_inputs_a = true
+aurus_commit = "d06f654"
+
+# AuRUS on the pilot's TLSF reach entry.
+[[phases]]
+kind = "aurus"
+name = "aurus-reach"
+subjects = "experiments/2026-12-journal-pilot/lists/aurus-reach.txt"
+out = "experiments/journal-pilot/aurus-reach"
+only_inputs_a = true
+aurus_commit = "d06f654"
+
+# The analysis, from the runs to the paper's tables (docs/dev/campaigns.md,
+# "Analysis phases"). The cross phases run on the first host by name (av2 of
+# av2 and av3). The host phases run on each host over its own seed and
+# write under experiments/journal-pilot/analysis/ and
+# experiments/journal-pilot/climb-free/. The first cross phase waits for them
+# on the other host, then copies them, with that host's trees, into
+# experiments/journal-pilot/gathered/<host>/.
 
 # Each AuRUS run's maximal set under PEREDUR's filter, the members of the arm
-# aurus in the pooled design.
+# aurus in the pooled designs.
 [[phases]]
 kind = "analysis"
-name = "aurus-maximal-pilot"
+name = "aurus-maximal-subject"
 scope = "host"
 script = "scripts/aurus_maximal.py"
-args = ["experiments/journal-aurus-pilot", "--maximal", "build-release/maximal",
+args = ["experiments/journal-pilot/aurus-subject", "--maximal", "build-release/maximal",
         "--order", "pair", "--jobs", "8"]
-after = ["aurus-pilot"]
+after = ["aurus-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "aurus-maximal-seeded"
+scope = "host"
+script = "scripts/aurus_maximal.py"
+args = ["experiments/journal-pilot/aurus-seeded", "--maximal", "build-release/maximal",
+        "--order", "pair", "--jobs", "8"]
+after = ["aurus-seeded"]
 
 # Validity of AuRUS's solutions (well-separation and assumption vacuity),
 # and the well-separated list closeness.py keeps.
@@ -52,22 +129,45 @@ name = "aurus-screen"
 scope = "host"
 script = "scripts/aurus_screen.py"
 args = ["--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/spot-2.16.3/bin/ltlsynt",
-        "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-pilot-analysis/screen",
+        "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-pilot/analysis/screen",
         "--jobs", "8",
-        "experiments/journal-aurus-pilot/aurus_results.csv"]
-after = ["aurus-pilot"]
+        "experiments/journal-pilot/aurus-subject/aurus_results.csv",
+        "experiments/journal-pilot/aurus-seeded/aurus_results.csv",
+        "experiments/journal-pilot/aurus-reach/aurus_results.csv"]
+after = ["aurus-subject", "aurus-seeded", "aurus-reach"]
 
 # AuRUS's runs reduced, on the host that ran them: the launch clock reads
 # run.log's birth time, which a copy loses.
 
 [[phases]]
 kind = "analysis"
-name = "aurus-runs-pilot"
+name = "aurus-runs-subject"
 scope = "host"
 script = "scripts/journal_rq1.py"
-args = ["aurus-runs", "--corpus", "pilot", "--out", "experiments/journal-pilot-analysis/aurus-runs-pilot",
-        "--screen", "experiments/journal-pilot-analysis/screen/screen.tsv",
-        "experiments/journal-aurus-pilot/aurus_results.csv"]
+args = ["aurus-runs", "--corpus", "subject", "--out", "experiments/journal-pilot/analysis/aurus-runs-subject",
+        "--screen", "experiments/journal-pilot/analysis/screen/screen.tsv",
+        "experiments/journal-pilot/aurus-subject/aurus_results.csv"]
+after = ["aurus-screen"]
+
+[[phases]]
+kind = "analysis"
+name = "aurus-runs-seeded"
+scope = "host"
+script = "scripts/journal_rq1.py"
+args = ["aurus-runs", "--corpus", "seeded", "--out", "experiments/journal-pilot/analysis/aurus-runs-seeded",
+        "--screen", "experiments/journal-pilot/analysis/screen/screen.tsv",
+        "--compare", "build-release/compare",
+        "experiments/journal-pilot/aurus-seeded/aurus_results.csv"]
+after = ["aurus-screen"]
+
+[[phases]]
+kind = "analysis"
+name = "aurus-runs-reach"
+scope = "host"
+script = "scripts/journal_rq1.py"
+args = ["aurus-runs", "--corpus", "reach", "--out", "experiments/journal-pilot/analysis/aurus-runs-reach",
+        "--screen", "experiments/journal-pilot/analysis/screen/screen.tsv",
+        "experiments/journal-pilot/aurus-reach/aurus_results.csv"]
 after = ["aurus-screen"]
 
 # The climb-free rebuild of every run made with the output climb on: the
@@ -77,9 +177,13 @@ kind = "analysis"
 name = "climb-free"
 scope = "host"
 script = "scripts/climb_free.py"
-args = ["--out-root", "experiments/journal-climb-free",
-        "experiments/results-journal-pilot"]
-after = ["pilot"]
+args = ["--out-root", "experiments/journal-pilot/climb-free",
+        "experiments/results-journal-pilot-subject",
+        "experiments/results-journal-pilot-seeded",
+        "experiments/results-journal-pilot-reach",
+        "experiments/results-journal-pilot-spectra",
+        "experiments/results-journal-pilot-spectra-seeded"]
+after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 
 # Closeness of each returned repair to its original: PEREDUR's runs, their
 # climb-free rebuilds, and AuRUS's well-separated solutions.
@@ -89,9 +193,13 @@ kind = "analysis"
 name = "closeness"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-pilot-analysis/closeness/runs.csv",
-        "@experiments/results-journal-pilot/sweep_*"]
-after = ["pilot"]
+args = ["--jobs", "8", "experiments/journal-pilot/analysis/closeness/runs.csv",
+        "@experiments/results-journal-pilot-subject/sweep_*",
+        "@experiments/results-journal-pilot-seeded/sweep_*",
+        "@experiments/results-journal-pilot-reach/sweep_*",
+        "@experiments/results-journal-pilot-spectra/sweep_*",
+        "@experiments/results-journal-pilot-spectra-seeded/sweep_*"]
+after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
 [[phases]]
@@ -99,8 +207,12 @@ kind = "analysis"
 name = "closeness-climb-free"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-pilot-analysis/closeness/climb-free.csv",
-        "@experiments/journal-climb-free/results-journal-pilot/sweep_*"]
+args = ["--jobs", "8", "experiments/journal-pilot/analysis/closeness/climb-free.csv",
+        "@experiments/journal-pilot/climb-free/results-journal-pilot-subject/sweep_*",
+        "@experiments/journal-pilot/climb-free/results-journal-pilot-seeded/sweep_*",
+        "@experiments/journal-pilot/climb-free/results-journal-pilot-reach/sweep_*",
+        "@experiments/journal-pilot/climb-free/results-journal-pilot-spectra/sweep_*",
+        "@experiments/journal-pilot/climb-free/results-journal-pilot-spectra-seeded/sweep_*"]
 after = ["climb-free"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -109,9 +221,11 @@ kind = "analysis"
 name = "closeness-aurus"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--keep", "experiments/journal-pilot-analysis/screen/wellsep.txt",
-        "--jobs", "8", "experiments/journal-pilot-analysis/closeness/aurus.csv",
-        "@experiments/journal-aurus-pilot/*/seed-*"]
+args = ["--keep", "experiments/journal-pilot/analysis/screen/wellsep.txt",
+        "--jobs", "8", "experiments/journal-pilot/analysis/closeness/aurus.csv",
+        "@experiments/journal-pilot/aurus-subject/*/seed-*",
+        "@experiments/journal-pilot/aurus-seeded/*/seed-*",
+        "@experiments/journal-pilot/aurus-reach/*/seed-*"]
 after = ["aurus-screen"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -121,9 +235,10 @@ kind = "analysis"
 name = "recovery"
 scope = "host"
 script = "scripts/journal_recovery.py"
-args = ["--mutants-only", "--out", "experiments/journal-pilot-analysis/recovery-curves.csv", "--jobs", "8",
-        "experiments/results-journal-pilot"]
-after = ["pilot"]
+args = ["--out", "experiments/journal-pilot/analysis/recovery-curves.csv", "--jobs", "8",
+        "experiments/results-journal-pilot-seeded",
+        "experiments/results-journal-pilot-spectra-seeded"]
+after = ["seeded", "spectra-seeded"]
 
 # The maximal set against time (fig:anytime): full as it ran, base without
 # the climb.
@@ -132,9 +247,9 @@ kind = "analysis"
 name = "maximal-curves"
 scope = "host"
 script = "scripts/score_curves.py"
-args = ["--maximality", "--jobs", "8", "--out-dir", "experiments/journal-pilot-analysis/maximal-curves",
-        "@experiments/results-journal-pilot/sweep_J_full_*"]
-after = ["pilot"]
+args = ["--maximality", "--jobs", "8", "--out-dir", "experiments/journal-pilot/analysis/maximal-curves",
+        "@experiments/results-journal-pilot-subject/sweep_J_full_*"]
+after = ["subject"]
 
 [[phases]]
 kind = "analysis"
@@ -142,48 +257,149 @@ name = "maximal-curves-climb-free"
 scope = "host"
 script = "scripts/score_curves.py"
 args = ["--maximality", "--jobs", "8", "--out-dir",
-        "experiments/journal-pilot-analysis/maximal-curves-climb-free",
-        "@experiments/journal-climb-free/results-journal-pilot/sweep_J_base_*"]
+        "experiments/journal-pilot/analysis/maximal-curves-climb-free",
+        "@experiments/journal-pilot/climb-free/results-journal-pilot-subject/sweep_J_base_*"]
 after = ["climb-free"]
 
 # Each pooled design (designs/, from arms.toml): the members pooled over
 # every host's seeds, their fingerprints, and the strength and pooled ball
 # radii. The first pool phase waits for every host phase on the other hosts,
-# then copies their trees.
+# then copies their trees and the harness CSV beside each run tree, which
+# journal_reduce.py reads for a run's harness row (results-journal-<tag>.csv).
 
 [[phases]]
 kind = "analysis"
-name = "pool-pilot"
+name = "pool-subject"
 scope = "cross"
 script = "scripts/pool_members.py"
-args = ["experiments/2026-12-journal/designs/pooled-pilot.toml", "experiments/journal-pilot-pooled/pilot/members", "--root", ".", "experiments/journal-pilot-gathered/*"]
+args = ["experiments/2026-12-journal/designs/pooled-pilot-subject.toml", "experiments/journal-pilot/pooled/subject/members", "--root", ".", "experiments/journal-pilot/gathered/*"]
 after = ["maximal-curves-climb-free"]
 gather = [
-    "experiments/results-journal-pilot",
-    "experiments/results-journal-pilot.csv",
-    "experiments/journal-aurus-pilot",
-    "experiments/journal-climb-free",
-    "experiments/journal-pilot-analysis"
+    "experiments/results-journal-pilot-subject",
+    "experiments/results-journal-pilot-seeded",
+    "experiments/results-journal-pilot-reach",
+    "experiments/results-journal-pilot-spectra",
+    "experiments/results-journal-pilot-spectra-seeded",
+    "experiments/results-journal-pilot-subject.csv",
+    "experiments/results-journal-pilot-seeded.csv",
+    "experiments/results-journal-pilot-reach.csv",
+    "experiments/results-journal-pilot-spectra.csv",
+    "experiments/results-journal-pilot-spectra-seeded.csv",
+    "experiments/journal-pilot/aurus-subject",
+    "experiments/journal-pilot/aurus-seeded",
+    "experiments/journal-pilot/climb-free",
+    "experiments/journal-pilot/analysis"
 ]
-collected = "experiments/journal-pilot-gathered"
+collected = "experiments/journal-pilot/gathered"
 
 [[phases]]
 kind = "analysis"
-name = "fingerprint-pilot"
+name = "fingerprint-subject"
 scope = "cross"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-pilot-subjects.txt", "experiments/journal-pilot-pooled/pilot/members", "experiments/journal-pilot-pooled/pilot/work",
-        "experiments/journal-pilot-pooled/pilot/collected/{host}/fp"]
-after = ["pool-pilot"]
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-pilot-subject-subjects.txt", "experiments/journal-pilot/pooled/subject/members", "experiments/journal-pilot/pooled/subject/work",
+        "experiments/journal-pilot/pooled/subject/collected/{host}/fp"]
+after = ["pool-subject"]
 
 [[phases]]
 kind = "analysis"
-name = "reduce-pilot"
+name = "reduce-subject"
 scope = "cross"
 script = "scripts/pooled_reduce.py"
-args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-pilot.toml",
-        "experiments/journal-pilot-pooled/pilot/members", "experiments/journal-pilot-pooled/pilot/collected", "experiments/journal-pilot-pooled/pilot/reduce"]
-after = ["fingerprint-pilot"]
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-pilot-subject.toml",
+        "experiments/journal-pilot/pooled/subject/members", "experiments/journal-pilot/pooled/subject/collected", "experiments/journal-pilot/pooled/subject/reduce"]
+after = ["fingerprint-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "pool-seeded"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-pilot-seeded.toml", "experiments/journal-pilot/pooled/seeded/members", "--root", ".", "experiments/journal-pilot/gathered/*"]
+after = ["reduce-subject"]
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-seeded"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-pilot-seeded-subjects.txt", "experiments/journal-pilot/pooled/seeded/members", "experiments/journal-pilot/pooled/seeded/work",
+        "experiments/journal-pilot/pooled/seeded/collected/{host}/fp"]
+after = ["pool-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-seeded"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-pilot-seeded.toml",
+        "experiments/journal-pilot/pooled/seeded/members", "experiments/journal-pilot/pooled/seeded/collected", "experiments/journal-pilot/pooled/seeded/reduce"]
+after = ["fingerprint-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "pool-spectra"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-pilot-spectra.toml", "experiments/journal-pilot/pooled/spectra/members", "--root", ".", "experiments/journal-pilot/gathered/*"]
+after = ["reduce-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-spectra"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-pilot-spectra-subjects.txt", "experiments/journal-pilot/pooled/spectra/members", "experiments/journal-pilot/pooled/spectra/work",
+        "experiments/journal-pilot/pooled/spectra/collected/{host}/fp"]
+after = ["pool-spectra"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-spectra"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-pilot-spectra.toml",
+        "experiments/journal-pilot/pooled/spectra/members", "experiments/journal-pilot/pooled/spectra/collected", "experiments/journal-pilot/pooled/spectra/reduce"]
+after = ["fingerprint-spectra"]
+
+[[phases]]
+kind = "analysis"
+name = "pool-spectra-seeded"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-pilot-spectra-seeded.toml", "experiments/journal-pilot/pooled/spectra-seeded/members", "--root", ".", "experiments/journal-pilot/gathered/*"]
+after = ["reduce-spectra"]
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-spectra-seeded"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-pilot-spectra-seeded-subjects.txt", "experiments/journal-pilot/pooled/spectra-seeded/members", "experiments/journal-pilot/pooled/spectra-seeded/work",
+        "experiments/journal-pilot/pooled/spectra-seeded/collected/{host}/fp"]
+after = ["pool-spectra-seeded"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-spectra-seeded"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-pilot-spectra-seeded.toml",
+        "experiments/journal-pilot/pooled/spectra-seeded/members", "experiments/journal-pilot/pooled/spectra-seeded/collected", "experiments/journal-pilot/pooled/spectra-seeded/reduce"]
+after = ["fingerprint-spectra-seeded"]
+
+# The GR(1) tools' repairs (gr1/tools/, their run on the SYNTECH files),
+# split into Spectra files and screened for well-separation and vacuity.
+[[phases]]
+kind = "analysis"
+name = "gr1-screen"
+scope = "cross"
+script = "scripts/gr1_screen.py"
+args = ["--tools", "experiments/2026-12-journal/gr1/tools", "--specs", "examples/spectra-syntech",
+        "--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/spot-2.16.3/bin/ltlsynt",
+        "--vacuity", "build-release/gr1-vacuity", "--out", "experiments/journal-pilot/analysis/gr1-screen",
+        "--jobs", "8"]
+after = []
 
 # One row per run and the per-subject measures (journal_reduce.py), the
 # pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
@@ -193,35 +409,50 @@ kind = "analysis"
 name = "journal-reduce"
 scope = "cross"
 script = "scripts/journal_reduce.py"
-args = ["--out", "experiments/journal-pilot-tables",
+args = ["--out", "experiments/journal-pilot/tables",
         "--closeness",
-        "experiments/journal-pilot-analysis/closeness/runs.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/runs.csv",
-        "experiments/journal-pilot-analysis/closeness/climb-free.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/climb-free.csv",
-        "experiments/journal-pilot-analysis/closeness/aurus.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "experiments/journal-pilot/analysis/closeness/runs.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/closeness/runs.csv",
+        "experiments/journal-pilot/analysis/closeness/climb-free.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/closeness/climb-free.csv",
+        "experiments/journal-pilot/analysis/closeness/aurus.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/closeness/aurus.csv",
         "--curves",
-        "experiments/journal-pilot-analysis/recovery-curves.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/recovery-curves.csv",
+        "experiments/journal-pilot/analysis/recovery-curves.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/recovery-curves.csv",
         "--pooled",
-        "pilot=experiments/journal-pilot-pooled/pilot/reduce",
+        "subject=experiments/journal-pilot/pooled/subject/reduce",
+        "seeded=experiments/journal-pilot/pooled/seeded/reduce",
+        "spectra=experiments/journal-pilot/pooled/spectra/reduce",
+        "spectra-seeded=experiments/journal-pilot/pooled/spectra-seeded/reduce",
         "--design",
-        "experiments/2026-12-journal/designs/pooled-pilot.toml",
+        "experiments/2026-12-journal/designs/pooled-pilot-subject.toml",
+        "experiments/2026-12-journal/designs/pooled-pilot-seeded.toml",
+        "experiments/2026-12-journal/designs/pooled-pilot-spectra.toml",
+        "experiments/2026-12-journal/designs/pooled-pilot-spectra-seeded.toml",
         "--validity",
-        "experiments/journal-pilot-analysis/screen/screen.tsv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/screen/screen.tsv",
+        "experiments/journal-pilot/analysis/screen/screen.tsv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/screen/screen.tsv",
+        "experiments/journal-pilot/analysis/gr1-screen/screen.tsv",
         "--",
-        "experiments/results-journal-pilot",
-        "experiments/journal-pilot-gathered/*/experiments/results-journal-pilot"]
-after = ["reduce-pilot"]
+        "experiments/results-journal-pilot-subject",
+        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-subject",
+        "experiments/results-journal-pilot-seeded",
+        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-seeded",
+        "experiments/results-journal-pilot-reach",
+        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-reach",
+        "experiments/results-journal-pilot-spectra",
+        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-spectra",
+        "experiments/results-journal-pilot-spectra-seeded",
+        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-spectra-seeded"]
+after = ["reduce-spectra-seeded"]
 
 [[phases]]
 kind = "analysis"
 name = "journal-tables"
 scope = "cross"
 script = "scripts/journal_tables.py"
-args = ["--in", "experiments/journal-pilot-tables", "--out", "experiments/journal-pilot-tables/contrasts"]
+args = ["--in", "experiments/journal-pilot/tables", "--out", "experiments/journal-pilot/tables/contrasts"]
 after = ["journal-reduce"]
 
 [[phases]]
@@ -229,23 +460,27 @@ kind = "analysis"
 name = "rq1-tables"
 scope = "cross"
 script = "scripts/journal_rq1.py"
-args = ["tables", "--runs", "experiments/journal-pilot-tables/runs.csv", "--out", "experiments/journal-pilot-tables/rq1",
-        "--strength", "experiments/journal-pilot-tables/strength.csv",
+args = ["tables", "--runs", "experiments/journal-pilot/tables/runs.csv", "--out", "experiments/journal-pilot/tables/rq1",
+        "--strength", "experiments/journal-pilot/tables/strength.csv",
         "--aurus",
-        "experiments/journal-pilot-analysis/aurus-runs-pilot",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/aurus-runs-pilot",
+        "experiments/journal-pilot/analysis/aurus-runs-subject",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/aurus-runs-subject",
+        "experiments/journal-pilot/analysis/aurus-runs-seeded",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/aurus-runs-seeded",
+        "experiments/journal-pilot/analysis/aurus-runs-reach",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/aurus-runs-reach",
         "--recovery",
-        "experiments/journal-pilot-analysis/recovery-curves.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/recovery-curves.csv",
+        "experiments/journal-pilot/analysis/recovery-curves.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/recovery-curves.csv",
         "--closeness",
-        "experiments/journal-pilot-analysis/closeness/aurus.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "experiments/journal-pilot/analysis/closeness/aurus.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/closeness/aurus.csv",
         "--maximal-curves",
-        "experiments/journal-pilot-analysis/maximal-curves",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/maximal-curves",
+        "experiments/journal-pilot/analysis/maximal-curves",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/maximal-curves",
         "--maximal-curves-noclimb",
-        "experiments/journal-pilot-analysis/maximal-curves-climb-free",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/maximal-curves-climb-free"]
+        "experiments/journal-pilot/analysis/maximal-curves-climb-free",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/maximal-curves-climb-free"]
 after = ["journal-reduce"]
 
 [[phases]]
@@ -253,81 +488,143 @@ kind = "analysis"
 name = "closeness-tables"
 scope = "cross"
 script = "scripts/closeness_tables.py"
-args = ["--out", "experiments/journal-pilot-tables/numbers-closeness.tex",
-        "experiments/journal-pilot-analysis/closeness/runs.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/runs.csv",
-        "experiments/journal-pilot-analysis/closeness/aurus.csv",
-        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/aurus.csv"]
+args = ["--out", "experiments/journal-pilot/tables/numbers-closeness.tex",
+        "experiments/journal-pilot/analysis/closeness/runs.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/closeness/runs.csv",
+        "experiments/journal-pilot/analysis/closeness/aurus.csv",
+        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/closeness/aurus.csv"]
 after = ["journal-reduce"]
 
+# tab:construction: PEREDUR's status on the files the GR(1) tools ran on,
+# from its own Spectra verdicts (examples/spectra-syntech/manifest.csv); the
+# tools' outcomes beside it; and their screened repairs against full's.
+[[phases]]
+kind = "analysis"
+name = "gr1-status"
+scope = "cross"
+script = "scripts/gr1_construction.py"
+args = ["status", "--manifest", "examples/spectra-syntech/manifest.csv",
+        "--tools", "experiments/2026-12-journal/gr1/tools",
+        "--out", "experiments/journal-pilot/tables/gr1/peredur-status.csv"]
+after = []
 
-# The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
-# table each, as in 2026-12-journal/campaign.toml, on the pilot's one
-# corpus: the phase, script and output that produce it.
+[[phases]]
+kind = "analysis"
+name = "gr1-outcomes"
+scope = "cross"
+script = "scripts/gr1_construction.py"
+args = ["outcomes", "--outcomes", "experiments/2026-12-journal/gr1/tools/outcomes.tsv",
+        "--status", "experiments/journal-pilot/tables/gr1/peredur-status.csv",
+        "--out", "experiments/journal-pilot/tables/gr1"]
+after = ["gr1-status"]
+
+[[phases]]
+kind = "analysis"
+name = "gr1-compare"
+scope = "cross"
+script = "scripts/gr1_construction.py"
+args = ["compare", "--screen", "experiments/journal-pilot/analysis/gr1-screen/screen.tsv",
+        "--repairs", "experiments/journal-pilot/analysis/gr1-screen/repairs",
+        "--compare", "build-release/compare", "--out", "experiments/journal-pilot/tables/gr1",
+        "experiments/results-journal-pilot-spectra",
+        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-spectra"]
+after = ["gr1-screen", "journal-reduce"]
+
+
+# GR(1) SEEDED RECOVERY: PLACE HELD for the journal's gr1-recovery phase
+# (scripts/gr1_seeded.py), which another branch is adding to
+# 2026-12-journal/campaign.toml. Copy that phase here unchanged except for
+# its --out, which goes under experiments/journal-pilot/analysis/ (it reads
+# the tracked gr1/seeded and gr1/asm-seeded runs, which the pilot cannot
+# shrink), and copy its [measures.gr1-recovery] entry below with that
+# output.
+
+
+# The measures of the paper's section 5, as 2026-12-journal/campaign.toml
+# declares them: the same languages, corpora, phases and scripts, with the
+# pilot's outputs. `arm_configs.py check experiments/2026-12-journal --final
+# --campaign experiments/2026-12-journal-pilot` reads them.
 
 [measures.found-repair-rate]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/runs.csv"
+output = "experiments/journal-pilot/tables/runs.csv"
 
 [measures.output-size]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/runs.csv"
+output = "experiments/journal-pilot/tables/runs.csv"
 
 # PEREDUR's repairs are valid by construction; this screens AuRUS's and the
 # GR(1) tools'.
 [measures.validity]
 languages = ["tlsf", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/validity.csv"
+output = "experiments/journal-pilot/tables/validity.csv"
 
 [measures.strength]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/strength.csv"
+output = "experiments/journal-pilot/tables/strength.csv"
 
 [measures.diversity]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/diversity.csv"
+output = "experiments/journal-pilot/tables/diversity.csv"
 
 [measures.closeness]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 phase = "closeness-tables"
 script = "closeness_tables.py"
-output = "experiments/journal-pilot-tables/numbers-closeness.tex"
+output = "experiments/journal-pilot/tables/numbers-closeness.tex"
 
 # RQ2 only, from the closeness scores.
 [measures.hypervolume]
 languages = ["tlsf", "fretish", "psp"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/runs.csv"
+output = "experiments/journal-pilot/tables/runs.csv"
 
 [measures.recovery]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["seeded", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/runs.csv"
+output = "experiments/journal-pilot/tables/runs.csv"
 
 # Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
 [measures.cost]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["pilot"]
+corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
-output = "experiments/journal-pilot-tables/runs.csv"
+output = "experiments/journal-pilot/tables/runs.csv"
+
+# tab:construction's Outcome columns and PEREDUR's status, per GR(1) tool.
+[measures.gr1-outcomes]
+languages = ["spectra"]
+corpora = ["spectra"]
+phase = "gr1-outcomes"
+script = "gr1_construction.py"
+output = "experiments/journal-pilot/tables/gr1/numbers-gr1.tex"
+
+# tab:construction's comparison columns: the tools' screened, maximal
+# repairs against full's.
+[measures.gr1-construction]
+languages = ["spectra"]
+corpora = ["spectra"]
+phase = "gr1-compare"
+script = "gr1_construction.py"
+output = "experiments/journal-pilot/tables/gr1/construction.csv"

@@ -194,7 +194,7 @@ read it from there.
 | `journal-reach` | the same | J/full | registry `reach` role | 0–9 | `results-journal-reach.csv` |
 | `journal-spectra` | the same | J/base, J/full | `SYNTECH_SPECS` | 0–9 | `results-journal-spectra.csv` |
 | `journal-spectra-seeded` | the same | J/base, J/full | both Spectra seeded strata | 0–9 | `results-journal-spectra-seeded.csv` |
-| `journal-pilot` | the same | J, every arm | `JOURNAL_PILOT` | 0–9 | `results-journal-pilot.csv` |
+| `journal-pilot-<corpus>`, one per profile above | the same | that profile's | `JOURNAL_PILOT[<corpus>]` | 0–9 | `results-journal-pilot-<corpus>.csv` |
 | `registry-probe-a`, `registry-probe-b` | the same | J/base, J/full | alternate registry candidates | 0–9 | `results-journal-probe.csv` |
 
 Every profile reads the configs `arm_configs.py` writes into `experiments/2026-12-journal/configs/`, under `<scheme>/wkoff/log/`, and caps every run at 7,200 s. The campaign declaration sets the seeds each phase runs.

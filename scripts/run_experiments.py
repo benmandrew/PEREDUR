@@ -473,27 +473,42 @@ def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
             if r == role and lang in languages]
 
 
-# The pilot's specifications, named rather than drawn, so the pilot stays
-# small whatever the registry holds: two quick unrealisable entries per
-# registry language, one seeded mutant per language that has them (so the
-# recovery path runs), and two SYNTECH files. The slow entries
-# (lift-plus-cruise-full, ventilator-controller, whole rad) are the slow
-# probe's, not the pilot's.
+# The pilot's specifications (experiments/2026-12-journal-pilot), named
+# rather than drawn, so the pilot stays small whatever the registry holds: one
+# corpus per journal profile, and in each the quickest entry of every language
+# and source that profile reads. The times are the first pilot's
+# (results-journal-pilot.csv, seed 0, every arm) where it ran the entry; the
+# others were picked as the smallest file of their kind, or by the TLSF
+# original's time in results-syntcomp-unreal.csv.
 JOURNAL_PILOT = {
-    "tlsf": ["gyro-var1", "simple-arbiter-aurus",
-             "ts-sc26-alarm-2d1010f8__m11"],
-    "fretish": ["fsm-lmcps", "liquid-mixer"],
-    "psp": ["reg-psp-alllights-06e9cad4", "reg-psp-alllights-2c5b09da"],
-    "spectra": ["st-11.V1.Delay_01.unsat_ControllerSpec_unrealizable",
-                "st-AirportShuttleProject_AirportShuttle1_AirportShuttle_176",
-                "ss-st-AirportShuttle_AirportShuttle_49__m1"],
+    "subject": [
+        "simple-arbiter-aurus",              # TLSF subject, 3-8 s
+        "liquid-mixer",                      # FRETish native, 5-20 s
+        "scf-checkwindows-54e1f7d2",         # FRETish translated
+        "reg-psp-checkwindows-54e1f7d2",     # PSP translated
+    ],
+    "seeded": [
+        "ts-sc26-alarm-2d1010f8__m11",       # TLSF, 14-166 s
+        "reg-fretish-sc26-button__m12",      # FRETish, the smallest kept
+        "reg-psp-sc26-button__m3",           # PSP, the smallest kept
+    ],
+    # The quickest TLSF reach entry (26 s in results-syntcomp-unreal.csv).
+    "reach": ["sc-checkwindows-54e1f7d2"],
+    # The SYNTECH file of gyro-var1 (12-126 s as TLSF), which the GR(1)
+    # tools repaired, so tab:construction has a row.
+    "spectra": ["st-GyroUnrealizable_Var1_710_GyroAspect_unrealizable"],
+    "spectra-seeded": [
+        "ss-st-AirportShuttle_AirportShuttle_49__m1",  # guarantee, 207-404 s
+        "sa-st-SimpleVehicle_VehicleSpec_6__m7",       # assumption, smallest
+    ],
 }
 
 
-def _journal_pilot_specs() -> list[str]:
-    """JOURNAL_PILOT's names that SPECS knows, in its order; a name it does
-    not know is dropped here and refused by `--final`'s profile check."""
-    return [n for names in JOURNAL_PILOT.values() for n in names if n in SPECS]
+def _journal_pilot_specs(corpus: str) -> list[str]:
+    """JOURNAL_PILOT's names of one corpus that SPECS knows, in its order; a
+    name it does not know is dropped here and refused by `--final`'s profile
+    check."""
+    return [n for n in JOURNAL_PILOT[corpus] if n in SPECS]
 
 
 def _journal_profile(tag: str, specs: list[str], arms: tuple[str, ...],
@@ -550,14 +565,17 @@ def _journal_profiles() -> dict[str, dict]:
             requires=() if SPECTRA_ASSUMPTION_SEEDED_SPECS else (
                 "the assumption stratum is not tracked in "
                 "examples/spectra-assumption-seeded",)),
-        # Every arm on two entries per language at one seed: the slot-hour
-        # estimate, and the first `arm_configs.py verify`.
-        "journal-pilot": _journal_profile(
-            "pilot", _journal_pilot_specs(), JOURNAL_ARMS, 8,
-            requires=tuple(
-                f"pilot specification {n} is not in SPECS"
-                for names in JOURNAL_PILOT.values() for n in names
-                if n not in SPECS)),
+        # The pilot: one profile per profile above, on JOURNAL_PILOT's
+        # entries, with the same arms, writing results-journal-pilot-<corpus>.
+        **{f"journal-pilot-{corpus}": _journal_profile(
+            f"pilot-{corpus}", _journal_pilot_specs(corpus), arms, 8,
+            requires=tuple(f"pilot specification {n} is not in SPECS"
+                           for n in JOURNAL_PILOT[corpus] if n not in SPECS))
+           for corpus, arms in (("subject", JOURNAL_ARMS),
+                                ("seeded", JOURNAL_ARMS),
+                                ("reach", ("full",)),
+                                ("spectra", ("base", "full")),
+                                ("spectra-seeded", ("base", "full")))},
         # `base` and `full` at seed 0 on every registry candidate, under the
         # journal's configs and cap: the timings that settle each candidate's
         # role (scripts/registry_probe.py). Two halves, alternate candidates

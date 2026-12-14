@@ -328,7 +328,8 @@ def test_committed_journal_designs_load():
         assert subjects, path
         text = path.read_text()
         assert "-preclimb" in text, path
-        if path.stem in ("pooled-subject", "pooled-seeded", "pooled-pilot"):
+        if path.stem in ("pooled-subject", "pooled-seeded",
+                         "pooled-pilot-subject", "pooled-pilot-seeded"):
             assert 'members = "aurus"' in text, path
         assert design, path
 

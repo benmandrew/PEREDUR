@@ -136,10 +136,29 @@ profile = "journal-spectra-seeded"
 seeds = "0-4"
 rebuilds = "experiments/journal-climb-free"
 
-# The pilot's (experiments/2026-12-journal-pilot), at its one seed.
-[designs."pooled-pilot.toml"]
-profile = "journal-pilot"
-seeds = "0"
-rebuilds = "experiments/journal-climb-free"
-aurus_out = "experiments/journal-aurus-pilot"
-aurus_list = "experiments/2026-12-journal-pilot/lists/aurus-pilot.txt"
+# The pilot's (experiments/2026-12-journal-pilot): the four above on the
+# journal-pilot-* profiles, at the pilot's two seeds, with its own rebuilds
+# and AuRUS runs.
+[designs."pooled-pilot-subject.toml"]
+profile = "journal-pilot-subject"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"
+aurus_out = "experiments/journal-pilot/aurus-subject"
+aurus_list = "experiments/2026-12-journal-pilot/lists/aurus-subjects.txt"
+
+[designs."pooled-pilot-seeded.toml"]
+profile = "journal-pilot-seeded"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"
+aurus_out = "experiments/journal-pilot/aurus-seeded"
+aurus_list = "experiments/2026-12-journal-pilot/lists/aurus-seeded.txt"
+
+[designs."pooled-pilot-spectra.toml"]
+profile = "journal-pilot-spectra"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"
+
+[designs."pooled-pilot-spectra-seeded.toml"]
+profile = "journal-pilot-spectra-seeded"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"

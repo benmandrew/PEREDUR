@@ -249,7 +249,7 @@ PS = [
     "sshd sshd: benandrew@notty",
     "zsh zsh -c cd /home/benandrew/projects/counter && python3 "
     "scripts/run_experiments.py --profile journal-subject --dry-run",
-    "python3 python3 scripts/run_experiments.py --profile journal-pilot --jobs 4",
+    "python3 python3 scripts/run_experiments.py --profile journal-pilot-subject --jobs 4",
     "peredur /home/benandrew/projects/counter/build-release/peredur --input x",
 ]
 procs = C.live_processes(PS)
@@ -258,7 +258,7 @@ check([p["comm"] for p in procs], ["python3", "peredur"],
 check([p["comm"] for p in C.live_processes([
     "counter /home/benandrew/projects/counter/build-release/counter --input x"])],
     ["counter"], "an engine binary built before the rename is still an engine")
-check(procs[0]["profile"], "journal-pilot", "the runner's profile is read off its args")
+check(procs[0]["profile"], "journal-pilot-subject", "the runner's profile is read off its args")
 
 check(C.live_processes([
     "python3 python3 scripts/run_experiments.py --profile journal-subject --dry-run"]),
@@ -266,7 +266,7 @@ check(C.live_processes([
 
 check(C.profile_of_args("python3 scripts/run_experiments.py --jobs 4"), None,
       "an unflagged runner names no profile, the flag having no default")
-check(C.profile_of_args("python3 x.py --profile=journal-pilot"), "journal-pilot", "--profile=VALUE")
+check(C.profile_of_args("python3 x.py --profile=journal-pilot-subject"), "journal-pilot-subject", "--profile=VALUE")
 
 
 # ── The remote scripts must survive the lab's login shell ─────────────────────
@@ -761,12 +761,12 @@ seeds = "0-9"
 
 [[phases]]
 name = "warm"
-profile = "journal-pilot"
+profile = "journal-pilot-subject"
 jobs = 2
 specs = ["amba", "lily02"]
 
 [[phases]]
-profile = "journal-pilot"
+profile = "journal-pilot-subject"
 jobs = 4
 """
 
@@ -819,13 +819,13 @@ try:
     # and is why load_campaign checks against the runner rather than a list.
     write_declaration(decl_root, "probe", DECLARATION
                       .replace("journal-subject", "probe")
-                      .replace('profile = "probe"', 'profile = "journal-pilot"'))
+                      .replace('profile = "probe"', 'profile = "journal-pilot-subject"'))
     campaign = C.load_campaign("probe", decl_root)
     check(campaign["branch"], "feat/probe", "branch from the file")
     check(campaign["seeds"], list(range(200)), "a range expands")
     check(campaign["phases"][0]["seeds"], list(range(200)),
           "and a phase with no seeds of its own takes the top-level ones")
-    check(campaign["phases"][0]["profile"], "journal-pilot", "the phase profile")
+    check(campaign["phases"][0]["profile"], "journal-pilot-subject", "the phase profile")
     check(campaign["build"], C.DEFAULT_BUILD_CMD, "the build command defaults")
 
     # `configs` is optional and has no default: there is no command that is
@@ -834,7 +834,7 @@ try:
     # which is the half that covers the declarations written before the key.
     check(campaign["configs"], None, "and configs defaults to no command")
     check(campaign["config_dirs"],
-          [C.profile_configs_dir("journal-pilot")],
+          [C.profile_configs_dir("journal-pilot-subject")],
           "with the phase's own configs directory derived for the check")
     check_true(not Path(campaign["config_dirs"][0]).is_absolute(),
                "relative, since the absolute form names this machine's home "
@@ -842,7 +842,7 @@ try:
 
     write_declaration(decl_root, "gen", DECLARATION
                       .replace("journal-subject", "gen")
-                      .replace('profile = "gen"', 'profile = "journal-pilot"')
+                      .replace('profile = "gen"', 'profile = "journal-pilot-subject"')
                       + '\nconfigs = "python3 scripts/gen_configs.py --x"\n')
     check(C.load_campaign("gen", decl_root)["configs"],
           "python3 scripts/gen_configs.py --x",
@@ -1001,11 +1001,11 @@ confine = {}
 name = "twoprofiles"
 branch = "feat/x"
 seeds = "0-1"
-phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot", jobs = 1 } ]
+phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot-subject", jobs = 1 } ]
 """)
     two = C.load_campaign("twoprofiles", decl_root)
     check(two["config_dirs"],
-          sorted({C.profile_configs_dir("journal-subject"), C.profile_configs_dir("journal-pilot")}),
+          sorted({C.profile_configs_dir("journal-subject"), C.profile_configs_dir("journal-pilot-subject")}),
           "a campaign straddling two profiles checks both configs directories")
 
     for text, expect_in, why in (
@@ -1031,7 +1031,7 @@ phases = [ { profile = "no-such-profile", jobs = 1 } ]
 """)
     check_true("defines no profile" in unknown,
                "a profile the runner does not define must be refused")
-    check_true("journal-pilot" in unknown, "and the known ones listed")
+    check_true("journal-pilot-subject" in unknown, "and the known ones listed")
 
     # campaign.toml names a profile; it never redefines one. Eighteen archived
     # campaigns vendor their own copy of run_experiments.py, so a second copy
@@ -1408,7 +1408,7 @@ seeds = "0-1"
 
 [[phases]]
 name = "runs"
-profile = "journal-pilot"
+profile = "journal-pilot-subject"
 
 [[phases]]
 kind = "analysis"
@@ -1580,7 +1580,7 @@ seeds = "0"
 
 [[phases]]
 name = "runs"
-profile = "journal-pilot"
+profile = "journal-pilot-subject"
 
 [[phases]]
 kind = "analysis"
@@ -1666,16 +1666,16 @@ check(C.format_seed_range([0, 1, 2, 5, 9, 10]), "0-2,5,9-10",
 check(C.format_seed_range(C.parse_seed_range("100-199", "x")), "100-199",
       "a range survives the round trip a queue entry puts it through")
 
-phase = {"name": "p", "profile": "journal-pilot", "jobs": 4, "sweeps": ["R"],
+phase = {"name": "p", "profile": "journal-pilot-subject", "jobs": 4, "sweeps": ["R"],
          "specs": None}
 check(C.phase_args(phase, [0, 1, 2]),
-      ["--profile", "journal-pilot", "--jobs", "4", "--sweeps", "R",
+      ["--profile", "journal-pilot-subject", "--jobs", "4", "--sweeps", "R",
        "--seeds", "0", "1", "2"],
       "a phase becomes runner arguments, seeds last")
 check_true(C.phase_command(phase, [0, 1]).startswith(C.RUNNER_CMD + " "),
            "and a run phase's command is the runner's")
 
-check(C.phase_launcher({"profile": "journal-pilot"}), C.RUNNER_CMD,
+check(C.phase_launcher({"profile": "journal-pilot-subject"}), C.RUNNER_CMD,
       "a phase record with no kind at all launches the runner")
 
 # The freeze reaches every phase. Freezing the host's seeds alone would leave
@@ -1684,11 +1684,11 @@ check(C.phase_launcher({"profile": "journal-pilot"}), C.RUNNER_CMD,
 frozen_campaign = {
     "name": "frozen",
     "phases": [
-        {"name": "wide", "profile": "journal-pilot", "jobs": 4, "sweeps": None,
+        {"name": "wide", "profile": "journal-pilot-subject", "jobs": 4, "sweeps": None,
          "specs": None, "hosts": None, "seeds": list(range(35))},
-        {"name": "narrow", "profile": "journal-pilot", "jobs": 1, "sweeps": None,
+        {"name": "narrow", "profile": "journal-pilot-subject", "jobs": 1, "sweeps": None,
          "specs": None, "hosts": None, "seeds": list(range(13))},
-        {"name": "elsewhere", "profile": "journal-pilot", "jobs": 1, "sweeps": None,
+        {"name": "elsewhere", "profile": "journal-pilot-subject", "jobs": 1, "sweeps": None,
          "specs": None, "hosts": None, "seeds": list(range(13, 25))},
     ],
     "branch": "feat/x",
@@ -2200,7 +2200,7 @@ name = "queued"
 branch = "feat/queued"
 build = "true"
 seeds = "0-3"
-phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot", jobs = 2 } ]
+phases = [ { profile = "journal-subject", jobs = 1 }, { profile = "journal-pilot-subject", jobs = 2 } ]
 """
 
 OTHER_DECL = """
@@ -2233,7 +2233,7 @@ try:
         path.write_text("generations = 1\n")
         return path
 
-    for profile in ("journal-subject", "journal-pilot"):
+    for profile in ("journal-subject", "journal-pilot-subject"):
         put_config(profile)
     control_dir = queue_root / "stub"
     control_dir.mkdir()
@@ -2321,7 +2321,7 @@ try:
     check(code, 0, "the second tick runs the last phase")
     entry = only_entry()
     check(entry["state"], "done", "which finishes the entry")
-    check_true("--profile journal-pilot --jobs 2" in calls.read_text(),
+    check_true("--profile journal-pilot-subject --jobs 2" in calls.read_text(),
                "having run the second phase, not the first again")
 
     code, printed = tick()
@@ -3284,11 +3284,11 @@ check(C.colour_enabled(stream=object(), env={}), False,
 COLOUR_REPORTS = [
     {"host": "av2", "reachable": True, "hostname": "av2", "branch": "feat/x",
      "head": "abc1234", "dirty": False, "hidden": 0,
-     "processes": [{"comm": "peredur", "profile": "journal-pilot"}],
-     "campaigns": [dict(done, profile="journal-pilot", state="running",
+     "processes": [{"comm": "peredur", "profile": "journal-pilot-subject"}],
+     "campaigns": [dict(done, profile="journal-pilot-subject", state="running",
                         branch="feat/x", binary_commit="abc1234")],
      "queue": [
-         {"file": "001-journal-pilot.toml", "campaign": "journal-pilot", "state": "running",
+         {"file": "001-journal-pilot-subject.toml", "campaign": "journal-pilot-subject", "state": "running",
           "phase": 1, "phases": 2, "attempts": 1, "max_attempts": 3,
           "seeds": "0-99", "updated": "2026-08-17T10:00:00"},
          {"file": "002-x.toml", "campaign": "x", "state": "queued", "phase": 0,
@@ -3568,7 +3568,7 @@ jobs = 2
 
 [[phases]]
 name = "large"
-profile = "journal-pilot"
+profile = "journal-pilot-subject"
 seeds = "0-3"
 jobs = 1
 confine = { cpus = "0-3" }
