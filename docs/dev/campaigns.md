@@ -17,32 +17,32 @@ The verbs are `stage` (put a host on the branch and rebuild it), `enqueue` plus 
 A campaign is one directory, `experiments/<name>/`, holding `campaign.toml` and, where it answers a question, the pre-registered `PLAN.md`:
 
 ```toml
-name = "2026-12-15-fretish-order-pairs"   # must equal the directory name
-branch = "campaign/fretish-order-pairs"   # the branch every host runs from
-profile = "fretish-order-pairs"           # default profile for phases that omit one
+name = "2026-12-journal"                  # must equal the directory name
+branch = "campaign/journal"               # the branch every host runs from
+profile = "journal-subject"               # default profile for phases that omit one
 build = "cmake --build build-release"     # optional, this is the default
-configs = "python3 scripts/gen_configs.py --sweeps O --out-dir experiments/configs-fretish-order-pairs"  # optional, no default
-seeds = "0-29"                            # the default for every run and score phase
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"  # optional, no default
+seeds = "0-9"                             # the default for every run and score phase
 
 [[phases]]
-name = "pairs"
-jobs = 4
+name = "subject"
+jobs = 8
 
 [[phases]]
-name = "large"
-profile = "fretish-order-large"
-seeds = "0-9"                             # this phase alone
-jobs = 1
+name = "seeded"
+profile = "journal-seeded"
+seeds = "0-4"                             # this phase alone
+jobs = 8
 confine = { memory_max = "48G" }          # replaces the host's confine for this phase
 
 [[phases]]
 kind = "score"
-profile = "fretish-order-pairs"
+profile = "journal-subject"
 workers = 8
 cores = 1
 ```
 
-`configs` runs on the host during `stage`, after the build and before the version check so a failing generator reports as itself, in a subshell so `&&` behaves as written. It has no default, since no line suits every campaign and config trees are untracked.
+`configs` runs on the host during `stage`, after the build and before the version check so a failing generator reports as itself, in a subshell so `&&` behaves as written. It has no default, since no line suits every campaign.
 
 A run phase takes `profile`, `jobs`, and optionally `name`, `seeds`, `sweeps`, `specs` and `confine`; the inline `phases = [ … ]` array means the same as `[[phases]]` headers. Each run or score phase runs the seeds it states, or the top-level `seeds` when it states none. Seed ranges are inclusive and may be comma-separated (`"0-9,20-29"`). Phases run in order and stop at the first failure, so a phase depending on an earlier one is safe. `kind` is `run` (the default), `score`, `aurus`, `compare`, `fingerprint`, `pool` or `reduce`; all but `run` take their own keys and refuse the others by name. Run, score and aurus phases are split by seed; the other four are not.
 
@@ -97,8 +97,8 @@ The CPU set goes through `taskset` because `-p AllowedCPUs=` does nothing on the
 ## Staging a host
 
 ```sh
-python scripts/campaign.py stage 2026-12-15-fretish-order-pairs --host av2 --host av3 --dry-run   # probe only
-python scripts/campaign.py stage 2026-12-15-fretish-order-pairs --host av2 --host av3
+python scripts/campaign.py stage 2026-12-journal --host av2 --host av3 --dry-run   # probe only
+python scripts/campaign.py stage 2026-12-journal --host av2 --host av3
 ```
 
 A declaration with no hosts table needs at least one `--host`; one with a table stages the hosts it names unless `--host` narrows them.
@@ -114,8 +114,8 @@ Staging *refuses by default* the three ways to destroy work that cannot be recov
 **`enqueue`** hands the campaign to the host's queue and returns. It is the only way to launch: the tick starts it within five minutes and `queue` says where it got to. A second entry for the same campaign needs `--again`, since two entries mean two runners resuming off one CSV.
 
 ```sh
-python scripts/campaign.py enqueue 2026-12-15-fretish-order-pairs --host av2 --host av3
-python scripts/campaign.py enqueue 2026-12-15-fretish-order-pairs --host av2 --host av3 --split av2=0-9,av3=10-29
+python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3
+python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3 --split av2=0-9,av3=10-29
 ```
 
 `enqueue` splits the seeds of every run and score phase into contiguous, near-equal blocks, one per host in the order the hosts are given, the first hosts taking any remainder. `--split` states the blocks instead, as `HOST=RANGE` parts separated by commas; a part with no `=` continues the host before it (`av2=0-4,20-24`). The split is one map from seed to host over every phase, so a seed is run and scored on the same host. A split that gives a seed to two hosts, leaves one out, names a seed no phase declares, names other hosts than `--host`, or leaves a host with no seed is refused. The split is by seed only; a host's share of a phase is the phase's seeds that fall in its block.
@@ -125,8 +125,8 @@ python scripts/campaign.py enqueue 2026-12-15-fretish-order-pairs --host av2 --h
 ## Moving seeds to another host
 
 ```sh
-python scripts/campaign.py reassign 2026-12-15-fretish-order-pairs --from av2 --to av3 --dry-run
-python scripts/campaign.py reassign 2026-12-15-fretish-order-pairs --from av2 --to av3
+python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3 --dry-run
+python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3
 ```
 
 `reassign` moves the seeds one host has not finished into a new entry on another host. When the old host answers, its live entries for the campaign are cancelled first, so it writes no more rows, and then each seed of the phase it was on is checked: a run phase by the runner's own `--dry-run` plan for that seed, a score phase by counting the seed's run directories against its curves. Seeds of phases it had passed are finished; seeds of later phases are not. When the old host cannot be reached, nothing it finished can be read, so `reassign` moves every seed of its recorded share (from `assignment.toml`, or from the hosts table of an older declaration) and says so; its entry is left alone, and should be dequeued if the host comes back.
@@ -371,8 +371,8 @@ An entry with no frozen commit refuses; run `stage` by hand.
 ## Collecting and closing
 
 ```sh
-python scripts/campaign.py collect --profile fretish-order-pairs --dry-run
-python scripts/campaign.py collect --profile fretish-order-pairs
+python scripts/campaign.py collect --profile journal-subject --dry-run
+python scripts/campaign.py collect --profile journal-subject
 ```
 
 `collect` rsyncs each host's results and merges on the natural key through `merge_experiments.py`, verifying a union rather than a sum: disjoint ranges overlap on nothing, a re-collect on everything, and only the union separates either from a silent loss. A host that answers with nothing prints INCOMPLETE, since arithmetic over the hosts that answered agrees with itself. For a profile absent from `run_experiments.PROFILES` (an unmerged branch, or a retired campaign), give `--csv` and `--results-dir`; `collect` refuses to guess.

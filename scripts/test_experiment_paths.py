@@ -140,90 +140,14 @@ for f in ("selection", "weakening", "metric", "repair_mode"):
     assert f in R.CSV_FIELDS, f"{f} missing from CSV_FIELDS"
 
 
-# ── Head-to-head profile invariants ──────────────────────────────────────────
+# ── Profile invariants ───────────────────────────────────────────────────────
 
 P = R.PROFILES
 
-# The profiles that read nsga2-truncate configs were retired once the binary
-# rejected the scheme. Their names stay unused, so an archived campaign's
-# vendored definition is the only one.
-for retired in ("tlsf", "h2h-tlsf", "arbiter-probe"):
-    assert retired not in P, f"{retired} is a retired profile name"
-# No live profile may read a scheme the binary rejects.
+# No profile may read a scheme the binary rejects.
 for name, prof in P.items():
     assert "nsga2-truncate" not in prof["schemes"], \
         f"{name} reads nsga2-truncate, which the binary rejects"
-
-check(P["aurus-h2h"]["specs"], R.H2H_TLSF_READY, "aurus-h2h corpus")
-# aurus-h2h differs from the retired h2h-tlsf in the two things the resume key
-# does not carry, so it must never share that profile's results CSV: a 600s
-# row and a 7200s row would land under one key and the merge would keep
-# whichever arrived first.
-check(P["aurus-h2h"]["results_csv"].name != "results-ablate-tlsf.csv", True,
-      "aurus-h2h must not share h2h-tlsf's results CSV")
-check(sorted(set(P["aurus-h2h"]["timeout_caps"].values())), [7200],
-      "aurus-h2h wall cap matches AuRUS's published 2h GATO")
-
-# The head-to-head corpus is the AuRUS paper's evaluation set, all 26 rows.
-check(len(R.H2H_TLSF_SPECS), 26, "h2h TLSF corpus size")
-# codesample-un1, codesample-un2 and amba are not rows in the paper's tables.
-for dropped in ("codesample-un1", "codesample-un2", "amba"):
-    assert dropped not in R.H2H_TLSF_SPECS, \
-        f"{dropped} is not a row in the AuRUS paper's tables"
-# PEREDUR's own arbiter, detector, full-arbiter and the rest are different
-# parameter instances from AuRUS's, which is why the imports carry an -aurus
-# suffix. The bare names must never appear, or the corpus would assert a
-# correspondence that does not hold.
-for excluded in ("arbiter", "takeoff-tlsf", "arbiter-handshake",
-                 "detector", "full-arbiter", "load-balancer",
-                 "prioritized-arbiter", "round-robin-arbiter",
-                 "simple-arbiter"):
-    assert excluded not in R.H2H_TLSF_SPECS, \
-        f"{excluded} must not be in the head-to-head corpus"
-
-# The declared scope partitions exactly into what PEREDUR can run, what is
-# still to be imported, and what is imported but can never be scored. A family
-# imported without being struck off H2H_PENDING_IMPORT fails here rather than
-# silently staying out of the arm, and a holdout dropped from every list fails
-# here rather than vanishing from the corpus.
-check(sorted(R.H2H_TLSF_READY + R.H2H_PENDING_IMPORT + R.H2H_UNSCOREABLE),
-      sorted(R.H2H_TLSF_SPECS),
-      "h2h ready/pending/unscoreable partition the corpus")
-assert not set(R.H2H_TLSF_READY) & set(R.H2H_PENDING_IMPORT), \
-    "a family cannot be both ready and pending import"
-for spec in R.H2H_PENDING_IMPORT:
-    assert spec not in R.TLSF_SPECS, \
-        f"{spec} has a PEREDUR family now; strike it off H2H_PENDING_IMPORT"
-
-# Every family the PEREDUR arm scores is held against examples/<spec>/fixes, so
-# each must exist and hold .tlsf ideals: a missing or empty fixes dir silently
-# records "unknown" for the whole family rather than erroring. The scorable set
-# is H2H_TLSF_READY, not the whole corpus, since the pending imports have no
-# PEREDUR family to score against yet, which is what H2H_PENDING_IMPORT records.
-for spec in R.H2H_TLSF_READY:
-    fixes = R.EXAMPLES_DIR / spec / "fixes"
-    assert any(fixes.glob("*.tlsf")), f"no .tlsf ideals in {fixes}"
-for spec in R.H2H_PENDING_IMPORT:
-    assert not (R.EXAMPLES_DIR / spec).is_dir(), \
-        f"examples/{spec}/ exists; strike it off H2H_PENDING_IMPORT"
-# The unscoreable ones are the opposite shape: imported, so the spec is there,
-# but deliberately without ideals. Asserting the absence of fixes/ is what
-# stops one being quietly authored later and the family staying held out
-# anyway -- if an ideal ever becomes possible, this fails and forces the
-# holdout to be revisited rather than silently outliving its reason.
-for spec in R.H2H_UNSCOREABLE:
-    assert (R.EXAMPLES_DIR / spec / "spec.tlsf").is_file(), \
-        f"examples/{spec}/spec.tlsf missing; H2H_UNSCOREABLE is for " \
-        f"imported families, not pending ones"
-    assert not any((R.EXAMPLES_DIR / spec / "fixes").glob("*.tlsf")), \
-        f"examples/{spec}/fixes/ has ideals; if one is valid, move {spec} " \
-        f"out of H2H_UNSCOREABLE"
-assert not (set(R.H2H_PENDING_IMPORT) & set(R.H2H_UNSCOREABLE)), \
-    "a family cannot be both pending and unscoreable"
-for spec in R.H2H_UNSCOREABLE + R.H2H_PENDING_IMPORT:
-    assert spec in R.H2H_TLSF_SPECS, \
-        f"{spec} is held out of a corpus it is not in"
-    assert spec not in R.H2H_TLSF_READY, f"{spec} is both held out and ready"
 
 # merge_experiments derives its per-profile CSV and result-directory names from
 # the basenames alone, and pull_source() rebuilds each path as
@@ -233,8 +157,8 @@ for name, prof in P.items():
     for key in ("results_csv", "results_dir"):
         check(prof[key].parent, R.EXPERIMENTS_DIR,
               f"{name}: {key} sits directly under experiments/")
-check(M.PROFILE_CSVS["aurus-h2h"], "results-aurus-h2h.csv",
-      "merge CSV for aurus-h2h")
+check(M.PROFILE_CSVS["journal-subject"], "results-journal-subject.csv",
+      "merge CSV for journal-subject")
 
 # Every spec a profile names must resolve to an on-disk input, and every
 # profile must cap every spec it runs (execute() indexes caps[spec]).

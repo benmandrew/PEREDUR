@@ -3,15 +3,15 @@
 
     python scripts/campaign.py status            # one table of live state
     python scripts/campaign.py status --json     # the same, machine-readable
-    python scripts/campaign.py collect --profile fretish-order --dry-run
-    python scripts/campaign.py collect --profile fretish-order
+    python scripts/campaign.py collect --profile journal-subject --dry-run
+    python scripts/campaign.py collect --profile journal-subject
     python scripts/campaign.py stage 2026-12-15-split --host av2 --host av3
     python scripts/campaign.py enqueue 2026-12-15-split --host av2 --host av3
     python scripts/campaign.py enqueue 2026-12-15-split --host av2 --host av3 --split av2=0-3,av3=4-9
     python scripts/campaign.py reassign 2026-12-15-split --from av2 --to av3
     python scripts/campaign.py queue
-    python scripts/campaign.py requeue --host av2 001-2026-11-16-fretish-order-pairs.toml
-    python scripts/campaign.py dequeue --host av2 001-2026-11-16-fretish-order-pairs.toml
+    python scripts/campaign.py requeue --host av2 001-2026-12-journal.toml
+    python scripts/campaign.py dequeue --host av2 001-2026-12-journal.toml
     python scripts/campaign.py tick --host av2
     python scripts/campaign.py cron --print --host av2
 

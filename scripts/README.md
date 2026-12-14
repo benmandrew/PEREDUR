@@ -161,8 +161,8 @@ order repairs are written in and the reported `best_fitness`.
 ## 3. Run the experiments
 
 ```sh
-python scripts/run_experiments.py --profile fretish-order            # one profile
-python scripts/run_experiments.py --profile fretish-order --jobs 4   # four runs at a time
+python scripts/run_experiments.py --profile journal-subject            # one profile
+python scripts/run_experiments.py --profile journal-subject --jobs 4   # four runs at a time
 ```
 
 Runs the selected combinations of (sweep, level, spec, seed) and appends
@@ -180,14 +180,15 @@ read it from there.
 
 | Profile | Schemes | Sweeps / levels | Specs | Seeds | Results CSV |
 |---|---|---|---|---|---|
-| `aurus-h2h` | nsga2-apportion, `log` metric | C/default | `H2H_TLSF_READY` | 0–19 | `results-aurus-h2h.csv` |
-| `fretish-order` | nsga2-apportion, random, `log` metric | O (random: base, only-climb) | `FRETISH_ORDER_SMALL` | 0–29 | `results-fretish-order.csv` |
-| `fretish-order-large` | nsga2-apportion, random, `log` metric | O/base, O/full | `FRETISH_ORDER_LARGE` | 0–29 | `results-fretish-order-large.csv` |
+| `journal-subject` | nsga2-apportion, weighted, random | J, every arm | registry `subject` role | 0–9 | `results-journal-subject.csv` |
+| `journal-seeded` | the same | J, every arm | registry `seeded-mutant` role | 0–9 | `results-journal-seeded.csv` |
+| `journal-reach` | the same | J/full | registry `reach` role | 0–9 | `results-journal-reach.csv` |
+| `journal-spectra` | the same | J/base, J/full | `SYNTECH_SPECS` | 0–9 | `results-journal-spectra.csv` |
+| `journal-spectra-seeded` | the same | J/base, J/full | both Spectra seeded strata | 0–9 | `results-journal-spectra-seeded.csv` |
+| `journal-pilot` | the same | J, every arm | `JOURNAL_PILOT` | 0–9 | `results-journal-pilot.csv` |
+| `registry-probe-a`, `registry-probe-b` | the same | J/base, J/full | alternate registry candidates | 0–9 | `results-journal-probe.csv` |
 
-The `tlsf`, `h2h-tlsf` and `arbiter-probe` profiles were retired on 2026-11-18,
-since each read `nsga2-truncate` configs and the binary has rejected that
-scheme since 2026-10-30. Every campaign that ran them vendors the
-`run_experiments.py` that defines them.
+Every profile reads the configs `arm_configs.py` writes into `experiments/2026-12-journal/configs/`, under `<scheme>/wkoff/log/`, and caps every run at 7,200 s. The campaign declaration sets the seeds each phase runs.
 
 On the lab machines, declare the campaign in `campaign.toml` and let
 `campaign.py` give each host its seed range (section 4). The seed count is a
@@ -196,28 +197,10 @@ deadline leaves a balanced design at whatever seed depth it reached, and
 disjoint seed ranges merge to one balanced dataset whether or not either
 finishes.
 
-The TLSF profile `aurus-h2h` runs at `--jobs 1`, unlike the FRETISH profiles, for two
-reasons. First, `ltlsynt` turns multi-gigabyte resident on these specs, and
-nothing caps its concurrency except the PEREDUR process's `runtime.parallel`, so
-one process per machine keeps that the machine-wide limit — on the 128 GB
-av2/av3 grid, 32 cores × ~2.7 GB peaks near 86 GB, and a smaller-RAM box should
-lower `runtime.parallel`. (`runtime.max_concurrent_realizability` and
-`--max-realizability`, which capped it separately, were removed on 2026-09-11.)
-Second, `ltlsynt` has
-no internal timeout and the genetic search occasionally generates a synthesis
-query that runs for minutes; the campaign sets `runtime.ltlsynt_timeout_ms`
-(500 ms — call durations are sharply bimodal, 95% finishing under 50 ms with an
-almost-empty 0.5-1 s band) so such a query is killed and reported as undecided
-rather than stalling the run: it admits no repair, and the well-separation
-check at the output gate refuses its candidate — the count of these appears as `(N timeouts)` in
-each run's `ltlsynt` timing row. `compare` decides implies-ideal on TLSF the
-same way it does on FRETISH, via the whole-formula implication check, so a
-TLSF results CSV carries the same columns.
-
 `--sweeps`, `--specs`, and `--seeds` narrow a profile without defining a new
 one: `--specs` and `--seeds` replace the profile's set (so `--specs fsm` runs
-that spec alone), and `--sweeps` selects which sweeps run (so `--sweeps O`
-runs the O levels).
+that spec alone), and `--sweeps` selects which sweeps run (so `--sweeps J`
+runs the J levels).
 
 ### Parallel runs (`--jobs`)
 
@@ -235,8 +218,8 @@ runner caps each run's pool: it writes a derived config
 
 Every sweep holds the other parameters at their defaults, so a sweep's default
 level can be byte-identical to another sweep's. A profile's `baseline_aliases`
-names such pairs: the retired `tlsf` profile mapped `B/pop200` onto the
-`A/gen10` baseline (generations 10, population 200), and no current profile
+names such pairs, for example `B/pop200` onto the
+`A/gen10` baseline (generations 10, population 200); no current profile
 names one. The runner executes the canonical
 `A/gen10` run once per (scheme, spec, seed) and emits one CSV row per
 requested alias — the rows differ only in `sweep`/`level_name`/`level_value`.
@@ -316,25 +299,25 @@ deliberate.
 
 ```sh
 # Preview what would run without executing anything
-python scripts/run_experiments.py --profile fretish-order --dry-run
+python scripts/run_experiments.py --profile journal-subject --dry-run
 
 # Run only specific sweeps
-python scripts/run_experiments.py --profile fretish-order --sweeps O
+python scripts/run_experiments.py --profile journal-subject --sweeps J
 
 # Run only specific specs
-python scripts/run_experiments.py --profile fretish-order --specs fsm
+python scripts/run_experiments.py --profile journal-subject --specs fsm
 
 # Run a small set of seeds for a quick check
-python scripts/run_experiments.py --profile fretish-order --seeds 0 1 2
+python scripts/run_experiments.py --profile journal-subject --seeds 0 1 2
 
 # Re-run even if results already exist in the CSV
-python scripts/run_experiments.py --profile fretish-order --no-resume
+python scripts/run_experiments.py --profile journal-subject --no-resume
 
 # Launch anyway when the binaries do not match the working tree's HEAD
-python scripts/run_experiments.py --profile fretish-order --allow-stale-binary
+python scripts/run_experiments.py --profile journal-subject --allow-stale-binary
 
 # Combine flags
-python scripts/run_experiments.py --profile fretish-order --sweeps O --specs fsm --seeds 0 1 2
+python scripts/run_experiments.py --profile journal-subject --sweeps J --specs fsm --seeds 0 1 2
 ```
 
 Per-run outputs (repair JSON files) land in `experiments/results/<run-id>/`.
@@ -355,27 +338,27 @@ the command surface.
 negation because the hosts get it by checking out the campaign's branch:
 
 ```toml
-name = "2026-12-15-fretish-order"     # must equal the directory name
-branch = "feat/fretish-order-eval"    # the branch every host runs from
-profile = "fretish-order"             # default profile for phases that omit one
+name = "2026-12-journal"              # must equal the directory name
+branch = "campaign/journal"           # the branch every host runs from
+profile = "journal-subject"           # default profile for phases that omit one
 build = "cmake --build build-release"   # optional; this is the default
-configs = "python3 scripts/gen_configs.py --sweeps O --out-dir experiments/configs-fretish-order"   # optional; no default
-seeds = "0-199"                       # the default for every run and score phase
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"   # optional; no default
+seeds = "0-9"                         # the default for every seeded phase
 
 [[phases]]
-profile = "fretish-order"
-jobs = 4
+profile = "journal-subject"
+jobs = 8
 
 [[phases]]
-profile = "fretish-order-large"
-seeds = "0-24"                        # this phase alone
-jobs = 1
+profile = "journal-seeded"
+seeds = "0-4"                         # this phase alone
+jobs = 8
 confine = { memory_max = "48G" }      # replaces the host's confine for this phase
 ```
 
 The declaration names no host. `enqueue --host` splits the seeds (see the queue below).
 
-`configs` is the `gen_configs.py` line this campaign needs. `stage` runs it on
+`configs` is the command that writes or checks the configs this campaign needs. `stage` runs it on
 each host after the build and before the version check, and then checks that
 every profile the phases name has a configs directory holding at least one
 `.toml` — that check runs whether or not the key is declared, because
@@ -481,9 +464,9 @@ provides. On Python 3.10 it falls back to the `tomli` package.
 ### Staging the hosts
 
 ```sh
-python scripts/campaign.py stage 2026-11-05-fretish-order --host av2 --host av3 --dry-run   # probe only
-python scripts/campaign.py stage 2026-11-05-fretish-order --host av2 --host av3
-python scripts/campaign.py stage 2026-11-05-fretish-order --host av2 --force     # asks before it does
+python scripts/campaign.py stage 2026-12-journal --host av2 --host av3 --dry-run   # probe only
+python scripts/campaign.py stage 2026-12-journal --host av2 --host av3
+python scripts/campaign.py stage 2026-12-journal --host av2 --force     # asks before it does
 ```
 
 `--host` may be repeated, and a declaration with no hosts table needs at least one. For a declaration with a hosts table it narrows the hosts the table names.
@@ -664,12 +647,12 @@ per-run radii. `--jobs` runs the (subject, contrast) tasks in parallel.
 ### The queue
 
 ```sh
-python scripts/campaign.py enqueue 2026-11-05-fretish-order --host av2 --host av3   # one entry per host
-python scripts/campaign.py enqueue 2026-11-05-fretish-order --host av2 --host av3 --split av2=0-49,av3=50-199
-python scripts/campaign.py enqueue 2026-11-05-fretish-order --host av2 --host av3 --dry-run   # print the split only
+python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3   # one entry per host
+python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3 --split av2=0-49,av3=50-199
+python scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3 --dry-run   # print the split only
 python scripts/campaign.py queue                        # every host in the hosts file, read-only
 python scripts/campaign.py cron --host av2 --print      # the crontab line
-python scripts/campaign.py requeue --host av2 001-2026-11-05-fretish-order.toml
+python scripts/campaign.py requeue --host av2 001-2026-12-journal.toml
 ```
 
 An entry is `experiments/queue/NNN-<name>.toml` on the host that runs it,
@@ -714,8 +697,8 @@ before.
 ### Moving seeds to another host
 
 ```sh
-python scripts/campaign.py reassign 2026-11-05-fretish-order --from av2 --to av3 --dry-run
-python scripts/campaign.py reassign 2026-11-05-fretish-order --from av2 --to av3
+python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3 --dry-run
+python scripts/campaign.py reassign 2026-12-journal --from av2 --to av3
 ```
 
 `reassign` puts the seeds `--from` had not finished into a new entry on `--to`, at the old entry's commit. When `--from` answers, its live entries for the campaign are cancelled and each seed of the phase it was on is checked, a run phase by the runner's `--dry-run` plan for that seed and a score phase by its run directories against its curves. When `--from` cannot be reached, every seed of its recorded share moves, and the command says so. `--from` need not be in the hosts file, so a host that has left it can still be moved off. The new entry skips the phases that are not split by seed. The move is appended to `assignment.toml`; commit it, since `collect` reads it. `--max-attempts` sets the new entry's cap, and `--dry-run` prints the move and cancels and writes nothing.
@@ -725,7 +708,7 @@ python scripts/campaign.py reassign 2026-11-05-fretish-order --from av2 --to av3
 ```sh
 python scripts/campaign.py status                   # every host in the hosts file, plus this checkout
 python scripts/campaign.py status --host av3        # one host from the hosts file, or local
-python scripts/campaign.py status --campaign fretish-order   # one profile
+python scripts/campaign.py status --campaign journal-subject   # one profile
 python scripts/campaign.py status --json            # machine-readable
 python scripts/campaign.py status --all             # include older manifests
 ```
@@ -838,14 +821,14 @@ prints a table, and a non-empty `NO_COLOR` in the environment both turn it off;
 
 ```sh
 # What would move, without moving any of it
-python scripts/campaign.py collect --profile fretish-order --dry-run
+python scripts/campaign.py collect --profile journal-subject --dry-run
 
 # rsync back, merge, verify
-python scripts/campaign.py collect --profile fretish-order
+python scripts/campaign.py collect --profile journal-subject
 
 # One host, or the CSV without the per-run trees
-python scripts/campaign.py collect --profile fretish-order --host av2
-python scripts/campaign.py collect --profile fretish-order --no-results
+python scripts/campaign.py collect --profile journal-subject --host av2
+python scripts/campaign.py collect --profile journal-subject --no-results
 
 # A score phase's curves
 python scripts/campaign.py collect --curves curves-rematch --dry-run
@@ -912,7 +895,7 @@ would actually transfer. It transfers nothing and writes nothing.
 `--csv NAME` and `--results-dir NAME` exist for a campaign whose profile this
 checkout does not define, which is the normal case while the campaign is still
 on its own branch. `merge_experiments.PROFILE_CSVS`, derived from
-`run_experiments.PROFILES`, is the authority and an unmerged or retired profile
+`run_experiments.PROFILES`, is the authority and an unmerged profile
 is absent from it, so `collect` refuses to guess
 `results-<profile>.csv` rather than merge a campaign into a file nobody is
 watching.
