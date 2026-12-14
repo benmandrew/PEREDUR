@@ -127,7 +127,7 @@ def load_declaration(campaign: Path, defaults: dict) -> dict:
     with path.open("rb") as fh:
         decl = tomllib.load(fh)
     unknown_top = set(decl) - {"sweep", "shared", "arms", "lists",
-                               "stopped_by_expected"}
+                               "designs", "stopped_by_expected"}
     if unknown_top:
         raise DeclarationError(f"{path}: unknown top-level key(s) "
                                f"{', '.join(sorted(unknown_top))}")
@@ -180,8 +180,166 @@ def load_declaration(campaign: Path, defaults: dict) -> dict:
             raise DeclarationError(f"{path}: lists.{name}: role is a string "
                                    f"and languages a non-empty list")
         lists[name] = (table["role"], tuple(languages))
+    designs = {}
+    for name, table in (decl.get("designs") or {}).items():
+        where = f"{path}: designs.{name}"
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*\.toml", name):
+            raise DeclarationError(f"{where}: use lowercase letters, digits, "
+                                   f"hyphens and .toml")
+        if not isinstance(table, dict) or not DESIGN_REQUIRED <= set(
+                table) <= DESIGN_KEYS:
+            raise DeclarationError(
+                f"{where} takes {', '.join(sorted(DESIGN_REQUIRED))} and "
+                f"optionally {', '.join(sorted(DESIGN_KEYS - DESIGN_REQUIRED))}")
+        if ("aurus_out" in table) != ("aurus_list" in table):
+            raise DeclarationError(f"{where}: aurus_out and aurus_list go "
+                                   f"together")
+        if not all(isinstance(v, str) and v for v in table.values()):
+            raise DeclarationError(f"{where}: every value is a string")
+        designs[name] = dict(table)
     return {"sweep": sweep, "arms": configs, "stopped_by": stopped_by,
-            "lists": lists}
+            "lists": lists, "designs": designs}
+
+
+# A `[designs.<file>]` table declares the pooled design of one profile's
+# runs (scripts/pooled_design.py): `write` puts it in designs/<file>, with its
+# subjects, one a line, in designs/<stem>-subjects.txt for the fingerprint
+# step. `profile` gives the subjects, the arms and the results tree; `seeds`
+# the seeds pooled; `rebuilds` the directory under which a host analysis
+# phase writes climb_free.py's rebuilds, `<rebuilds>/<results tree>/<run>`,
+# read as the -preclimb arms; `aurus_out` and `aurus_list` an aurus phase's
+# output and subject list, read as the arm `aurus` on the TLSF subjects it
+# ran.
+DESIGN_REQUIRED = {"profile", "seeds", "rebuilds"}
+DESIGN_KEYS = DESIGN_REQUIRED | {"aurus_out", "aurus_list"}
+# The pre-registered pairwise contrasts (EVALUATION.md, "Statistics"; read
+# by journal_tables.py): RQ2 sets each comparison arm against base without
+# the climb; RQ3 takes each factor's simple effects, novelty and removal in
+# both readings and the climb in each cell; a profile of base and full alone
+# compares the two in both readings. AuRUS is compared with full.
+RQ2_ARMS = ("ladder", "scalarised", "random")
+RQ3_CELLS = ("base", "plus-novelty", "plus-remove", "full")
+RQ3_SIMPLE = {"novelty": (("plus-novelty", "base"), ("full", "plus-remove")),
+              "removal": (("plus-remove", "base"), ("full", "plus-novelty"))}
+PRECLIMB = "-preclimb"
+
+
+def design_contrasts(levels: list, climbs: set) -> list:
+    """(name, a, b, family) of the contrasts a profile's levels support."""
+    out = []
+    if set(RQ2_ARMS) <= set(levels) and "base" in levels:
+        out += [(f"rq2-{arm}", arm, "base" + PRECLIMB, "rq2")
+                for arm in RQ2_ARMS]
+    if set(RQ3_CELLS) <= set(levels):
+        for factor, pairs in RQ3_SIMPLE.items():
+            for on, off in pairs:
+                out.append((f"{factor}-{off}", on, off, factor))
+                out.append((f"{factor}-{off}{PRECLIMB}", on + PRECLIMB,
+                            off + PRECLIMB, factor))
+        out += [(f"climb-{cell}", cell, cell + PRECLIMB, "climb")
+                for cell in RQ3_CELLS]
+    elif set(levels) == {"base", "full"}:
+        out += [("full-base", "full", "base", "full"),
+                (f"full-base{PRECLIMB}", "full" + PRECLIMB,
+                 "base" + PRECLIMB, "full")]
+        out += [(f"climb-{cell}", cell, cell + PRECLIMB, "climb")
+                for cell in ("base", "full")]
+    return [c for c in out
+            if all(x[:-len(PRECLIMB)] in climbs for x in c[1:3]
+                   if x.endswith(PRECLIMB))]
+
+
+def _toml_str(v: str) -> str:
+    return json.dumps(v)
+
+
+def render_design(campaign: Path, decl: dict, name: str, table: dict
+                  ) -> tuple[str, str]:
+    """(design.toml, subject list) for one [designs.<file>] table."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import run_experiments as rx  # imports the registry
+    from aurus_campaign import subject_name
+    profile = rx.PROFILES.get(table["profile"])
+    if profile is None:
+        raise DeclarationError(f"designs.{name}: no profile "
+                               f"{table['profile']!r}")
+    sweep = decl["sweep"]
+    levels = [lv for lv in profile["levels"][sweep] if lv in decl["arms"]]
+    scheme = {lv: decl["arms"][lv]["genetic.selection_scheme"]
+              for lv in levels}
+    climbs = {lv for lv in levels if decl["arms"][lv]["filters.climb_output"]}
+    contrasts = design_contrasts(levels, climbs)
+    if not contrasts:
+        raise DeclarationError(f"designs.{name}: profile {table['profile']} "
+                               f"has no pre-registered contrast")
+    results = Path(profile["results_dir"]).resolve().relative_to(REPO_ROOT)
+    run_dir = f"sweep_{sweep}_{{level}}_{{scheme}}_wkoff_log_{{subject}}_seed{{seed:02d}}"
+
+    def arm(level: str) -> str:
+        base = level[:-len(PRECLIMB)] if level.endswith(PRECLIMB) else level
+        return "aurus" if level == "aurus" else f"{scheme[base]}/{level}"
+
+    def sources(with_aurus: str | None) -> list[str]:
+        lines = []
+        for lv in sorted(climbs):
+            lines.append(
+                f'"{arm(lv + PRECLIMB)}" = {{ results = '
+                f'{_toml_str(table["rebuilds"] + "/" + results.name)}, '
+                f'run_dir = {_toml_str(run_dir.replace("{level}", lv))} }}')
+        if with_aurus is not None:
+            lines.append(
+                f'"aurus" = {{ results = {_toml_str(table["aurus_out"])}, '
+                f'run_dir = {_toml_str(with_aurus + "/seed-{seed:02d}")}, '
+                f'members = "aurus" }}')
+        return lines
+
+    def group(subjects: list, with_aurus: str | None, note: str) -> str:
+        cs = contrasts + ([("aurus", "aurus", "full", "aurus")]
+                          if with_aurus is not None else [])
+        body = [f"# {note}", "[[groups]]",
+                f"results = {_toml_str(str(results))}",
+                f"run_dir = {_toml_str(run_dir)}",
+                f"seeds = {_toml_str(table['seeds'])}",
+                "subjects = [" + ", ".join(_toml_str(x) for x in subjects)
+                + "]", "contrasts = ["]
+        body += [f"  {{ name = {_toml_str(n)}, a = {_toml_str(arm(a))}, "
+                 f"b = {_toml_str(arm(b))}, family = {_toml_str(f)} }},"
+                 for n, a, b, f in cs]
+        body += ["]", "[groups.sources]", *sources(with_aurus)]
+        return "\n".join(body) + "\n"
+
+    aurus_names = {}
+    if "aurus_out" in table:
+        listing = REPO_ROOT / table["aurus_list"]
+        if not listing.is_file():
+            raise DeclarationError(f"designs.{name}: no aurus_list "
+                                   f"{table['aurus_list']}")
+        ran = {line.strip() for line in listing.read_text().splitlines()
+               if line.strip() and not line.startswith("#")}
+        for spec in profile["specs"]:
+            path = Path(rx.SPECS[spec]["input"]).resolve()
+            rel = str(path.relative_to(REPO_ROOT))
+            if rel in ran:
+                aurus_names[spec] = subject_name(path)
+    plain = [x for x in profile["specs"] if x not in aurus_names]
+    same = [x for x in profile["specs"] if aurus_names.get(x) == x]
+    other = [x for x in profile["specs"]
+             if x in aurus_names and aurus_names[x] != x]
+    parts = [f"# Written by scripts/arm_configs.py from "
+             f"experiments/{campaign.resolve().name}/arms.toml, design "
+             f"{name}.", "# Do not edit: change arms.toml and run "
+             "`arm_configs.py write`.", ""]
+    if plain:
+        parts.append(group(plain, None, f"{table['profile']}: every arm."))
+    if same:
+        parts.append(group(same, "{subject}",
+                           f"{table['profile']}: TLSF subjects AuRUS ran."))
+    for x in other:
+        parts.append(group([x], aurus_names[x],
+                           f"{table['profile']}: AuRUS names {x} "
+                           f"{aurus_names[x]}."))
+    subjects = "".join(f"{x}\n" for x in profile["specs"])
+    return "\n".join(parts), subjects
 
 
 def render_list(role: str, languages: tuple) -> str:
@@ -242,12 +400,18 @@ def expected_files(campaign: Path, defaults_path: Path = DEFAULTS_PATH
              for arm, cfg in decl["arms"].items()}
     for name, (role, languages) in decl["lists"].items():
         files[Path("lists") / name] = render_list(role, languages)
+    for name, table in decl["designs"].items():
+        design, subjects = render_design(campaign, decl, name, table)
+        files[Path("designs") / name] = design
+        files[Path("designs") / (name[:-len(".toml")] + "-subjects.txt")] = \
+            subjects
     return files
 
 
 def existing_files(campaign: Path) -> dict[Path, str]:
     out = {}
-    for sub, pattern in (("configs", "*.toml"), ("lists", "*.txt")):
+    for sub, pattern in (("configs", "*.toml"), ("lists", "*.txt"),
+                         ("designs", "*.toml"), ("designs", "*.txt")):
         root = campaign / sub
         if root.is_dir():
             out.update({p.relative_to(campaign): p.read_text()
@@ -264,7 +428,7 @@ def cmd_write(campaign: Path, defaults_path: Path = DEFAULTS_PATH) -> int:
         path = campaign / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    for sub in ("configs", "lists"):
+    for sub in ("configs", "lists", "designs"):
         root = campaign / sub
         dirs = sorted(root.rglob("*"), reverse=True) if root.is_dir() else []
         for d in [*dirs, root]:
