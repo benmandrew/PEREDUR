@@ -82,6 +82,10 @@ for s, spec in R.SYNTECH_SPECS.items():
         f"SYNTECH: missing input for {s}"
     assert "unrealizable" in spec["input"].parent.name, \
         f"SYNTECH: {s} is not in an unrealisable folder"
+# The GR(1) set is the SYNTECH folders alone: no forklift file runs in it.
+for s in R.PROFILES["journal-spectra"]["specs"]:
+    assert R.SPECS[s]["input"].relative_to(R.SYNTECH_DIR).parts[0] \
+        .startswith("SYNTECH"), f"journal-spectra: {s} is not a SYNTECH file"
 assert R.SPECTRA_SEEDED_SPECS, "Spectra seeded: no subject in selected.txt"
 for s, spec in R.SPECTRA_SEEDED_SPECS.items():
     assert s.startswith("ss-"), f"Spectra seeded: {s} lacks the ss- prefix"
