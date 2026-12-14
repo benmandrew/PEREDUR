@@ -19,8 +19,14 @@ or a fresh clone, so it validates the file without the data.
 
 import argparse
 import sys
-import tomllib
 from pathlib import Path
+
+# tomllib arrived in Python 3.11, which the lab hosts have. tomli is the same
+# parser under its old name, for a workstation still on 3.10.
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib  # type: ignore[no-redef]
 
 REPO = Path(__file__).resolve().parent.parent
 EXPERIMENTS = REPO / "experiments"
