@@ -49,6 +49,12 @@ Usage:
     python scripts/score_curves.py <run-dir> --maximality    # + metrics 5, 6
     python scripts/score_curves.py <run-dir> --cuts 40 --jobs 8
     python scripts/score_curves.py <run-dir> --out curves.csv
+    python scripts/score_curves.py <run-dir>... --maximality --out-dir DIR
+
+With --out-dir, each run's rows go to DIR/<run-dir name>.csv, the layout
+journal_rq1.py --maximal-curves reads, and a run whose file exists is
+skipped, so a killed pass resumes. Each file is written beside its place and
+renamed into it.
 
 A run that found nothing has no time to a first repair. Every such value is
 written as an empty field with `censored` set, never as a zero and never as an
@@ -557,6 +563,29 @@ def write_csv(handle, fieldnames: list[str], rows: list[dict]) -> None:
     writer.writerows(rows)
 
 
+def score_into(args) -> int:
+    """One CSV per run under args.out_dir, skipping runs already written."""
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    fields = SUMMARY_FIELDS if args.summary else CURVE_FIELDS
+    for run_dir in args.run_dir:
+        dest = args.out_dir / f"{run_dir.name}.csv"
+        if dest.exists():
+            continue
+        if not run_dir.is_dir():
+            print(f"WARN: no such run directory: {run_dir}", file=sys.stderr)
+            continue
+        deadline = (time.monotonic() + args.deadline_s
+                    if args.deadline_s > 0 else None)
+        rows = score_run(run_dir, args, deadline)
+        if args.summary:
+            rows = [summarise(rows)]
+        part = dest.with_name(dest.name + ".part")
+        with open(part, "w", newline="") as handle:
+            write_csv(handle, fields, rows)
+        part.replace(dest)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -585,10 +614,16 @@ def main() -> int:
                         help="compare budget in seconds "
                              f"(default: {COMPARE_TIMEOUT_S})")
     parser.add_argument("--out", type=Path, help="write the CSV here")
+    parser.add_argument("--out-dir", type=Path,
+                        help="write each run's CSV to DIR/<run name>.csv")
     args = parser.parse_args()
 
     if args.cuts < 1:
         parser.error("--cuts expects a positive integer")
+    if args.out_dir is not None:
+        if args.out is not None:
+            parser.error("--out-dir and --out are exclusive")
+        return score_into(args)
 
     # The deadline is per run directory, not per invocation: the launcher
     # feeds one directory at a time, and a budget shared across many would

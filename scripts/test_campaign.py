@@ -1387,6 +1387,182 @@ phases = [ {{ kind = "fingerprint", {body} }} ]
 finally:
     shutil.rmtree(decl_root, ignore_errors=True)
 
+# ── analysis phases ───────────────────────────────────────────────────────────
+
+ana_root = Path(tempfile.mkdtemp(prefix="campaign-analysis-"))
+REAL_ANALYSIS = {n: getattr(C, n) for n in ("source_readiness", "source_root")}
+try:
+    (ana_root / "scripts").mkdir()
+    # Records its arguments and the first PATH entry, one line each.
+    (ana_root / "scripts" / "echo_args.py").write_text(
+        "import os, sys\n"
+        "with open('calls.txt', 'a') as h:\n"
+        "    h.write(' '.join(sys.argv[1:]) + '|'\n"
+        "            + os.environ['PATH'].split(os.pathsep)[0] + '\\n')\n"
+        "sys.exit(int(os.environ.get('ECHO_EXIT', '0')))\n")
+    ANALYSIS_DECL = """
+name = "ana"
+branch = "b"
+seeds = "0-1"
+
+[[phases]]
+name = "runs"
+profile = "journal-pilot"
+
+[[phases]]
+kind = "analysis"
+name = "per-host"
+scope = "host"
+script = "scripts/echo_args.py"
+args = ["experiments/out-{host}", "--jobs", "2"]
+after = ["runs"]
+path = ["tools/bin"]
+
+[[phases]]
+kind = "analysis"
+name = "across"
+scope = "cross"
+script = "scripts/echo_args.py"
+args = ["experiments/tree", "experiments/gathered/*/experiments/tree"]
+after = ["per-host"]
+gather = ["experiments/tree"]
+collected = "experiments/gathered"
+
+[measures.m]
+languages = ["tlsf"]
+corpora = ["subject"]
+phase = "across"
+script = "echo_args.py"
+"""
+    write_declaration(ana_root, "ana", ANALYSIS_DECL)
+    loaded = C.load_campaign("ana", ana_root, known=None)
+    host_ph, cross_ph = loaded["phases"][1], loaded["phases"][2]
+    check((host_ph["scope"], host_ph["after_index"], cross_ph["after_index"],
+           cross_ph["gather"], cross_ph["collected"]),
+          ("host", 0, 1, ["experiments/tree"], "experiments/gathered"),
+          "analysis phases parse: scope, dependencies and the gather")
+    check(C.phase_args(host_ph, [], "h1"),
+          ["experiments/out-h1", "--jobs", "2"],
+          "an analysis phase's arguments take {host}")
+    check(C.phase_launcher(host_ph),
+          f"{C.ANALYSIS_PYTHON} scripts/echo_args.py",
+          "and its launcher is its declared script")
+    check(C.measure_problems(loaded), [],
+          "a measure naming an analysis phase has its producer")
+    for body, expect_in, why in (
+        ('scope = "host", script = "scripts/echo_args.py"', "needs after",
+         "no dependencies declared"),
+        ('scope = "host", script = "scripts/echo_args.py", after = ["later"]',
+         "which no earlier phase is", "a dependency on no earlier phase"),
+        ('scope = "both", script = "scripts/echo_args.py", after = []',
+         "needs scope", "an unknown scope"),
+        ('scope = "host", script = "scripts/none.py", after = []',
+         "no script", "a script the checkout lacks"),
+        ('scope = "host", script = "tools/x.py", after = []',
+         "scripts/*.py", "a script outside scripts/"),
+        ('scope = "host", script = "scripts/echo_args.py", after = [], '
+         'gather = ["experiments/t"], collected = "experiments/c"',
+         "cross phase's", "a host phase that gathers"),
+        ('scope = "cross", script = "scripts/echo_args.py", after = [], '
+         'gather = ["experiments/t"]', "collected must be",
+         "a gather with nowhere to land"),
+        ('scope = "cross", script = "scripts/echo_args.py", after = [], '
+         'gather = ["../t"], collected = "experiments/c"', "without '..'",
+         "a gather outside the checkout"),
+        ('scope = "host", script = "scripts/echo_args.py", after = [], '
+         'profile = "x"', "unknown key(s) profile", "another kind's key"),
+        ('scope = "host", script = "scripts/echo_args.py", after = [], '
+         'args = ["{seed}"]', "only {host}", "a placeholder other than {host}"),
+    ):
+        got = declaration_error(ana_root, "anabad", f"""
+name = "anabad"
+branch = "b"
+phases = [ {{ kind = "analysis", name = "a", {body} }} ]
+""")
+        check_true(expect_in in got, f"{why} must be refused ({got!r})")
+    got = declaration_error(ana_root, "anabad", ANALYSIS_DECL.replace(
+        'name = "ana"', 'name = "anabad"').replace(
+        'script = "echo_args.py"', 'script = "other.py"'))
+    check_true("runs scripts/echo_args.py" in got,
+               f"a measure whose script is not its phase's is refused ({got!r})")
+
+    def ana_entry(**kw):
+        entry = {"campaign": "ana", "host": "h1", "hosts": ["h1", "h2"],
+                 "file": "001-ana.toml", "path": ana_root / "001-ana.toml",
+                 "phase": 1, "state": "queued", "attempts": 0,
+                 "max_attempts": 3, "last_error": "", "log": [],
+                 "commit": "c"}
+        entry.update(kw)
+        return entry
+
+    def ana_tick(entry, index, dry_run=False):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = C.tick_unseeded_phase(
+                entry, loaded, loaded["phases"][index], index, ana_root,
+                argparse.Namespace(dry_run=dry_run))
+        return code, buffer.getvalue()
+
+    calls = ana_root / "calls.txt"
+    # A host phase runs on every entry, a reassigned one too, over its trees.
+    entry = ana_entry(host="h2", reassigned_from="h1", hosts=["h2"])
+    code, printed = ana_tick(entry, 1)
+    check((code, entry["phase"], entry["state"]), (0, 2, "queued"),
+          f"a host phase runs on a reassigned entry and advances: {printed}")
+    check(calls.read_text().splitlines(),
+          [f"experiments/out-h2 --jobs 2|{ana_root / 'tools/bin'}"],
+          "with {host} expanded and its path first on PATH")
+    calls.unlink()
+    os.environ["ECHO_EXIT"] = "3"
+    entry = ana_entry()
+    code, _ = ana_tick(entry, 1)
+    check((code, entry["phase"], entry["attempts"]), (1, 1, 1),
+          "a script that exits non-zero spends an attempt")
+    del os.environ["ECHO_EXIT"]
+    calls.unlink()
+
+    # A cross phase runs once, on the first host enqueued.
+    entry = ana_entry(host="h2", phase=2)
+    code, _ = ana_tick(entry, 2)
+    check((code, entry["state"], "runs once, on h1" in entry["log"][-1]),
+          (0, "done", True), "a cross phase is skipped on any other host")
+    entry = ana_entry(phase=2, reassigned_from="h2", hosts=["h1"])
+    ana_tick(entry, 2)
+    check(entry["state"], "done", "and on a reassigned entry")
+
+    # On the first host it waits for the others to pass `after`, then
+    # gathers their trees and runs over every copy.
+    asked = []
+    C.source_readiness = lambda e, needed, source: (
+        asked.append((needed, source)) or ("waiting", f"{source} busy"))
+    entry = ana_entry(phase=2)
+    code, printed = ana_tick(entry, 2)
+    check((code, entry["phase"], entry["last_error"], asked),
+          (0, 2, "waiting: h2 busy", [(2, "h2")]),
+          "a cross phase waits, spending no attempt, until h2 passes its "
+          "dependencies")
+    other = ana_root / "h2-checkout"
+    (other / "experiments" / "tree").mkdir(parents=True)
+    (other / "experiments" / "tree" / "run.txt").write_text("h2's run\n")
+    (ana_root / "experiments" / "tree").mkdir(parents=True)
+    C.source_readiness = lambda e, needed, source: ("ready", "")
+    C.source_root = lambda host: str(ana_root / f"{host}-checkout")
+    code, printed = ana_tick(entry, 2, dry_run=True)
+    check_true(code == 0 and "would gather" in printed
+               and not calls.exists(), f"a dry run runs nothing: {printed}")
+    code, printed = ana_tick(entry, 2)
+    check((code, entry["state"]), (0, "done"),
+          f"then gathers and runs: {printed}")
+    check((ana_root / "experiments/gathered/h2/experiments/tree/run.txt")
+          .read_text(), "h2's run\n", "h2's tree lands under collected/h2/")
+    check(calls.read_text().split("|")[0],
+          "experiments/tree experiments/gathered/h2/experiments/tree",
+          "and a glob argument names every gathered copy")
+finally:
+    C.source_readiness = REAL_ANALYSIS["source_readiness"]
+    C.source_root = REAL_ANALYSIS["source_root"]
+    shutil.rmtree(ana_root, ignore_errors=True)
+
 check(C.parse_seed_range("0-9,20", "x"), list(range(10)) + [20],
       "a comma-separated range")
 check(C.format_seed_range([0, 1, 2, 5, 9, 10]), "0-2,5,9-10",
@@ -3608,6 +3784,31 @@ phases = [ { profile = "journal-subject", jobs = 1 } ]
                              repo, argparse.Namespace(dry_run=False))
     check((skip["state"], "reassigned entry" in skip["log"][-1]),
           ("done", True), "a reassigned entry skips an unseeded phase")
+
+    # A seed moves with every seeded phase it is held in. h1 finished its
+    # run phase on seeds 0-2 and is on the aurus phase, where seed 1 is
+    # unfinished: seed 1 moves in both phases, so its AuRUS run and its
+    # PEREDUR runs stay on one host, and seeds 0 and 2 stay in both.
+    pair = {"phases": [{"kind": "run", "name": "subject"},
+                       {"kind": "aurus", "name": "aurus-subject",
+                        "subjects": "s.txt", "out": "o"},
+                       {"kind": "analysis", "name": "screen"}]}
+    check(C.seeds_to_move(pair, [{0, 1, 2}, {0, 1, 2}, set()], {1}),
+          [[1], [1], []],
+          "reassign moves a seed's phases together, finished ones too")
+    pair_entry = {"file": "p.toml", "state": "running", "phase": 1,
+                  "phase_seeds": ["0-2", "0-2", ""]}
+    real_shell = C.run_shell
+    C.run_shell = lambda host, script, timeout=0: (
+        "##SEED 0\n##RUNS 2\n##CURVES 2\n##SEED 1\n##RUNS 2\n##CURVES 1\n"
+        "##SEED 2\n##RUNS 2\n##CURVES 2\n##END\n", None)
+    try:
+        left = C.unfinished_seeds("h1", "/x", pair, [pair_entry])
+    finally:
+        C.run_shell = real_shell
+    check((left, C.seeds_to_move(pair, [{0, 1, 2}, {0, 1, 2}, set()], left)),
+          ({1}, [[1], [1], []]),
+          "a seed unfinished in the aurus phase alone leaves with its runs")
 
     # collect keeps h2's rows of the moved seeds and drops h1's.
     dest = flow_root / "dest"

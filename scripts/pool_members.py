@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Pool each subject's members over its seeds and arms into nodes.
 
-    python3 scripts/pool_members.py DESIGN.toml OUT_DIR [--root .] \\
+    python3 scripts/pool_members.py DESIGN.toml OUT_DIR [--root . ...] \\
         [--subjects SUBJECT... | --subjects-file FILE] [--copy-from DIR] \\
         [--allow-missing] [--manifest experiments/compare-manifests/NAME.json]
 
-A pool needs every seed of a subject. Where the hosts split a subject's seeds,
+A pool needs every seed of a subject. `--root` may name several
+directories, such as the checkout and the copies of other hosts' trees that
+a cross analysis phase gathers: each run directory is read from the first
+root that holds it, so a subject whose seeds the hosts split pools whole. Where the hosts split a subject's seeds,
 run this locally after `campaign.py collect` and commit the output. Where one
 host runs every seed of a subject, a `kind = "pool"` campaign phase runs it
 there, with --copy-from naming the committed pool: a subject already in
@@ -138,7 +141,18 @@ def run_members(run: str, source: str) -> list:
     return out
 
 
-def pool(root: str, subject: dict, allow_missing: bool) -> tuple:
+def run_path(roots, results: str, name: str) -> str:
+    """The run directory under the first root that holds it, else under the
+    first root, where its absence is reported."""
+    roots = [roots] if isinstance(roots, str) else list(roots)
+    for root in roots:
+        path = os.path.join(root, results, name)
+        if os.path.isdir(path):
+            return path
+    return os.path.join(roots[0], results, name)
+
+
+def pool(root, subject: dict, allow_missing: bool) -> tuple:
     nodes: dict = {}
     stats = {arm: {"runs": 0, "missing": 0, "empty": 0, "members": 0}
              for arm in subject["arms"]}
@@ -146,8 +160,8 @@ def pool(root: str, subject: dict, allow_missing: bool) -> tuple:
     for arm in subject["arms"]:
         source = subject["sources"][arm]
         for seed in source["seeds"]:
-            run = os.path.join(root, source["results"],
-                               D.run_dir_name(subject, arm, seed))
+            run = run_path(root, source["results"],
+                           D.run_dir_name(subject, arm, seed))
             if not finished(run, source["members"]):
                 stats[arm]["missing"] += 1
                 missing.append(run)
@@ -290,8 +304,9 @@ def main(argv=None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("design")
     ap.add_argument("out")
-    ap.add_argument("--root", default=".",
-                    help="directory the design's results paths are under")
+    ap.add_argument("--root", nargs="+", action="extend", default=None,
+                    help="directories the design's results paths are "
+                         "under, searched in order (default: .)")
     pick = ap.add_mutually_exclusive_group()
     pick.add_argument("--subjects", nargs="*", default=None)
     pick.add_argument("--subjects-file", default=None,
@@ -302,6 +317,7 @@ def main(argv=None) -> int:
     ap.add_argument("--allow-missing", action="store_true")
     ap.add_argument("--manifest", default=None)
     args = ap.parse_args(argv)
+    args.root = args.root or ["."]
     try:
         design = D.load_design(args.design)
         names, stem = subject_names(args, design)

@@ -53,7 +53,10 @@ runs are listed on stderr and the script exits 1, so journal_reduce.py
 Options: --registry DIR (default <peredur>/examples/registry), --results-csv
 (default results-journal-<tag>.csv beside each tree), --jobs N (runs scored
 at once), --scratch DIR (kept; default a temporary directory, removed),
---compare-timeout S (default score_curves's).
+--compare-timeout S (default score_curves's), --mutants-only (skip each run
+whose subject has neither a registry base nor a seed.json, as on a tree that
+mixes mutants with other subjects, such as the pilot's; a mutant whose target
+is missing still stops the script).
 """
 from __future__ import annotations
 
@@ -101,6 +104,14 @@ def target_of(peredur, reg, input_path):
     return found
 
 
+def is_mutant(peredur, reg, input_path):
+    """Whether a run's subject has a target to look up: a registry base, or
+    a seed.json beside its input."""
+    return bool(reg is not None and reg.get("base")) or bool(
+        input_path and (peredur / Path(input_path).parent / "seed.json")
+        .exists())
+
+
 def base_from_bases(peredur, input_path, base_id):
     if not base_id:
         raise TargetError(f"seed.json beside {input_path} names no base")
@@ -119,7 +130,7 @@ def base_from_bases(peredur, input_path, base_id):
     raise TargetError(f"no bases.tsv above {input_path} for base {base_id}")
 
 
-def plan(trees, peredur, registry, harness, scratch):
+def plan(trees, peredur, registry, harness, scratch, mutants_only=False):
     """One job per run directory; every target resolved before any runs."""
     jobs, missing = [], []
     ideals = {}
@@ -136,6 +147,8 @@ def plan(trees, peredur, registry, harness, scratch):
             language = reg["language"] if reg else (
                 red.EXTENSIONS.get(Path(input_path).suffix, "")
                 if input_path else "")
+            if mutants_only and not is_mutant(peredur, reg, input_path):
+                continue
             try:
                 target = target_of(peredur, reg, input_path)
             except TargetError as exc:
@@ -226,6 +239,7 @@ def main(argv=None):
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--scratch", type=Path)
     ap.add_argument("--compare-timeout", type=int)
+    ap.add_argument("--mutants-only", action="store_true")
     args = ap.parse_args(argv)
     peredur = args.peredur.resolve()
     registry = red.Registry(args.registry or peredur / "examples" /
@@ -240,7 +254,7 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as tmp:
         scratch = args.scratch or Path(tmp)
         jobs, missing = plan(args.trees, peredur, registry, harness,
-                             scratch)
+                             scratch, args.mutants_only)
         if missing:
             for line in missing:
                 print(f"no target: {line}", file=sys.stderr)

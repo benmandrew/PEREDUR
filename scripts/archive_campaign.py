@@ -82,6 +82,8 @@ PHASE_SCRIPTS = {
     "reduce": ("pooled_reduce.py",),
     # aurus_rewrite.py writes the aurus.tsv verdicts the phase reads.
     "aurus": ("aurus_campaign.py", "aurus_rewrite.py"),
+    # An analysis phase names its own script, added by wanted_scripts.
+    "analysis": (),
 }
 
 DECISION_NOTE = ("A person writes the decision against the decision rule "
@@ -608,6 +610,8 @@ def wanted_scripts(decl: dict) -> list:
         if kind not in PHASE_SCRIPTS:
             raise ArchiveError(f"campaign.toml: unknown phase kind {kind!r}")
         names += PHASE_SCRIPTS[kind]
+    names += [Path(p["script"]).name for p in decl.get("phases") or []
+              if p.get("kind") == "analysis" and p.get("script")]
     return list(dict.fromkeys(names))
 
 

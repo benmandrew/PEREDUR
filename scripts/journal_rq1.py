@@ -53,8 +53,9 @@ aurus-solutions.csv (--aurus DIR, repeatable), journal_recovery.py's CSV
 (--recovery, for each seeded mutant's seed.json through its input column),
 closeness.py's scores (--closeness, AuRUS's rows), journal_reduce.py's
 strength.csv (--strength) and score_curves.py --maximality's long CSVs, one
-per run named <run_dir>.csv (--maximal-curves DIR for the climbed output,
---maximal-curves-noclimb DIR for the climb_free.py rebuilds). RQ1 reads
+per run named <run_dir>.csv (--maximal-curves DIR... for the climbed output,
+--maximal-curves-noclimb DIR... for the climb_free.py rebuilds, each the
+directories of every host). RQ1 reads
 full with the climb and base without it. A seeded table keeps the stratum
 --stratum names (default headline); every rate on it is the mean over
 mutants of the share of a mutant's runs.
@@ -430,12 +431,12 @@ def spectra_group(meta):
             else "side")
 
 
-def maximal_at(curves_dir, run_dir, cut):
-    """The maximal set's size at cut from score_curves.py's long CSV."""
-    if curves_dir is None:
-        return None
-    path = curves_dir / f"{run_dir}.csv"
-    if not path.exists():
+def maximal_at(curves_dirs, run_dir, cut):
+    """The maximal set's size at cut from score_curves.py's long CSV, read
+    from the first of the directories that holds the run's."""
+    path = next((d / f"{run_dir}.csv" for d in curves_dirs or []
+                 if (d / f"{run_dir}.csv").exists()), None)
+    if path is None:
         return None
     points = sorted((float(r["elapsed_s"]), int(r["value"]))
                     for r in read(path)
@@ -1010,8 +1011,9 @@ def main(argv=None):
     t.add_argument("--recovery", nargs="*", type=Path, default=[])
     t.add_argument("--closeness", nargs="*", type=Path, default=[])
     t.add_argument("--strength", type=Path)
-    t.add_argument("--maximal-curves", type=Path)
-    t.add_argument("--maximal-curves-noclimb", type=Path)
+    t.add_argument("--maximal-curves", nargs="*", default=[], type=Path)
+    t.add_argument("--maximal-curves-noclimb", nargs="*", default=[],
+                   type=Path)
     t.add_argument("--peredur", type=Path, default=HERE.parent)
     t.add_argument("--registry", type=Path)
     t.add_argument("--stratum", default="headline")

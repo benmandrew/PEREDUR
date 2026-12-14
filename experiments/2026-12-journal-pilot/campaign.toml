@@ -1,13 +1,16 @@
 # The journal campaign's pilot (2026-12-journal/PLAN.md, "Before the final
 # campaign is enqueued"): every arm and both AuRUS phases' driver at one seed,
-# on the named specifications of the journal-pilot profile. It reads the
-# final campaign's arms; its configs line omits --final, since the registry
-# may still hold candidates while it runs.
+# on the named specifications of the journal-pilot profile, then every
+# analysis phase of the final campaign on them. It reads the final campaign's
+# arms and its pooled design designs/pooled-pilot.toml; its configs line omits
+# --final, since the registry may still hold candidates while it runs.
 name = "2026-12-journal-pilot"
 branch = "campaign/journal"
 profile = "journal-pilot"
 configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
 seeds = "0"
+# fpdraw, which the pooled fingerprints need, is outside the default target.
+build = "cmake --build build-release --target all fpdraw"
 
 [[phases]]
 name = "pilot"
@@ -20,4 +23,310 @@ name = "aurus-pilot"
 subjects = "experiments/2026-12-journal-pilot/lists/aurus-pilot.txt"
 out = "experiments/journal-aurus-pilot"
 only_inputs_a = true
-aurus_commit = "e1cfadf"
+aurus_commit = "d06f654"
+
+# The analysis, the journal campaign's chain on the pilot's one corpus
+# (docs/dev/campaigns.md, "Analysis phases"). The pilot runs on one host, so
+# its cross phases run there too and gather nothing. Outputs go under
+# experiments/journal-pilot-*/, apart from the journal campaign's; the
+# climb-free rebuilds share experiments/journal-climb-free/, under the
+# pilot's own tree name. The recovery phase skips the pilot's subjects that
+# are not seeded mutants.
+
+# Each AuRUS run's maximal set under PEREDUR's filter, the members of the arm
+# aurus in the pooled design.
+[[phases]]
+kind = "analysis"
+name = "aurus-maximal-pilot"
+scope = "host"
+script = "scripts/aurus_maximal.py"
+args = ["experiments/journal-aurus-pilot", "--maximal", "build-release/maximal",
+        "--order", "pair", "--jobs", "8"]
+after = ["aurus-pilot"]
+
+# Validity of AuRUS's solutions (well-separation and assumption vacuity),
+# and the well-separated list closeness.py keeps.
+[[phases]]
+kind = "analysis"
+name = "aurus-screen"
+scope = "host"
+script = "scripts/aurus_screen.py"
+args = ["--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/spot-2.16.3/bin/ltlsynt",
+        "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-pilot-analysis/screen",
+        "--jobs", "8",
+        "experiments/journal-aurus-pilot/aurus_results.csv"]
+after = ["aurus-pilot"]
+
+# AuRUS's runs reduced, on the host that ran them: the launch clock reads
+# run.log's birth time, which a copy loses.
+
+[[phases]]
+kind = "analysis"
+name = "aurus-runs-pilot"
+scope = "host"
+script = "scripts/journal_rq1.py"
+args = ["aurus-runs", "--corpus", "pilot", "--out", "experiments/journal-pilot-analysis/aurus-runs-pilot",
+        "--screen", "experiments/journal-pilot-analysis/screen/screen.tsv",
+        "experiments/journal-aurus-pilot/aurus_results.csv"]
+after = ["aurus-screen"]
+
+# The climb-free rebuild of every run made with the output climb on: the
+# -preclimb arms of the pooled designs and the climb-free closeness.
+[[phases]]
+kind = "analysis"
+name = "climb-free"
+scope = "host"
+script = "scripts/climb_free.py"
+args = ["--out-root", "experiments/journal-climb-free",
+        "experiments/results-journal-pilot"]
+after = ["pilot"]
+
+# Closeness of each returned repair to its original: PEREDUR's runs, their
+# climb-free rebuilds, and AuRUS's well-separated solutions.
+
+[[phases]]
+kind = "analysis"
+name = "closeness"
+scope = "host"
+script = "scripts/closeness.py"
+args = ["--jobs", "8", "experiments/journal-pilot-analysis/closeness/runs.csv",
+        "experiments/results-journal-pilot/sweep_*"]
+after = ["pilot"]
+path = ["build-release/third_party/spot-2.16.3/bin"]
+
+[[phases]]
+kind = "analysis"
+name = "closeness-climb-free"
+scope = "host"
+script = "scripts/closeness.py"
+args = ["--jobs", "8", "experiments/journal-pilot-analysis/closeness/climb-free.csv",
+        "experiments/journal-climb-free/results-journal-pilot/sweep_*"]
+after = ["climb-free"]
+path = ["build-release/third_party/spot-2.16.3/bin"]
+
+[[phases]]
+kind = "analysis"
+name = "closeness-aurus"
+scope = "host"
+script = "scripts/closeness.py"
+args = ["--keep", "experiments/journal-pilot-analysis/screen/wellsep.txt",
+        "--jobs", "8", "experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "experiments/journal-aurus-pilot/*/seed-*"]
+after = ["aurus-screen"]
+path = ["build-release/third_party/spot-2.16.3/bin"]
+
+# Recovery against time on the seeded mutants, in both readings.
+[[phases]]
+kind = "analysis"
+name = "recovery"
+scope = "host"
+script = "scripts/journal_recovery.py"
+args = ["--mutants-only", "--out", "experiments/journal-pilot-analysis/recovery-curves.csv", "--jobs", "8",
+        "experiments/results-journal-pilot"]
+after = ["pilot"]
+
+# The maximal set against time (fig:anytime): full as it ran, base without
+# the climb.
+[[phases]]
+kind = "analysis"
+name = "maximal-curves"
+scope = "host"
+script = "scripts/score_curves.py"
+args = ["--maximality", "--jobs", "8", "--out-dir", "experiments/journal-pilot-analysis/maximal-curves",
+        "experiments/results-journal-pilot/sweep_J_full_*"]
+after = ["pilot"]
+
+[[phases]]
+kind = "analysis"
+name = "maximal-curves-climb-free"
+scope = "host"
+script = "scripts/score_curves.py"
+args = ["--maximality", "--jobs", "8", "--out-dir",
+        "experiments/journal-pilot-analysis/maximal-curves-climb-free",
+        "experiments/journal-climb-free/results-journal-pilot/sweep_J_base_*"]
+after = ["climb-free"]
+
+# Each pooled design (designs/, from arms.toml): the members pooled over
+# every host's seeds, their fingerprints, and the strength and pooled ball
+# radii. The first pool phase waits for every host phase on the other hosts,
+# then copies their trees.
+
+[[phases]]
+kind = "analysis"
+name = "pool-pilot"
+scope = "cross"
+script = "scripts/pool_members.py"
+args = ["experiments/2026-12-journal/designs/pooled-pilot.toml", "experiments/journal-pilot-pooled/pilot/members", "--root", ".", "experiments/journal-pilot-gathered/*"]
+after = ["maximal-curves-climb-free"]
+gather = [
+    "experiments/results-journal-pilot",
+    "experiments/journal-aurus-pilot",
+    "experiments/journal-climb-free",
+    "experiments/journal-pilot-analysis"
+]
+collected = "experiments/journal-pilot-gathered"
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-pilot"
+scope = "cross"
+script = "scripts/fingerprint_members.py"
+args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-pilot-subjects.txt", "experiments/journal-pilot-pooled/pilot/members", "experiments/journal-pilot-pooled/pilot/work",
+        "experiments/journal-pilot-pooled/pilot/collected/{host}/fp"]
+after = ["pool-pilot"]
+
+[[phases]]
+kind = "analysis"
+name = "reduce-pilot"
+scope = "cross"
+script = "scripts/pooled_reduce.py"
+args = ["--strength", "--pooled-balls", "--jobs", "8", "experiments/2026-12-journal/designs/pooled-pilot.toml",
+        "experiments/journal-pilot-pooled/pilot/members", "experiments/journal-pilot-pooled/pilot/collected", "experiments/journal-pilot-pooled/pilot/reduce"]
+after = ["fingerprint-pilot"]
+
+# One row per run and the per-subject measures (journal_reduce.py), the
+# pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
+# (journal_rq1.py) and the closeness numbers (closeness_tables.py).
+[[phases]]
+kind = "analysis"
+name = "journal-reduce"
+scope = "cross"
+script = "scripts/journal_reduce.py"
+args = ["--out", "experiments/journal-pilot-tables",
+        "--closeness",
+        "experiments/journal-pilot-analysis/closeness/runs.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/runs.csv",
+        "experiments/journal-pilot-analysis/closeness/climb-free.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/climb-free.csv",
+        "experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "--curves",
+        "experiments/journal-pilot-analysis/recovery-curves.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/recovery-curves.csv",
+        "--pooled",
+        "pilot=experiments/journal-pilot-pooled/pilot/reduce",
+        "--design",
+        "experiments/2026-12-journal/designs/pooled-pilot.toml",
+        "--validity",
+        "experiments/journal-pilot-analysis/screen/screen.tsv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/screen/screen.tsv",
+        "--",
+        "experiments/results-journal-pilot",
+        "experiments/journal-pilot-gathered/*/experiments/results-journal-pilot"]
+after = ["reduce-pilot"]
+
+[[phases]]
+kind = "analysis"
+name = "journal-tables"
+scope = "cross"
+script = "scripts/journal_tables.py"
+args = ["--in", "experiments/journal-pilot-tables", "--out", "experiments/journal-pilot-tables/contrasts"]
+after = ["journal-reduce"]
+
+[[phases]]
+kind = "analysis"
+name = "rq1-tables"
+scope = "cross"
+script = "scripts/journal_rq1.py"
+args = ["tables", "--runs", "experiments/journal-pilot-tables/runs.csv", "--out", "experiments/journal-pilot-tables/rq1",
+        "--strength", "experiments/journal-pilot-tables/strength.csv",
+        "--aurus",
+        "experiments/journal-pilot-analysis/aurus-runs-pilot",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/aurus-runs-pilot",
+        "--recovery",
+        "experiments/journal-pilot-analysis/recovery-curves.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/recovery-curves.csv",
+        "--closeness",
+        "experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "--maximal-curves",
+        "experiments/journal-pilot-analysis/maximal-curves",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/maximal-curves",
+        "--maximal-curves-noclimb",
+        "experiments/journal-pilot-analysis/maximal-curves-climb-free",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/maximal-curves-climb-free"]
+after = ["journal-reduce"]
+
+[[phases]]
+kind = "analysis"
+name = "closeness-tables"
+scope = "cross"
+script = "scripts/closeness_tables.py"
+args = ["--out", "experiments/journal-pilot-tables/numbers-closeness.tex",
+        "experiments/journal-pilot-analysis/closeness/runs.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/runs.csv",
+        "experiments/journal-pilot-analysis/closeness/aurus.csv",
+        "experiments/journal-pilot-gathered/*/experiments/journal-pilot-analysis/closeness/aurus.csv"]
+after = ["journal-reduce"]
+
+
+# The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
+# table each, as in 2026-12-journal/campaign.toml, on the pilot's one
+# corpus: the phase, script and output that produce it.
+
+[measures.found-repair-rate]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/runs.csv"
+
+[measures.output-size]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/runs.csv"
+
+# PEREDUR's repairs are valid by construction; this screens AuRUS's and the
+# GR(1) tools'.
+[measures.validity]
+languages = ["tlsf", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/validity.csv"
+
+[measures.strength]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/strength.csv"
+
+[measures.diversity]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/diversity.csv"
+
+[measures.closeness]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "closeness-tables"
+script = "closeness_tables.py"
+output = "experiments/journal-pilot-tables/numbers-closeness.tex"
+
+# RQ2 only, from the closeness scores.
+[measures.hypervolume]
+languages = ["tlsf", "fretish", "psp"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/runs.csv"
+
+[measures.recovery]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/runs.csv"
+
+# Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
+[measures.cost]
+languages = ["tlsf", "fretish", "psp", "spectra"]
+corpora = ["pilot"]
+phase = "journal-reduce"
+script = "journal_reduce.py"
+output = "experiments/journal-pilot-tables/runs.csv"

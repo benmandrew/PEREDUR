@@ -105,3 +105,41 @@ languages = ["tlsf"]
 [lists."aurus-reach.txt"]
 role = "reach"
 languages = ["tlsf"]
+
+# The pooled designs (scripts/pooled_design.py) of strength and diversity,
+# one per corpus, which `write` puts in designs/ with each one's subject list.
+# Each pools every arm of its profile, the climb-free reading of each arm that
+# climbs (the -preclimb arms, read from climb_free.py's rebuilds under
+# `rebuilds`), and on the TLSF subjects AuRUS ran, the arm aurus. The
+# contrasts are the pre-registered ones (arm_configs.design_contrasts).
+[designs."pooled-subject.toml"]
+profile = "journal-subject"
+seeds = "0-9"
+rebuilds = "experiments/journal-climb-free"
+aurus_out = "experiments/journal-aurus-subject"
+aurus_list = "experiments/2026-12-journal/lists/aurus-subjects.txt"
+
+[designs."pooled-seeded.toml"]
+profile = "journal-seeded"
+seeds = "0-4"
+rebuilds = "experiments/journal-climb-free"
+aurus_out = "experiments/journal-aurus-seeded"
+aurus_list = "experiments/2026-12-journal/lists/aurus-seeded.txt"
+
+[designs."pooled-spectra.toml"]
+profile = "journal-spectra"
+seeds = "0-9"
+rebuilds = "experiments/journal-climb-free"
+
+[designs."pooled-spectra-seeded.toml"]
+profile = "journal-spectra-seeded"
+seeds = "0-4"
+rebuilds = "experiments/journal-climb-free"
+
+# The pilot's (experiments/2026-12-journal-pilot), at its one seed.
+[designs."pooled-pilot.toml"]
+profile = "journal-pilot"
+seeds = "0"
+rebuilds = "experiments/journal-climb-free"
+aurus_out = "experiments/journal-aurus-pilot"
+aurus_list = "experiments/2026-12-journal-pilot/lists/aurus-pilot.txt"

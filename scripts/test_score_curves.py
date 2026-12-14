@@ -102,4 +102,16 @@ with tempfile.TemporaryDirectory() as tmp:
     check(calls["maximal"][-1][-1], climb_run / "repair_1.json",
           "maximal reads the climbed repair from the run directory")
 
+    # --out-dir writes one CSV per run and skips a run already written.
+    out_dir = root / "curves"
+    batch = Namespace(**vars(args), run_dir=[climb_run, plain_run],
+                      out_dir=out_dir, summary=False, deadline_s=0)
+    check(S.score_into(batch), 0, "--out-dir scores every run")
+    check(sorted(p.name for p in out_dir.iterdir()),
+          sorted(f"{r.name}.csv" for r in (climb_run, plain_run)),
+          "one CSV per run, named by its directory")
+    before = len(calls["compare"])
+    S.score_into(batch)
+    check(len(calls["compare"]), before, "and a second pass scores nothing")
+
 print("ok: score_curves reads climbed repairs")

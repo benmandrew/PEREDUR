@@ -34,6 +34,15 @@ the climbed run's.
 Usage:
     python scripts/climb_free.py <climbed-run> --out <dir>
     python scripts/climb_free.py <climbed-run> --out <dir> --against <run>
+    python scripts/climb_free.py --out-root <dir> <tree>...
+
+With `--out-root`, each argument is a results tree, and every run in it that
+climbed is rebuilt into `<dir>/<tree name>/<run name>`, the layout a campaign
+phase reads the rebuilds in. A run already rebuilt there, a run that did not
+climb and a run with no `run.json` (killed at the cap) are skipped. A rebuild
+is written beside its place and renamed into it, so a killed pass leaves no
+half-written run. It exits 1 if any run that climbed cannot be rebuilt, after
+trying every other.
 
 With `--against`, the rebuild is compared with a real climb-free run of the
 same input and seed: the repair set, the index rows and the listings must be
@@ -243,14 +252,62 @@ def cost_line(rebuilt: Path, real: Path) -> str:
             f"real {real_calls}")
 
 
+def climbed(run: Path) -> bool:
+    """Whether a finished run directory ran with the output climb on."""
+    try:
+        manifest = json.loads((run / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return False
+    return bool(manifest.get("config", {}).get("filters", {})
+                .get("climb_output", False))
+
+
+def rebuild_trees(trees: list[Path], out_root: Path) -> int:
+    """Rebuild every climbed run of each tree under out_root/<tree name>/."""
+    done = skipped = 0
+    failed = []
+    for tree in trees:
+        for run in sorted(p for p in tree.iterdir() if p.is_dir()):
+            dest = out_root / tree.name / run.name
+            if dest.exists() or not climbed(run):
+                skipped += 1
+                continue
+            part = dest.with_name(dest.name + ".part")
+            if part.exists():
+                shutil.rmtree(part)
+            try:
+                rebuild(run, part)
+            except (RebuildError, OSError, KeyError, ValueError) as exc:
+                failed.append(f"{run}: {exc}")
+                shutil.rmtree(part, ignore_errors=True)
+                continue
+            part.rename(dest)
+            done += 1
+    for line in failed:
+        print(line, file=sys.stderr)
+    print(f"rebuilt {done} run(s), skipped {skipped}, failed {len(failed)}")
+    return 1 if failed else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("run", type=Path, help="a run made with the climb on")
-    parser.add_argument("--out", type=Path, required=True,
+    parser.add_argument("run", type=Path, nargs="+",
+                        help="a run made with the climb on, or with "
+                             "--out-root, a results tree")
+    parser.add_argument("--out", type=Path,
                         help="the directory to write, which must not exist")
+    parser.add_argument("--out-root", type=Path,
+                        help="rebuild every climbed run of each tree here")
     parser.add_argument("--against", type=Path,
                         help="a climb-free run to compare the rebuild with")
     args = parser.parse_args()
+    if args.out_root is not None:
+        if args.out is not None or args.against is not None:
+            parser.error("--out-root takes neither --out nor --against")
+        return rebuild_trees(args.run, args.out_root)
+    if args.out is None or len(args.run) != 1:
+        parser.error("give one run and --out, or --out-root and trees")
+    args.run = args.run[0]
     try:
         summary = rebuild(args.run, args.out)
     except RebuildError as exc:

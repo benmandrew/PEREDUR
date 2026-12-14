@@ -99,6 +99,17 @@ def test_tables(tmp):
           and "\\newcommand{\\CloseSynTheirs}{0.400}" in tex
           and "CloseSynHLCI" in tex, f"syn\n{tex}")
     check("CloseSemHLCI" not in tex, "no interval with every difference 0")
+    # Split over two hosts' CSVs, the same rows give the same numbers.
+    halves = [tmp / "av2.csv", tmp / "av3.csv"]
+    for half, part in zip(halves, (rows[::2], rows[1::2])):
+        with open(half, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["tool", "run", "repair", "slots", "f_synsim",
+                        "f_semsim", "error"])
+            w.writerows(part)
+    split = tmp / "numbers-split.tex"
+    closeness_tables.main([*map(str, halves), "--out", str(split)])
+    check(split.read_text() == tex, "several CSVs read as their union")
 
 
 def test_semantic(tmp):

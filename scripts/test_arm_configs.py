@@ -273,6 +273,58 @@ def test_journal_scalarised_uses_the_papers_weights():
         assert line in text, line
 
 
+def test_final_reads_the_measures_of_the_named_campaign():
+    c, d = campaign()
+    quiet(A.cmd_write, c, d)
+    pilot = c.parent / "2026-12-test-pilot"
+    seen = []
+    saved = A.measure_problems, A.registry_problems
+    A.measure_problems = lambda where: seen.append(where) or []
+    A.registry_problems = lambda: []
+    try:
+        assert quiet(A.main, ["check", str(c), "--defaults", str(d),
+                              "--final"])[0] == 0
+        assert quiet(A.main, ["check", str(c), "--defaults", str(d),
+                              "--final", "--campaign", str(pilot)])[0] == 0
+    finally:
+        A.measure_problems, A.registry_problems = saved
+    assert seen == [c, pilot], seen
+
+
+def test_design_contrasts_follow_the_profile():
+    every = ["base", "plus-novelty", "plus-remove", "full", "ladder",
+             "scalarised", "random"]
+    names = [c[0] for c in A.design_contrasts(every, set(A.RQ3_CELLS))]
+    assert names[:3] == ["rq2-ladder", "rq2-scalarised", "rq2-random"], names
+    assert "novelty-plus-remove-preclimb" in names and "climb-full" in names
+    assert len(names) == 15, names
+    pair = [c[0] for c in A.design_contrasts(["base", "full"],
+                                             {"base", "full"})]
+    assert pair == ["full-base", "full-base-preclimb", "climb-base",
+                    "climb-full"], pair
+    # An arm that does not climb has no -preclimb reading to compare.
+    assert [c[0] for c in A.design_contrasts(["base", "full"], {"full"})
+            ] == ["full-base", "climb-full"]
+    assert A.design_contrasts(["base", "ladder"], set()) == []
+
+
+def test_committed_journal_designs_load():
+    import pooled_design as P
+    repo = Path(__file__).resolve().parent.parent
+    designs = repo / "experiments" / "2026-12-journal" / "designs"
+    if not designs.exists():
+        return
+    for path in sorted(designs.glob("*.toml")):
+        design = P.load_design(str(path))
+        subjects = (designs / f"{path.stem}-subjects.txt").read_text().split()
+        assert subjects, path
+        text = path.read_text()
+        assert "-preclimb" in text, path
+        if path.stem in ("pooled-subject", "pooled-seeded", "pooled-pilot"):
+            assert 'members = "aurus"' in text, path
+        assert design, path
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failures = 0

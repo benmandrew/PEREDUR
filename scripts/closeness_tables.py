@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Emit the closeness figures of RQ1 from closeness.py's scores.
 
-usage: closeness_tables.py SCORES.csv --out numbers-closeness.tex [--arm full]
+usage: closeness_tables.py SCORES.csv... --out numbers-closeness.tex [--arm full]
 
 A side's closeness on a subject is the median score over the repairs its
 runs return: the maximal sets of PEREDUR's runs of --arm (default full), and
@@ -41,20 +41,26 @@ def subject(tool, run, arm):
     return m.group(1)
 
 
-def read_scores(path, arm):
-    """({(tool, subject): {"syn": [...], "sem": [...]}}, errors)."""
+def read_scores(paths, arm):
+    """({(tool, subject): {"syn": [...], "sem": [...]}}, errors) over one
+    or several closeness.py CSVs, such as each host's."""
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
     scores = defaultdict(lambda: defaultdict(list))
     errors = 0
-    with open(path, newline="") as f:
-        for r in csv.DictReader(f):
-            name = subject(r["tool"], r["run"], arm)
-            if name is None:
-                continue
-            if r["error"]:
-                errors += 1
-                continue
-            scores[(r["tool"], name)]["syn"].append(float(r["f_synsim"]))
-            scores[(r["tool"], name)]["sem"].append(float(r["f_semsim"]))
+    rows = []
+    for path in paths:
+        with open(path, newline="") as f:
+            rows += list(csv.DictReader(f))
+    for r in rows:
+        name = subject(r["tool"], r["run"], arm)
+        if name is None:
+            continue
+        if r["error"]:
+            errors += 1
+            continue
+        scores[(r["tool"], name)]["syn"].append(float(r["f_synsim"]))
+        scores[(r["tool"], name)]["sem"].append(float(r["f_semsim"]))
     return scores, errors
 
 
@@ -88,7 +94,7 @@ def macros(scores, errors):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("scores", type=Path)
+    ap.add_argument("scores", nargs="+", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--arm", default="full")
     a = ap.parse_args(argv)

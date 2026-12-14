@@ -98,6 +98,11 @@ def test_targets(tmp):
                                 "base_path": "examples/b.spectra"}))
     ok(rec.target_of(root, None, inp) == "examples/b.spectra",
        "target from seed.json's base_path")
+    ok(rec.is_mutant(root, None, inp) and rec.is_mutant(
+        root, {"base": "examples/b.spectra"}, None)
+       and not rec.is_mutant(root, {"base": ""}, "examples/x/spec.tlsf")
+       and not rec.is_mutant(root, None, None),
+       "a mutant has a registry base or a seed.json")
     ok(rec.target_of(root, {"base": "examples/b.spectra"}, None)
        == "examples/b.spectra", "target from the registry's base")
     seed.write_text(json.dumps({"base": "st-b"}))
