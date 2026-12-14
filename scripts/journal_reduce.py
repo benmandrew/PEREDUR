@@ -10,7 +10,8 @@ experiments/results-journal-<tag>/ in PEREDUR, holding one directory per
 (sweep_J_<arm>_<scheme>_wkoff_log_<spec>_seed<NN>). The corpus of a run is
 the tree's <tag> (subject, seeded, reach, spectra, spectra-seeded, pilot).
 The harness CSV of the tree, results-journal-<tag>.csv beside it, is read
-when present; --results-csv names it elsewhere.
+when present; --results-csv names it elsewhere, under the same file name, since
+the name gives the corpus its rows belong to.
 
 What each column of runs.csv reads (EVALUATION.md "Arms" and "Measures"):
 
@@ -264,12 +265,15 @@ class Registry:
 
 
 def read_harness(paths):
-    """Harness rows keyed by (arm, scheme, spec, seed)."""
+    """Harness rows keyed by (corpus, arm, scheme, spec, seed). The corpus
+    is the CSV's <tag> in results-journal-<tag>.csv, as corpus_of reads a
+    tree's, so two corpora that share a subject id keep their own rows."""
     rows = {}
     for path in paths:
+        corpus = corpus_of(Path(path).with_suffix(""))
         with open(path, newline="") as handle:
             for r in csv.DictReader(handle):
-                key = (r["level_name"], r["selection"], r["spec"],
+                key = (corpus, r["level_name"], r["selection"], r["spec"],
                        int(r["seed"]))
                 rows[key] = r
     return rows
@@ -325,7 +329,8 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
                 if manifest_path.exists() else None)
     log = (run / "run.log").read_text(errors="replace") \
         if (run / "run.log").exists() else ""
-    hrow = harness.get((arm, scheme, spec, seed)) if harness else None
+    hrow = (harness.get((corpus, arm, scheme, spec, seed))
+            if harness else None)
     # harness.json is the run directory's own record of how the harness saw
     # the run end and on which host; older trees lack it.
     hjson = (json.loads((run / "harness.json").read_text())

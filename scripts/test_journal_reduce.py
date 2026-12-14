@@ -350,6 +350,24 @@ def test_gathered_harness(tmp):
        f"a gathered tree's harness CSV is read beside it: {got}")
 
 
+def test_harness_corpus_key(tmp):
+    # Two corpora may hold a subject of the same id. Each harness row keeps
+    # the corpus of the CSV it came from, so neither overwrites the other.
+    rows = []
+    for corpus, wall in (("spectra", "11"), ("spectra-seeded", "22")):
+        csv_path = tmp / "hk" / f"results-journal-{corpus}.csv"
+        csv_path.parent.mkdir(exist_ok=True)
+        csv_path.write_text("level_name,selection,spec,seed,wall_time_s\n"
+                            f"full,nsga2-apportion,dup,1,{wall}\n")
+        rows.append(csv_path)
+    got = red.read_harness(rows)
+    walls = {k[0]: r["wall_time_s"] for k, r in got.items()}
+    ok(walls == {"spectra": "11", "spectra-seeded": "22"},
+       f"harness rows of a shared id stay apart by corpus: {walls}")
+    ok(("spectra", "full", "nsga2-apportion", "dup", 1) in got,
+       f"a harness key starts with the corpus: {sorted(got)}")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -359,6 +377,7 @@ def main():
         test_structured_sidecars(tmp)
         test_design_contrasts(tmp)
         test_gathered_harness(tmp)
+        test_harness_corpus_key(tmp)
     print(f"ok: {CHECKS} checks")
 
 

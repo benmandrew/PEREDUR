@@ -160,7 +160,7 @@ def plan(trees, peredur, registry, harness, scratch, mutants_only=False):
                 folder.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(peredur / target, folder / Path(target).name)
                 ideals[target] = folder
-            hrow = harness.get((arm, scheme, spec, seed))
+            hrow = harness.get((corpus, arm, scheme, spec, seed))
             hjson = (json.loads((run / "harness.json").read_text())
                      if (run / "harness.json").exists() else {})
             wall = (manifest["wall_s"] if manifest else
