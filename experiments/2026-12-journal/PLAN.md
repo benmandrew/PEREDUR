@@ -58,7 +58,7 @@ To do, in order:
 5. [x] A journal `design.toml` for the pooled pass, with the `-preclimb` arms read from the rebuilds: `[designs.*]` in `arms.toml`, written to `designs/` by `arm_configs.py write`, one per pooled corpus and one for the pilot.
 6. [ ] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`.
 7. [ ] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`.
-8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`).
+8. [ ] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`). The GR(1) tools' recovery per seeded mutant is the `gr1-recovery` phase; their `tab:gr1-seeded` counts by stratum are not yet written.
 9. [x] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`): the cross phases `gr1-screen`, `gr1-status`, `gr1-outcomes` and `gr1-compare`, over the tools' runs tracked in `gr1/`.
 10. [ ] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts.
 11. [x] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
