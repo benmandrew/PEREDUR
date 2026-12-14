@@ -10,6 +10,7 @@
 
 #include "requirement.hpp"
 #include "serialisation.hpp"
+#include "structured_slots.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 
@@ -838,6 +839,26 @@ TEST(test_fixed_requirement_is_validated) {
                 with_guarantee({{"fixed", "G(a)"}, {"weakenable", false}}))
                 .has_value(),
            "fixed: `weakenable: false` is accepted");
+}
+
+// One row per requirement, assumptions then guarantees, each at its index, a
+// removed one kept and flagged, and the formula the lowering realizability
+// checks, atom prefix included.
+TEST(test_write_structured_slots) {
+    Specification spec = parse_specification_json(k_fixed_spec_json);
+    spec.m_guarantees.at(0).m_removed = true;
+    std::string expected = "section\tindex\tremoved\tformula\n";
+    expected += "ASSUME\t0\t0\tG(F(iap_req))\n";
+    expected += "GUARANTEE\t0\t1\t" + spec.m_guarantees.at(0).m_ltl + "\n";
+    expected +=
+        "GUARANTEE\t1\t0\t"
+        "(G((iap_req) -> (X(iap_grant)))) & ((iap_grant) W (iap_req))\n";
+    expect(write_structured_slots(spec) == expected,
+           "slots: every requirement by list and index, got:\n" +
+               write_structured_slots(spec));
+    expect(write_structured_slots(Specification{}) ==
+               "section\tindex\tremoved\tformula\n",
+           "slots: a specification with no requirements is the header alone");
 }
 
 }  // namespace
