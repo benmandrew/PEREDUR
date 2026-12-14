@@ -123,4 +123,28 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         check(True, False, "a pre-climb member from the climb is refused")
 
+# --out-root rebuilds every climbed run of a tree, once.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    tree = root / "results-x"
+    write_run(tree / "run-climbed", SEARCH + CLIMBED, ["a & d", "b"], True,
+              PRE, ["gen02_0001.json", "gen04_0003.json"])
+    write_run(tree / "run-flat", SEARCH, ["b", "a"], False, PRE, PRE)
+    (tree / "run-killed" / "accumulated").mkdir(parents=True)
+    out_root = root / "rebuilds"
+    check(C.rebuild_trees([tree], out_root), 0, "a tree rebuilds")
+    check(sorted(p.name for p in (out_root / "results-x").iterdir()),
+          ["run-climbed"],
+          "only the climbed run, under the tree's and the run's names")
+    stamp = (out_root / "results-x" / "run-climbed" / "run.json").stat()
+    check(C.rebuild_trees([tree], out_root), 0, "a second pass succeeds")
+    check((out_root / "results-x" / "run-climbed" / "run.json").stat()
+          .st_mtime_ns, stamp.st_mtime_ns, "and rebuilds nothing again")
+    bad = write_run(tree / "run-bad", SEARCH, ["a"], True, None, None)
+    check(C.rebuild_trees([tree], out_root), 1,
+          "a climbed run that cannot be rebuilt fails the pass")
+    check((out_root / "results-x" / "run-bad").exists()
+          or (out_root / "results-x" / "run-bad.part").exists(), False,
+          "and leaves nothing behind")
+
 print("test_climb_free: all passed")

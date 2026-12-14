@@ -312,6 +312,19 @@ contrasts = [
            len(list(csv.DictReader(open(pmembers / "index.csv"))))),
           (True, 6), "a re-pool gives the same bytes and keeps other "
                      "subjects' index rows")
+    # A subject whose seeds two hosts split pools whole from two roots.
+    other = pd_root / "other"
+    for arm in ("full_x", "base_x", "only_x"):
+        shutil.move(str(pd_root / "res" / f"{arm}_fsm_seed01"),
+                    str(other / "res" / f"{arm}_fsm_seed01"))
+    proc = run_pool("--subjects", "fsm")
+    check(proc.returncode, 1, "with seed 1 on another root, one root fails")
+    proc = run_pool("--subjects", "fsm", "--root", str(other))
+    check((proc.returncode, (pmembers / "fsm.jsonl.gz").read_bytes() == first),
+          (0, True), f"and two roots pool the same bytes: {proc.stderr}")
+    for arm in ("full_x", "base_x", "only_x"):
+        shutil.move(str(other / "res" / f"{arm}_fsm_seed01"),
+                    str(pd_root / "res" / f"{arm}_fsm_seed01"))
     write_design("0-1", "members = \"output\"")
     # members = "output" is a group key; the extra line lands in the group.
     run_pool("--subjects", "fsm")
