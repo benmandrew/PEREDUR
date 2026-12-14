@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_39",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[2] ;; asm[1] ;; asm[3]",
+  "edits": "widen-literal,drop-assumption,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "((parkingTypeFound = NONE) & (status = NONE)) ;; GF ((parkingTypeFound = REVERSED) | (parkingTypeFound = PARALLEL)) ;; GF (status = NONE)",
+  "after": "((parkingTypeFound = NONE) & ((status = NONE) | emgOff)) ;; (dropped) ;; GF (status != NONE)",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_39.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

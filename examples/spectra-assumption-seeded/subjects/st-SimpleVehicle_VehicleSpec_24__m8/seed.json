@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_24",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[1] ;; asm[1] ;; asm[0] ;; asm[1]",
+  "edits": "swap-signal,flip-literal,drop-assumption,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "GF (wideEnoughtToPark | deepEnoughtToPark) ;; GF (emgOff | deepEnoughtToPark) ;; pRespondsToS(((leftTurning | rightTurning) | reversing), (sense = CLEAR)) ;; GF (!emgOff | deepEnoughtToPark)",
+  "after": "GF (emgOff | deepEnoughtToPark) ;; GF (!emgOff | deepEnoughtToPark) ;; (dropped) ;; GF (!emgOff | (deepEnoughtToPark | (parking = CLEAR)))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_24.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}
