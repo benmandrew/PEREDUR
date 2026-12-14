@@ -83,9 +83,8 @@ only_inputs_a = true
 aurus_commit = "d06f654"
 
 # The analysis, from the runs to the paper's tables (docs/dev/campaigns.md,
-# "Analysis phases"). Enqueue the analysis host first (`--host av2 --host
-# av3`), since the cross phases run on the first host. The host phases run on
-# each host over its own seeds and write under experiments/journal-analysis/
+# "Analysis phases"). The cross phases run on the first host by name (av2 of
+# av2 and av3). The host phases run on each host over its own seeds and write under experiments/journal-analysis/
 # and experiments/journal-climb-free/. The first cross phase waits for them on
 # the other host, then copies them, with that host's trees, into
 # experiments/journal-gathered/<host>/.

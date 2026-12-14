@@ -1541,7 +1541,7 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "phases", "build",
 # `kind = "analysis"` runs a declared script of this checkout with declared
 # arguments, once its declared dependencies (`after`) have finished. Scope
 # `host` runs it on every host over that host's own trees; scope `cross` runs
-# it once, on the first host the campaign was enqueued on, after copying each
+# it once, on the first of the campaign's hosts by name, after copying each
 # other host's `gather` trees into `<collected>/<host>/`. Unseeded.
 PHASE_KINDS = ("run", "fingerprint", "pool", "reduce", "aurus", "analysis")
 UNSEEDED_KINDS = ("fingerprint", "pool", "reduce", "analysis")
@@ -2226,7 +2226,7 @@ def normalise_analysis_phase(phase: dict, where: str, campaign: str,
     if scope not in ANALYSIS_SCOPES:
         raise CampaignError(
             f"{where}: an analysis phase needs scope = \"host\" (each host "
-            f"over its own trees) or \"cross\" (once, on the first host, "
+            f"over its own trees) or \"cross\" (once, on the first host by name, "
             f"over every host's gathered trees)")
     script = checkout_relative(phase.get("script"), where, "script")
     if (Path(script).parts[0] != "scripts" or not script.endswith(".py")
@@ -4114,25 +4114,34 @@ def analysis_env(phase: dict, root: Path, prefix: list) -> dict | None:
     return env
 
 
+def cross_host(entry: dict) -> str:
+    """The host an entry's cross phases run on: the first of the hosts it
+    was enqueued with in sorted order, so the order of `--host` does not
+    matter."""
+    return sorted(entry.get("hosts") or [entry.get("host") or ""])[0]
+
+
 def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
                         index: int, root: Path,
                         args: argparse.Namespace) -> int:
     """tick_entry for an analysis phase.
 
     A host phase runs on every entry, a reassigned one included, since it
-    reads the trees of the seeds that host ran. A cross phase runs on the
-    first host the campaign was enqueued on and nowhere else. Before
-    gathering, it waits, spending no attempt, until each other host's entry
-    has passed every phase in `after`, as a reduce phase waits. The script
+    reads the trees of the seeds that host ran. A cross phase runs on
+    cross_host and nowhere else. Before gathering, it waits, spending no
+    attempt, until each other host's entry has passed every phase in
+    `after`, as a reduce phase waits; a host with no live entry is an
+    error, which spends attempts until the entry fails. The script
     decides what is done: the phase finishes when it exits 0, and a rerun
     runs it again, so each script resumes or rewrites its own output.
     """
     host = entry.get("host") or ""
     hosts = list(entry.get("hosts") or [host])
     cross = phase["scope"] == "cross"
-    if cross and (entry.get("reassigned_from") or host != hosts[0]):
+    first = cross_host(entry)
+    if cross and (entry.get("reassigned_from") or host != first):
         return skip_phase(entry, campaign, phase, index,
-                          f"runs once, on {hosts[0]}, not on a "
+                          f"runs once, on {first}, not on a "
                           + ("reassigned entry" if entry.get(
                               "reassigned_from") else host))
     sources = [h for h in hosts if h != host] if cross and phase[
@@ -4140,7 +4149,7 @@ def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
     waits, errors = [], []
     for source in sources:
         verdict, why = source_readiness(entry, phase["after_index"] + 1,
-                                        source)
+                                        source, absent="error")
         (waits if verdict == "waiting" else
          errors if verdict == "error" else []).append(why)
     unit = confine_unit(entry, index)
@@ -4201,14 +4210,18 @@ cd @ROOT@ 2>/dev/null || { echo "@M@ERR not a directory: @ROOT@"; exit 3; }
 """ + QUEUE_BLOCK
 
 
-def source_readiness(entry: dict, index: int, source: str) -> tuple:
+def source_readiness(entry: dict, index: int, source: str,
+                     absent: str = "waiting") -> tuple:
     """Whether a source host has finished every phase before a reduce phase.
 
     Read off that host's queue: its newest live entry for the same campaign
     at the same commit must have moved past phase ``index - 1``. Returns
     ("ready" | "waiting" | "error", why). A host that cannot be read is an
     error, so a broken route between hosts spends attempts and says so,
-    rather than waiting in silence.
+    rather than waiting in silence. A host with no live entry gives
+    ``absent``: a reduce phase waits for one to be enqueued, while an
+    analysis cross phase, whose hosts were enqueued together, takes it as
+    an error, since an entry cancelled by a reassignment never comes back.
     """
     script = render_script(QUEUE_PROBE_SCRIPT,
                            ROOT=shlex.quote(source_path(source)),
@@ -4220,11 +4233,21 @@ def source_readiness(entry: dict, index: int, source: str) -> tuple:
         return "error", (f"cannot read {source}'s queue from "
                          f"{entry.get('host')}: {err or 'no answer'}")
     commit = str(entry.get("commit", ""))
-    mine = [e for e in parse_toml_blocks(text, "QFILE")
+    ours = [e for e in parse_toml_blocks(text, "QFILE")
             if e.get("campaign") == entry.get("campaign")
-            and str(e.get("commit", "")) == commit
-            and e.get("state") != "cancelled"]
+            and str(e.get("commit", "")) == commit]
+    mine = [e for e in ours if e.get("state") != "cancelled"]
     if not mine:
+        cancelled = sorted(str(e.get("file")) for e in ours)
+        if absent == "error":
+            return "error", (
+                f"{source} has no live entry for {entry['campaign']} at "
+                f"{commit[:7]}"
+                + (f" ({', '.join(cancelled)} cancelled, as a reassignment "
+                   f"leaves it)" if cancelled else "")
+                + f", so its trees cannot be gathered; this phase cannot "
+                  f"finish. Requeue {source}'s entry, or enqueue the "
+                  f"campaign again without it")
         return "waiting", (f"{source} has no entry for {entry['campaign']} "
                            f"at {commit[:7]}")
     newest = max(mine, key=lambda e: entry_index(e["file"]))

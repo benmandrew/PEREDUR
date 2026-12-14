@@ -1390,7 +1390,8 @@ finally:
 # ── analysis phases ───────────────────────────────────────────────────────────
 
 ana_root = Path(tempfile.mkdtemp(prefix="campaign-analysis-"))
-REAL_ANALYSIS = {n: getattr(C, n) for n in ("source_readiness", "source_root")}
+REAL_ANALYSIS = {n: getattr(C, n) for n in ("source_readiness", "source_root",
+                                            "source_path", "run_shell")}
 try:
     (ana_root / "scripts").mkdir()
     # Records its arguments and the first PATH entry, one line each.
@@ -1533,7 +1534,7 @@ phases = [ {{ kind = "analysis", name = "a", {body} }} ]
     # On the first host it waits for the others to pass `after`, then
     # gathers their trees and runs over every copy.
     asked = []
-    C.source_readiness = lambda e, needed, source: (
+    C.source_readiness = lambda e, needed, source, **kw: (
         asked.append((needed, source)) or ("waiting", f"{source} busy"))
     entry = ana_entry(phase=2)
     code, printed = ana_tick(entry, 2)
@@ -1545,7 +1546,7 @@ phases = [ {{ kind = "analysis", name = "a", {body} }} ]
     (other / "experiments" / "tree").mkdir(parents=True)
     (other / "experiments" / "tree" / "run.txt").write_text("h2's run\n")
     (ana_root / "experiments" / "tree").mkdir(parents=True)
-    C.source_readiness = lambda e, needed, source: ("ready", "")
+    C.source_readiness = lambda e, needed, source, **kw: ("ready", "")
     C.source_root = lambda host: str(ana_root / f"{host}-checkout")
     code, printed = ana_tick(entry, 2, dry_run=True)
     check_true(code == 0 and "would gather" in printed
@@ -1607,9 +1608,50 @@ after = ["runs"]
           (" ".join(f"experiments/runs/sweep_{k}" for k in range(3))
            + " experiments/runs/other", 0),
           "which the script reads back as the same arguments")
+
+    # The cross host is the first by name, whatever order --host gave.
+    entry = ana_entry(host="h1", hosts=["h2", "h1"], phase=2)
+    check(C.cross_host(entry), "h1", "the cross host is the first by name")
+    entry = ana_entry(host="h2", hosts=["h2", "h1"], phase=2)
+    code, _ = ana_tick(entry, 2)
+    check((code, entry["state"], "runs once, on h1" in entry["log"][-1]),
+          (0, "done", True),
+          "and a host enqueued first but later by name skips the cross phase")
+
+    # A host whose entry a reassignment cancelled is never waited on: the
+    # cross phase fails, saying why.
+    C.source_readiness = REAL_ANALYSIS["source_readiness"]
+    C.source_path = lambda host: str(ana_root / f"{host}-checkout")
+    C.run_shell = lambda host, script, timeout=C.SSH_TIMEOUT_S: \
+        REAL_ANALYSIS["run_shell"](C.LOCAL, script, timeout)
+    peer_queue = ana_root / "h2-checkout" / C.QUEUE_DIR
+    peer_queue.mkdir(parents=True)
+    C.write_entry(peer_queue / "004-ana.toml",
+                  dict(ana_entry(host="h2", file="004-ana.toml",
+                                 path=peer_queue / "004-ana.toml"),
+                       state="cancelled"))
+    if calls.exists():
+        calls.unlink()
+    entry = ana_entry(phase=2, max_attempts=1)
+    code, printed = ana_tick(entry, 2)
+    check((code, entry["state"], calls.exists()), (1, "failed", False),
+          f"a cross phase whose peer has only a cancelled entry fails, and "
+          f"runs nothing: {printed}")
+    check_true("h2 has no live entry for ana" in entry["last_error"]
+               and "004-ana.toml cancelled" in entry["last_error"],
+               f"naming the cancelled entry: {entry['last_error']!r}")
+    (peer_queue / "004-ana.toml").unlink()
+    entry = ana_entry(phase=2, max_attempts=1)
+    ana_tick(entry, 2)
+    check_true(entry["state"] == "failed"
+               and "h2 has no live entry" in entry["last_error"],
+               f"as does one whose peer has no entry at all: "
+               f"{entry['last_error']!r}")
 finally:
     C.source_readiness = REAL_ANALYSIS["source_readiness"]
     C.source_root = REAL_ANALYSIS["source_root"]
+    C.source_path = REAL_ANALYSIS["source_path"]
+    C.run_shell = REAL_ANALYSIS["run_shell"]
     shutil.rmtree(ana_root, ignore_errors=True)
 
 check(C.parse_seed_range("0-9,20", "x"), list(range(10)) + [20],
