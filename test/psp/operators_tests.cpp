@@ -364,6 +364,41 @@ TEST(psp_crossover_swaps_one_field) {
     expect(swapped, "crossover: some draw takes the donor's count");
 }
 
+// A conditional added assumption is the response pattern, G(c -> F r), or the
+// universality pattern over `c -> r`, G(c -> r), both under globally.
+TEST(psp_add_assumption_draws_response_or_universality) {
+    Config cfg = psp_arms_off();
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 1.0;
+    const Specification spec = arbiter();
+    bool saw_response = false;
+    bool saw_universality = false;
+    for (std::size_t seed = 0; seed < 100; ++seed) {
+        const Specification out = psp::mutate_specification(
+            spec, make_random_source_from_seed(seed), cfg);
+        expect(out.m_assumptions.size() == spec.m_assumptions.size() + 1,
+               "psp add-assumption: one assumption is appended");
+        const Requirement& added = out.m_assumptions.back();
+        expect(added.m_scope == PspScopeKind::Globally,
+               "psp add-assumption: the scope is globally");
+        if (std::holds_alternative<psp::pattern::Response>(added.m_pattern)) {
+            saw_response = true;
+            expect(added.m_p.has_value() && added.m_s.has_value(),
+                   "psp add-assumption: a response reads P and S");
+        } else if (std::holds_alternative<psp::pattern::Universality>(
+                       added.m_pattern)) {
+            saw_universality = true;
+            expect(!added.m_p.has_value() && added.m_s.has_value() &&
+                       added.m_s->to_string().find("->") != std::string::npos,
+                   "psp add-assumption: a universality reads S = c -> r");
+        } else {
+            expect(false, "psp add-assumption: an unexpected pattern");
+        }
+    }
+    expect(saw_response && saw_universality,
+           "psp add-assumption: both forms are reachable");
+}
+
 TEST(psp_empty_scope_is_detected) {
     expect(psp::empties_scope(bounded_response(1, "grant", "start", "start")),
            "empties_scope: after-until with Q implying R never opens");

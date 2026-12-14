@@ -952,12 +952,29 @@ Formula add_assumption_condition(const std::vector<std::string>& pool,
     return condition;
 }
 
+// The timing of a conditional assumption's response, drawn uniformly from
+// eventually, next and immediately, which lower to G(c -> F r), G(c -> X r)
+// and G(c -> r) as tlsf_add_assumption's consequent modalities F, X and none
+// do, and in the same order. One draw.
+Timing draw_assumption_timing(const RandomSource& random_source) {
+    switch (random_source.next_index(3)) {
+        case 0:
+            return timing::eventually();
+        case 1:
+            return timing::next_timepoint();
+        default:
+            return timing::immediately();
+    }
+}
+
 // Builds a new environment assumption:
-// `whenever <literal|true> C shall eventually satisfy <input literal>` -- i.e.
-// G(c -> F r), a conditional fairness assumption (each of condition and
-// response is negated on a coin flip). Appending it strengthens the
-// environment, which is how the algorithm repairs unrealizability that the
-// rewrite-only operators cannot reach. It mirrors tlsf_add_assumption.
+// `whenever <literal|true> C shall <timing> satisfy <input literal>`. An
+// unconditional one is the fairness assumption G F r. A conditional one draws
+// its timing from eventually, next and immediately: G(c -> F r), G(c -> X r)
+// or G(c -> r). Each of condition and response is negated on a coin flip.
+// Appending it strengthens the environment, which is how the algorithm
+// repairs unrealizability that the rewrite-only operators cannot reach. It
+// mirrors tlsf_add_assumption.
 //
 // The response is always an *input*, though the condition may be an output. An
 // assumption that obliges an output is one the system can defeat by never
@@ -970,9 +987,10 @@ Formula add_assumption_condition(const std::vector<std::string>& pool,
 // nothing the environment alone can be obliged to do, so nothing is added.
 //
 // Condition and response are drawn independently from overlapping pools, so
-// they can coincide, and `G(l -> F l)` is a tautology that constrains nothing.
-// Flipping the condition's polarity in that case costs no draw and yields an
-// assumption that says something.
+// they can coincide, and `G(l -> F l)` and `G(l -> l)` are tautologies that
+// constrain nothing. Flipping the condition's polarity in that case costs no
+// draw and yields an assumption that says something. The flip applies under
+// every timing, so that one rule covers all three.
 Specification add_assumption(const Specification& specification,
                              const RandomSource& random_source,
                              const Config& cfg) {
@@ -988,22 +1006,29 @@ Specification add_assumption(const Specification& specification,
     Formula condition = add_assumption_condition(
         assumption_condition_pool(specification), random_source,
         cfg.mutation.p_conditional_assumption);
+    const Timing timing = condition == Formula("true")
+                              ? timing::eventually()
+                              : draw_assumption_timing(random_source);
     if (condition == response) {
         condition = Formula::make_unary(Formula::Kind::Not, condition);
         condition.remove_double_negation();
     }
     std::vector<Requirement> assumptions = specification.m_assumptions;
-    assumptions.emplace_back(std::move(condition), std::move(response),
-                             timing::eventually(), ConditionType::Continual,
+    assumptions.emplace_back(std::move(condition), std::move(response), timing,
+                             ConditionType::Continual,
                              /*weakenable=*/true);
     return Specification(std::move(assumptions), specification.m_guarantees,
                          specification.m_in_atoms, specification.m_out_atoms,
                          specification.m_modes);
 }
 
-// The PSP mirror of add_assumption above: `globally, whenever <literal|true>
-// holds, <input literal> eventually holds`, the response pattern under the
-// globally scope, which lowers to the same G(c -> F r). The draws are those
+// The PSP mirror of add_assumption above, under the globally scope: the
+// response pattern `whenever c holds, r eventually holds`, which lowers to
+// the same G(c -> F r), or, for a conditional one, the universality pattern
+// over `c -> r`, which lowers to G(c -> r). No PSP pattern lowers to
+// G(c -> X r): bounded response at its least count, 1, gives
+// G(c -> (r | X r)). So a conditional assumption draws its form from these
+// two, where FRETISH and TLSF draw from three. The draws are otherwise those
 // of the FRETISH operator, in the same order.
 psp::Specification add_assumption(const psp::Specification& specification,
                                   const RandomSource& random_source,
@@ -1022,14 +1047,24 @@ psp::Specification add_assumption(const psp::Specification& specification,
                 specification.m_out_atoms.end());
     Formula condition = add_assumption_condition(
         pool, random_source, cfg.mutation.p_conditional_assumption);
+    const bool immediate =
+        !(condition == Formula("true")) && random_source.next_bool();
     if (condition == response) {
         condition = Formula::make_unary(Formula::Kind::Not, condition);
         condition.remove_double_negation();
     }
     std::vector<psp::Requirement> assumptions = specification.m_assumptions;
-    assumptions.emplace_back(psp::pattern::Response{},
-                             psp::PspScopeKind::Globally, std::move(condition),
-                             std::move(response));
+    if (immediate) {
+        assumptions.emplace_back(
+            psp::pattern::Universality{}, psp::PspScopeKind::Globally,
+            std::nullopt,
+            Formula::make_binary(Formula::Kind::Implies, std::move(condition),
+                                 std::move(response)));
+    } else {
+        assumptions.emplace_back(psp::pattern::Response{},
+                                 psp::PspScopeKind::Globally,
+                                 std::move(condition), std::move(response));
+    }
     return psp::Specification(
         std::move(assumptions), specification.m_guarantees,
         specification.m_in_atoms, specification.m_out_atoms);

@@ -868,6 +868,48 @@ TEST(test_add_assumption_condition_varies_over_inputs_and_true) {
            "add-assumption: a negated input condition should be reachable");
 }
 
+// A conditional assumption draws its timing from eventually, next and
+// immediately, which lower to G(c -> F r), G(c -> X r) and G(c -> r).
+TEST(test_add_assumption_draws_each_consequent_timing) {
+    const Specification spec(
+        {},
+        {Requirement(Formula("a"), Formula("B"), timing::always(),
+                     ConditionType::Trigger, true)},
+        {"a", "c"}, {"B"});
+    Config cfg;
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 1.0;
+    bool saw_eventually = false;
+    bool saw_next = false;
+    bool saw_immediately = false;
+    for (std::size_t seed = 0; seed < 200; ++seed) {
+        const Specification result =
+            mutate_specification(spec, make_random_source_from_seed(seed), cfg);
+        const Requirement& added = result.m_assumptions.front();
+        const std::string c = added.m_condition.to_string();
+        const std::string r = added.m_response.to_string();
+        std::string want;
+        if (std::holds_alternative<timing::Eventually>(added.m_timing)) {
+            saw_eventually = true;
+            want = "G((" + c + ") -> F(" + r + "))";
+        } else if (std::holds_alternative<timing::NextTimepoint>(
+                       added.m_timing)) {
+            saw_next = true;
+            want = "G((" + c + ") -> X(" + r + "))";
+        } else if (std::holds_alternative<timing::Immediately>(
+                       added.m_timing)) {
+            saw_immediately = true;
+            want = "G((" + c + ") -> (" + r + "))";
+        }
+        expect(!want.empty() && added.m_ltl == want,
+               "add-assumption: the timing lowers to G(c -> F r), "
+               "G(c -> X r) or G(c -> r), got " +
+                   added.m_ltl);
+    }
+    expect(saw_eventually && saw_next && saw_immediately,
+           "add-assumption: each of the three timings is reachable");
+}
+
 // The condition pool includes outputs, so an added assumption can be guarded
 // on an output atom: conditioning on system behaviour adds no obligation the
 // system can dodge.
