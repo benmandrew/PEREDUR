@@ -903,6 +903,26 @@ PROFILES: dict[str, dict] = {
     # lift-plus-cruise-full under full, base and random alone, at seeds 0-4
     # and 15-19 (user, 20 Nov: option B). A run costs about 8.4 slot-h, so the
     # ablation arms are not run here and the ablation leaves it out.
+    # The full arm alone on whole rad, on main after the escalate backend
+    # (#372) and blame-targeted slots by default (#355), 3 threads a run
+    # (experiments/2026-12-14-rad-full).
+    "rad-full": {
+        "schemes": ["nsga2-apportion"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["F"],
+        "levels": {"F": ["full"]},
+        "specs": ["rad"],
+        "seeds": list(range(10)),
+        "timeout_caps": {"rad": 7200},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": EXPERIMENTS_DIR / "configs-rad-full",
+        "results_dir": EXPERIMENTS_DIR / "results-rad-full",
+        "results_csv": EXPERIMENTS_DIR / "results-rad-full.csv",
+        "default_jobs": 10,
+    },
     "final-engine-lpc": {
         "schemes": ["nsga2-apportion", "random"],
         "weakenings": ["wkoff"],

@@ -1,0 +1,18 @@
+name = "2026-12-14-rad-full"
+branch = "campaign/rad-full"
+profile = "rad-full"
+description = "Whole rad under sweep F's full arm on main at e81e81c (escalate backend and blame-targeted slots by default), seeds 0-9, 7200 s cap. Earlier engines found no repair on rad (user, 2026-12-14)."
+
+hosts = { av2 = "0-9" }
+
+build = "sh -c 'taskset -c 0-29 cmake --build build-release -j 24'"
+
+configs = "python3 scripts/gen_configs.py --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --pin-vintage --sweeps F --levels full --schemes nsga2-apportion --parallel 3 --out-dir experiments/configs-rad-full"
+
+# 10 runs at once, 3 threads each, on CPUs 0-29; CPUs 30-31 stay free for the
+# Ollama server. At most about 2 h, the cap.
+[[phases]]
+name = "runs"
+profile = "rad-full"
+confine = { av2 = { cpus = "0-29", memory_max = "110G" } }
+jobs = 10
