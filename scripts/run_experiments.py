@@ -1028,6 +1028,107 @@ PROFILES: dict[str, dict] = {
 }
 
 
+# The journal evaluation (experiments/2026-12-journal). Its arms are declared
+# in that directory's arms.toml and written, every key stated, into its tracked
+# configs/ by scripts/arm_configs.py; nothing here names a key. The subjects
+# come from the registry (examples/registry/, by language and role), so the
+# profiles hold no hand-made list, and `arm_configs.py check --final` refuses
+# to stage while the registry still has candidates or a profile is empty.
+# Seeds are the declaration's: each phase of campaign.toml states its range.
+# The assumption stratum of the Spectra seeded corpus is read from
+# examples/spectra-assumption-seeded once it is tracked.
+JOURNAL_DIR = EXPERIMENTS_DIR / "2026-12-journal"
+JOURNAL_ARMS = ("base", "ladder", "scalarised", "random", "plus-novelty",
+                "plus-remove", "full")
+JOURNAL_LANGUAGES = ("tlsf", "fretish", "psp")
+SPECTRA_ASSUMPTION_SEEDED_DIR = EXAMPLES_DIR / "spectra-assumption-seeded"
+SPECTRA_ASSUMPTION_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
+    SPECTRA_ASSUMPTION_SEEDED_DIR, prefix="sa-", ext="spectra") \
+    if SPECTRA_ASSUMPTION_SEEDED_DIR.is_dir() else {}
+SPECS.update(SPECTRA_ASSUMPTION_SEEDED_SPECS)
+
+
+def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
+    """The SPECS names the registry gives exactly this role, in registry
+    order. Unlike `--registry`, `reach` is the reach role alone: a subject's
+    reach runs are its first seeds of `full` in the subject profile."""
+    return [n for n, lang, r in REGISTRY_ROLES
+            if r == role and lang in languages]
+
+
+def _journal_pilot_specs() -> list[str]:
+    """Two unrealisable entries per registry language, the first in registry
+    order among subjects, candidates and reach, and the first two SYNTECH
+    files: the pilot's slot-hour estimate needs every language, not the final
+    subject list."""
+    out: list[str] = []
+    for language in JOURNAL_LANGUAGES:
+        out += [n for n, lang, r in REGISTRY_ROLES if lang == language
+                and r in ("subject", "candidate", "reach")][:2]
+    return out + sorted(SYNTECH_SPECS)[:2]
+
+
+def _journal_profile(tag: str, specs: list[str], arms: tuple[str, ...],
+                     jobs: int, requires: tuple[str, ...] = ()) -> dict:
+    return {
+        "schemes": ["nsga2-apportion", "weighted", "random"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "repair_modes": None,
+        "sweeps": ["J"],
+        "levels": {"J": list(arms)},
+        "specs": specs,
+        "seeds": list(range(10)),
+        "timeout_caps": {s: 7200 for s in specs},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": JOURNAL_DIR / "configs",
+        "results_dir": EXPERIMENTS_DIR / f"results-journal-{tag}",
+        "results_csv": EXPERIMENTS_DIR / f"results-journal-{tag}.csv",
+        "default_jobs": jobs,
+        # Read by arm_configs.py check --final: what must land before the
+        # final campaign may stage.
+        "requires": requires,
+    }
+
+
+def _journal_profiles() -> dict[str, dict]:
+    seeded_spectra = {**SPECTRA_SEEDED_SPECS, **SPECTRA_ASSUMPTION_SEEDED_SPECS}
+    return {
+        # Every arm on every specification subject (RQ1-RQ3), 10 seeds.
+        "journal-subject": _journal_profile(
+            "subject", registry_role("subject"), JOURNAL_ARMS, 8),
+        # Every arm on every seeded mutant (RQ2, RQ3, recovery), 5 seeds.
+        "journal-seeded": _journal_profile(
+            "seeded", registry_role("seeded-mutant"), JOURNAL_ARMS, 8,
+            requires=tuple(
+                f"no {lang} seeded mutant in the registry"
+                for lang in JOURNAL_LANGUAGES
+                if not registry_role("seeded-mutant", (lang,)))),
+        # `full` alone on the reach entries (RQ4), 3 seeds.
+        "journal-reach": _journal_profile(
+            "reach", registry_role("reach"), ("full",), 8),
+        # `base` and `full` on the SYNTECH files PEREDUR reads and confirms
+        # unrealisable (RQ1 against the GR(1) tools), 10 seeds.
+        "journal-spectra": _journal_profile(
+            "spectra", sorted(SYNTECH_SPECS), ("base", "full"), 8),
+        # `base` and `full` on both strata of the Spectra seeded corpus, 5
+        # seeds.
+        "journal-spectra-seeded": _journal_profile(
+            "spectra-seeded", sorted(seeded_spectra), ("base", "full"), 8,
+            requires=() if SPECTRA_ASSUMPTION_SEEDED_SPECS else (
+                "the assumption stratum is not tracked in "
+                "examples/spectra-assumption-seeded",)),
+        # Every arm on two entries per language at one seed: the slot-hour
+        # estimate, and the first `arm_configs.py verify`.
+        "journal-pilot": _journal_profile(
+            "pilot", _journal_pilot_specs(), JOURNAL_ARMS, 8),
+    }
+
+
+PROFILES.update(_journal_profiles())
+
+
 def verify_aliases(configs_by_key: dict[tuple[str, str, str, str, str, str], Path],
                    scheme: str, weakening: str, metric: str, repair: str,
                    aliases: dict) -> dict:

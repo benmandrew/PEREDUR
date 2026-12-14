@@ -1,0 +1,85 @@
+# The configurations of PEREDUR in the journal evaluation (tab:arms in the
+# paper, "Arms" in its EVALUATION.md). This file is the declaration: every
+# config the campaign runs is written from it by
+#
+#     python3 scripts/arm_configs.py write experiments/2026-12-journal
+#
+# into configs/ beside it, with every key the binary reads stated, not only the
+# keys below, so no run inherits a default a later commit may move. Both the
+# file and configs/ are tracked; `arm_configs.py check` (the campaign's
+# `configs` line, run by `stage` and by each tick) refuses a configs/ tree that
+# differs from what this file and example-config.toml give, and
+# `arm_configs.py verify` holds each run's run.json to its arm's config.
+#
+# Keys are TOML paths. [shared] applies to every arm; an arm's own keys apply
+# over it. A key the binary does not know is refused.
+
+# The sweep letter in each config's file name (sweep_J_<arm>.toml), which
+# run_experiments.py reads back as the `sweep` column.
+sweep = "J"
+
+[shared]
+# Budget: 1,000 bred individuals at population 100 (AuRUS's
+# GA_MAX_NUM_INDIVIDUALS, counted as AuRUS counts them; "Termination modes" in
+# docs/dev/algorithm.md). `generations` is set far above what the cap needs,
+# so a run that reports stopped_by = "generations" measured another budget and
+# `verify` refuses it. The 7,200 s wall cap is the harness's (`timeout_caps`
+# in the journal profiles), not max_wall_s, because the arms are paired by
+# seed and a deadline makes output machine-dependent.
+"genetic.population_size" = 100
+"genetic.termination" = "individuals"
+"genetic.max_individuals" = 1000
+"genetic.generations" = 100
+# The paper's scalarised weights (AuRUS's). Only the weighted scheme reads
+# them, but every arm states them so the scalar is the same everywhere.
+"fitness.weight_syntactic" = 0.1
+"fitness.weight_semantic" = 0.2
+"fitness.weight_status" = 0.7
+# The reference: MRS grading and Pareto selection over three objectives.
+"fitness.status_grading" = "mrs"
+"genetic.selection_scheme" = "nsga2-apportion"
+# Blame-targeted mutation is on in every arm and every language.
+"mutation.blame_targeted_slots" = true
+# The mechanisms of the paper's section 4.5, off in the reference.
+"genetic.novelty" = false
+"genetic.maximality_demotion" = false
+"genetic.maximality_removal" = false
+# The climb runs after the search and draws nothing, so an arm that climbs
+# is read both with it and without it (accumulated/maximal-preclimb.tsv).
+"filters.climb_output" = true
+# Mechanisms the evaluation does not use, stated off.
+"mutation.direction_gated" = false
+"mutation.bisect_steps" = false
+"mutation.step_scaling" = 0.0
+"genetic.p_order_crossover" = 0.0
+"genetic.novelty_tiebreak" = false
+"genetic.spread_init" = false
+"mutation.slot_coverage" = false
+"mutation.flip_tabu" = 0
+
+[arms.base]
+
+[arms.ladder]
+"fitness.status_grading" = "aurus"
+"filters.climb_output" = false
+
+[arms.scalarised]
+"genetic.selection_scheme" = "weighted"
+"filters.climb_output" = false
+
+[arms.random]
+"genetic.selection_scheme" = "random"
+"filters.climb_output" = false
+
+[arms.plus-novelty]
+"genetic.novelty" = true
+
+[arms.plus-remove]
+# Removal acts under demotion, and the binary refuses it without.
+"genetic.maximality_demotion" = true
+"genetic.maximality_removal" = true
+
+[arms.full]
+"genetic.novelty" = true
+"genetic.maximality_demotion" = true
+"genetic.maximality_removal" = true
