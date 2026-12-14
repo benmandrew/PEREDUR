@@ -90,3 +90,13 @@ sweep = "J"
 "genetic.novelty" = true
 "genetic.maximality_demotion" = true
 "genetic.maximality_removal" = true
+
+# The AuRUS phases' subjects: AuRUS reads TLSF only. Subjects run 10 repeats
+# and reach entries 3, as `full` does (journal-subject, journal-reach).
+[lists."aurus-subjects.txt"]
+role = "subject"
+languages = ["tlsf"]
+
+[lists."aurus-reach.txt"]
+role = "reach"
+languages = ["tlsf"]

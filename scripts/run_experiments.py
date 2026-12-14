@@ -1056,16 +1056,27 @@ def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
             if r == role and lang in languages]
 
 
+# The pilot's specifications, named rather than drawn, so the pilot stays
+# small whatever the registry holds: two quick unrealisable entries per
+# registry language, one seeded mutant per language that has them (so the
+# recovery path runs), and two SYNTECH files. The slow entries
+# (lift-plus-cruise-full, ventilator-controller, whole rad) are the slow
+# probe's, not the pilot's.
+JOURNAL_PILOT = {
+    "tlsf": ["gyro-var1", "simple-arbiter-aurus",
+             "ts-sc26-alarm-2d1010f8__m11"],
+    "fretish": ["fsm-lmcps", "liquid-mixer"],
+    "psp": ["reg-psp-alllights-06e9cad4", "reg-psp-alllights-2c5b09da"],
+    "spectra": ["st-11.V1.Delay_01.unsat_ControllerSpec_unrealizable",
+                "st-AirportShuttleProject_AirportShuttle1_AirportShuttle_176",
+                "ss-st-AirportShuttle_AirportShuttle_49__m1"],
+}
+
+
 def _journal_pilot_specs() -> list[str]:
-    """Two unrealisable entries per registry language, the first in registry
-    order among subjects, candidates and reach, and the first two SYNTECH
-    files: the pilot's slot-hour estimate needs every language, not the final
-    subject list."""
-    out: list[str] = []
-    for language in JOURNAL_LANGUAGES:
-        out += [n for n, lang, r in REGISTRY_ROLES if lang == language
-                and r in ("subject", "candidate", "reach")][:2]
-    return out + sorted(SYNTECH_SPECS)[:2]
+    """JOURNAL_PILOT's names that SPECS knows, in its order; a name it does
+    not know is dropped here and refused by `--final`'s profile check."""
+    return [n for names in JOURNAL_PILOT.values() for n in names if n in SPECS]
 
 
 def _journal_profile(tag: str, specs: list[str], arms: tuple[str, ...],
@@ -1122,7 +1133,11 @@ def _journal_profiles() -> dict[str, dict]:
         # Every arm on two entries per language at one seed: the slot-hour
         # estimate, and the first `arm_configs.py verify`.
         "journal-pilot": _journal_profile(
-            "pilot", _journal_pilot_specs(), JOURNAL_ARMS, 8),
+            "pilot", _journal_pilot_specs(), JOURNAL_ARMS, 8,
+            requires=tuple(
+                f"pilot specification {n} is not in SPECS"
+                for names in JOURNAL_PILOT.values() for n in names
+                if n not in SPECS)),
     }
 
 

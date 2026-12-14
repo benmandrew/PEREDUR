@@ -1,0 +1,23 @@
+# The journal campaign's pilot (2026-12-journal/PLAN.md, "Before the final
+# campaign is enqueued"): every arm and both AuRUS phases' driver at one seed,
+# on the named specifications of the journal-pilot profile. It reads the
+# final campaign's arms; its configs line omits --final, since the registry
+# may still hold candidates while it runs.
+name = "2026-12-journal-pilot"
+branch = "campaign/journal"
+profile = "journal-pilot"
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
+seeds = "0"
+
+[[phases]]
+name = "pilot"
+profile = "journal-pilot"
+jobs = 8
+
+[[phases]]
+kind = "aurus"
+name = "aurus-pilot"
+subjects = "experiments/2026-12-journal-pilot/lists/aurus-pilot.txt"
+out = "experiments/journal-aurus-pilot"
+only_inputs_a = true
+aurus_commit = "e1cfadf"

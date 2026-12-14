@@ -1,0 +1,67 @@
+# The journal evaluation (PLAN.md beside this file). Hosts are named at
+# enqueue, never here: `campaign.py enqueue 2026-12-journal --host A --host B`
+# splits each phase's seeds across the hosts on offer and records the split
+# in assignment.toml.
+name = "2026-12-journal"
+branch = "campaign/journal"
+profile = "journal-subject"
+# Refuses configs that differ from arms.toml, subject lists that differ from
+# the registry, and a registry or profile the final campaign cannot run on.
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal --final"
+seeds = "0-9"
+
+# Every arm on every specification subject (RQ1-RQ3).
+[[phases]]
+name = "subject"
+profile = "journal-subject"
+jobs = 8
+
+# Every arm on every seeded mutant, 5 seeds.
+[[phases]]
+name = "seeded"
+profile = "journal-seeded"
+seeds = "0-4"
+jobs = 8
+
+# `full` on the reach entries (RQ4), 3 seeds.
+[[phases]]
+name = "reach"
+profile = "journal-reach"
+seeds = "0-2"
+jobs = 8
+
+# `base` and `full` on the SYNTECH files (RQ1 against the GR(1) tools).
+[[phases]]
+name = "spectra"
+profile = "journal-spectra"
+jobs = 8
+
+# `base` and `full` on both Spectra seeded strata, 5 seeds.
+[[phases]]
+name = "spectra-seeded"
+profile = "journal-spectra-seeded"
+seeds = "0-4"
+jobs = 8
+
+# AuRUS on the TLSF subjects, 10 repeats. -onlyInputsA on every subject, as
+# section 4.1 of the AuRUS paper describes the method; the authors' drivers
+# pass it on some families only. aurus_commit is the output-on-timeout fork,
+# which writes each solution as it is found.
+[[phases]]
+kind = "aurus"
+name = "aurus-subject"
+subjects = "experiments/2026-12-journal/lists/aurus-subjects.txt"
+out = "experiments/journal-aurus-subject"
+seeds = "0-9"
+only_inputs_a = true
+aurus_commit = "e1cfadf"
+
+# AuRUS on the TLSF reach entries, at the 3 seeds `full` runs.
+[[phases]]
+kind = "aurus"
+name = "aurus-reach"
+subjects = "experiments/2026-12-journal/lists/aurus-reach.txt"
+out = "experiments/journal-aurus-reach"
+seeds = "0-2"
+only_inputs_a = true
+aurus_commit = "e1cfadf"
