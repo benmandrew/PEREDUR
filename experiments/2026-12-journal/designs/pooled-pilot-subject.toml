@@ -6,7 +6,7 @@
 results = "experiments/results-journal-pilot-subject"
 run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
 seeds = "0-1"
-subjects = ["liquid-mixer", "scf-checkwindows-54e1f7d2", "reg-psp-checkwindows-54e1f7d2"]
+subjects = ["liquid-mixer", "scf-underapproxdemo2", "reg-psp-underapproxdemo2"]
 contrasts = [
   { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
   { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },

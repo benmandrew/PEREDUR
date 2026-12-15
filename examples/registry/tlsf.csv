@@ -353,17 +353,17 @@ checkheating-2418b67e,tlsf,examples/syntcomp-unreal/checkheating-2418b67e/spec.t
 checkheating-3461125b,tlsf,examples/syntcomp-unreal/checkheating-3461125b/spec.tlsf,syntcomp26v2,CheckHeating_3461125b.tlsf,tsl_smart_home_jarvis/heating,unrealizable,,,2,,,,,,,candidate,
 checklight-007df645,tlsf,examples/syntcomp-unreal/checklight-007df645/spec.tlsf,syntcomp26v2,CheckLight_007df645.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,,,,,,,candidate,
 checklight-aeb1d897,tlsf,examples/syntcomp-unreal/checklight-aeb1d897/spec.tlsf,syntcomp26v2,CheckLight_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,,,,,,,candidate,
-checkroom-06e9cad4,tlsf,examples/syntcomp-unreal/checkroom-06e9cad4/spec.tlsf,syntcomp26v2,CheckRoom_06e9cad4.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,reach,
-checkroom-2c5b09da,tlsf,examples/syntcomp-unreal/checkroom-2c5b09da/spec.tlsf,syntcomp26v2,CheckRoom_2c5b09da.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,reach,
-checkroom-3916ec59,tlsf,examples/syntcomp-unreal/checkroom-3916ec59/spec.tlsf,syntcomp26v2,CheckRoom_3916ec59.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,reach,
-checkroom-70523fbe,tlsf,examples/syntcomp-unreal/checkroom-70523fbe/spec.tlsf,syntcomp26v2,CheckRoom_70523fbe.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,reach,
+checkroom-06e9cad4,tlsf,examples/syntcomp-unreal/checkroom-06e9cad4/spec.tlsf,syntcomp26v2,CheckRoom_06e9cad4.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
+checkroom-2c5b09da,tlsf,examples/syntcomp-unreal/checkroom-2c5b09da/spec.tlsf,syntcomp26v2,CheckRoom_2c5b09da.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
+checkroom-3916ec59,tlsf,examples/syntcomp-unreal/checkroom-3916ec59/spec.tlsf,syntcomp26v2,CheckRoom_3916ec59.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
+checkroom-70523fbe,tlsf,examples/syntcomp-unreal/checkroom-70523fbe/spec.tlsf,syntcomp26v2,CheckRoom_70523fbe.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
 checkshades-1a2942e3,tlsf,examples/syntcomp-unreal/checkshades-1a2942e3/spec.tlsf,syntcomp26v2,CheckShades_1a2942e3.tlsf,tsl_smart_home_jarvis/shades,unrealizable,,,2,,,,,,,candidate,
 checkshades-3461125b,tlsf,examples/syntcomp-unreal/checkshades-3461125b/spec.tlsf,syntcomp26v2,CheckShades_3461125b.tlsf,tsl_smart_home_jarvis/shades,unrealizable,,,2,,,,,,,candidate,
 checkshades-4d4ca5c4,tlsf,examples/syntcomp-unreal/checkshades-4d4ca5c4/spec.tlsf,syntcomp26v2,CheckShades_4d4ca5c4.tlsf,tsl_smart_home_jarvis/shades,unrealizable,,,5,,,,,,,candidate,
 checkshades-aeb1d897,tlsf,examples/syntcomp-unreal/checkshades-aeb1d897/spec.tlsf,syntcomp26v2,CheckShades_aeb1d897.tlsf,tsl_smart_home_jarvis/shades,unrealizable,,,2,,,,,,,candidate,
-checktime-3916ec59,tlsf,examples/syntcomp-unreal/checktime-3916ec59/spec.tlsf,syntcomp26v2,CheckTime_3916ec59.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,1,,,,,,,reach,
-checktime-4b5e6eaa,tlsf,examples/syntcomp-unreal/checktime-4b5e6eaa/spec.tlsf,syntcomp26v2,CheckTime_4b5e6eaa.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,1,,,,,,,reach,
-checktime-54e1f7d2,tlsf,examples/syntcomp-unreal/checktime-54e1f7d2/spec.tlsf,syntcomp26v2,CheckTime_54e1f7d2.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,1,,,,,,,reach,
+checktime-3916ec59,tlsf,examples/syntcomp-unreal/checktime-3916ec59/spec.tlsf,syntcomp26v2,CheckTime_3916ec59.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
+checktime-4b5e6eaa,tlsf,examples/syntcomp-unreal/checktime-4b5e6eaa/spec.tlsf,syntcomp26v2,CheckTime_4b5e6eaa.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
+checktime-54e1f7d2,tlsf,examples/syntcomp-unreal/checktime-54e1f7d2/spec.tlsf,syntcomp26v2,CheckTime_54e1f7d2.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
 checktimer-54e1f7d2,tlsf,examples/syntcomp-unreal/checktimer-54e1f7d2/spec.tlsf,syntcomp26v2,CheckTimer_54e1f7d2.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,2,,,,,,,candidate,
 checktimer-fa8592c8,tlsf,examples/syntcomp-unreal/checktimer-fa8592c8/spec.tlsf,syntcomp26v2,CheckTimer_fa8592c8.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,2,,,,,,,candidate,
 checkwarnlight-1cf58fc1,tlsf,examples/syntcomp-unreal/checkwarnlight-1cf58fc1/spec.tlsf,syntcomp26v2,CheckWarnlight_1cf58fc1.tlsf,tsl_smart_home_jarvis/warnlight,unrealizable,,,2,,,,,,,candidate,
@@ -371,7 +371,7 @@ checkwarnlight-4b5a2bad,tlsf,examples/syntcomp-unreal/checkwarnlight-4b5a2bad/sp
 checkwarnlight-54e1f7d2,tlsf,examples/syntcomp-unreal/checkwarnlight-54e1f7d2/spec.tlsf,syntcomp26v2,CheckWarnlight_54e1f7d2.tlsf,tsl_smart_home_jarvis/warnlight,unrealizable,,,2,,,,,,,candidate,
 checkwarnlight-6bea956e,tlsf,examples/syntcomp-unreal/checkwarnlight-6bea956e/spec.tlsf,syntcomp26v2,CheckWarnlight_6bea956e.tlsf,tsl_smart_home_jarvis/warnlight,unrealizable,,,2,,,,,,,candidate,
 checkwarnlightbroken1-70523fbe,tlsf,examples/syntcomp26/lowered/checkwarnlightbroken1-70523fbe.tlsf,syntcomp26v2,CheckWarnlightBroken1_70523fbe.tlsf,tsl_smart_home_jarvis/warnlight,realizable,realizable,0.01,2,,,,,,yes,seeded-base,
-checkwindows-54e1f7d2,tlsf,examples/syntcomp-unreal/checkwindows-54e1f7d2/spec.tlsf,syntcomp26v2,CheckWindows_54e1f7d2.tlsf,tsl_smart_home_jarvis/window,unrealizable,,,1,,,,,,,reach,
+checkwindows-54e1f7d2,tlsf,examples/syntcomp-unreal/checkwindows-54e1f7d2/spec.tlsf,syntcomp26v2,CheckWindows_54e1f7d2.tlsf,tsl_smart_home_jarvis/window,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
 chomp-pb-2-2-pe,tlsf,examples/syntcomp26/lowered/chomp-pb-2-2-pe.tlsf,syntcomp26v2,chomp_pb_2_2_pe_.tlsf,chomp_game,realizable,realizable,0.04,29,,,,,,,excluded,more than 20 live guarantee conjuncts
 chomp-pb-2-3-pe,tlsf,examples/syntcomp26/lowered/chomp-pb-2-3-pe.tlsf,syntcomp26v2,chomp_pb_2_3_pe_.tlsf,chomp_game,realizable,realizable,0.05,38,,,,,,,excluded,more than 20 live guarantee conjuncts
 chomp-pb-2-4-pe,tlsf,examples/syntcomp26/lowered/chomp-pb-2-4-pe.tlsf,syntcomp26v2,chomp_pb_2_4_pe_.tlsf,chomp_game,realizable,realizable,0.06,47,,,,,,,excluded,more than 20 live guarantee conjuncts
@@ -1415,7 +1415,7 @@ robot-to-target-charging-unreal-pb-7-pe,tlsf,,syntcomp26v2,robot-to-target-charg
 robot-to-target-charging-unreal-pb-8-pe,tlsf,,syntcomp26v2,robot-to-target-charging-unreal_pb_8_pe_.tlsf,sweap,,timeout,,1,,,,,,,excluded,untagged
 robot-to-target-unreal0,tlsf,,syntcomp26v2,robot-to-target-unreal0.tlsf,sweap,,realizable,2.24,1,,,,,,,excluded,untagged
 robot-to-target0,tlsf,,syntcomp26v2,robot-to-target0.tlsf,sweap,,unrealizable,8.03,1,,,,,,,excluded,untagged
-room-a50cadd7,tlsf,examples/syntcomp-unreal/room-a50cadd7/spec.tlsf,syntcomp26v2,Room_a50cadd7.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,3,,,,,,,candidate,
+room-a50cadd7,tlsf,examples/syntcomp-unreal/room-a50cadd7/spec.tlsf,syntcomp26v2,Room_a50cadd7.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,3,,,,,,,excluded,no outputs: the system controls nothing
 round-robin-arbiter-pb-10-pe,tlsf,,syntcomp26v2,round_robin_arbiter_pb_10_pe_.tlsf,round_robin_arbiter,unknown,timeout,,11,,,,,,,excluded,tagged unknown
 round-robin-arbiter-pb-12-pe,tlsf,,syntcomp26v2,round_robin_arbiter_pb_12_pe_.tlsf,round_robin_arbiter,unknown,timeout,,13,,,,,,,excluded,tagged unknown
 round-robin-arbiter-pb-15-pe,tlsf,,syntcomp26v2,round_robin_arbiter_pb_15_pe_.tlsf,round_robin_arbiter,unknown,timeout,,16,,,,,,,excluded,tagged unknown
@@ -1650,7 +1650,7 @@ thermostat-gf-real,tlsf,,syntcomp26v2,thermostat-GF-real.tlsf,sweap,,realizable,
 thermostat-gf-unreal-pb-0-pe,tlsf,,syntcomp26v2,thermostat-GF-unreal_pb_0_pe_.tlsf,sweap,,unrealizable,0.62,1,,,,,,,excluded,untagged
 thermostat-gf-unreal-pb-1-pe,tlsf,,syntcomp26v2,thermostat-GF-unreal_pb_1_pe_.tlsf,sweap,,unrealizable,3.98,1,,,,,,,excluded,untagged
 thermostat-gf-unreal-pb-2-pe,tlsf,,syntcomp26v2,thermostat-GF-unreal_pb_2_pe_.tlsf,sweap,,unrealizable,7.33,1,,,,,,,excluded,untagged
-time-a50cadd7,tlsf,examples/syntcomp-unreal/time-a50cadd7/spec.tlsf,syntcomp26v2,Time_a50cadd7.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,8,,,,,,,candidate,
+time-a50cadd7,tlsf,examples/syntcomp-unreal/time-a50cadd7/spec.tlsf,syntcomp26v2,Time_a50cadd7.tlsf,tsl_smart_home_jarvis/time,unrealizable,,,8,,,,,,,excluded,no outputs: the system controls nothing
 timer-a50cadd7,tlsf,examples/syntcomp26/lowered/timer-a50cadd7.tlsf,syntcomp26v2,Timer_a50cadd7.tlsf,tsl_smart_home_jarvis/time,realizable,realizable,0.01,4,,,,,,yes,seeded-base,
 tmp-13cfc6f2,tlsf,examples/syntcomp26/lowered/tmp-13cfc6f2.tlsf,syntcomp26v2,tmp_13cfc6f2.tlsf,tsl_smart_home_jarvis/tmp,realizable,realizable,4.62,2,,,,,,yes,seeded-base,
 torcsaccelerating,tlsf,examples/syntcomp26/lowered/torcsaccelerating.tlsf,syntcomp26v2,TorcsAccelerating.tlsf,tsl_paper/torcs,realizable,realizable,0.01,3,,,,,,,seeded-base,

@@ -371,6 +371,32 @@ def test_probe_settles_candidates():
     assert r["role"] == "excluded" and "contradicts" in r["reason"]
 
 
+def test_no_outputs_is_excluded():
+    """A file with no output is excluded in every language; an unreadable
+    file, or one without an output list, keeps its role."""
+    def outputless(root):
+        ex = root / "examples"
+        write(ex / "syntcomp-unreal" / "un-a" / "spec.tlsf",
+              "MAIN {\n  INPUTS { a; }\n  OUTPUTS {\n  }\n"
+              "  GUARANTEE { G a -> false; }\n}\n")
+        write(ex / "syntcomp-unreal-fret" / "un-a" / "spec.json",
+              json.dumps({"guarantees": [], "in_atoms": ["a"],
+                          "out_atoms": []}))
+        write(ex / "syntcomp-unreal" / "un-b" / "spec.tlsf",
+              "MAIN {\n  INPUTS { a; }\n  OUTPUTS { // none\n x; }\n}\n")
+    rows = built(outputless)
+    for lang, path in (("tlsf", "examples/syntcomp-unreal/un-a/spec.tlsf"),
+                       ("fretish",
+                        "examples/syntcomp-unreal-fret/un-a/spec.json")):
+        r = get(rows, lang, path)
+        assert (r["role"], r["reason"]) == ("excluded", B.NO_OUTPUTS), r
+    assert get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")[
+        "role"] == "reach"
+    assert get(rows, "tlsf", "examples/syntcomp26/lowered/base-a.tlsf")[
+        "role"] == "seeded-base"
+    assert B.has_outputs(Path("/nonexistent.tlsf")) is None
+
+
 def test_write_and_check():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

@@ -57,7 +57,9 @@ Roles (EVALUATION.md, "Roles"):
   its time; only the Spectra profile reads it.
 - `seeded-mutant`: a selected subject of a seeded corpus whose base is a
   seeded base.
-- `excluded`, with the reason in `reason`.
+- `excluded`, with the reason in `reason`. A TLSF, FRETISH or PSP file that
+  declares no output is excluded whatever its other role: the system
+  controls nothing, so no repair exists.
 
 When two files share an id and a language (the AuRUS copies of SYNTCOMP
 files), the AuRUS file keeps the role and the other is excluded as a
@@ -360,6 +362,37 @@ def read_translations(root):
                                _kind="translation",
                                _live=live_guarantees(p)))
     return out
+
+
+NO_OUTPUTS = "no outputs: the system controls nothing"
+TLSF_OUTPUTS = re.compile(r"\bOUTPUTS\s*\{([^}]*)\}")
+
+
+def has_outputs(path):
+    """False when a TLSF, FRETISH or PSP file declares no output, True when
+    it declares one, and None when it is unreadable or declares none of
+    either kind. A specification with no output is unrealisable exactly when
+    the environment can meet its assumptions and break its guarantees, and
+    the only repairs that make it realisable make the guarantees hold on
+    every input: none is a repair (EVALUATION.md, "Roles")."""
+    try:
+        text = path.read_text()
+    except OSError:
+        return None
+    if path.suffix == ".tlsf":
+        blocks = TLSF_OUTPUTS.findall(re.sub(r"//[^\n]*", "", text))
+        if not blocks:
+            return None
+        return any(re.search(r"\w", b) for b in blocks)
+    if path.suffix in (".json", ".psp"):
+        try:
+            spec = json.loads(text)
+        except ValueError:
+            return None
+        if not isinstance(spec, dict) or "out_atoms" not in spec:
+            return None
+        return bool(spec["out_atoms"])
+    return None
 
 
 def live_guarantees(path):
@@ -711,6 +744,12 @@ def assign_roles(rows):
         else:
             r["role"], r["reason"] = "excluded", "base is not a seeded base"
 
+    # An entry whose file declares no output has no repair, whatever its
+    # other sources say.
+    for r in rows:
+        if r["role"] != "excluded" and r.get("_outputs") is False:
+            r["role"], r["reason"] = "excluded", NO_OUTPUTS
+
     # One primary row per (id, language): an AuRUS file over a copy.
     groups = defaultdict(list)
     for r in rows:
@@ -738,6 +777,9 @@ def build(root):
                       "guarantee_slots"):
                 if p.get(k):
                     r[k] = p[k]
+    for r in rows:
+        if r["path"]:
+            r["_outputs"] = has_outputs(root / r["path"])
     assign_roles(rows)
     rows.sort(key=lambda r: (r["language"], r["source"], r["id"], r["path"]))
     return [{k: r[k] for k in FIELDS} for r in rows]

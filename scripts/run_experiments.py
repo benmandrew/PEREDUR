@@ -484,16 +484,18 @@ JOURNAL_PILOT = {
     "subject": [
         "simple-arbiter-aurus",              # TLSF subject, 3-8 s
         "liquid-mixer",                      # FRETish native, 5-20 s
-        "scf-checkwindows-54e1f7d2",         # FRETish translated
-        "reg-psp-checkwindows-54e1f7d2",     # PSP translated
+        "scf-underapproxdemo2",              # FRETish translated
+        "reg-psp-underapproxdemo2",          # PSP translated
     ],
     "seeded": [
         "ts-sc26-alarm-2d1010f8__m11",       # TLSF, 14-166 s
         "reg-fretish-sc26-button__m12",      # FRETish, the smallest kept
         "reg-psp-sc26-button__m3",           # PSP, the smallest kept
     ],
-    # The quickest TLSF reach entry (26 s in results-syntcomp-unreal.csv).
-    "reach": ["sc-checkwindows-54e1f7d2"],
+    # The smallest TLSF file in the reach corpus with a checked FRETish and
+    # PSP translation (2 inputs, 2 outputs). checkwindows-54e1f7d2, the first
+    # pilot's pick, declares no output and is excluded.
+    "reach": ["sc-underapproxdemo2"],
     # The SYNTECH file of gyro-var1 (12-126 s as TLSF), which the GR(1)
     # tools repaired, so tab:construction has a row.
     "spectra": ["st-GyroUnrealizable_Var1_710_GyroAspect_unrealizable"],
