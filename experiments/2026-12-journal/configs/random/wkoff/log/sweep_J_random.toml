@@ -57,7 +57,7 @@ implication_order = "pair"
 assumption_vacuity = true
 climb_output = false
 climb_orders = 1
-climb_formula_sites = false
+climb_formula_sites = true
 parent_verdict = false
 
 [runtime]
