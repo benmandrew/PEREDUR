@@ -20,7 +20,7 @@ def check(name, got, want):
 
 def run(tree: Path, arm: str, spec: str, outcome: str | None,
         wall: float = 0.0, slots: str | None = None) -> None:
-    d = tree / f"sweep_J_{arm}_{spec}_seed00"
+    d = tree / f"sweep_J_{arm}_nsga2-apportion_wkoff_log_{spec}_seed00"
     d.mkdir(parents=True)
     if outcome is not None:
         (d / "harness.json").write_text(json.dumps(

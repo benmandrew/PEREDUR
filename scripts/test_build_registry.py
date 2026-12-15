@@ -397,6 +397,46 @@ def test_no_outputs_is_excluded():
     assert B.has_outputs(Path("/nonexistent.tlsf")) is None
 
 
+def test_family_cap():
+    """Two subjects per family and language, smallest first, an AuRUS
+    subject counted first; instances after the cap, or after one over the
+    cap, are reach unprobed; an unprobed candidate holds the larger ones."""
+    def fam(rid, aurus=False, base="", full="", role="candidate"):
+        return {"id": rid, "language": "tlsf", "role": role, "reason": "",
+                "_aurus": aurus, "base_seconds": base, "full_seconds": full}
+    f = "arb-unreal1-pb-2-{}-pe".format
+    rows = [fam(f(10), base="9", full="9", role="subject"),
+            fam(f(2), base="1", full="1", role="subject"),
+            fam(f(3), base="1", full="2", role="subject"),
+            fam(f(4)), fam(f(12), aurus=True, role="subject"),
+            fam("other-1")]
+    B.cap_families(rows)
+    roles = {r["id"]: (r["role"], r["reason"]) for r in rows}
+    # The AuRUS subject fills one place, 2-2 the other; the rest is reach.
+    assert roles[f(12)] == ("subject", "")
+    assert roles[f(2)] == ("subject", "")
+    assert roles[f(3)][0] == roles[f(4)][0] == roles[f(10)][0] == "reach"
+    assert "has its 2 subjects" in roles[f(4)][1]
+    assert roles["other-1"] == ("candidate", "")
+    # An unprobed instance holds the larger ones; one over the cap ends it.
+    g = "lb-unreal1-pb-{}-pe".format
+    rows = [fam(g(2), base="1", full="1", role="subject"), fam(g(3)),
+            fam(g(4)), fam(g(5))]
+    B.cap_families(rows)
+    assert [r["role"] for r in rows] == ["subject"] + ["candidate"] * 3
+    assert [r["reason"] for r in rows] == ["", "", B.WAITS, B.WAITS]
+    rows = [fam(g(2)), fam(g(3)), fam(g(4))]
+    B.cap_families(rows)
+    assert [r["reason"] for r in rows] == ["", "", B.WAITS]
+    rows = [fam(g(2), base="1", full="7300", role="reach"), fam(g(3)),
+            fam(g(4), base="1", full="1", role="subject")]
+    B.cap_families(rows)
+    assert [r["role"] for r in rows] == ["reach", "reach", "reach"]
+    assert rows[1]["reason"] == f"over the cap, as {g(2)} is"
+    assert B.family_of(f(12)) == ("arb-unreal1", (2, 12))
+    assert B.family_of("ltl2dba-r-3") is None
+
+
 def test_write_and_check():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

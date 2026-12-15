@@ -57,6 +57,13 @@ Roles (EVALUATION.md, "Roles"):
   its time; only the Spectra profile reads it.
 - `seeded-mutant`: a selected subject of a seeded corpus whose base is a
   seeded base.
+- At most 2 instances of a SYNTCOMP parameterised family
+  (`<family>-pb-<n>-...-pe`) are subjects in a language: its AuRUS subjects
+  first, then the smallest instances the probe passes. Every larger
+  instance, and every instance larger than one the probe finds over the
+  cap, is reach without a probe. A candidate past the smallest ones that
+  could still fill its family waits, with the reason
+  "waits for its family's smaller instances", and the probe leaves it out.
 - `excluded`, with the reason in `reason`. A TLSF, FRETISH or PSP file that
   declares no output is excluded whatever its other role: the system
   controls nothing, so no repair exists.
@@ -362,6 +369,76 @@ def read_translations(root):
                                _kind="translation",
                                _live=live_guarantees(p)))
     return out
+
+
+FAMILY_SUBJECTS = 2
+WAITS = "waits for its family's smaller instances"
+FAMILY = re.compile(r"^(?P<family>.+)-pb-(?P<params>\d+(?:-\d+)*)-pe$")
+
+
+def family_of(rid):
+    """(family, parameters) of a SYNTCOMP parameterised instance, such as
+    ('simple-arbiter-unreal1', (2, 12)) for
+    simple-arbiter-unreal1-pb-2-12-pe; None for any other id."""
+    m = FAMILY.match(rid)
+    if not m:
+        return None
+    return m["family"], tuple(int(x) for x in m["params"].split("-"))
+
+
+def cap_families(rows):
+    """At most FAMILY_SUBJECTS subjects per parameterised family and
+    language. An AuRUS subject keeps its role and counts first; the others
+    are taken in order of their parameters, smallest first, and every
+    instance after the last one taken is reach, whatever the probe says or
+    has yet to say. A larger instance is taken to be no quicker than a
+    smaller one, so every instance after one the probe finds over the cap is
+    reach too. So the probe need not time the larger instances of a family
+    whose smaller ones already fill it or already fail."""
+    groups = defaultdict(list)
+    for r in rows:
+        f = family_of(r["id"])
+        if f and r["role"] in ("subject", "candidate", "reach"):
+            groups[(r["language"], f[0])].append((f[1], r))
+    for (_, family), members in groups.items():
+        members.sort(key=lambda m: m[0])
+        taken = sum(r["role"] == "subject" and bool(r.get("_aurus"))
+                    for _, r in members)
+        over = None
+        pending = 0
+        for _, r in members:
+            if r.get("_aurus"):
+                continue
+            if over is not None:
+                if r["role"] in ("subject", "candidate"):
+                    r["role"] = "reach"
+                    r["reason"] = f"over the cap, as {over} is"
+                continue
+            if taken >= FAMILY_SUBJECTS:
+                if r["role"] in ("subject", "candidate"):
+                    r["role"] = "reach"
+                    r["reason"] = (f"{family} has its {FAMILY_SUBJECTS} "
+                                   "subjects")
+            elif r["role"] == "subject":
+                taken += 1
+            elif r["role"] == "candidate":
+                # Unknown until the probe times it. The smallest candidates
+                # that could still fill the family are probed; the larger
+                # ones wait, since these settle them either way.
+                if taken + pending < FAMILY_SUBJECTS:
+                    pending += 1
+                else:
+                    r["reason"] = WAITS
+            elif pending:
+                continue
+            elif over_cap(r):
+                over = r["id"]
+
+
+def over_cap(r):
+    """Whether the probe timed `base` or `full` at the cap or over."""
+    times = [number(r["base_seconds"]), number(r["full_seconds"])]
+    return any(t is not None and t >= SUBJECT_CAP_S for t in times)
 
 
 NO_OUTPUTS = "no outputs: the system controls nothing"
@@ -751,6 +828,7 @@ def assign_roles(rows):
             r["role"], r["reason"] = "excluded", NO_OUTPUTS
 
     # One primary row per (id, language): an AuRUS file over a copy.
+    # (The family cap runs after this, on the primary rows.)
     groups = defaultdict(list)
     for r in rows:
         if r["role"] != "excluded":
@@ -762,6 +840,8 @@ def assign_roles(rows):
         for r in live:
             if r is not keep:
                 r["role"], r["reason"] = "excluded", f"same id as {keep['path']}"
+
+    cap_families([r for r in rows if r["role"] != "excluded"])
 
 
 def build(root):

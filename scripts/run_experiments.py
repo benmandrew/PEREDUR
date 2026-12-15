@@ -24,6 +24,7 @@ branch, describe, binary commits and the sweep the launch asked for.
 """
 
 import argparse
+import hashlib
 import csv
 import json
 import math
@@ -321,9 +322,14 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
                               else path.parent.parent / "fixes" / path.stem)
                     specs[name] = {"input": path, "ideals_dir": ideals}
                 roles.append((name, row["language"], row["role"]))
+                if row["role"] == "candidate" and row["reason"]:
+                    REGISTRY_WAITING.add(name)
     return specs, roles
 
 
+# Candidates that build_registry.py holds back from the probe: the larger
+# instances of a parameterised family, which its smaller ones settle.
+REGISTRY_WAITING: set[str] = set()
 REGISTRY_SPECS, REGISTRY_ROLES = _registry_specs(SPECS)
 SPECS.update(REGISTRY_SPECS)
 
@@ -473,6 +479,15 @@ def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
             if r == role and lang in languages]
 
 
+def probe_candidates(half: int) -> list[str]:
+    """One half of the candidates the registry probe times, in registry
+    order: every candidate but those REGISTRY_WAITING holds back, whose name's
+    SHA-256 has the parity `half`."""
+    return [n for n in registry_role("candidate")
+            if n not in REGISTRY_WAITING
+            and int(hashlib.sha256(n.encode()).hexdigest(), 16) % 2 == half]
+
+
 # The pilot's specifications (experiments/2026-12-journal-pilot), named
 # rather than drawn, so the pilot stays small whatever the registry holds: one
 # corpus per journal profile, and in each the quickest entry of every language
@@ -579,14 +594,15 @@ def _journal_profiles() -> dict[str, dict]:
                                 ("spectra-seeded", ("base", "full")))},
         # `base` and `full` at seed 0 on every registry candidate, under the
         # journal's configs and cap: the timings that settle each candidate's
-        # role (scripts/registry_probe.py). Two halves, alternate candidates
-        # in registry order, so two hosts can share a probe of one seed. The
+        # role (scripts/registry_probe.py). Two halves, by the parity of the
+        # SHA-256 of each name, so two hosts can share a probe of one seed and
+        # a candidate stays on its host as the registry changes. The
         # names do not start `journal-`, so `check --final` does not refuse
         # them once the registry has no candidates left.
         "registry-probe-a": _journal_profile(
-            "probe", registry_role("candidate")[0::2], ("base", "full"), 8),
+            "probe", probe_candidates(0), ("base", "full"), 8),
         "registry-probe-b": _journal_profile(
-            "probe", registry_role("candidate")[1::2], ("base", "full"), 8),
+            "probe", probe_candidates(1), ("base", "full"), 8),
     }
 
 

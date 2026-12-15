@@ -7,16 +7,18 @@ journal's configs and 7,200 s cap. build_registry.py reads the file this
 script writes and makes a candidate a subject when both runs finish under the
 cap, and reach otherwise.
 
-Each run directory `sweep_J_<arm>_<spec>_seed00` holds the harness's
+Each run directory
+`sweep_J_<arm>_nsga2-apportion_wkoff_log_<spec>_seed00` holds the harness's
 `harness.json`. An `exited` run gives its wall time; a `timeout` run gives the
 time the harness killed it, which is at least the cap, so build_registry.py
 reads it as over. A `crash`, a `tooling-error` or a missing `harness.json`
 gives no time: the arm is left blank, the entry stays a candidate, and the run
 is listed on stderr to be rerun.
 
-A FRETISH or PSP entry has no guarantee slot count from its source, so the
-count is taken from the run's `original.slots.tsv`: its live GUARANTEE rows.
-A count the registry already holds is kept.
+An entry whose source gives no guarantee slot count (every FRETISH and PSP
+entry, and a TLSF file from outside SYNTCOMP) takes it from the run's
+`original.slots.tsv`: its live GUARANTEE rows. A count the registry already
+holds is kept.
 
 Rows already in the file for paths the given trees do not cover are kept, so
 both halves of the probe, collected separately, land in one file. A path two
@@ -39,7 +41,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ["path", "verdict", "base_seconds", "full_seconds", "guarantee_slots"]
 ARMS = ("base", "full")
-RUN_RE = re.compile(r"^sweep_J_(base|full)_(.+)_seed00$")
+# run_experiments.py names a run sweep_J_<arm>_<scheme>_<weakening>_<metric>
+# _<spec>_seed00; the journal's probe has one scheme, wkoff and log.
+RUN_RE = re.compile(
+    r"^sweep_J_(base|full)_nsga2-apportion_wkoff_log_(.+)_seed00$")
 TIMED = ("exited", "timeout")
 
 
@@ -119,8 +124,7 @@ def collect(trees: list[Path], paths: dict, registry: dict):
             else:
                 problems.append(f"{run}: {outcome}; rerun it")
             reg = registry.get(path, {})
-            if not reg.get("guarantee_slots") and \
-                    reg.get("language") in ("fretish", "psp"):
+            if not reg.get("guarantee_slots"):
                 n = live_guarantees(run / "original.slots.tsv")
                 if n is not None:
                     row["guarantee_slots"] = str(n)
