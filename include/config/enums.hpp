@@ -101,3 +101,12 @@ enum class RealizabilityBackend : std::uint8_t {
     Shadow,
     Escalate
 };
+
+/// Which engine counts a formula's length-k traces for semantic similarity
+/// (@ref RuntimeConfig::trace_counter; see fitness/trace_counter.hpp). Dfa
+/// walks ltlf2dfa's automaton. Unrolled unrolls the formula over the k
+/// positions into a CNF and counts it with ganak. Race runs both at once,
+/// takes the first answer and kills the other, failing only when both fail.
+/// Shape picks one of the first two from the formula's shape
+/// (choose_trace_counter).
+enum class TraceCounter : std::uint8_t { Dfa, Unrolled, Race, Shape };

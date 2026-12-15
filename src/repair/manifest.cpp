@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 #include <set>
 #include <string>
 #include <string_view>
@@ -25,6 +26,7 @@
 #include "fitness/function.hpp"
 #include "fitness/semantic_similarity.hpp"
 #include "fitness/status.hpp"
+#include "fitness/trace_counter.hpp"
 #include "genetic/accumulator.hpp"
 #include "genetic/climb.hpp"
 #include "genetic/demotion.hpp"
@@ -58,7 +60,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 94;
+constexpr int k_schema_version = 95;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -216,6 +218,21 @@ nlohmann::json tool_calls_json() {
           {"cache_hits", GanakStats::n_cache_hits},
           {"total_s", GanakStats::total_time_s},
           {"cpu_s", GanakStats::total_cpu_s}}},
+        // The unrolled trace counter's ganak execs (runtime.trace_counter),
+        // apart from the guard counts of the `ganak` row. `cache_hits` are
+        // abandonments answered from its memo; an exec killed by a race it
+        // lost is in no field.
+        {"ganak_unrolled",
+         [&row] {
+             const std::scoped_lock lock(TraceCounterStats::mutex);
+             nlohmann::json ganak_unrolled = row(
+                 TraceCounterStats::n_ganak_calls,
+                 TraceCounterStats::n_ganak_memo_hits,
+                 TraceCounterStats::n_ganak_timeouts,
+                 TraceCounterStats::ganak_s, TraceCounterStats::ganak_cpu_s);
+             ganak_unrolled["killed"] = TraceCounterStats::n_ganak_killed;
+             return ganak_unrolled;
+         }()},
         // Every run of the symbolic backend, whatever it answered. It has no
         // memo of its own: the realizability cache sits in front of it.
         {"symgame",
@@ -223,6 +240,18 @@ nlohmann::json tool_calls_json() {
           {"timeouts", SymbolicStats::n_timeouts},
           {"total_s", SymbolicStats::total_time_s},
           {"cpu_s", SymbolicStats::total_cpu_s}}}};
+}
+
+nlohmann::json trace_counter_json() {
+    const std::scoped_lock lock(TraceCounterStats::mutex);
+    return {{"answered",
+             {{"dfa", TraceCounterStats::n_dfa_answers},
+              {"unrolled", TraceCounterStats::n_unrolled_answers}}},
+            {"seconds",
+             {{"dfa", TraceCounterStats::dfa_s},
+              {"unrolled", TraceCounterStats::unrolled_s}}},
+            {"abandoned", TraceCounterStats::n_abandoned},
+            {"unparsed", TraceCounterStats::n_unparsed}};
 }
 
 // tool_calls split by the mechanism that asked for each call: every
@@ -533,6 +562,11 @@ void write_run_manifest(const std::string& output_dir,
         {"config", std::move(config)},
         {"tool_calls", tool_calls_json()},
         {"solver_calls", solver_calls_json()},
+        // Which engine answered each trace count, and the wall seconds spent
+        // in each (runtime.trace_counter). A race's losing side is charged up
+        // to its kill. `abandoned` counts left unknown, `unparsed` formulae
+        // the unrolling could not read and the DFA counted.
+        {"trace_counter", trace_counter_json()},
         // All zero unless runtime.spot_server is on. A failure is a call that
         // fell back to an exec. At a timeout or cancellation, `killed` counts
         // tools killed by a server that was kept, and `discarded` servers

@@ -262,6 +262,10 @@ DEFAULTS: dict = {
     # Emitted into [runtime] only when a sweep overrides it or --pin-vintage
     # writes it (see make_toml); it is in VINTAGE_KEYS.
     "realizability_backend": "escalate",
+    # The engine that counts traces for semantic similarity, mirroring
+    # config.hpp. Emitted into [runtime] only when a sweep overrides it (see
+    # make_toml).
+    "trace_counter": "dfa",
     # Scoring thread pool size. 0 is make_toml's "emit nothing" sentinel rather
     # than a mirror of config.hpp, whose default is available_parallelism() and
     # so has no literal to track. Emitted into [runtime] only when positive, so
@@ -389,6 +393,8 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         if "controller_reuse_min_screen_ms" in overrides else []) + (
         [f'realizability_backend = "{d["realizability_backend"]}"']
         if "realizability_backend" in overrides else []) + (
+        [f'trace_counter = "{d["trace_counter"]}"']
+        if "trace_counter" in overrides else []) + (
         [f"ltlsynt_timeout_ms = {d['ltlsynt_timeout_ms']}"]
         if d.get("ltlsynt_timeout_ms") else []) + (
         [f"ltl2tgba_timeout_ms = {d['ltl2tgba_timeout_ms']}"]

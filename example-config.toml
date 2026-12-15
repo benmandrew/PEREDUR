@@ -176,6 +176,10 @@ ltlsynt_timeout_ms = 10000
 # 0 asks once.
 ltlsynt_decompose_budget_ms = 1000
 ltl2tgba_timeout_ms = 60000
+# 'dfa' (ltlf2dfa's automaton), 'unrolled' (a CNF over the k positions,
+# counted by ganak), 'race' (both, the first answer wins) or 'shape'
+# (chosen by the formula's depth of X). Same counts either way.
+trace_counter = "dfa"
 ltlfilt_timeout_ms = 10000
 # Thread pool size; the default is the hardware concurrency narrowed by
 # the CPU affinity mask and the cgroup CPU quota, so this key has no fixed
