@@ -550,13 +550,12 @@ def _journal_profiles() -> dict[str, dict]:
         # `full` alone on the reach entries (RQ4), 3 seeds.
         "journal-reach": _journal_profile(
             "reach", registry_role("reach"), ("full",), 8),
-        # `base` and `full` on the files of the SYNTECH folders that PEREDUR
-        # reads and confirms unrealisable (RQ1 against the GR(1) tools), 10
-        # seeds. The forklift files are not in the GR(1) set.
+        # `base` and `full` on the registry's native Spectra subjects: the
+        # files of the SYNTECH folders labelled and confirmed unrealisable
+        # (RQ1 against the GR(1) tools), 10 seeds. The forklift files are
+        # not in the GR(1) set.
         "journal-spectra": _journal_profile(
-            "spectra", sorted(n for n, s in SYNTECH_SPECS.items()
-                              if s["input"].relative_to(SYNTECH_DIR)
-                              .parts[0].startswith("SYNTECH")),
+            "spectra", sorted(registry_role("subject", ("spectra",))),
             ("base", "full"), 8),
         # `base` and `full` on both strata of the Spectra seeded corpus, 5
         # seeds.

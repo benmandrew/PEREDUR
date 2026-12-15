@@ -320,6 +320,39 @@ def test_spectra_seeded():
         "base is not a seeded base"
 
 
+def test_spectra_native_subjects():
+    def extra(root):
+        syntech = root / "examples" / "spectra-syntech"
+        write(syntech / "manifest.csv", "file,label,verdict,seconds\n"
+              "SYNTECH15/unrealizable/GyroLTL_710_Gyro_unrealizable.spectra,"
+              "unrealizable,unrealizable,60\n"
+              "SYNTECH15/unrealizable/GyroLTL_711_Gyro_unrealizable.spectra,"
+              "unrealizable,undecided,\n"
+              "SYNTECH17/all_realizable/Car_1.spectra,realizable,"
+              "realizable,50\n"
+              "forklift/Lift_1.spectra,unrealizable,unrealizable,3\n")
+        write(root / "examples" / "spectra-seeded" / "bases.tsv",
+              "# bases\nid\tpath\tcluster\tsource\nst-Car_1\t"
+              "examples/spectra-syntech/SYNTECH17/all_realizable/"
+              "Car_1.spectra\tCar\tspecs\n")
+    rows = built(extra)
+    pre = "examples/spectra-syntech/"
+    good = get(rows, "spectra",
+               pre + "SYNTECH15/unrealizable/GyroLTL_710_Gyro_unrealizable"
+               ".spectra")
+    assert (good["role"], good["id"], good["cluster"], good["source"]) == \
+        ("subject", "GyroLTL_710_Gyro_unrealizable", "Gyro",
+         "spectra:SYNTECH15"), good
+    assert get(rows, "spectra",
+               pre + "SYNTECH15/unrealizable/GyroLTL_711_Gyro_unrealizable"
+               ".spectra")["reason"] == "realize: undecided"
+    assert get(rows, "spectra", pre + "forklift/Lift_1.spectra")[
+        "reason"] == "not in a SYNTECH folder"
+    # A seeded base is read once, as a base.
+    car = get(rows, "spectra", pre + "SYNTECH17/all_realizable/Car_1.spectra")
+    assert car["id"] == "st-Car_1", car
+
+
 def test_probe_settles_candidates():
     def probe(root):
         write(root / "examples" / "registry-probe.csv",

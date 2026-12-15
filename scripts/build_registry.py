@@ -26,6 +26,10 @@ next time this script runs. It reads:
   seeded bases, with the label and `realize` verdict of
   `examples/spectra-syntech/manifest.csv` and their `gar` constraints. A
   TLSF, FRETISH or PSP base enters from its own source instead.
+- `examples/spectra-syntech/manifest.csv`, its other rows: the native
+  SYNTECH files. One labelled and confirmed unrealisable in a SYNTECH folder
+  is a `subject` of the comparison with the GR(1) tools; the rest are
+  excluded.
 - The other directories under `examples/` that hold a `spec.*`, classed by the
   tables below (the AuRUS corpus, the FRET case studies, and the
   specifications written for this project). A directory none of them names is
@@ -48,7 +52,9 @@ Roles (EVALUATION.md, "Roles"):
   seeded base in its own language when it too has 2 to 20 guarantees that are
   neither fixed nor unweakenable and its `checks.csv` verdict, if any, is
   realizable. A Spectra seeded base is a SYNTECH17 file labelled and found
-  realisable, with 2 to 20 `gar` constraints, whatever its time.
+  realisable, with 2 to 20 `gar` constraints, whatever its time. A native
+  Spectra subject is a SYNTECH file labelled and found unrealisable, whatever
+  its time; only the Spectra profile reads it.
 - `seeded-mutant`: a selected subject of a seeded corpus whose base is a
   seeded base.
 - `excluded`, with the reason in `reason`.
@@ -520,6 +526,41 @@ def read_spectra_bases(root):
     return out
 
 
+def read_syntech(root):
+    """The native SYNTECH files of `examples/spectra-syntech/manifest.csv`,
+    with its label and `realize` verdict, less those a seeded corpus reads
+    as a base. They are the subjects of the comparison with the GR(1)
+    tools."""
+    syntech = root / "examples" / "spectra-syntech"
+    if not (syntech / "manifest.csv").is_file():
+        return []
+    bases = {r["path"] for r in read_spectra_bases(root)}
+    out = []
+    with (syntech / "manifest.csv").open(newline="") as fh:
+        for m in csv.DictReader(fh):
+            path = (syntech / m["file"]).relative_to(root).as_posix()
+            if path in bases:
+                continue
+            stem = Path(m["file"]).stem
+            out.append(row(
+                id=stem, language="spectra", path=path,
+                source="spectra:" + m["file"].split("/")[0],
+                source_file=m["file"], cluster=spectra_cluster(stem),
+                tag=m["label"], verdict=m["verdict"], seconds=m["seconds"],
+                _kind="spectra-native"))
+    return out
+
+
+def spectra_native_role(r):
+    if not r["source_file"].startswith("SYNTECH"):
+        return "excluded", "not in a SYNTECH folder"
+    if r["tag"] != "unrealizable":
+        return "excluded", f"labelled {r['tag'] or 'nothing'}"
+    if r["verdict"] != "unrealizable":
+        return "excluded", f"realize: {r['verdict'] or 'no verdict'}"
+    return "subject", ""
+
+
 def spectra_base_role(r):
     if not r["source_file"].startswith("SYNTECH17/"):
         return "excluded", "not a SYNTECH17 file"
@@ -629,6 +670,8 @@ def assign_roles(rows):
                 r, r.get("_conjuncts") or r["guarantee_slots"])
         elif kind == "spectra-base":
             r["role"], r["reason"] = spectra_base_role(r)
+        elif kind == "spectra-native":
+            r["role"], r["reason"] = spectra_native_role(r)
 
     # A translation takes the cluster, tag and source of its TLSF source, and
     # its role from the source's: an unchecked translation is excluded.
@@ -686,7 +729,7 @@ def build(root):
     syntcomp, release = read_release(root)
     rows = (syntcomp + read_examples(root, release) + read_translations(root)
             + read_spectra(root) + read_seeded(root)
-            + read_spectra_bases(root))
+            + read_spectra_bases(root) + read_syntech(root))
     probe = read_probe(root)
     for r in rows:
         p = probe.get(r["path"]) if r["path"] else None
