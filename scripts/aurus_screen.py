@@ -72,19 +72,32 @@ def declared(path, block):
     return [s.strip() for s in m.group(1).split(";") if s.strip()]
 
 
-def run(cmd, stdin, timeout):
+def capped(cmd, mem_gib=None):
+    """CMD under an address-space cap of MEM_GIB GiB (`ulimit -v`), or CMD
+    alone. A shell sets the cap and execs CMD, since `preexec_fn` is unsafe
+    in a thread pool. A process over its cap fails its allocation, and dies
+    of a signal or exits with an error."""
+    if not mem_gib:
+        return [str(c) for c in cmd]
+    return ["sh", "-c", 'ulimit -v "$0" && exec "$@"',
+            str(int(mem_gib * 1024 * 1024))] + [str(c) for c in cmd]
+
+
+def run(cmd, stdin, timeout, mem_gib=None):
     start = time.monotonic()
     try:
-        proc = subprocess.run(cmd, input=stdin, capture_output=True,
-                              text=True, timeout=timeout)
-        return proc.returncode, proc.stdout, proc.stderr, \
-            time.monotonic() - start
+        proc = subprocess.run(capped(cmd, mem_gib), input=stdin,
+                              capture_output=True, text=True, timeout=timeout)
+        err = proc.stderr
+        if proc.returncode < 0 and not err.strip():
+            err = f"killed by signal {-proc.returncode}"
+        return proc.returncode, proc.stdout, err, time.monotonic() - start
     except subprocess.TimeoutExpired:
         return None, "", "timeout", time.monotonic() - start
 
 
-def read_sections(ltl, path, timeout):
-    rc, out, err, _ = run([ltl, str(path)], None, timeout)
+def read_sections(ltl, path, timeout, mem_gib=None):
+    rc, out, err, _ = run([ltl, str(path)], None, timeout, mem_gib)
     if rc != 0:
         msg = " ".join(line for line in err.splitlines()
                        if "dropped" not in line)
@@ -124,7 +137,8 @@ class Screen:
             cmd = [self.args.ltlsynt, "--realizability", "-F", "-"]
             if ins:
                 cmd.append("--ins=" + ",".join(ins))
-            rc, out, err, secs = run(cmd, formula, self.args.synt_timeout)
+            rc, out, err, secs = run(cmd, formula, self.args.synt_timeout,
+                                     getattr(self.args, "mem_gib", None))
             first = out.split("\n", 1)[0].strip()
             if rc is None:
                 verdict = "timeout"

@@ -381,6 +381,9 @@ after = ["fingerprint-spectra-seeded"]
 
 # The GR(1) tools' repairs (gr1/tools/, their run on the SYNTECH files),
 # split into Spectra files and screened for well-separation and vacuity.
+# Six processes under a 16 GiB cap each stay under the phase's 100 GB
+# scope: one ltlsynt query reached 13 GB in a dry run, and eight
+# uncapped jobs set off the scope's OOM killer.
 [[phases]]
 kind = "analysis"
 name = "gr1-screen"
@@ -389,7 +392,7 @@ script = "scripts/gr1_screen.py"
 args = ["--tools", "experiments/2026-12-journal/gr1/tools", "--specs", "examples/spectra-syntech",
         "--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/spot-2.16.3/bin/ltlsynt",
         "--vacuity", "build-release/gr1-vacuity", "--out", "experiments/journal-analysis/gr1-screen",
-        "--jobs", "8"]
+        "--jobs", "6", "--mem-gib", "16"]
 after = []
 
 # One row per run and the per-subject measures (journal_reduce.py), the

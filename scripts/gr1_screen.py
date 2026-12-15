@@ -48,6 +48,11 @@ OUT/summary.tsv, one row per tool and file with repairs and per original:
 the repairs, the unreadable ones, the count of each verdict, valid
 (well-separated and not vacuous) and undecided (neither check failed, one
 undecided). Every step runs again on a rerun; nothing is resumed.
+
+With --mem-gib, every process the screen starts runs under that
+address-space cap, so JOBS processes together stay under JOBS times the
+cap. A process over its cap fails, and its verdict is undecided with the
+failure as its reason, as for a timeout.
 """
 from __future__ import annotations
 
@@ -140,7 +145,8 @@ def units(files: dict, specs: Path, repairs: Path) -> list:
 def wellsep(screen, args, unit) -> dict:
     tool, sid, n, path = unit
     t0 = time.monotonic()
-    s, why, dropped = aurus.read_sections(args.ltl, path, args.read_timeout)
+    s, why, dropped = aurus.read_sections(args.ltl, path, args.read_timeout,
+                                          args.mem_gib)
     row = {"tool": tool, "id": sid, "repair": n, "dropped": dropped,
            "vacuous": "", "reason": ""}
     if s is None:
@@ -175,8 +181,10 @@ def vacuity(args, unit) -> dict:
     tool, sid, n, path = unit
     start = time.monotonic()
     try:
-        proc = subprocess.run([args.vacuity, str(path)], capture_output=True,
-                              text=True, timeout=args.vacuity_timeout)
+        proc = subprocess.run(aurus.capped([args.vacuity, path],
+                                           args.mem_gib),
+                              capture_output=True, text=True,
+                              timeout=args.vacuity_timeout)
         fields = proc.stdout.rstrip("\n").split("\t")
         if proc.returncode != 0 or len(fields) != 3:
             err = (proc.stderr.strip().splitlines() or [""])[-1]
@@ -272,6 +280,9 @@ def main(argv=None) -> int:
     ap.add_argument("--synt-timeout", type=float, default=7200)
     ap.add_argument("--read-timeout", type=float, default=900)
     ap.add_argument("--vacuity-timeout", type=float, default=3600)
+    ap.add_argument("--mem-gib", type=float, default=0,
+                    help="address-space cap of each reader, ltlsynt and "
+                         "gr1-vacuity process, in GiB (default: none)")
     args = ap.parse_args(argv)
     tools, specs, out = Path(args.tools), Path(args.specs), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

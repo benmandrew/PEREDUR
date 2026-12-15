@@ -202,6 +202,21 @@ def main():
            and validity[("JVTS-Repair", "x")]["valid"] == 0,
            "an unreadable repair is not counted as screened")
 
+        # Under a cap the stubs give the same rows; a process over its cap
+        # fails, and its stderr or signal is the reason.
+        capped = tmp / "screen-capped"
+        argv_cap = [capped.as_posix() if a == str(out) else a for a in argv]
+        with contextlib.redirect_stdout(io.StringIO()):
+            ok(scr.main(argv_cap + ["--mem-gib", "16"]) == 0,
+               "gr1_screen under a cap exits 0")
+        strip = (lambda rs: [{k: v for k, v in r.items() if k != "seconds"}
+                             for r in rs])
+        ok(strip(rows(capped / "screen.tsv")) == strip(rows(out / "screen.tsv")),
+           "a cap the stubs stay under changes no row")
+        rc, _, err, _ = scr.aurus.run(
+            [sys.executable, "-c", "bytearray(400 << 20)"], None, 60, 0.25)
+        ok(rc != 0 and err.strip(), f"over its cap a process fails: {rc} {err!r}")
+
         # A file of readable.txt missing from --specs stops the screen.
         (specs / "A" / "x.spectra").unlink()
         with contextlib.redirect_stderr(io.StringIO()):
