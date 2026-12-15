@@ -46,7 +46,7 @@ Done:
 
 In flight:
 
-- [ ] Registry probe: half a on av2, half b on av3 after the pilot. Then `registry_probe.py` on both trees, `build_registry.py`, and a rerun of any crashed run.
+- [ ] Registry probe: half a on av2, half b on av3, split by SHA-256 parity of the name, so a name stays on its host when the list changes. The first round timed 313 paths; the family cap left 178 candidates (90 and 88), queued at 3184e07c. Then `registry_probe.py` on both trees, `build_registry.py`, and a rerun of any crashed run. A family whose first 2 candidates fail or crash frees its waiting members, which need a second round.
 - [x] Pilot on av3 (runs, then AuRUS at `e1cfadf`; its `campaign.toml` pins `d06f654`, so av3 is re-staged before a rerun). Then `arm_configs.py verify` on its tree. Verify passed on its 70 runs: 10 per arm, one commit (6f4d207c). The full-chain rerun is item 17.
 
 To do, in order:
@@ -71,11 +71,16 @@ To do, in order:
 
 Open findings for the author:
 
-- The GR(1) screen at the current PEREDUR finds 32 JVTS-Repair repairs of PCar 888 vacuous that the paper's run (at ab2d549b) found not vacuous, after #374 changed how enum comparisons are encoded; all 32 were already not well-separated, so valid counts do not change, but the paper's non-vacuous count (342) becomes 310 when its numbers are regenerated from the `gr1-screen` phase.
+- The GR(1) screen at the current PEREDUR finds 32 JVTS-Repair repairs of PCar 888 vacuous that the paper's run (at ab2d549b) found not vacuous, after #374 changed how enum comparisons are encoded; all 32 were already not well-separated, so valid counts do not change, and the paper's non-vacuous count is now 310 (was 342), regenerated from the pilot's `gr1-screen` output by `gr1_screen_tables.py`.
 - The screens (`gr1_screen.py`, `aurus_screen.py`) give `ltlsynt` 7,200 s per well-separation query and `ltlfilt` 3,600 s per satisfiability query. At the paper's 600 s, Robot_224's original hit the cap under load (load ~30) though it takes 323 s idle; the paper's 600 s run left 3 originals undecided, which the longer cap may decide.
 - `tab:construction`'s status reasons are now `Undecided` and `Verdict` (no `Pattern`, `Since`, `Ltlsynt`), over 24 imported files: the paper's macros follow when its tables are regenerated.
 - The FRETISH and PSP seeded corpora have 8 trivial controls each against a target of 10; PSP keeps a minimum of 3 guarantees (EVALUATION open item 2), which leaves 8 two-guarantee PSP bases unseeded.
 - FRETISH seeded faults are drawn by `scripts/fretish_seeding.py` (the classes of the 2026-11-13 corpus), since the engine has no FRETISH seeded edits; 146 of the 150 satisfiability rejections carry `conflict-output` or `conjoin-output`.
+- AuRUS found no repair on any pilot entry, so `tab:rq1` has no AuRUS repairs to compare until the final campaign.
+- `humanoid-741`'s TLSF has non-empty `PRESET` and `REQUIRE`, against EVALUATION rule 7; `build_registry.py` does not check the rule.
+- `arm_configs.py write` needs two passes to converge on the designs.
+- `scripts/test_campaign.py` fails: it reads `configs/gen/made.toml`, which nothing writes.
+- Subject selection (EVALUATION open item 1, round-robin over clusters) is not implemented: `journal-subject` takes every subject. The family cap is.
 
 ## After
 
