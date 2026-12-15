@@ -6,3 +6,10 @@ commit = "6f4d207cfda0ab324d6cb9ae0ecc8ba850600170"
 hosts = ["av3"]
 entries = { av3 = "134-2026-12-journal-probe-b.toml" }
 phase_seeds = { av3 = ["0"] }
+
+[[enqueue]]
+at = "2026-12-15T17:47:38"
+commit = "3184e07c172d1c39a8ea2e4f256db13deafd756f"
+hosts = ["av3"]
+entries = { av3 = "144-2026-12-journal-probe-b.toml" }
+phase_seeds = { av3 = ["0"] }
