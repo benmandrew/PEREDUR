@@ -12,6 +12,7 @@
 #include "genetic/generation.hpp"
 #include "genetic/mutation.hpp"
 #include "genetic/random_source.hpp"
+#include "ltl_oracle.hpp"
 #include "prop_formula.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
@@ -169,6 +170,44 @@ TEST(test_mutation_side_probability_selects_side) {
            "mutation: p_assumption = 0.5 splits evenly");
 }
 
+// The monotone arm takes the direction that weakens the specification, as on
+// FRETISH: a guarantee weakens and an assumption strengthens. A coin would
+// strengthen half the guarantees, and a strengthening of an unrealizable
+// candidate can never repair it.
+TEST(test_monotone_arm_weakens_the_specification) {
+    tlsf::Specification spec;
+    spec.m_inputs = {"a"};
+    spec.m_outputs = {"b", "c"};
+    spec.m_assume = {Formula("G (a -> F b)")};
+    spec.m_guarantee = {Formula("G (a -> (b & X c))")};
+    constexpr std::size_t k_seeds = 40;
+    for (const double p_assumption : {0.0, 1.0}) {
+        const bool assumption = p_assumption == 1.0;
+        Config cfg;
+        cfg.mutation.p_add_assumption = 0.0;
+        cfg.mutation.p_remove_guarantee = 0.0;
+        cfg.mutation.p_monotone = 1.0;
+        cfg.tlsf.mutation.p_assumption = p_assumption;
+        std::vector<Implication> queries;
+        for (std::size_t seed = 0; seed < k_seeds; ++seed) {
+            const RandomSource rng = make_random_source_from_seed(seed);
+            const tlsf::Specification mutated = tlsf_mutate(spec, rng, cfg);
+            const std::string parent =
+                (assumption ? spec.m_assume : spec.m_guarantee)[0]
+                    .m_formula.to_string();
+            const std::string child =
+                (assumption ? mutated.m_assume : mutated.m_guarantee)[0]
+                    .m_formula.to_string();
+            queries.push_back(assumption ? Implication{child, parent}
+                                         : Implication{parent, child});
+        }
+        for (const bool held : ltl_implications(queries)) {
+            expect(held, assumption ? "monotone arm: an assumption strengthens"
+                                    : "monotone arm: a guarantee weakens");
+        }
+    }
+}
+
 TEST(test_temporal_mutation_changes_skeleton) {
     // With tlsf.mutation.p_temporal forced to 1, the chosen formula is
     // rewritten by the Brizzio-style operator, which is allowed to
@@ -218,7 +257,9 @@ TEST(test_temporal_mutation_rewrites_one_node) {
         parse_main("INPUTS { a; } OUTPUTS { c; } GUARANTEE { G a & G c; }");
     const auto conjuncts =
         original.m_guarantee.front().m_formula.binary_children();
-    expect(conjuncts.has_value(), "one-node rewrite: the subject is binary");
+    if (!conjuncts.has_value()) {
+        fail("one-node rewrite: the subject is binary");
+    }
     const std::string left = conjuncts->first.to_string();
     const std::string right = conjuncts->second.to_string();
     for (std::size_t seed = 0; seed < 64; ++seed) {
@@ -402,9 +443,9 @@ TEST(test_add_assumption_without_inputs) {
         const tlsf::Specification mutated = tlsf_mutate(subject, source, cfg);
         return std::make_pair(n_draws, mutated);
     };
-    const auto off = draws(spec, 0.0);
-    const auto on = draws(spec, 1.0);
-    expect(on.first == off.first && on.second == off.second,
+    const auto at_zero = draws(spec, 0.0);
+    const auto at_one = draws(spec, 1.0);
+    expect(at_one.first == at_zero.first && at_one.second == at_zero.second,
            "add-assumption: with no input and nothing to clone, no draw is "
            "spent");
 

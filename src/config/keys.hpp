@@ -402,10 +402,10 @@ inline constexpr std::array<ConfigKey, 77> k_config_keys{{
      KeyCheck::Probability, KeyReader::Both,
      "Both modes: probability that a rewrite takes the monotone form, whose "
      "result is comparable to what it replaces under implication. On the "
-     "FRETISH path it is offered inside the condition and response rewrites "
-     "and takes the requirement's own direction; on the TLSF path it is "
-     "offered ahead of the temporal and propositional rewrites, its direction "
-     "a fair coin.",
+     "FRETISH path it is offered inside the condition and response rewrites; "
+     "on the TLSF path it is offered ahead of the temporal and propositional "
+     "rewrites. On both, its direction weakens the specification: a "
+     "guarantee weakens and an assumption strengthens.",
      "Both modes: the share of rewrites that take the monotone form, moving a\n"
      "formula along the implication order rather than rewriting it freely. On "
      "the\n"
@@ -608,10 +608,11 @@ inline constexpr std::array<ConfigKey, 77> k_config_keys{{
      ""},
     {"filters", "climb_formula_sites",
      config_field<&Config::filters, &FilterConfig::climb_formula_sites>(),
-     KeyCheck::None, KeyReader::Ordered,
+     KeyCheck::None, KeyReader::Both,
      "Under climb_output, a round in which no step passes goes on to finer "
      "steps on the formula fields (FRETISH condition and response, PSP P to "
-     "Z): at each subformula where the field differs from "
+     "Z, TLSF section formulae): at each subformula where the field differs "
+     "from "
      "the original's, the subformula reverted or combined with the "
      "original's, and the field combined with each top-level operand of the "
      "original's. Each is proved strictly between the field and its "

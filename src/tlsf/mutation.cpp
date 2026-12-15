@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -135,8 +136,13 @@ Formula mutate_temporal_atom(const Formula& atom,
         const Formula::Kind kind = pick_unary_kind(random_source);
         return Formula::make_unary(kind, atom);
     }
+    const std::optional<std::string> name = atom.atom_name();
+    if (!name.has_value()) {
+        assert(false);
+        __builtin_unreachable();
+    }
     return Formula::make_atom(
-        flip_or_replace_atom(*atom.atom_name(), atoms, random_source));
+        flip_or_replace_atom(*name, atoms, random_source));
 }
 
 // Case (2): φ = o1 φ1.
@@ -155,14 +161,13 @@ Formula mutate_temporal_unary(Formula::Kind kind, const Formula& child,
             return Formula::make_unary(outer, Formula::make_unary(kind, child));
         }
         case 3: {  // (d) p o2' (o1' φ1).
-            Formula anchor = Formula::make_atom(
+            const Formula anchor = Formula::make_atom(
                 atoms[random_source.next_index(atoms.size())]);
             const Formula::Kind inner_kind = pick_unary_kind(random_source);
-            Formula inner = Formula::make_unary(inner_kind, child);
+            const Formula inner = Formula::make_unary(inner_kind, child);
             const Formula::Kind connective =
                 pick_connective_kind(random_source);
-            return Formula::make_binary(connective, std::move(anchor),
-                                        std::move(inner));
+            return Formula::make_binary(connective, anchor, inner);
         }
         default:
             assert(false);
@@ -693,23 +698,16 @@ tlsf::Specification tlsf_mutate(
     // carries one, and an initial condition has none.
     if (cfg.mutation.p_monotone > 0.0 &&
         random_source.next_real() < cfg.mutation.p_monotone) {
-        // A fair coin rather than a side-aligned direction. Repairing
-        // unrealizability does mean weakening the guarantee side and
-        // strengthening the assumption side, but a search that can only move
-        // that way cannot recover from an ancestor that weakened past the
-        // ideal, and implies_ideal is lost by overshooting as surely as by
-        // never arriving. What this arm is for is comparability -- the
-        // 2026-08-14 audit read best_relation as incomparable on 47.7% of
-        // PEREDUR's runs against AuRUS's 2.6% -- and both directions deliver
-        // that equally, leaving the fitness function to pick between them.
-        // AuRUS draws its two monotone visitors with equal probability for
-        // the same reason, which is why this arm does not align its direction
-        // with the side the way the FRETISH timing rewrite does.
-        const bool weaken = random_source.next_bool();
-        entry.m_formula = monotone_rewrite(
-            entry.m_formula,
-            weaken ? MonotoneDirection::Weaken : MonotoneDirection::Strengthen,
-            pool, random_source);
+        // The direction weakens the specification: a guarantee-side formula
+        // weakens and an assumption-side one strengthens, as on FRETISH.
+        // Realizability is closed under weakening, so a strengthening of an
+        // unrealizable candidate can never repair it; the output climb, not
+        // mutation, is what strengthens a repair back towards the original.
+        entry.m_formula =
+            monotone_rewrite(entry.m_formula,
+                             assumption_side ? MonotoneDirection::Strengthen
+                                             : MonotoneDirection::Weaken,
+                             pool, random_source);
         return mutated;
     }
     // An initial condition must stay propositional, so it takes the rewrite

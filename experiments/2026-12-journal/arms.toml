@@ -47,6 +47,11 @@ sweep = "J"
 # The climb runs after the search and draws nothing, so an arm that climbs
 # is read both with it and without it (accumulated/maximal-preclimb.tsv).
 "filters.climb_output" = true
+# Site steps on every formula field, TLSF section formulae included: a round
+# in which no whole-field step passes tries a move part of the way
+# ("Formula-site steps" in docs/dev/operators.md). Read only where the
+# climb runs.
+"filters.climb_formula_sites" = true
 # The controller store off in every arm. It runs only on FRETish queries,
 # changes no repair, and is gated on the startup screen's ltlsynt time,
 # which spread up to 83x over seeds and hosts in earlier campaigns, so any
