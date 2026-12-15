@@ -71,6 +71,7 @@ include(cmake/black.cmake)
 # After the tool modules, which pass a launcher through to their sub-builds as a
 # single word and could not take this one.
 include(cmake/ccache.cmake)
+include(cmake/debug_compression.cmake)
 include(cmake/dependencies.cmake)
 include(cmake/version.cmake)
 
