@@ -37,6 +37,9 @@ struct RuntimeConfig {
     /// than the ltlsynt budget because a legitimate determinisation can take
     /// tens of seconds.
     std::chrono::milliseconds ltl2tgba_timeout{60'000};
+    /// Which engine counts a formula's length-k traces for semantic
+    /// similarity; see TraceCounter. Each engine is held to ltl2tgba_timeout.
+    TraceCounter trace_counter = TraceCounter::Dfa;
     /// Per-call wall-clock budget for each ltlfilt exec. Its passes can blow up
     /// on the deep nested-X conjunctions the search builds, and an abandoned
     /// call costs one undecided query, never an individual.

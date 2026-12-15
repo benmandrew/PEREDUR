@@ -339,7 +339,9 @@ What decides whether a budget defaults on is the cost of abandoning a call weigh
 
 The two budgets differ by two orders of magnitude because the tools' distributions do. ``ltlsynt`` call durations are sharply bimodal: 95% of a TLSF campaign's calls finished under 50 ms, the 0.5–1 s band was almost empty, and a 500 ms cap abandoned within 0.1% of the calls a 10 s cap did — so a query that blows 500 ms is in the minutes-long tail rather than near the boundary. A legitimate ``ltl2tgba`` determinisation, by contrast, can genuinely take tens of seconds, so its budget is set to bound the blowup rather than to discriminate a tail.
 
-``ganak`` has no budget, its ``runtime.ganak_timeout_ms`` key having been removed on 2026-09-11 at its default of no timeout. Counting is the fitness function's real work, so a slow count is usually a legitimately hard one rather than a blowup, and there is no equivalent runaway to bound. ``ganak`` is also rarely called now, ``count_guard_models`` counting the guards it once passed on in process.
+``ganak`` has no budget of its own when it counts guards, its ``runtime.ganak_timeout_ms`` key having been removed on 2026-09-11 at its default of no timeout. Counting is the fitness function's real work, so a slow count is usually a legitimately hard one rather than a blowup, and there is no equivalent runaway to bound. ``ganak`` is also rarely called now, ``count_guard_models`` counting the guards it once passed on in process.
+
+``runtime.trace_counter`` chooses the engine behind each trace count: ``dfa`` (the default) walks ``ltlf2dfa``'s automaton, ``unrolled`` unrolls the formula over the bound into a CNF counted by one ``ganak`` exec, ``race`` runs both and takes the first answer, and ``shape`` picks one from the formula's depth of ``X``. The engines give the same counts. The unrolled ``ganak`` exec shares ``runtime.ltl2tgba_timeout_ms``, and a count no engine finishes scores its pair 0, as above. See "Trace counter" in ``docs/dev/performance.md``.
 
 .. note::
 
