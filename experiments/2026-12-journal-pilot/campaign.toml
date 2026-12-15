@@ -563,6 +563,19 @@ args = ["tables", "--recovery", "experiments/journal-pilot/analysis/gr1-recovery
         "--out", "experiments/journal-pilot/tables/gr1"]
 after = ["gr1-recovery"]
 
+# The paper's \GroneScreen macros: each GR(1) tool's screened repairs, counted
+# from gr1-screen's summary.tsv and checked against the tools' outcomes.
+[[phases]]
+kind = "analysis"
+name = "gr1-screen-tables"
+scope = "cross"
+script = "scripts/gr1_screen_tables.py"
+args = ["--summary", "experiments/journal-pilot/analysis/gr1-screen/summary.tsv",
+        "--outcomes", "experiments/2026-12-journal/gr1/tools/outcomes.tsv",
+        "--readable", "experiments/2026-12-journal/gr1/tools/readable.txt",
+        "--out", "experiments/journal-pilot/tables/gr1/numbers-gr1-screen.tex"]
+after = ["gr1-screen"]
+
 
 # The measures of the paper's section 5, as 2026-12-journal/campaign.toml
 # declares them: the same languages, corpora, phases and scripts, with the
@@ -591,6 +604,15 @@ corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-pilot/tables/validity.csv"
+
+# The GR(1) tools' repairs on the SYNTECH files, screened for well-separation
+# and vacuity (the paper's \GroneScreen macros).
+[measures.gr1-validity]
+languages = ["spectra"]
+corpora = ["spectra"]
+phase = "gr1-screen-tables"
+script = "gr1_screen_tables.py"
+output = "experiments/journal-pilot/tables/gr1/numbers-gr1-screen.tex"
 
 [measures.strength]
 languages = ["tlsf", "fretish", "psp", "spectra"]
