@@ -323,6 +323,13 @@ void record_answer(TraceCounter engine) {
                                  : TraceCounterStats::n_unrolled_answers)++;
 }
 
+const char* failure_of(const GanakTimedCount& result) {
+    if (result.m_timed_out) {
+        return "timed out";
+    }
+    return result.m_killed ? "was killed" : "failed";
+}
+
 Count count_parsed_unrolled(const Formula& formula, const std::string& ltl,
                             std::size_t n_total_atoms, std::size_t step_count) {
     PEREDUR_PROFILE_SCOPE("count/unrolled");
@@ -374,10 +381,7 @@ Count count_parsed_unrolled(const Formula& formula, const std::string& ltl,
             const std::scoped_lock lock(abandoned_mutex);
             abandoned.insert(memo_key);
         }
-        const char* const why = result.m_timed_out ? "timed out"
-                                : result.m_killed  ? "was killed"
-                                                   : "failed";
-        throw Ltl2tgbaAbandoned(std::string("ganak ") + why +
+        throw Ltl2tgbaAbandoned(std::string("ganak ") + failure_of(result) +
                                 " on the unrolled formula: " + ltl);
     }
     return times_pow2(*result.m_count,
