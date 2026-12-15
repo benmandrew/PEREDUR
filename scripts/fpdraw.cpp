@@ -193,7 +193,9 @@ std::vector<std::size_t> scores(const std::vector<std::string>& reqs,
     for (const std::string& req : reqs) {
         const std::vector<bool> bits = fingerprint::fingerprint_of(req, words);
         for (std::size_t i = 0; i < words.size(); ++i) {
-            out[i] += bits[i] ? 1 : 0;
+            if (bits[i]) {
+                ++out[i];
+            }
         }
     }
     return out;

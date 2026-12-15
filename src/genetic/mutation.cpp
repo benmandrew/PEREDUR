@@ -227,7 +227,9 @@ Formula mutate_formula(const Formula& formula,
     std::size_t n_sites = 0;
     formula.visit_post_order(
         [&n_sites](Formula::Kind kind, const std::string*) {
-            n_sites += is_temporal_kind(kind) ? 0 : 1;
+            if (!is_temporal_kind(kind)) {
+                ++n_sites;
+            }
         });
     // Every leaf is an atom, so a formula has a site.
     assert(n_sites > 0);
