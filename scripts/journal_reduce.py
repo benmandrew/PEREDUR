@@ -228,10 +228,32 @@ class Registry:
         except ValueError:
             return str(path)
 
+    def relative(self, input_path):
+        """A run's input path as the registry keys it: relative to the
+        PEREDUR root. run.json records it absolute, under the root of the
+        host that ran it; a gathered run's root is another host's, so a path
+        outside this root keeps its part from the last examples/ on."""
+        path = Path(input_path)
+        if not path.is_absolute():
+            return path.as_posix()
+        if self.peredur is not None:
+            try:
+                return path.resolve().relative_to(
+                    self.peredur.resolve()).as_posix()
+            except ValueError:
+                pass
+        parts = path.parts
+        if "examples" in parts:
+            last = len(parts) - 1 - parts[::-1].index("examples")
+            return Path(*parts[last:]).as_posix()
+        return path.as_posix()
+
     def lookup(self, spec, input_path):
         """(registry row or None, input path or None)."""
         if input_path is None:
             input_path = self.spec_input(spec)
+        if input_path is not None:
+            input_path = self.relative(input_path)
         if input_path is not None and input_path in self.by_path:
             return self.by_path[input_path], input_path
         m = re.match(r"^reg-([a-z]+)-(.+)$", spec)
@@ -748,7 +770,8 @@ def main(argv=None):
     ap.add_argument("--registry", type=Path,
                     help="examples/registry (default: PEREDUR's)")
     ap.add_argument("--peredur", type=Path,
-                    help="the PEREDUR checkout the campaign ran from")
+                    help="the PEREDUR checkout the campaign ran from "
+                         "(default: this script's)")
     ap.add_argument("--results-csv", nargs="*", default=None)
     ap.add_argument("--closeness", nargs="*", default=[])
     ap.add_argument("--curves", nargs="*", default=[])
@@ -758,9 +781,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if not args.check_inputs and args.out is None:
         ap.error("give --out or --check-inputs")
-    registry_dir = args.registry or (args.peredur / "examples" / "registry"
-                                     if args.peredur else None)
-    registry = Registry(registry_dir, args.peredur)
+    # The checkout this script runs from is the one the campaign ran from,
+    # so it is the default for both: without them id, cluster and origin
+    # would be empty on every row.
+    peredur = args.peredur or Path(__file__).resolve().parent.parent
+    registry_dir = args.registry or peredur / "examples" / "registry"
+    registry = Registry(registry_dir, peredur)
     harness = read_harness(harness_csvs(args.trees, args.results_csv))
     scores = read_closeness(args.closeness) if args.closeness else None
     curves = read_curves(args.curves) if args.curves else None

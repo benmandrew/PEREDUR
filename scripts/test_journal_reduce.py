@@ -368,6 +368,20 @@ def test_harness_corpus_key(tmp):
        f"a harness key starts with the corpus: {sorted(got)}")
 
 
+def test_absolute_input(tmp):
+    # run.json records its input absolute, under the root of the host that
+    # ran it; the registry keys paths relative to the PEREDUR root.
+    reg = red.Registry(FIXTURE / "registry", tmp)
+    rel = "examples/syntcomp-unreal-fret/alllights-06e9cad4/spec.json"
+    row, path = reg.lookup("scf-alllights-06e9cad4", str(tmp / rel))
+    ok(row is not None and row["id"] == "alllights-06e9cad4" and path == rel,
+       f"an input under this root matches by path: {path}")
+    row, path = reg.lookup("scf-alllights-06e9cad4",
+                           "/elsewhere/counter/" + rel)
+    ok(row is not None and path == rel,
+       f"a gathered run's input under another root matches too: {path}")
+
+
 def test_pilot_corpus_names():
     # The pilot's trees name the journal's corpora, so its runs fill the
     # same table cells.
@@ -386,6 +400,7 @@ def main():
         test_design_contrasts(tmp)
         test_gathered_harness(tmp)
         test_harness_corpus_key(tmp)
+        test_absolute_input(tmp)
         test_pilot_corpus_names()
     print(f"ok: {CHECKS} checks")
 
