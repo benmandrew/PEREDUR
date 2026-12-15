@@ -120,6 +120,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     keep = set(a.keep.read_text().split()) if a.keep else None
     jobs = [j for run in a.runs for j in jobs_for(run, keep)]
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w", newline="") as f, ProcessPoolExecutor(a.jobs) as pool:
         w = csv.writer(f)
         w.writerow(["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"])

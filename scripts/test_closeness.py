@@ -136,7 +136,8 @@ def test_semantic(tmp):
            '(F((("g_0") && (!("g_1"))) && (!("g_1")))))')
     s = sim.semsim(orig, rep)
     check(0 <= s <= 1, f"semsim of gen01_0001 GUARANTEE 2 in [0, 1]: {s}")
-    out = tmp / "full.csv"
+    # The phase names an output directory no earlier phase made.
+    out = tmp / "analysis" / "closeness" / "full.csv"
     rc = closeness.main([str(out), str(FULL), "--jobs", "2"])
     with open(out, newline="") as f:
         got = list(csv.DictReader(f))
