@@ -7,6 +7,7 @@ climb-free runs are written by hand, as peredur would write them.
 """
 
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -143,12 +144,26 @@ with tempfile.TemporaryDirectory() as tmp:
     (flat_capped / "accumulated").mkdir(parents=True)
     (flat_capped / "harness.json").write_text(json.dumps({"outcome": "timeout"}))
     (flat_capped / "config.toml").write_text("[filters]\nclimb_output = false\n")
+    # Accumulated no repair with the climb on: nothing to climb, copied whole.
+    empty = tree / "run-empty"
+    empty.mkdir()
+    (empty / "run.json").write_text(json.dumps(
+        {"n_accumulated_repairs": 0, "wall_s": 0.8,
+         "config": {"filters": {"climb_output": True}}}))
+    (empty / "run.log").write_text("Realizable specifications: 0\n")
     out_root = root / "rebuilds"
     check(C.rebuild_trees([tree], out_root), 0, "a tree rebuilds")
     check(sorted(p.name for p in (out_root / "results-x").iterdir()),
-          ["run-capped", "run-climbed"],
-          "only the climbed run and the capped climber, under the tree's and "
-          "the run's names")
+          ["run-capped", "run-climbed", "run-empty"],
+          "only the climbed run, the capped climber and the empty climber, "
+          "under the tree's and the run's names")
+    copied = json.loads((out_root / "results-x" / "run-empty" / "run.json")
+                        .read_text())
+    check((copied["config"]["filters"]["climb_output"],
+           copied["climb_free"]["climbed_rows_dropped"],
+           (out_root / "results-x" / "run-empty" / "run.log").exists()),
+          (False, 0, True),
+          "an empty climber is copied whole and marked climb-free")
     check(((out_root / "results-x" / "run-capped" / "accumulated"
             / "maximal.tsv").read_text(),
            (out_root / "results-x" / "run-capped" / "run.json").exists()),
@@ -164,5 +179,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check((out_root / "results-x" / "run-bad").exists()
           or (out_root / "results-x" / "run-bad.part").exists(), False,
           "and leaves nothing behind")
+    shutil.rmtree(bad)
+    # No accumulated/ although the run accumulated repairs: a fault, not empty.
+    lost = tree / "run-lost"
+    lost.mkdir()
+    (lost / "run.json").write_text(json.dumps(
+        {"n_accumulated_repairs": 3,
+         "config": {"filters": {"climb_output": True}}}))
+    check(C.rebuild_trees([tree], out_root), 1,
+          "a climber with repairs and no accumulated/ still fails")
 
 print("test_climb_free: all passed")

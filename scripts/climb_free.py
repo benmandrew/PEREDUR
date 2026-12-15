@@ -43,7 +43,11 @@ not climb are skipped. A run of a climbing arm that the harness killed at the
 cap (no `run.json`, `harness.json` outcome `timeout`) never reached the climb,
 so it is its own climb-free run and is copied whole, for the pooled
 `-preclimb` arms and the climb-free closeness to count it as the climbed
-reading does. Any other run with no `run.json` is skipped. A rebuild or copy
+reading does. A run of a climbing arm that accumulated no repair
+(`n_accumulated_repairs` 0 in `run.json`, no `accumulated/`) had nothing to
+climb, so it too is its own climb-free run: it is copied whole, and its
+`run.json` marked climb-free as a rebuild's is. Any other run with no
+`run.json` is skipped. A rebuild or copy
 is written beside its place and renamed into it, so a killed pass leaves no
 half-written run. It exits 1 if any run that climbed cannot be rebuilt, after
 trying every other.
@@ -289,9 +293,36 @@ def capped_climber(run: Path) -> bool:
             and bool(config.get("filters", {}).get("climb_output", False)))
 
 
+def empty_climber(run: Path) -> bool:
+    """Whether a finished run with the climb on accumulated no repair.
+
+    Such a run writes no accumulated/ directory, and with nothing to climb
+    it is its own climb-free run."""
+    if (run / ACCUMULATED).exists():
+        return False
+    try:
+        manifest = json.loads((run / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return False
+    return (manifest.get("n_accumulated_repairs") == 0
+            and bool(manifest.get("config", {}).get("filters", {})
+                     .get("climb_output", False)))
+
+
+def copy_empty(run: Path, out: Path) -> None:
+    """Copy an empty climber whole, its run.json marked climb-free."""
+    shutil.copytree(run, out)
+    manifest = json.loads((out / MANIFEST).read_text())
+    manifest["climb_free"] = {"rebuilt_from": str(run),
+                              "climbed_rows_dropped": 0,
+                              "climbed_wall_s": manifest.get("wall_s")}
+    manifest["config"]["filters"]["climb_output"] = False
+    (out / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
+
+
 def rebuild_trees(trees: list[Path], out_root: Path) -> int:
     """Rebuild every climbed run of each tree under out_root/<tree name>/."""
-    done = skipped = copied = 0
+    done = skipped = copied = empty = 0
     failed = []
     for tree in trees:
         for run in sorted(p for p in tree.iterdir() if p.is_dir()):
@@ -308,6 +339,11 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
                 part.rename(dest)
                 copied += 1
                 continue
+            if empty_climber(run):
+                copy_empty(run, part)
+                part.rename(dest)
+                empty += 1
+                continue
             try:
                 rebuild(run, part)
             except (RebuildError, OSError, KeyError, ValueError) as exc:
@@ -318,8 +354,8 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
             done += 1
     for line in failed:
         print(line, file=sys.stderr)
-    print(f"rebuilt {done} run(s), copied {copied} capped, skipped "
-          f"{skipped}, failed {len(failed)}")
+    print(f"rebuilt {done} run(s), copied {copied} capped and {empty} "
+          f"empty, skipped {skipped}, failed {len(failed)}")
     return 1 if failed else 0
 
 
