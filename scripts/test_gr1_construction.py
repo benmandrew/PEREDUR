@@ -163,8 +163,9 @@ def test_compare(tmp):
     tree = tmp / "results-journal-spectra"
     # full on X: "abc" (implies GLASS's "ab") and "d" (unmatched both ways),
     # over two seeds; full on Y: "b".
-    for seed, files in ((0, {"gen01_0000.spectra": "abc"}),
-                        (1, {"gen02_0001.spectra": "d"})):
+    # PEREDUR writes a Spectra run's members as .tlsf.
+    for seed, files in ((0, {"gen01_0000.tlsf": "abc"}),
+                        (1, {"gen02_0001.tlsf": "d"})):
         acc = tree / (f"sweep_J_full_nsga2-apportion_wkoff_log_st-X_"
                       f"seed{seed:02d}") / "accumulated"
         for name, text in files.items():
@@ -172,13 +173,13 @@ def test_compare(tmp):
         write(acc / "maximal.tsv", "file\n" + "\n".join(files))
     acc = tree / "sweep_J_full_nsga2-apportion_wkoff_log_st-Y_seed00" \
         / "accumulated"
-    write(acc / "gen01_0000.spectra", "b")
-    write(acc / "maximal.tsv", "file\ngen01_0000.spectra")
+    write(acc / "gen01_0000.tlsf", "b")
+    write(acc / "maximal.tsv", "file\ngen01_0000.tlsf")
     # base's run is ignored.
     acc = tree / "sweep_J_base_nsga2-apportion_wkoff_log_st-X_seed00" \
         / "accumulated"
-    write(acc / "gen01_0000.spectra", "")
-    write(acc / "maximal.tsv", "file\ngen01_0000.spectra")
+    write(acc / "gen01_0000.tlsf", "")
+    write(acc / "maximal.tsv", "file\ngen01_0000.tlsf")
     out = tmp / "cmp"
     check(g.main(["compare", str(tree), "--screen", str(tmp / "screen.tsv"),
                   "--repairs", str(repairs), "--compare", str(stub),

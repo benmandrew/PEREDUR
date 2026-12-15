@@ -253,8 +253,10 @@ def full_repairs(trees, prefix):
             spec = m["spec"]
             if spec.startswith(prefix):
                 spec = spec[len(prefix):]
+            # PEREDUR writes a Spectra run's members as the TLSF its reader
+            # lowers the module to; compare reads both through one importer.
             for name in listing or []:
-                if name.endswith(".spectra"):
+                if name.endswith((".tlsf", ".spectra")):
                     out[spec].append(run / "accumulated" / name)
     return out
 
