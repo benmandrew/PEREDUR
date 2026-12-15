@@ -402,10 +402,10 @@ inline constexpr std::array<ConfigKey, 77> k_config_keys{{
      KeyCheck::Probability, KeyReader::Both,
      "Both modes: probability that a rewrite takes the monotone form, whose "
      "result is comparable to what it replaces under implication. On the "
-     "FRETISH path it is offered inside the condition and response rewrites "
-     "and takes the requirement's own direction; on the TLSF path it is "
-     "offered ahead of the temporal and propositional rewrites, its direction "
-     "a fair coin.",
+     "FRETISH path it is offered inside the condition and response rewrites; "
+     "on the TLSF path it is offered ahead of the temporal and propositional "
+     "rewrites. On both, its direction weakens the specification: a "
+     "guarantee weakens and an assumption strengthens.",
      "Both modes: the share of rewrites that take the monotone form, moving a\n"
      "formula along the implication order rather than rewriting it freely. On "
      "the\n"

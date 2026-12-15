@@ -40,10 +40,11 @@ struct MutationConfig {
     /// implication order.
     ///
     /// On the TLSF path it is a third rewrite arm for a chosen section formula,
-    /// offered ahead of the temporal and propositional ones, and the direction
-    /// is a fair coin. On the FRETISH path it is offered inside the response,
-    /// trigger and stop rewrites, so it changes which rewrite fires and not
-    /// how often one does, and the direction is the requirement's own. The
+    /// offered ahead of the temporal and propositional ones. On the FRETISH
+    /// path it is offered inside the response, trigger and stop rewrites, so
+    /// it changes which rewrite fires and not how often one does. On both,
+    /// the direction weakens the specification: a guarantee weakens and an
+    /// assumption strengthens. The
     /// FRETISH arm sits out a field whose polarity in the lowered requirement
     /// is not determinate: a trigger's rising edge `(!c & Xc)` holds its
     /// condition at both polarities, and `after n ticks` does the same to its

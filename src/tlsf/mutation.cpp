@@ -693,23 +693,16 @@ tlsf::Specification tlsf_mutate(
     // carries one, and an initial condition has none.
     if (cfg.mutation.p_monotone > 0.0 &&
         random_source.next_real() < cfg.mutation.p_monotone) {
-        // A fair coin rather than a side-aligned direction. Repairing
-        // unrealizability does mean weakening the guarantee side and
-        // strengthening the assumption side, but a search that can only move
-        // that way cannot recover from an ancestor that weakened past the
-        // ideal, and implies_ideal is lost by overshooting as surely as by
-        // never arriving. What this arm is for is comparability -- the
-        // 2026-08-14 audit read best_relation as incomparable on 47.7% of
-        // PEREDUR's runs against AuRUS's 2.6% -- and both directions deliver
-        // that equally, leaving the fitness function to pick between them.
-        // AuRUS draws its two monotone visitors with equal probability for
-        // the same reason, which is why this arm does not align its direction
-        // with the side the way the FRETISH timing rewrite does.
-        const bool weaken = random_source.next_bool();
-        entry.m_formula = monotone_rewrite(
-            entry.m_formula,
-            weaken ? MonotoneDirection::Weaken : MonotoneDirection::Strengthen,
-            pool, random_source);
+        // The direction weakens the specification: a guarantee-side formula
+        // weakens and an assumption-side one strengthens, as on FRETISH.
+        // Realizability is closed under weakening, so a strengthening of an
+        // unrealizable candidate can never repair it; the output climb, not
+        // mutation, is what strengthens a repair back towards the original.
+        entry.m_formula =
+            monotone_rewrite(entry.m_formula,
+                             assumption_side ? MonotoneDirection::Strengthen
+                                             : MonotoneDirection::Weaken,
+                             pool, random_source);
         return mutated;
     }
     // An initial condition must stay propositional, so it takes the rewrite
