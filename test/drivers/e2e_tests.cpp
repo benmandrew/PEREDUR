@@ -1951,7 +1951,9 @@ TEST_IN("driver_realize", test_realize_timeout_keeps_the_verdict) {
            "realize: --timeout 0 and --timeout 30 exit zero");
     expect(unbounded.m_output == plain.m_output &&
                bounded.m_output == plain.m_output,
-           "realize: --timeout prints the same verdict");
+           "realize: --timeout prints the same verdict\n--- default:\n" +
+               plain.m_output + "--- --timeout 0:\n" + unbounded.m_output +
+               "--- --timeout 30:\n" + bounded.m_output);
     const DriverRun bad = run_driver("realize", {"--timeout", "soon", spec});
     expect(bad.m_exit_code == 1 && contains(bad.m_output, "--timeout"),
            "realize: a --timeout that is not whole seconds is refused");
@@ -1961,7 +1963,11 @@ TEST_IN("driver_realize", test_realize_timeout_keeps_the_verdict) {
         run_driver("mucs", {"--timeout", "0", spec});
     expect(core_unbounded.m_exit_code == 0 &&
                core_unbounded.m_output == core.m_output,
-           "mucs: --timeout 0 extracts the same core");
+           "mucs: --timeout 0 extracts the same core\n--- default (exit " +
+               std::to_string(core.m_exit_code) + "):\n" + core.m_output +
+               "--- --timeout 0 (exit " +
+               std::to_string(core_unbounded.m_exit_code) + "):\n" +
+               core_unbounded.m_output);
     const DriverRun core_bad = run_driver("mucs", {spec, "--timeout"});
     expect(core_bad.m_exit_code == 1,
            "mucs: a --timeout with no value is refused");
