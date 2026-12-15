@@ -31,6 +31,10 @@ OUT_DIR/<subject>/ keeps what the analysis reads and a collect should copy:
 the words, their .meta, fp.tsv and the logs. WORK_DIR keeps the bulk: node
 files, lists and the LTL dump.
 
+A subject whose pool is empty (no run of any arm kept a repair) has nothing
+to draw a word from or to fingerprint: it is done at once, with empty words
+and fp.tsv, and pooled_reduce.py gives each of its arms an empty frontier.
+
 Each step's output is written whole and renamed into place, and a subject is
 done once its fp.tsv exists, so a killed pass resumes at the first missing
 step. A finished subject appends one row to OUT_DIR/done-<SUBJECTS stem>.csv.
@@ -155,6 +159,15 @@ def do_subject(subject: str, args, env: dict) -> dict:
     wdir = os.path.join(args.work, subject)
     os.makedirs(sdir, exist_ok=True)
     nodes = load_nodes(args.members, subject)
+    if not nodes:
+        os.makedirs(wdir, exist_ok=True)
+        for path in (os.path.join(wdir, "nodes.list"),
+                     os.path.join(sdir, "words"),
+                     os.path.join(sdir, "words.meta"),
+                     os.path.join(sdir, "fp.tsv")):
+            write_whole(path, "")
+        return {"subject": subject, "nodes": 0, "words": 0,
+                "secs": round(time.time() - t0, 1)}
     paths = materialise(nodes, args.work, subject)
     write_whole(os.path.join(wdir, "nodes.list"), "".join(p + "\n" for p in paths))
 

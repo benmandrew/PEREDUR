@@ -91,8 +91,11 @@ try:
     with _gzip.open(members / "rad-core-1.jsonl.gz", "wt") as handle:
         handle.write(json.dumps({"node": 0, "members": [["directed", 0, "x"]],
                                  "spec": {"fp": "01"}}) + "\n")
+    # A subject no run kept a repair of: its pool is empty.
+    with _gzip.open(members / "empty.jsonl.gz", "wt") as handle:
+        pass
     subjects = fm_root / "subjects-h.txt"
-    subjects.write_text("fsm\nrad-core-1\n")
+    subjects.write_text("fsm\nrad-core-1\nempty\n")
     work, out = fm_root / "work", fm_root / "out"
     manifest = fm_root / "m.json"
 
@@ -128,18 +131,22 @@ try:
           "FPDRAW_UNGLUE is set on rad-core-* alone")
     done_rows = list(csv.DictReader(open(out / "done-subjects-h.csv")))
     check([(r["subject"], r["nodes"]) for r in done_rows],
-          [("fsm", "4"), ("rad-core-1", "1")],
-          "each finished subject appends one progress row")
+          [("empty", "0"), ("fsm", "4"), ("rad-core-1", "1")],
+          "each finished subject appends one progress row, the empty pool "
+          "in the failed pass, as it draws nothing")
+    check(((out / "empty" / "fp.tsv").read_text(),
+           (out / "empty" / "words").read_text()), ("", ""),
+          "an empty pool is done with no draw: empty words and fp.tsv")
     meta = json.loads(manifest.read_text())
     check((meta["kind"], meta["planned"], meta["missing"], meta["out"]),
-          ("fingerprint", 2, 0, str(out / "done-subjects-h.csv")),
+          ("fingerprint", 3, 0, str(out / "done-subjects-h.csv")),
           "the manifest names the progress file status counts")
 
     (fm_root / "fpdraw-calls.txt").unlink()
     proc = run_fm()
     check((proc.returncode, (fm_root / "fpdraw-calls.txt").exists()),
           (0, False), "a rerun skips every finished subject")
-    check(len(list(csv.DictReader(open(out / "done-subjects-h.csv")))), 2,
+    check(len(list(csv.DictReader(open(out / "done-subjects-h.csv")))), 3,
           "and appends no progress row")
     (out / "fsm" / "fp.tsv").unlink()
     proc = run_fm()
@@ -606,6 +613,16 @@ try:
           [("x/base", 3, 0.75), ("x/full", 2, 0.375), ("x/none", 0, "")],
           "an arm's strength is the median accepted-trace share over every "
           "node it holds, and an arm with no node has none")
+    # An empty pool: no fp.tsv is read, and every arm has an empty frontier.
+    with _gzip.open(st_root / "members" / "e.jsonl.gz", "wt") as h:
+        pass
+    rows = PR.strength_rows(
+        {"subjects": {"e": {"arms": ["x/base", "x/full"]}}}, ["e"],
+        str(st_root / "members"), str(st_root / "collected"))
+    check([(r["arm"], r["frontier"], r["words"], r["accepted_share"])
+           for r in rows],
+          [("x/base", 0, 0, ""), ("x/full", 0, 0, "")],
+          "a subject with an empty pool gives every arm an empty frontier")
 finally:
     shutil.rmtree(st_root, ignore_errors=True)
 

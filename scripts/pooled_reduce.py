@@ -39,6 +39,10 @@ merged and no reduction across runs. Its strength is the median share over
 that frontier; lower is stronger. Writes OUT_DIR/strength/accepted-share.csv
 (subject, arm, frontier, words, accepted_share).
 
+A subject whose pool is empty (no run of any arm kept a repair) has no
+member to place, so it gives no ball-radii unit; in the strength table each
+of its arms has frontier 0 and an empty share, as an arm with no node has.
+
 Each report gives, per contrast, the exact Wilcoxon signed-rank test over
 subjects; the pooled report adds a Holm correction within each contrast
 family.
@@ -440,6 +444,11 @@ def strength_rows(design: dict, names: list, members: str,
     rows = []
     for name in names:
         nodes = load_nodes(members, name)
+        if not nodes:
+            rows += [{"subject": name, "arm": arm, "frontier": 0, "words": 0,
+                      "accepted_share": ""}
+                     for arm in design["subjects"][name]["arms"]]
+            continue
         sdir = subject_dir(collected, name)
         bits = load_bits(sdir, len(nodes))
         words = word_count(sdir)
@@ -460,6 +469,8 @@ def pooled_balls(args, design: dict, names: list) -> None:
     for name in names:
         rec = design["subjects"][name]
         nodes = load_nodes(args.members, name)
+        if not nodes:
+            continue
         bits = load_bits(subject_dir(args.collected, name), len(nodes))
         for c in rec["contrasts"]:
             tasks.append((name, c, nodes, bits, args.ball_k,
@@ -528,6 +539,8 @@ def main(argv=None) -> int:
         for name in names:
             rec = design["subjects"][name]
             nodes = load_nodes(args.members, name)
+            if not nodes:
+                continue
             bits = load_bits(subject_dir(args.collected, name), len(nodes))
             for k in args.ball_k:
                 balls[k] += ball_rows(name, rec, nodes, bits, k, match)
