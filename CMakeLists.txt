@@ -173,6 +173,7 @@ target_sources(peredur_fitness PRIVATE
     src/fitness/semantic_similarity.cpp
     src/fitness/status.cpp
     src/fitness/syntactic_similarity.cpp
+    src/fitness/trace_counter.cpp
     src/fitness/transfer_matrix.cpp
     src/genetic/accumulator.cpp
     src/genetic/crossover.cpp

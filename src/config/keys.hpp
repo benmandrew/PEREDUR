@@ -78,7 +78,7 @@ using ConfigMember =
                  ConfigField<StatusGrading>, ConfigField<MrsAdmissionOrder>,
                  ConfigField<GateRealizable>, ConfigField<Crowding>,
                  ConfigField<RealizabilityBackend>,
-                 ConfigField<ImplicationOrder>>;
+                 ConfigField<ImplicationOrder>, ConfigField<TraceCounter>>;
 
 struct ConfigKey {
     const char* section = nullptr;  // dotted, as in "tlsf.mutation"
@@ -96,7 +96,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 77> k_config_keys{{
+inline constexpr std::array<ConfigKey, 78> k_config_keys{{
     {"genetic", "generations",
      config_field<&Config::genetic, &GeneticConfig::generations>(),
      KeyCheck::Positive, KeyReader::Both, "Number of evolution rounds.", ""},
@@ -676,6 +676,21 @@ inline constexpr std::array<ConfigKey, 77> k_config_keys{{
      "scores its requirement pair 0, as unknown, and the individual stays in "
      "the run.",
      ""},
+    {"runtime", "trace_counter",
+     config_field<&Config::runtime, &RuntimeConfig::trace_counter>(),
+     KeyCheck::None, KeyReader::Both,
+     "Which engine counts a formula's length-k traces for semantic "
+     "similarity. 'dfa' (the default) walks the automaton ltlf2dfa builds. "
+     "'unrolled' unrolls the formula over the k positions into a CNF and "
+     "counts its models with ganak, which stays small on deep chains of X "
+     "where the automaton blows up. 'race' runs both at once, takes the first "
+     "answer and kills the other. 'shape' picks 'unrolled' for a formula with "
+     "a deep chain of X and 'dfa' otherwise. Every engine gives the same "
+     "counts; each is held to ltl2tgba_timeout_ms, and a count no engine "
+     "finishes scores its pair 0, as unknown.",
+     "'dfa' (ltlf2dfa's automaton), 'unrolled' (a CNF over the k positions,\n"
+     "counted by ganak), 'race' (both, the first answer wins) or 'shape'\n"
+     "(chosen by the formula's depth of X). Same counts either way.\n"},
     {"runtime", "ltlfilt_timeout_ms",
      config_field<&Config::runtime, &RuntimeConfig::ltlfilt_timeout>(),
      KeyCheck::NonNegative, KeyReader::Both,

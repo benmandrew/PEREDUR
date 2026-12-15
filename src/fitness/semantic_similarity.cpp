@@ -14,9 +14,9 @@
 #include <vector>
 
 #include "config/fitness.hpp"
-#include "fitness/model_counter.hpp"
 #include "fitness/slot_mean.hpp"
 #include "fitness/syntactic_similarity.hpp"
+#include "fitness/trace_counter.hpp"
 #include "fitness/transfer_matrix.hpp"
 #include "formula_key.hpp"
 #include "runner/spot.hpp"
@@ -138,9 +138,9 @@ Count cached_count_traces(const std::string& ltl, std::size_t n_total_atoms,
         }
         CountTracesStats::n_misses++;
     }
-    const TransferSystem system =
-        build_transfer_system_from_ltl(ltl, n_total_atoms);
-    const Count count = count_traces(system, step_count);
+    // runtime.trace_counter picks the engine; every engine gives the same
+    // count, so the cache does not record which one answered.
+    const Count count = count_traces_by_policy(ltl, n_total_atoms, step_count);
     const std::scoped_lock lock(cache_mutex);
     cache.emplace(key, count);
     return count;

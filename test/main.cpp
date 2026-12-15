@@ -65,6 +65,7 @@ const std::vector<Suite>& suites() {
         suite_named("fingerprint_lasso"),
         suite_named("fingerprint_prefilter"),
         suite_named("semantic_similarity"),
+        suite_named("trace_counter"),
         suite_named("syntactic_similarity"),
         suite_named("fitness_function"),
         suite_named("status"),

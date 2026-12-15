@@ -422,6 +422,10 @@ void set_ltl2tgba_timeout(std::chrono::milliseconds timeout) {
     g_ltl2tgba_timeout_ms.store(timeout.count());
 }
 
+std::chrono::milliseconds ltl2tgba_timeout() {
+    return std::chrono::milliseconds(g_ltl2tgba_timeout_ms.load());
+}
+
 std::string ltl2tgba_path() { return spot_bin_dir() + "/ltl2tgba"; }
 
 std::string ltlf2dfa_path() { return spot_bin_dir() + "/ltlf2dfa"; }

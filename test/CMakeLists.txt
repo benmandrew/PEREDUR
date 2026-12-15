@@ -34,6 +34,7 @@ add_executable(peredur_tests
     fitness/status_tests.cpp
     fitness/semantic_similarity_tests.cpp
     fitness/syntactic_similarity_tests.cpp
+    fitness/trace_counter_tests.cpp
     fitness/transfer_matrix_tests.cpp
     requirement_tests.cpp
     scope_tests.cpp
@@ -166,6 +167,7 @@ set(peredur_test_suites
     fingerprint_lasso
     fingerprint_prefilter
     semantic_similarity
+    trace_counter
     syntactic_similarity
     fitness_function
     status

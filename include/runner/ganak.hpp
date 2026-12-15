@@ -4,7 +4,9 @@
 /// @brief Wrapper around the Ganak weighted model counter, used to count
 ///        satisfying valuations for automaton transitions.
 
+#include <chrono>
 #include <cstddef>
+#include <optional>
 #include <string>
 
 #include "fitness/transfer_matrix.hpp"
@@ -51,3 +53,23 @@ Count run_ganak_on_formula(const std::string& formula, unsigned seed = 1);
 /// the seed. count_guard_models reaches it for a guard written as a
 /// disjunction of cubes, whose negation is already a CNF.
 Count run_ganak_on_dimacs_text(const std::string& dimacs, unsigned seed = 1);
+
+/// The outcome of run_ganak_on_dimacs_text_timed.
+struct GanakTimedCount {
+    /// The count, unless the exec timed out, a signal killed it or it failed.
+    std::optional<Count> m_count;
+    bool m_timed_out = false;
+    bool m_killed = false;
+    /// A non-zero exit, capped output or output with no exact count.
+    bool m_failed = false;
+    double m_wall_s = 0.0;
+    double m_cpu_s = 0.0;
+};
+
+/// Counts the models of a CNF given as DIMACS text under a wall-clock budget
+/// (0 is none), with no memo and no GanakStats: the unrolled trace counter
+/// (fitness/trace_counter.hpp) keeps its own. A timeout, a signal kill and
+/// any other failure are reported in the result, never thrown.
+GanakTimedCount run_ganak_on_dimacs_text_timed(
+    const std::string& dimacs, std::chrono::milliseconds timeout,
+    unsigned seed = 1);

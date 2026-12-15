@@ -75,6 +75,15 @@ struct EnumNames<RealizabilityBackend> {
                  {RealizabilityBackend::Escalate, "escalate"}}};
 };
 
+template <>
+struct EnumNames<TraceCounter> {
+    static constexpr std::array<std::pair<TraceCounter, const char*>, 4>
+        k_names{{{TraceCounter::Dfa, "dfa"},
+                 {TraceCounter::Unrolled, "unrolled"},
+                 {TraceCounter::Race, "race"},
+                 {TraceCounter::Shape, "shape"}}};
+};
+
 template <typename Enum>
 const char* enum_name(Enum value) {
     for (const auto& [candidate, name] : EnumNames<Enum>::k_names) {

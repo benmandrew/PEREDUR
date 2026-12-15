@@ -68,9 +68,12 @@ enum class SolverTool : std::uint8_t {
     Black,
     Ganak,
     Symgame,
+    /// The unrolled trace counter's ganak execs (fitness/trace_counter.hpp),
+    /// apart from the guard counts under Ganak.
+    GanakUnrolled,
 };
 
-inline constexpr std::size_t k_solver_tools = 7;
+inline constexpr std::size_t k_solver_tools = 8;
 
 /// The mechanism's key in the manifest, in snake case.
 const char* solver_mechanism_name(SolverMechanism mechanism);
