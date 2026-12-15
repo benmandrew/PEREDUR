@@ -70,10 +70,12 @@ std::string unrolled_dimacs(const UnrolledCnf& cnf);
 /// mention multiply the count by 2^(free * k), as the DFA path's per-step
 /// weights do. k = 0 counts 0: LTLf has no empty trace.
 ///
-/// A ganak exec over budget, or killed by a signal, throws Ltl2tgbaAbandoned,
-/// as the DFA path does, and is memoised on the formula and k so that it is
-/// not paid again. A formula the parser cannot read throws
-/// std::invalid_argument.
+/// A ganak exec over budget, killed by a signal or failing otherwise throws
+/// Ltl2tgbaAbandoned, as the DFA path does, and is memoised on the formula and
+/// k so that it is not paid again. A formula the parser cannot read throws
+/// std::invalid_argument. Both engines read the text with Formula's grammar
+/// (the DFA path sends ltlf2dfa formula_key::canonical, a rendering of the
+/// parse), so they agree where that grammar differs from Spot's.
 Count count_traces_unrolled(const std::string& ltl, std::size_t n_total_atoms,
                             std::size_t step_count);
 
@@ -87,8 +89,7 @@ struct FormulaShape {
     /// The most X operators on one path from the root to a leaf.
     std::size_t m_next_depth = 0;
     /// The most temporal operators (X, F, G, U, R, W) on one path from the
-    /// root to a leaf: 1 for a formula with no temporal operator under
-    /// another.
+    /// root to a leaf: 0 for a formula with none.
     std::size_t m_temporal_depth = 0;
     /// The distinct atoms, the constants aside.
     std::size_t m_n_atoms = 0;

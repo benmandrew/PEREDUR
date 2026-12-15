@@ -3,6 +3,7 @@
 #include <map>
 #include <mutex>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -286,10 +287,37 @@ TEST(test_shape_policy_routes_by_next_depth) {
            "trace-counter: shape should send a shallow formula to the DFA");
 }
 
+// Text that Formula::try_parse reads differently from Spot goes to the DFA,
+// so every policy still counts what ltlf2dfa counts.
+// Formula's grammar nests a chain of U, W or R to the left and puts `->`
+// above `<->`, where Spot nests to the right and puts them on one level. The
+// DFA path renders the parse before ltlf2dfa reads it, so both engines count
+// what Formula reads.
+TEST(test_engines_agree_where_the_grammar_differs_from_spot) {
+    for (const std::string& ltl :
+         {std::string("tcu_p U tcu_q U tcu_r"),
+          std::string("tcu_p W tcu_q R tcu_r"),
+          std::string("tcu_p -> tcu_q <-> tcu_r"),
+          std::string("G (tcu_p -> (tcu_q U tcu_r U tcu_p))")}) {
+        for (const std::size_t n_steps : {1U, 2U, 3U, 4U}) {
+            const Count expected = brute_force_count(ltl, 0, n_steps);
+            expect(count_traces_dfa(ltl, 3, n_steps) == expected,
+                   "trace-counter: the DFA should count " + ltl +
+                       " as Formula reads it");
+            expect(count_traces_unrolled(ltl, 3, n_steps) == expected,
+                   "trace-counter: the unrolling should count " + ltl +
+                       " as Formula reads it");
+        }
+    }
+}
+
 // A ganak exec over budget is abandoned like an ltlf2dfa one, and the second
-// ask is answered from the memo. The atom names are unique to this test.
+// ask is answered from the memo. The memo keys on the formula's shape with
+// its atoms renamed, so this shape must be one no other test counts at k = 20.
 TEST(test_unrolled_timeout_is_abandoned_and_memoised) {
-    const std::string ltl = "G ((tct_a & X tct_b) -> X X X X (tct_c | tct_d))";
+    const std::string ltl =
+        "G ((tct_a & X tct_b) -> X X X X X (tct_c | tct_d | !tct_a))";
+    const std::chrono::milliseconds previous_timeout = ltl2tgba_timeout();
     std::size_t hits_before = 0;
     {
         const std::scoped_lock lock(TraceCounterStats::mutex);
@@ -302,7 +330,7 @@ TEST(test_unrolled_timeout_is_abandoned_and_memoised) {
     expect_throws<Ltl2tgbaAbandoned>(
         [&] { (void)count_traces_unrolled(ltl, 4, 20); },
         "trace-counter: the abandonment should be memoised");
-    set_ltl2tgba_timeout(std::chrono::milliseconds(0));
+    set_ltl2tgba_timeout(previous_timeout);
     const std::scoped_lock lock(TraceCounterStats::mutex);
     expect(TraceCounterStats::n_ganak_memo_hits == hits_before + 1,
            "trace-counter: the second ask should not exec");

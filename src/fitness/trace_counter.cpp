@@ -347,7 +347,12 @@ Count count_parsed_unrolled(const Formula& formula, const std::string& ltl,
         }
     }
     const UnrolledCnf cnf = unroll_ltlf(formula, step_count);
-    assert(cnf.m_n_atoms <= n_total_atoms);
+    if (cnf.m_n_atoms > n_total_atoms) {
+        throw std::invalid_argument(
+            "count_traces_unrolled: the universe is smaller than the "
+            "formula's atoms: " +
+            ltl);
+    }
     const std::size_t free_bits = (n_total_atoms - cnf.m_n_atoms) * step_count;
     if (cnf.m_constant) {
         return *cnf.m_constant ? times_pow2(1, n_total_atoms * step_count) : 0;
@@ -369,10 +374,11 @@ Count count_parsed_unrolled(const Formula& formula, const std::string& ltl,
             const std::scoped_lock lock(abandoned_mutex);
             abandoned.insert(memo_key);
         }
-        throw Ltl2tgbaAbandoned(
-            std::string("ganak ") +
-            (result.m_timed_out ? "timed out" : "was killed") +
-            " on the unrolled formula: " + ltl);
+        const char* const why = result.m_timed_out ? "timed out"
+                                : result.m_killed  ? "was killed"
+                                                   : "failed";
+        throw Ltl2tgbaAbandoned(std::string("ganak ") + why +
+                                " on the unrolled formula: " + ltl);
     }
     return times_pow2(*result.m_count,
                       cnf.m_n_unused_atom_variables + free_bits);
@@ -474,9 +480,15 @@ Count race(const Formula& formula, const std::string& ltl,
         record_answer(TraceCounter::Unrolled);
         return *shared->m_unrolled;
     }
-    // Neither answered, so neither was cancelled: both failed. The DFA's
-    // error is the one today's runs raise.
-    std::rethrow_exception(dfa_error ? dfa_error : shared->m_unrolled_error);
+    // Neither answered: both failed, or a cancellation from outside the race
+    // reached an exec. The DFA's error is the one today's runs raise.
+    if (dfa_error) {
+        std::rethrow_exception(dfa_error);
+    }
+    if (shared->m_unrolled_error) {
+        std::rethrow_exception(shared->m_unrolled_error);
+    }
+    throw ExecCancelled{};
 }
 
 // The unrolling of one formula: the literal of each node at each position

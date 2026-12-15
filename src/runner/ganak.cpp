@@ -251,10 +251,14 @@ GanakTimedCount run_ganak_on_dimacs_text_timed(
         out.m_killed = true;
         return out;
     }
-    if (result.m_exit_code != 0) {
-        throw std::runtime_error("ganak exited with code " +
-                                 std::to_string(result.m_exit_code));
+    if (result.m_exit_code != 0 || result.m_output_capped) {
+        out.m_failed = true;
+        return out;
     }
-    out.m_count = parse_ganak_exact_count(result.m_output);
+    try {
+        out.m_count = parse_ganak_exact_count(result.m_output);
+    } catch (const std::runtime_error&) {
+        out.m_failed = true;
+    }
     return out;
 }
