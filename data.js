@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797182473407,
+  "lastUpdate": 1797375593317,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8120,6 +8120,100 @@ window.BENCHMARK_DATA = {
             "value": 1709.25590307197,
             "unit": "ns/iter",
             "extra": "iterations: 413090\ncpu: 1708.946626643105 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "85a846fb3e606a959b05fb168b2ad170f1ff4a28",
+          "message": "feat(fitness): count traces by bounded unrolling with ganak (#380)\n\n* feat(fitness): count traces by bounded unrolling with ganak\n\nAdd runtime.trace_counter (dfa, unrolled, race, shape; default dfa).\nThe unrolled counter unrolls the LTLf formula over positions 0..k-1\ninto CNF and counts the models projected on the atoms with ganak, with\nltlf2dfa's semantics (weak X, G/W/R hold at the end of the trace). It\nreuses ltl2tgba_timeout; a timeout is memoised and abandons the pair.\nrace runs both counters and takes the first answer; shape picks\nunrolled when the X depth reaches k_shape_unrolled_min_next_depth.\nrun.json (schema 95) records which counter answered and its time.\n\n* feat(fitness): unroll formulas with an X depth of 12 or more under shape\n\nMeasured on 1,949 formulas from 18 specifications and an X-depth sweep\nof 40 arbiter formulas: ltlf2dfa's tail starts at an X depth of 12,\nwhile the unrolled counter stays under 2 s at every depth. A threshold\nof 12 is within 2.4% of an oracle and needs half a race's CPU.\n\n* fix(fitness): abandon an unrolled count on any ganak failure\n\nA non-zero exit, capped output or output with no exact count now\nabandons the count like a timeout, recorded and memoised, instead of\nescaping as std::runtime_error past the scoring's Ltl2tgbaAbandoned\nhandlers. A race in which neither engine answers rethrows\nExecCancelled rather than a null exception. The atom-count\nprecondition holds in release builds too.\n\nTests pin that both engines read an unparenthesised U chain, and ->\nbeside <->, with Formula's grammar, and the timeout test restores the\nbudget it found.\n\n* style(fitness): name the ganak failure without a nested conditional\n\nclang-tidy rejects a conditional operator nested in another.",
+          "timestamp": "2026-12-15T21:13:28Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/85a846fb3e606a959b05fb168b2ad170f1ff4a28"
+        },
+        "date": 1797375591988,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 9.215197848462392,
+            "unit": "ns/iter",
+            "extra": "iterations: 75755302\ncpu: 9.21506782455966 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 141.90853828331115,
+            "unit": "ns/iter",
+            "extra": "iterations: 4944987\ncpu: 141.89601186009187 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 119.2574639390754,
+            "unit": "ns/iter",
+            "extra": "iterations: 5868818\ncpu: 119.24782622327017 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 86.62254915176652,
+            "unit": "ns/iter",
+            "extra": "iterations: 8085874\ncpu: 86.60145656486851 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 567.4358758619251,
+            "unit": "ns/iter",
+            "extra": "iterations: 1282411\ncpu: 567.2576576464173 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 2289.1196627468207,
+            "unit": "ns/iter",
+            "extra": "iterations: 312169\ncpu: 2288.0765835172624 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 2555.943133142015,
+            "unit": "ns/iter",
+            "extra": "iterations: 271740\ncpu: 2555.6997056009436 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 73.1068639459303,
+            "unit": "ns/iter",
+            "extra": "iterations: 9565256\ncpu: 73.0922106005318 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 121.26190073008613,
+            "unit": "ns/iter",
+            "extra": "iterations: 5864073\ncpu: 121.2572907942995 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 216.51234355415048,
+            "unit": "ns/iter",
+            "extra": "iterations: 3207180\ncpu: 216.49946183251348 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 500.5609399442173,
+            "unit": "ns/iter",
+            "extra": "iterations: 1391657\ncpu: 500.35917471043496 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 2553.066793352262,
+            "unit": "ns/iter",
+            "extra": "iterations: 275222\ncpu: 2552.379660782933 ns\nthreads: 1"
           }
         ]
       }
