@@ -274,7 +274,8 @@ TEST(test_shape_policy_routes_by_next_depth) {
     };
     const ScopedTraceCounter scope(TraceCounter::Shape);
     const auto before = answers();
-    (void)count_traces_by_policy("G (tcs_r -> X X X X X X X X tcs_g)", 2, 9);
+    (void)count_traces_by_policy("G (tcs_r -> X X X X X X X X X X X X tcs_g)",
+                                 2, 9);
     const auto after_deep = answers();
     expect(after_deep.second == before.second + 1 &&
                after_deep.first == before.first,

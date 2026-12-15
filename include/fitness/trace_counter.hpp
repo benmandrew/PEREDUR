@@ -100,10 +100,20 @@ struct FormulaShape {
 FormulaShape formula_shape(const Formula& formula);
 
 /// The X depth from which the `shape` policy counts by unrolling.
-inline constexpr std::size_t k_shape_unrolled_min_next_depth = 8;
+///
+/// Measured on 1,949 formulas captured from 18 specifications at k = 20
+/// with a 60 s timeout: ltlf2dfa's time rises with the X depth (Spearman
+/// 0.54 against log time) and the unrolled counter's with the CNF size
+/// (0.64), not the X depth. On 40 arbiter formulas with their X chains cut
+/// to each depth, ltlf2dfa's 90th percentile is under 0.5 s to depth 11,
+/// 8.7 s at 12 and 60 s at 14, while the unrolled counter's stays under
+/// 2 s. A threshold of 12 costs 6,984 s on the 1,949 formulas, against
+/// 6,823 s for an oracle, 12,425 s for ltlf2dfa alone and 12,929 s for
+/// unrolling alone; a race matches the oracle's wall time at twice its CPU.
+inline constexpr std::size_t k_shape_unrolled_min_next_depth = 12;
 
 /// The engine the `shape` policy picks for a formula of @p shape: never Race
-/// or Shape. For now, Unrolled at an X depth of at least
+/// or Shape. Unrolled at an X depth of at least
 /// k_shape_unrolled_min_next_depth, Dfa otherwise.
 TraceCounter choose_trace_counter(const FormulaShape& shape);
 
