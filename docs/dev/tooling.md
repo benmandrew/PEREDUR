@@ -8,6 +8,10 @@ The developer side of the build: preset flags, lint caching, CI, git hooks and t
 
 The release and bench presets set no `CMAKE_CXX_FLAGS`. Their former `-Wall -Werror` reached cpptrace's feature probes, `HAS_UNWIND` and `HAS_CXX_EXCEPTION_TYPE`, which failed under it, and CMake cached the failed results. `-Werror` on in-tree targets comes from `cmake/warnings.cmake` instead. On an older tree the root `CMakeLists.txt` clears that exact cached value and both probe results once.
 
+Worktrees share compile work and object storage through ccache (`cmake/ccache.cmake`). The launcher maps each build directory to `.` in the debug info, so a translation unit hashes the same in every worktree, and it sets `CCACHE_HARDLINK`, so every worktree holding the same object shares one inode with the cache. A hard-linked entry cannot be compressed, and several worktrees on different branches need room: at the 5 GB default the cache was evicting entries before a second tree reached them, so the dev box runs with `ccache -M 25G`. Fetching an object refreshes the shared inode's modification time, so a build in one worktree can make ninja relink another without recompiling it.
+
+`cmake/debug_compression.cmake` compresses debug sections with `-gz=zlib` in the Debug and RelWithDebInfo configurations. Debug info is about 85% of a debug executable, and every driver and test executable links its own copy of the static libraries. On the debug preset, compression cuts the build directory from about 1.9 GB to 781 MB and `peredur` from 122 MB to 56 MB. Crash logs keep their `file:line` frames, since cpptrace's libdwarf reads compressed sections. `-gsplit-dwarf` saved less (1.3 GB) and lost those frames, because the `.dwo` files are found only from inside the build directory. The Nix clang is built without zstd, so `-gz=zstd` fails under `-Werror`.
+
 ## Lint & Format
 
 ```sh
