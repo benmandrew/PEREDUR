@@ -1000,7 +1000,8 @@ def main(argv=None):
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--peredur", type=Path, default=HERE.parent)
     a.add_argument("--registry", type=Path)
-    a.add_argument("--screen", nargs="*", default=[])
+    # One path per --screen, so a results path after it stays positional.
+    a.add_argument("--screen", action="append", default=[])
     a.add_argument("--compare", type=Path)
     a.add_argument("--compare-timeout", type=int, default=600)
     a.add_argument("--clock", choices=("launch", "aurus"), default="launch")
