@@ -90,7 +90,7 @@ These are standalone results about whole-formula implication of the TLSF lowerin
 What is not proved for TLSF:
 
 - The formula implication. `slotRule_sound` assumes it; the engine asks Spot's syntactic implication, which is sound by Spot's own account.
-- The tie of `RuleProves` (`Repair/Rule.lean`) to `spec_implies_by_rule` is by reading. The rule itself is proved sound there given sound oracles, and `tlsf_rule_is_sound_for_the_pair_order` also checks it on samples with `ltlfilt`.
+- The tie of `RuleProves` (`Repair/Rule.lean`) to `spec_implies_by_rule` is by reading. So is the tie of `SlotProves` (`Repair/SpecOrder.lean`) to the FRETish `spec_implies_by_rule` and `rule_cover` (`src/filter/implication_check.cpp`), and `slotProves_sound` takes the soundness of `requirement_implies` as a hypothesis; `Fretish.reach_sound` proves it for the chain search, in the FRETish trace model. The rule itself is proved sound there given sound oracles, and `tlsf_rule_is_sound_for_the_pair_order` also checks it on samples with `ltlfilt`.
 - The model is the lowering by reading: no differential check ties it to `to_ltl_formula` beyond the SPOT re-derivation above.
 
 # Realisability, lowerings and MRS status score proofs
@@ -108,6 +108,7 @@ The library `Repair` proves Proposition `prop:closure` for every lowering in the
 | `Lowering.plain`, `Lowering.standard`, `Lowering.strict` | `Repair/Closure.lean` | Eq. (1) over plain pairs and both TLSF lowerings over the section-wise pair order have (L1) and (L2) (`Tlsf.standard_l1`, `Tlsf.strict_l1`, `Tlsf.standard_l2`, `Tlsf.strict_l2`). |
 | `Lowering.refused_closed` | `Repair/Closure.lean` | No specification stronger than a step the climb refused as unrealisable is realisable. |
 | `rule_sound`, `rule_standard`, `rule_strict` | `Repair/Rule.lean` | The TLSF pair-order rule, section by section by key, by one entry or by the whole conjunction, proves the pair order and so the implication of either lowering, given sound oracles for Spot's syntactic implication. |
+| `slotProves_sound`, `slotProves_implies` | `Repair/SpecOrder.lean` | Lemma `lem:spec-order` for slotted specifications such as FRETish: if every live assumption of `S'` and every live guarantee of `S''` is covered, by an equal lowering in any slot or by a sound rule against the same slot, then `S'` precedes `S''` in the pair order of plain pairs and implies it under Eq. (1). The TLSF case is `rule_sound`. |
 | `eq1_anti`, `Tlsf.standard_anti`, `Tlsf.strict_anti` | `Repair/Lowering.lean` | Removing guarantees weakens a specification, under Eq. (1) and both TLSF lowerings. |
 | `Family.mono` | `Repair/Mrs.lean` | The sets of parts the walk accepts are closed downwards. |
 | `walk_maximal` | `Repair/Mrs.lean` | If the specification with no parts is well-separated and realisable, the walk's kept set is accepted and adding any part it rejected is not. |
