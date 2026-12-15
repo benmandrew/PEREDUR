@@ -133,10 +133,11 @@ Step formula_step(const Specification& current, StepKind step_kind,
 // only site_steps move it.
 void formula_steps(const Specification& current, const Specification& original,
                    StepSide side, std::vector<Step>& steps) {
-    for (const auto& [kind, i] : differing_slots(current, original, side)) {
-        const Formula& was = section_of(original, kind)[i].m_formula;
+    for (const auto& [kind, index] : differing_slots(current, original, side)) {
+        const Formula& was = section_of(original, kind)[index].m_formula;
         keep_if_stronger(
-            current, formula_step(current, StepKind::Field, side, kind, i, was),
+            current,
+            formula_step(current, StepKind::Field, side, kind, index, was),
             steps);
     }
 }
@@ -205,14 +206,15 @@ std::vector<Step> site_steps(const Specification& current,
         const MonotoneDirection direction = side == StepSide::Guarantee
                                                 ? MonotoneDirection::Strengthen
                                                 : MonotoneDirection::Weaken;
-        for (const auto& [kind, i] : differing_slots(current, original, side)) {
-            const Formula& now = section_of(current, kind)[i].m_formula;
-            const Formula& was = section_of(original, kind)[i].m_formula;
+        for (const auto& [kind, index] :
+             differing_slots(current, original, side)) {
+            const Formula& now = section_of(current, kind)[index].m_formula;
+            const Formula& was = section_of(original, kind)[index].m_formula;
             for (const Formula& candidate :
                  formula_site_candidates(now, was, direction, ltl_implies)) {
                 keep_if_stronger(current,
                                  formula_step(current, StepKind::Site, side,
-                                              kind, i, candidate),
+                                              kind, index, candidate),
                                  steps);
             }
         }

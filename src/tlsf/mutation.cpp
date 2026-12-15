@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -135,8 +136,13 @@ Formula mutate_temporal_atom(const Formula& atom,
         const Formula::Kind kind = pick_unary_kind(random_source);
         return Formula::make_unary(kind, atom);
     }
+    const std::optional<std::string> name = atom.atom_name();
+    if (!name.has_value()) {
+        assert(false);
+        __builtin_unreachable();
+    }
     return Formula::make_atom(
-        flip_or_replace_atom(*atom.atom_name(), atoms, random_source));
+        flip_or_replace_atom(*name, atoms, random_source));
 }
 
 // Case (2): φ = o1 φ1.
@@ -155,14 +161,13 @@ Formula mutate_temporal_unary(Formula::Kind kind, const Formula& child,
             return Formula::make_unary(outer, Formula::make_unary(kind, child));
         }
         case 3: {  // (d) p o2' (o1' φ1).
-            Formula anchor = Formula::make_atom(
+            const Formula anchor = Formula::make_atom(
                 atoms[random_source.next_index(atoms.size())]);
             const Formula::Kind inner_kind = pick_unary_kind(random_source);
-            Formula inner = Formula::make_unary(inner_kind, child);
+            const Formula inner = Formula::make_unary(inner_kind, child);
             const Formula::Kind connective =
                 pick_connective_kind(random_source);
-            return Formula::make_binary(connective, std::move(anchor),
-                                        std::move(inner));
+            return Formula::make_binary(connective, anchor, inner);
         }
         default:
             assert(false);

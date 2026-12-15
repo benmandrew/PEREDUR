@@ -257,7 +257,9 @@ TEST(test_temporal_mutation_rewrites_one_node) {
         parse_main("INPUTS { a; } OUTPUTS { c; } GUARANTEE { G a & G c; }");
     const auto conjuncts =
         original.m_guarantee.front().m_formula.binary_children();
-    expect(conjuncts.has_value(), "one-node rewrite: the subject is binary");
+    if (!conjuncts.has_value()) {
+        fail("one-node rewrite: the subject is binary");
+    }
     const std::string left = conjuncts->first.to_string();
     const std::string right = conjuncts->second.to_string();
     for (std::size_t seed = 0; seed < 64; ++seed) {
@@ -441,9 +443,9 @@ TEST(test_add_assumption_without_inputs) {
         const tlsf::Specification mutated = tlsf_mutate(subject, source, cfg);
         return std::make_pair(n_draws, mutated);
     };
-    const auto off = draws(spec, 0.0);
-    const auto on = draws(spec, 1.0);
-    expect(on.first == off.first && on.second == off.second,
+    const auto at_zero = draws(spec, 0.0);
+    const auto at_one = draws(spec, 1.0);
+    expect(at_one.first == at_zero.first && at_one.second == at_zero.second,
            "add-assumption: with no input and nothing to clone, no draw is "
            "spent");
 
