@@ -510,6 +510,45 @@ TEST(tlsf_rule_refuses_other_semantics) {
     }
 }
 
+// A slot the mutation moved sideways has no Field step: its whole-slot
+// combination with the original's would double the formula the gate solves.
+// The Site steps move it part of the way, each strictly between the slot and
+// that combination, and the climb takes one where the gate refuses the rest.
+TEST(tlsf_site_steps_move_a_sideways_formula_part_of_the_way) {
+    const tlsf::Specification original = parse_main(
+        "INPUTS { i; } OUTPUTS { a; b; d; }\n"
+        "GUARANTEE { G (a & b); }");
+    tlsf::Specification start = original;
+    start.m_guarantee[0].m_formula = ltl("G d");
+    for (const tlsf::Step& step : tlsf::steps_towards(start, original)) {
+        expect(step.m_kind != StepKind::Field,
+               "sideways: the slot has no Field step");
+    }
+    const std::vector<tlsf::Step> sites = tlsf::site_steps(start, original);
+    expect(!sites.empty(), "sideways: the slot has Site steps");
+    for (const tlsf::Step& step : sites) {
+        expect(step.m_kind == StepKind::Site, "sideways: a Site step");
+        expect(tlsf::classify_move(start, step.m_result) == MoveOrder::Stronger,
+               "sideways: each Site step is proved stronger");
+    }
+    // The gate refuses b, so the climb can add a to the start but not b.
+    const ClimbPredicateT<tlsf::Specification> without_b =
+        [](const tlsf::Specification& candidate) {
+            return candidate.m_guarantee[0].m_formula.to_string().find('b') ==
+                   std::string::npos;
+        };
+    expect(climb(start, original, without_b, 0) == start,
+           "sideways: without Site steps the climb stays at the start");
+    const tlsf::Specification climbed =
+        climb(start, original, without_b, 0, true);
+    const std::string text = climbed.m_guarantee[0].m_formula.to_string();
+    expect(
+        text.find('a') != std::string::npos &&
+            text.find('d') != std::string::npos &&
+            tlsf::classify_move(start, climbed) == MoveOrder::Stronger,
+        "sideways: with Site steps the climb adds a to the start, got " + text);
+}
+
 // Each kind of step undoes one edit and lands on the original.
 TEST(tlsf_steps_towards_undo_each_edit) {
     const tlsf::Specification original = parse_main(

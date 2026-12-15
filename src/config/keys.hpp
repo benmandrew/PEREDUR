@@ -608,10 +608,11 @@ inline constexpr std::array<ConfigKey, 77> k_config_keys{{
      ""},
     {"filters", "climb_formula_sites",
      config_field<&Config::filters, &FilterConfig::climb_formula_sites>(),
-     KeyCheck::None, KeyReader::Ordered,
+     KeyCheck::None, KeyReader::Both,
      "Under climb_output, a round in which no step passes goes on to finer "
      "steps on the formula fields (FRETISH condition and response, PSP P to "
-     "Z): at each subformula where the field differs from "
+     "Z, TLSF section formulae): at each subformula where the field differs "
+     "from "
      "the original's, the subformula reverted or combined with the "
      "original's, and the field combined with each top-level operand of the "
      "original's. Each is proved strictly between the field and its "

@@ -66,7 +66,8 @@ SearchOutput<Specification> run_monolithic(
                      cfg, status_objective_of(fitness))](
                     const std::vector<Specification>& repairs) {
             std::vector<Specification> climbed = climb_repairs(
-                repairs, original, accepts, cfg.filters.climb_orders);
+                repairs, original, accepts, cfg.filters.climb_orders,
+                cfg.filters.climb_formula_sites);
             const std::size_t generation = budget.generations() + 1;
             for (const Specification& spec : climbed) {
                 accumulator.insert(spec, generation);

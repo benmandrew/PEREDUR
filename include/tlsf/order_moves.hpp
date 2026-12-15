@@ -27,4 +27,15 @@ using Step = OrderStep<Specification, SlotField>;
 std::vector<Step> steps_towards(const Specification& current,
                                 const Specification& original);
 
+/// The Site steps of the output climb (`[filters] climb_formula_sites`): for
+/// each live slot whose formula differs from the original's, the
+/// formula_site_candidates strictly between the formula and its combination
+/// with the original's (`&` for a guarantee, `|` for an assumption), a
+/// guarantee strengthening and an assumption weakening. The oracle
+/// is the rule, and the satisfiability of `stronger & !weaker` where the rule
+/// proves nothing. Each step is kept only where classify_move proves it
+/// stronger, as for steps_towards.
+std::vector<Step> site_steps(const Specification& current,
+                             const Specification& original);
+
 }  // namespace tlsf
