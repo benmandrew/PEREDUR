@@ -9,10 +9,14 @@ accepting transitions. Nothing here calls the PEREDUR engine.
 from __future__ import annotations
 
 import functools
+import json
 import math
 import os
 import re
 import subprocess
+import tempfile
+import threading
+from array import array
 
 LTLF2DFA = os.environ.get("LTLF2DFA", "ltlf2dfa")
 K = 20  # the bound of the paper's worked example, and PEREDUR's
@@ -20,6 +24,11 @@ K = 20  # the bound of the paper's worked example, and PEREDUR's
 # formula that ran out is remembered, so a later count of it fails at once.
 TIMEOUT: float | None = None
 _TIMED_OUT: set[str] = set()
+# PEREDUR's mtcount (tools/mtcount), which counts on Spot's automaton in
+# process; None reads ltlf2dfa's --mtdfa-dot output here instead. Both give
+# the same counts; mtcount skips writing and parsing an output that reaches
+# gigabytes on the smart-home specifications.
+MTCOUNT: str | None = os.environ.get("MTCOUNT") or None
 
 
 # Sub-formulae come from the formula's own syntax tree, as written, so that
@@ -137,11 +146,12 @@ def atoms(phi: str) -> frozenset[str]:
     return frozenset(out)
 
 
-_NODE = re.compile(r'^\s*(B\d+) \[shape=(\w+),.*?label="((?:[^"\\]|\\.)*)"'
+_NODE = re.compile(r'(B\d+) \[shape=(\w+),.*?label="((?:[^"\\]|\\.)*)"'
                    r'.*?tooltip="([^"]*)"')
-_EDGE = re.compile(r'^\s*([SB]\d+) -> (B\d+) \[(?:style=(\w+), )?tooltip')
+_EDGE = re.compile(r'([SB])(\d+) -> B(\d+) \[(?:style=(\w+), )?tooltip')
 _TERM = re.compile(r"term\((\d+)\)")
 _SINK = -1  # the state after the constant true: every trace from it accepts
+_VAR, _TO, _FALSE = 0, 1, 2  # node kinds: a test, a transition, a rejection
 
 
 def _dot_string(text: str) -> str:
@@ -165,94 +175,169 @@ def _mtdfa(phi: str):
 
     Spot's HOA printer writes each edge label as a sum of products, which on
     the smart-home specifications took a hundred times as long as the
-    translation, so the automaton is read from --mtdfa-dot instead.
-    Returns (atoms, roots, nodes): roots[s] is state s's node, and nodes maps
-    a node to ("var", atom, lo, hi), ("term", dst, acc) or ("const", bool).
+    translation, so the automaton is read from --mtdfa-dot instead. That
+    output runs to gigabytes, so it is read line by line into flat arrays,
+    about 30 bytes a node. Spot declares every node before any edge, one
+    variable level at a time from the top and the terminals last, so the
+    declaration order puts each node before its children; each edge checks
+    this.
+
+    Returns (atoms, roots, kind, a, b): roots[s] is state s's node, and node
+    i is a test of atom a[i] with children b[i] >> 32 (atom false) and
+    b[i] & 0xFFFFFFFF (true), a transition to a[i] that accepts if b[i], or
+    a rejection, as kind[i] is _VAR, _TO or _FALSE.
     """
     if phi in _TIMED_OUT:
         raise subprocess.TimeoutExpired(LTLF2DFA, TIMEOUT)
+    with tempfile.TemporaryFile() as err, subprocess.Popen(
+            [LTLF2DFA, "--mtdfa-dot", "-f", phi], stdout=subprocess.PIPE,
+            stderr=err, text=True) as proc:
+        expired = threading.Event()
+
+        def expire():
+            expired.set()
+            proc.kill()
+
+        timer = threading.Timer(TIMEOUT, expire) if TIMEOUT else None
+        if timer:
+            timer.start()
+        try:
+            parsed = _read_mtdfa(proc.stdout)
+            proc.wait()
+        finally:
+            if timer:
+                timer.cancel()
+        if expired.is_set():
+            _TIMED_OUT.add(phi)
+            raise subprocess.TimeoutExpired(LTLF2DFA, TIMEOUT)
+        if proc.returncode:
+            err.seek(0)
+            raise subprocess.CalledProcessError(
+                proc.returncode, proc.args, stderr=err.read().decode())
+    atoms_, roots, kind, a, b, closed = parsed
+    assert closed and 0 in roots, (phi, "incomplete ltlf2dfa output")
+    return atoms_, roots, kind, a, b
+
+
+def _read_mtdfa(lines):
+    """Parse --mtdfa-dot from an iterable of lines; see _mtdfa."""
+    index = array("q")  # Spot's node number -> our index, -1 if none
+    kind, a, b = array("b"), array("q"), array("q")
+    names: dict[str, int] = {}
+    roots: dict[int, int] = {}
+    closed = False
+
+    def at(number: int) -> int:
+        return index[number] if number < len(index) else -1
+
+    for line in lines:
+        if line.rstrip() == "}":  # the graph's end; groups' ends are indented
+            closed = True
+            continue
+        line = line.lstrip()
+        if line.startswith("B") and " [shape=" in line:
+            m = _NODE.match(line)
+            number = int(m[1][1:])
+            if number >= len(index):
+                index.extend([-1] * (number + 1 - len(index)))
+            index[number] = len(kind)
+            if m[2] == "circle":
+                atom = _atom_name(m[3])
+                kind.append(_VAR)
+                a.append(names.setdefault(atom, len(names)))
+                b.append(-1)
+            elif m[2] == "square":
+                kind.append(_TO if m[3] == "1" else _FALSE)
+                a.append(_SINK)
+                b.append(1)
+            else:
+                term = int(_TERM.search(m[4])[1])
+                kind.append(_TO)
+                a.append(term >> 1)
+                b.append(term & 1)
+        elif " -> B" in line:
+            m = _EDGE.match(line)
+            child = at(int(m[3]))
+            assert child >= 0, ("edge to an undeclared node", line)
+            if m[1] == "S":
+                roots[int(m[2])] = child
+                continue
+            parent = at(int(m[2]))
+            assert 0 <= parent < child, ("node after its child", line)
+            if b[parent] < 0:
+                b[parent] = 0
+            if m[4] == "dotted":
+                b[parent] |= child << 32
+            else:
+                b[parent] |= child
+    atoms_ = frozenset(names)
+    assert len(atoms_) == len(names)
+    return atoms_, roots, kind, a, b, closed
+
+
+def _accepted(roots, kind, a, b, n: int, k: int) -> int:
+    """Length-k traces over n atoms whose k-th transition accepts.
+
+    Each step pushes the traces that reach each state down its BDD: a state
+    with v traces puts v << n on its root, each test passes half its weight
+    to either child, whichever atoms the path skips, and a transition hands
+    its weight to its successor. Every path tests at most n atoms, so the
+    halving is exact. Nodes are in declaration order, parents first.
+    """
+    if k < 1:
+        return 0  # LTLf has no empty trace
+    vec, full, size = {0: 1}, 1 << n, len(kind)
+    for step in range(k):
+        weight = [0] * size
+        nxt: dict = {}
+        accepted = 0
+        for s, v in vec.items():
+            if s == _SINK:
+                nxt[_SINK] = nxt.get(_SINK, 0) + v * full
+                accepted += v * full
+            else:
+                weight[roots[s]] += v << n
+        for i in range(size):
+            w = weight[i]
+            if not w:
+                continue
+            op = kind[i]
+            if op == _VAR:
+                half, kids = w >> 1, b[i]
+                weight[kids >> 32] += half
+                weight[kids & 0xFFFFFFFF] += half
+            elif op == _TO:
+                nxt[a[i]] = nxt.get(a[i], 0) + w
+                if b[i]:
+                    accepted += w
+        if step == k - 1:
+            return accepted
+        vec = nxt
+    raise AssertionError("unreachable")
+
+
+def _mtcount(phi: str, k: int) -> tuple[frozenset, int]:
+    """_own_count by mtcount, under the same timeout as ltlf2dfa."""
+    if phi in _TIMED_OUT:
+        raise subprocess.TimeoutExpired(MTCOUNT, TIMEOUT)
     try:
-        dot = subprocess.run([LTLF2DFA, "--mtdfa-dot", "-f", phi], check=True,
+        out = subprocess.run([MTCOUNT, "-k", str(k), phi], check=True,
                              capture_output=True, text=True,
                              timeout=TIMEOUT).stdout
     except subprocess.TimeoutExpired:
         _TIMED_OUT.add(phi)
         raise
-    shape, label, tip, roots, lo, hi = {}, {}, {}, {}, {}, {}
-    for line in dot.splitlines():
-        m = _NODE.match(line)
-        if m:
-            shape[m[1]], label[m[1]], tip[m[1]] = m[2], m[3], m[4]
-            continue
-        m = _EDGE.match(line)
-        if m and m[1].startswith("S"):
-            roots[int(m[1][1:])] = m[2]
-        elif m:
-            (lo if m[3] == "dotted" else hi)[m[1]] = m[2]
-    assert dot.rstrip().endswith("}") and 0 in roots, (phi, dot[:200])
-    nodes, atoms_ = {}, set()
-    for b, sh in shape.items():
-        if sh == "circle":
-            atom = _atom_name(label[b])
-            atoms_.add(atom)
-            nodes[b] = ("var", atom, lo[b], hi[b])
-        elif sh == "square":
-            nodes[b] = ("const", label[b] == "1")
-        else:
-            term = int(_TERM.search(tip[b])[1])
-            nodes[b] = ("term", term >> 1, bool(term & 1))
-    return frozenset(atoms_), roots, nodes
-
-
-def _successors(roots, nodes, n: int) -> dict:
-    """For each state, its successors as (dst, letters, acc): the letters
-    over n atoms whose path through the state's BDD ends at that terminal.
-
-    A node's count for a terminal halves its children's sum: each test
-    splits the letters in two, whichever atoms the path skips.
-    """
-    memo: dict = {}
-
-    def reach(b):
-        if b not in memo:
-            node = nodes[b]
-            if node[0] == "term":
-                memo[b] = {(node[1], node[2]): 1 << n}
-            elif node[0] == "const":
-                memo[b] = {(_SINK, True): 1 << n} if node[1] else {}
-            else:
-                low, high = reach(node[2]), reach(node[3])
-                memo[b] = {t: (low.get(t, 0) + high.get(t, 0)) >> 1
-                           for t in low.keys() | high.keys()}
-        return memo[b]
-
-    out = {s: [(d, c, acc) for (d, acc), c in reach(b).items()]
-           for s, b in roots.items()}
-    out[_SINK] = [(_SINK, 1 << n, True)]
-    return out
-
-
-def _paths(start, out: dict, k: int) -> int:
-    """Length-k traces whose k-th transition accepts, in a deterministic
-    automaton whose out[state] lists (dst, letters, acc)."""
-    if k < 1:
-        return 0  # LTLf has no empty trace
-    vec = {start: 1}
-    for _ in range(k - 1):
-        nxt: dict = {}
-        for src, n in vec.items():
-            for dst, letters, _acc in out[src]:
-                nxt[dst] = nxt.get(dst, 0) + n * letters
-        vec = nxt
-    return sum(n * letters for src, n in vec.items()
-               for _dst, letters, acc in out[src] if acc)
+    result = json.loads(out)
+    return frozenset(result["atoms"]), int(result["count"])
 
 
 @functools.lru_cache(maxsize=None)
 def _own_count(phi: str, k: int) -> tuple[frozenset, int]:
     """The atoms phi's automaton tests, and its count over them alone."""
-    atoms_, roots, nodes = _mtdfa(phi)
-    return atoms_, _paths(0, _successors(roots, nodes, len(atoms_)), k)
+    if MTCOUNT:
+        return _mtcount(phi, k)
+    atoms_, roots, kind, a, b = _mtdfa(phi)
+    return atoms_, _accepted(roots, kind, a, b, len(atoms_), k)
 
 
 @functools.lru_cache(maxsize=None)
