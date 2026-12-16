@@ -9,6 +9,7 @@ accepting transitions. Nothing here calls the PEREDUR engine.
 from __future__ import annotations
 
 import functools
+import json
 import math
 import os
 import re
@@ -23,6 +24,11 @@ K = 20  # the bound of the paper's worked example, and PEREDUR's
 # formula that ran out is remembered, so a later count of it fails at once.
 TIMEOUT: float | None = None
 _TIMED_OUT: set[str] = set()
+# PEREDUR's mtcount (tools/mtcount), which counts on Spot's automaton in
+# process; None reads ltlf2dfa's --mtdfa-dot output here instead. Both give
+# the same counts; mtcount skips writing and parsing an output that reaches
+# gigabytes on the smart-home specifications.
+MTCOUNT: str | None = os.environ.get("MTCOUNT") or None
 
 
 # Sub-formulae come from the formula's own syntax tree, as written, so that
@@ -310,9 +316,26 @@ def _accepted(roots, kind, a, b, n: int, k: int) -> int:
     raise AssertionError("unreachable")
 
 
+def _mtcount(phi: str, k: int) -> tuple[frozenset, int]:
+    """_own_count by mtcount, under the same timeout as ltlf2dfa."""
+    if phi in _TIMED_OUT:
+        raise subprocess.TimeoutExpired(MTCOUNT, TIMEOUT)
+    try:
+        out = subprocess.run([MTCOUNT, "-k", str(k), phi], check=True,
+                             capture_output=True, text=True,
+                             timeout=TIMEOUT).stdout
+    except subprocess.TimeoutExpired:
+        _TIMED_OUT.add(phi)
+        raise
+    result = json.loads(out)
+    return frozenset(result["atoms"]), int(result["count"])
+
+
 @functools.lru_cache(maxsize=None)
 def _own_count(phi: str, k: int) -> tuple[frozenset, int]:
     """The atoms phi's automaton tests, and its count over them alone."""
+    if MTCOUNT:
+        return _mtcount(phi, k)
     atoms_, roots, kind, a, b = _mtdfa(phi)
     return atoms_, _accepted(roots, kind, a, b, len(atoms_), k)
 

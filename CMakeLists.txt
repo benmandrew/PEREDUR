@@ -231,6 +231,9 @@ target_compile_definitions(peredur_fitness PRIVATE
 add_subdirectory(tools/spot-rules)
 target_link_libraries(peredur_fitness PRIVATE peredur_spot_rules)
 
+# The trace counter of scripts/similarity.py's semsim (tools/mtcount).
+add_subdirectory(tools/mtcount)
+
 # The symbolic realizability backend (tools/symgame), built everywhere Spot is.
 add_subdirectory(tools/symgame)
 target_compile_definitions(peredur_fitness PRIVATE
