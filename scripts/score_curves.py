@@ -50,11 +50,15 @@ Usage:
     python scripts/score_curves.py <run-dir> --cuts 40 --jobs 8
     python scripts/score_curves.py <run-dir> --out curves.csv
     python scripts/score_curves.py <run-dir>... --maximality --out-dir DIR
+    python scripts/score_curves.py <run-dir>... --maximality --out-dir DIR \
+        --jobs 8 --parallel-runs 3
 
 With --out-dir, each run's rows go to DIR/<run-dir name>.csv, the layout
 journal_rq1.py --maximal-curves reads, and a run whose file exists is
 skipped, so a killed pass resumes. Each file is written beside its place and
-renamed into it.
+renamed into it. --parallel-runs N scores N runs at once there: one run's
+`maximal` keeps about --jobs solver calls in flight, so a host with cores to
+spare finishes the slow runs side by side.
 
 A run that found nothing has no time to a first repair. Every such value is
 written as an empty field with `censored` set, never as a zero and never as an
@@ -71,6 +75,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -100,7 +105,10 @@ RELATION_LINE = re.compile(
     r"^(\S+)\s+:\s+"
     r"(equivalent|strictly stronger|strictly weaker|incomparable|timeout)"
 )
-MAXIMAL_SURVIVOR_LINE = re.compile(r"^class\s+\d+\s+(.+?)(?:\s+\(\+\d+ identical\))?$")
+# `maximal --no-quotient` lists each survivor as `member  FILE`; without the
+# flag it is `class N  FILE`. Either names the first file of the survivor.
+MAXIMAL_SURVIVOR_LINE = re.compile(
+    r"^(?:class\s+\d+|member)\s+(.+?)(?:\s+\(\+\d+ identical\))?$")
 
 REPAIR_NAME = re.compile(r"repair_(\d+)\.json")
 
@@ -308,13 +316,18 @@ def compare_relations(repairs_dir: Path, ideals_dir: Path,
     return relations
 
 
-def maximal_over(files: list[Path], jobs: int | None,
+def maximal_over(settled: list[Path], files: list[Path], jobs: int | None,
                  timeout_s: int) -> set[str] | None:
-    """Return the file names surviving the implication filter over `files`.
+    """Return the file names surviving the implication filter over
+    `settled` and `files` together.
 
-    `maximal` collapses structural duplicates and prints one line per survivor
-    naming the first file of each, so the survivors are distinct specifications
-    — which is what both maximality metrics count.
+    `settled` must be an antichain, as an earlier call's survivors are:
+    `maximal --settled` asks no pair among them, so the call costs only the
+    pairs that involve a new file. `maximal` collapses structural duplicates
+    and prints one line per survivor naming the first file of each, so the
+    survivors are distinct specifications — which is what both maximality
+    metrics count. It runs with --no-quotient, since neither metric reads the
+    equivalence classes and the quotient would ask the settled pairs again.
 
     The wall bound caps the whole batch. `maximal` bounds each black call of
     its own accord, but the number of calls is quadratic in the batch, so
@@ -324,19 +337,24 @@ def maximal_over(files: list[Path], jobs: int | None,
     decide.
     """
     if not files:
-        return set()
-    command = [str(MAXIMAL_BIN)] + [str(path) for path in files]
+        return {path.name for path in settled}
+    command = [str(MAXIMAL_BIN), "--no-quotient"]
+    for path in settled:
+        command += ["--settled", str(path)]
+    command += [str(path) for path in files]
     if jobs:
         command += ["--jobs", str(jobs)]
     try:
         result = subprocess.run(command, check=True, timeout=timeout_s,
                                 capture_output=True, text=True)
     except subprocess.TimeoutExpired:
-        print(f"WARN: maximal exceeded {timeout_s}s over {len(files)} file(s); "
+        print(f"WARN: maximal exceeded {timeout_s}s over "
+              f"{len(settled) + len(files)} file(s); "
               f"this cut is skipped", file=sys.stderr)
         return None
     except (OSError, subprocess.CalledProcessError) as exc:
-        print(f"WARN: maximal failed over {len(files)} file(s) — {exc}",
+        print(f"WARN: maximal failed over {len(settled) + len(files)} "
+              f"file(s) — {exc}",
               file=sys.stderr)
         return None
     survivors = set()
@@ -420,23 +438,23 @@ def maximality_rows(base: dict, index: list[tuple[str, int, float]],
     the prefix at one cut, B is still present at the next, so A can never
     re-enter the antichain. The maximal set of the whole prefix therefore
     equals the maximal set of (previous survivors + new arrivals), which
-    makes the pairwise sweep several times cheaper.
+    makes the pairwise sweep several times cheaper. The previous survivors
+    are passed as settled: they are an antichain already, so no pair of them
+    is asked again, and each cut costs only the pairs with a new arrival.
 
-    `maximal` quotients its survivors by mutual implication and names one
-    representative per class, so carrying representatives forward keeps the
-    class count. It cannot change the ideal count either: every member of a
-    class implies exactly the same ideals as its representative, implication
-    being transitive through the equivalence.
+    `maximal`'s sweep keeps one member of each set of mutually implying
+    specifications, so carrying the survivors forward keeps that choice. It
+    cannot change the ideal count either: equivalent specifications imply
+    exactly the same ideals, implication being transitive through the
+    equivalence.
 
     Cuts landing on the same prefix are skipped rather than recomputed, for
     no change in output.
 
-    The cheaper algorithm this is still not: walk the set in timestamp order
-    keeping a running maximal antichain and compare each arrival against that
-    antichain alone, which is O(n * |antichain|). It needs a pairwise
-    implication oracle over two specification files, and no binary exposes one
-    -- `maximal` takes a whole set and reports its filter's verdict, not the
-    individual implications behind it.
+    Settling the survivors makes each cut cost new arrivals x (survivors +
+    new arrivals) pairs, close to walking the set in timestamp order against
+    a running antichain. What a cut still repeats is the solver work behind
+    the verdicts, since each `maximal` call starts with an empty cache.
     """
     rows: list[dict] = []
     by_time = sorted(index, key=lambda row: row[2])
@@ -456,8 +474,8 @@ def maximality_rows(base: dict, index: list[tuple[str, int, float]],
         if len(prefix) == seen_prefix:
             continue
         seen_prefix = len(prefix)
-        batch = sorted(survivors) + [row[0] for row in prefix[consumed:]]
-        found = maximal_over([paths[name] for name in batch],
+        found = maximal_over([paths[name] for name in sorted(survivors)],
+                             [paths[row[0]] for row in prefix[consumed:]],
                              jobs, timeout_s)
         if found is None:
             # Stop, rather than try the next cut: nothing was consumed, so
@@ -563,26 +581,42 @@ def write_csv(handle, fieldnames: list[str], rows: list[dict]) -> None:
     writer.writerows(rows)
 
 
-def score_into(args) -> int:
-    """One CSV per run under args.out_dir, skipping runs already written."""
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+def score_one_into(run_dir: Path, args) -> None:
+    """Score one run into args.out_dir, unless its file is already there."""
+    dest = args.out_dir / f"{run_dir.name}.csv"
+    if dest.exists():
+        return
+    if not run_dir.is_dir():
+        print(f"WARN: no such run directory: {run_dir}", file=sys.stderr)
+        return
+    deadline = (time.monotonic() + args.deadline_s
+                if args.deadline_s > 0 else None)
+    rows = score_run(run_dir, args, deadline)
+    if args.summary:
+        rows = [summarise(rows)]
     fields = SUMMARY_FIELDS if args.summary else CURVE_FIELDS
-    for run_dir in args.run_dir:
-        dest = args.out_dir / f"{run_dir.name}.csv"
-        if dest.exists():
-            continue
-        if not run_dir.is_dir():
-            print(f"WARN: no such run directory: {run_dir}", file=sys.stderr)
-            continue
-        deadline = (time.monotonic() + args.deadline_s
-                    if args.deadline_s > 0 else None)
-        rows = score_run(run_dir, args, deadline)
-        if args.summary:
-            rows = [summarise(rows)]
-        part = dest.with_name(dest.name + ".part")
-        with open(part, "w", newline="") as handle:
-            write_csv(handle, fields, rows)
-        part.replace(dest)
+    part = dest.with_name(dest.name + ".part")
+    with open(part, "w", newline="") as handle:
+        write_csv(handle, fields, rows)
+    part.replace(dest)
+
+
+def score_into(args) -> int:
+    """One CSV per run under args.out_dir, skipping runs already written.
+
+    Runs are scored args.parallel_runs at a time. Each is independent and
+    writes its own file, and the work is in subprocesses, so threads suffice.
+    """
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    if args.parallel_runs <= 1:
+        for run_dir in args.run_dir:
+            score_one_into(run_dir, args)
+        return 0
+    with ThreadPoolExecutor(max_workers=args.parallel_runs) as pool:
+        futures = [pool.submit(score_one_into, run_dir, args)
+                   for run_dir in args.run_dir]
+        for future in futures:
+            future.result()
     return 0
 
 
@@ -619,10 +653,17 @@ def main() -> int:
     parser.add_argument("--out", type=Path, help="write the CSV here")
     parser.add_argument("--out-dir", type=Path,
                         help="write each run's CSV to DIR/<run name>.csv")
+    parser.add_argument("--parallel-runs", type=int, default=1,
+                        help="with --out-dir, runs scored at once "
+                             "(default: 1)")
     args = parser.parse_args()
 
     if args.cuts < 1:
         parser.error("--cuts expects a positive integer")
+    if args.parallel_runs < 1:
+        parser.error("--parallel-runs expects a positive integer")
+    if args.parallel_runs > 1 and args.out_dir is None:
+        parser.error("--parallel-runs needs --out-dir")
     if args.out_dir is not None:
         if args.out is not None:
             parser.error("--out-dir and --out are exclusive")
