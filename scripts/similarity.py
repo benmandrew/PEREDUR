@@ -137,144 +137,122 @@ def atoms(phi: str) -> frozenset[str]:
     return frozenset(out)
 
 
-@functools.lru_cache(maxsize=1 << 12)
-def _dfa(phi: str):
-    """ltlf2dfa's automaton for phi, as (aps, start, out).
+_NODE = re.compile(r'^\s*(B\d+) \[shape=(\w+),.*?label="((?:[^"\\]|\\.)*)"'
+                   r'.*?tooltip="([^"]*)"')
+_EDGE = re.compile(r'^\s*([SB]\d+) -> (B\d+) \[(?:style=(\w+), )?tooltip')
+_TERM = re.compile(r"term\((\d+)\)")
+_SINK = -1  # the state after the constant true: every trace from it accepts
 
-    out maps each state to its edges (label, dst, acc), each label a DNF:
-    a frozenset of cubes, as _cubes reads them.
-    ltlf2dfa marks acceptance on transitions, so a trace of length k is
-    accepted when the k-th transition of its one path carries the mark.
+
+def _dot_string(text: str) -> str:
+    return re.sub(r"\\(.)", r"\1", text)
+
+
+def _atom_name(label: str) -> str:
+    """An atom as Spot prints it, quoted when its name needs it, unquoted."""
+    name = _dot_string(label)
+    if len(name) >= 2 and name[0] == name[-1] == '"':
+        name = _dot_string(name[1:-1])
+    return name
+
+
+def _mtdfa(phi: str):
+    """ltlf2dfa's automaton for phi, as Spot builds it: an MTDFA, one BDD per
+    state over the letter's atoms, whose terminals name the successor and
+    whether the transition accepts. A trace of length k is accepted when its
+    k-th transition accepts; the constant true leads to a state from which
+    every trace accepts, and the constant false rejects.
+
+    Spot's HOA printer writes each edge label as a sum of products, which on
+    the smart-home specifications took a hundred times as long as the
+    translation, so the automaton is read from --mtdfa-dot instead.
+    Returns (atoms, roots, nodes): roots[s] is state s's node, and nodes maps
+    a node to ("var", atom, lo, hi), ("term", dst, acc) or ("const", bool).
     """
     if phi in _TIMED_OUT:
         raise subprocess.TimeoutExpired(LTLF2DFA, TIMEOUT)
     try:
-        hoa = subprocess.run([LTLF2DFA, "-H", "-f", phi], check=True,
+        dot = subprocess.run([LTLF2DFA, "--mtdfa-dot", "-f", phi], check=True,
                              capture_output=True, text=True,
                              timeout=TIMEOUT).stdout
     except subprocess.TimeoutExpired:
         _TIMED_OUT.add(phi)
         raise
-    aps, start, out, state = [], None, {}, None
-    for line in hoa.splitlines():
-        if line.startswith("AP:"):
-            aps = re.findall(r'"([^"]*)"', line)
-        elif line.startswith("Start:"):
-            start = int(line.split()[1])
-        elif line.startswith("State:"):
-            state = int(line.split()[1])
-        elif line.startswith("["):
-            m = re.match(r"\[(.*)\]\s*(\d+)\s*(\{[^}]*\})?", line)
-            out.setdefault(state, []).append(
-                (_cubes(m.group(1), aps), int(m.group(2)), m.group(3) is not None))
-    assert "--END--" in hoa and start is not None, (phi, hoa)
-    return frozenset(aps), start, out
-
-
-_LITERAL = re.compile(r"(!?)(\d+)")
-_BIT: dict[str, int] = {}  # each atom's bit in a cube's masks, per process
-
-
-def _bit(atom: str) -> int:
-    return _BIT.setdefault(atom, 1 << len(_BIT))
-
-
-def _cubes(label: str, aps: list[str]) -> frozenset:
-    """A HOA label, which Spot writes as a sum of products, as a set of cubes.
-
-    A cube is a pair of masks (pos, neg) over the atoms' bits: the atoms it
-    requires true and those it requires false.
-    """
-    out = set()
-    for cube in label.split("|"):
-        pos = neg = 0
-        for lit in cube.split("&"):
-            lit = lit.strip()
-            if lit == "t":
-                continue
-            if lit == "f":
-                break
-            m = _LITERAL.fullmatch(lit)
-            if not m:
-                raise ValueError(f"label {label!r} is not a sum of products")
-            if m.group(1):
-                neg |= _bit(aps[int(m.group(2))])
-            else:
-                pos |= _bit(aps[int(m.group(2))])
+    shape, label, tip, roots, lo, hi = {}, {}, {}, {}, {}, {}
+    for line in dot.splitlines():
+        m = _NODE.match(line)
+        if m:
+            shape[m[1]], label[m[1]], tip[m[1]] = m[2], m[3], m[4]
+            continue
+        m = _EDGE.match(line)
+        if m and m[1].startswith("S"):
+            roots[int(m[1][1:])] = m[2]
+        elif m:
+            (lo if m[3] == "dotted" else hi)[m[1]] = m[2]
+    assert dot.rstrip().endswith("}") and 0 in roots, (phi, dot[:200])
+    nodes, atoms_ = {}, set()
+    for b, sh in shape.items():
+        if sh == "circle":
+            atom = _atom_name(label[b])
+            atoms_.add(atom)
+            nodes[b] = ("var", atom, lo[b], hi[b])
+        elif sh == "square":
+            nodes[b] = ("const", label[b] == "1")
         else:
-            if not pos & neg:
-                out.add((pos, neg))
-    return frozenset(out)
+            term = int(_TERM.search(tip[b])[1])
+            nodes[b] = ("term", term >> 1, bool(term & 1))
+    return frozenset(atoms_), roots, nodes
 
 
-_TRUE = frozenset({(0, 0)})
+def _successors(roots, nodes, n: int) -> dict:
+    """For each state, its successors as (dst, letters, acc): the letters
+    over n atoms whose path through the state's BDD ends at that terminal.
 
-
-def _assign(cubes: frozenset, pos: int, neg: int) -> frozenset:
-    """cubes with the atoms of pos set true and those of neg false."""
-    fixed = ~(pos | neg)
-    return frozenset((p & fixed, q & fixed) for p, q in cubes
-                     if not (p & neg or q & pos))
-
-
-@functools.lru_cache(maxsize=1 << 18)
-def _letters(a: frozenset, n: int, b: frozenset = _TRUE) -> int:
-    """Assignments to n atoms, those of a and b among them, that satisfy both
-    the DNF a and the DNF b.
-
-    Shannon expansion on the lowest atom either mentions, memoised, so the
-    cost follows the labels' structure, not 2^n, and a conjunction of two
-    labels is counted without multiplying out their cubes.
+    A node's count for a terminal halves its children's sum: each test
+    splits the letters in two, whichever atoms the path skips.
     """
-    if not a or not b:
-        return 0
-    if (0, 0) in a:  # a cube with no literal makes the label true
-        a = _TRUE
-    if (0, 0) in b:
-        b = _TRUE
-    if a == _TRUE:
-        a, b = b, a
-    if a == _TRUE:
-        return 1 << n
-    if b != _TRUE and len(b) < len(a):
-        a, b = b, a
-    if len(a) == 1:  # fix the one cube's atoms, then count b on the rest
-        ((pos, neg),) = a
-        rest = n - (pos | neg).bit_count()
-        return 1 << rest if b == _TRUE else _letters(_assign(b, pos, neg), rest)
-    used = 0
-    for p, q in a:
-        used |= p | q
-    for p, q in b:
-        used |= p | q
-    x = used & -used
-    return (_letters(_assign(a, x, 0), n - 1, _assign(b, x, 0))
-            + _letters(_assign(a, 0, x), n - 1, _assign(b, 0, x)))
+    memo: dict = {}
+
+    def reach(b):
+        if b not in memo:
+            node = nodes[b]
+            if node[0] == "term":
+                memo[b] = {(node[1], node[2]): 1 << n}
+            elif node[0] == "const":
+                memo[b] = {(_SINK, True): 1 << n} if node[1] else {}
+            else:
+                low, high = reach(node[2]), reach(node[3])
+                memo[b] = {t: (low.get(t, 0) + high.get(t, 0)) >> 1
+                           for t in low.keys() | high.keys()}
+        return memo[b]
+
+    out = {s: [(d, c, acc) for (d, acc), c in reach(b).items()]
+           for s, b in roots.items()}
+    out[_SINK] = [(_SINK, 1 << n, True)]
+    return out
 
 
-def _paths(start, step, k: int) -> int:
-    """Length-k traces whose k-th transition is accepting, in a deterministic
-    automaton whose step(state) lists (dst, letters, acc)."""
+def _paths(start, out: dict, k: int) -> int:
+    """Length-k traces whose k-th transition accepts, in a deterministic
+    automaton whose out[state] lists (dst, letters, acc)."""
     if k < 1:
         return 0  # LTLf has no empty trace
     vec = {start: 1}
     for _ in range(k - 1):
         nxt: dict = {}
         for src, n in vec.items():
-            for dst, letters, _acc in step(src):
+            for dst, letters, _acc in out[src]:
                 nxt[dst] = nxt.get(dst, 0) + n * letters
         vec = nxt
     return sum(n * letters for src, n in vec.items()
-               for _dst, letters, acc in step(src) if acc)
+               for _dst, letters, acc in out[src] if acc)
 
 
 @functools.lru_cache(maxsize=None)
 def _own_count(phi: str, k: int) -> tuple[frozenset, int]:
-    """The atoms of phi's automaton, and its count over them alone."""
-    aps, start, out = _dfa(phi)
-    n = len(aps)
-    return aps, _paths(start, lambda s: [(d, _letters(c, n), acc)
-                                         for c, d, acc in out.get(s, ())], k)
+    """The atoms phi's automaton tests, and its count over them alone."""
+    atoms_, roots, nodes = _mtdfa(phi)
+    return atoms_, _paths(0, _successors(roots, nodes, len(atoms_)), k)
 
 
 @functools.lru_cache(maxsize=None)
@@ -283,42 +261,12 @@ def count(phi: str, alphabet: frozenset[str], k: int = K) -> int:
 
     The automaton is deterministic, so the count is exact and a conjunction
     never counts more than either conjunct, which keeps semsim in [0, 1]. An
-    atom of alphabet outside phi's automaton doubles the count at each step,
-    so the automaton and its count depend on phi alone.
+    atom of alphabet that the automaton does not test doubles the count at
+    each step, so the automaton and its count depend on phi alone.
     """
     aps, n = _own_count(phi, k)
     assert aps <= alphabet, (phi, aps, alphabet)
     return n << (k * (len(alphabet) - len(aps)))
-
-
-@functools.lru_cache(maxsize=None)
-def count_and(phi: str, psi: str, alphabet: frozenset[str], k: int = K) -> int:
-    """count(phi & psi), on the product of phi's and psi's automata.
-
-    The product of two deterministic automata is the deterministic automaton
-    of the conjunction, with an accepting transition where both are accepting,
-    so this equals count over ltlf2dfa's own automaton for the conjunction
-    without translating it.
-    """
-    aps1, s1, out1 = _dfa(phi)
-    aps2, s2, out2 = _dfa(psi)
-    aps = aps1 | aps2
-    assert aps <= alphabet, (phi, psi, aps, alphabet)
-    n = len(aps)
-    memo: dict = {}
-
-    def step(pair):
-        if pair not in memo:
-            edges = []
-            for c1, d1, acc1 in out1.get(pair[0], ()):
-                for c2, d2, acc2 in out2.get(pair[1], ()):
-                    letters = _letters(c1, n, c2)
-                    if letters:
-                        edges.append(((d1, d2), letters, acc1 and acc2))
-            memo[pair] = edges
-        return memo[pair]
-
-    return _paths((s1, s2), step, k) << (k * (len(alphabet) - n))
 
 
 @functools.lru_cache(maxsize=None)
@@ -330,7 +278,7 @@ def semsim(phi: str, psi: str, k: int = K) -> float:
     a, b = count(phi, sigma, k), count(psi, sigma, k)
     if a == 0 or b == 0:
         return 1.0 if a == b else 0.0
-    both = count_and(phi, psi, sigma, k)
+    both = count(f"({phi}) & ({psi})", sigma, k)
     assert both <= min(a, b), (phi, psi, both, a, b)
     if both == 0:
         return 0.0
