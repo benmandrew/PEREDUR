@@ -886,20 +886,30 @@ TEST(test_add_assumption_draws_each_consequent_timing) {
         const Specification result =
             mutate_specification(spec, make_random_source_from_seed(seed), cfg);
         const Requirement& added = result.m_assumptions.front();
-        const std::string c = added.m_condition.to_string();
-        const std::string r = added.m_response.to_string();
+        const std::string cond = added.m_condition.to_string();
+        const std::string resp = added.m_response.to_string();
+        const auto shape = [&](const char* oper) {
+            std::string out = "G((";
+            out += cond;
+            out += ") -> ";
+            out += oper;
+            out += "(";
+            out += resp;
+            out += "))";
+            return out;
+        };
         std::string want;
         if (std::holds_alternative<timing::Eventually>(added.m_timing)) {
             saw_eventually = true;
-            want = "G((" + c + ") -> F(" + r + "))";
+            want = shape("F");
         } else if (std::holds_alternative<timing::NextTimepoint>(
                        added.m_timing)) {
             saw_next = true;
-            want = "G((" + c + ") -> X(" + r + "))";
+            want = shape("X");
         } else if (std::holds_alternative<timing::Immediately>(
                        added.m_timing)) {
             saw_immediately = true;
-            want = "G((" + c + ") -> (" + r + "))";
+            want = shape("");
         }
         expect(!want.empty() && added.m_ltl == want,
                "add-assumption: the timing lowers to G(c -> F r), "

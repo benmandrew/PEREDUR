@@ -354,9 +354,10 @@ Requirement cross_requirements(const Requirement& target,
         if (!reads(k_formula_fields[idx], pattern, scope)) {
             continue;
         }
-        if (mine[idx].has_value() && theirs[idx].has_value()) {
-            Formula child =
-                crossover_formula(*mine[idx], *theirs[idx], random_source);
+        const std::optional<Formula>& lhs = mine[idx];
+        const std::optional<Formula>& rhs = theirs[idx];
+        if (lhs.has_value() && rhs.has_value()) {
+            Formula child = crossover_formula(*lhs, *rhs, random_source);
             child.remove_double_negation();
             values[idx] = std::move(child);
         } else {
@@ -447,8 +448,13 @@ Requirement mutate_requirement(const Requirement& req,
         default: {
             const std::size_t idx = *drawn - k_first_formula_field;
             const FormulaField field = k_formula_fields[idx];
-            values[idx] = rewrite_formula(
-                *values[idx], field_atoms(field, pattern, pools),
+            std::optional<Formula>& slot = values[idx];
+            if (!slot.has_value()) {
+                // A field with no value has weight 0, so it is never drawn.
+                break;
+            }
+            slot = rewrite_formula(
+                *slot, field_atoms(field, pattern, pools),
                 field_direction(field_polarity(field, pattern, scope),
                                 direction),
                 cfg, random_source, free_rewrite);
