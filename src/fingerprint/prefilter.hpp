@@ -12,11 +12,15 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
+#include <shared_mutex>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "config/enums.hpp"
+#include "filter/implication_check.hpp"
 #include "fingerprint/lasso.hpp"
 #include "psp/specification.hpp"
 #include "requirement.hpp"
@@ -66,6 +70,12 @@ std::optional<LassoWord> word_of_model(const LassoModel& model,
 /// One fingerprint per entry of @p specs, in order, for the implication test
 /// under @p order. Under Pair each word gives a bit for the negated assumption
 /// side and one for the guarantee side, and half as many words are sampled.
+/// A TLSF specification under Pair gives a bit per section instead, the
+/// three assumption sections negated, since its Pair order asks each section
+/// on its own (`tlsf_spec_implies`): a word that separates one section of two
+/// specifications rarely separates their whole sides. A sixth as many words
+/// are sampled there, which keeps the sampled region `k_sampled_elements`
+/// long.
 ///
 /// Each fingerprint is the sampled words' bits followed by one bit for each
 /// specification black found a model of within `k_model_budget`, in the order
@@ -111,5 +121,76 @@ std::vector<PackedFingerprint> fingerprints_of(
 /// pairs the model words alone took from the solver.
 bool refuted_by_model_alone(const PackedFingerprint& lhs,
                             const PackedFingerprint& rhs);
+
+/// The shortest query whose counterexample CounterexamplePool asks black for.
+/// A model costs a black call of 20-40 ms, so a word pays only where it saves
+/// queries dearer than that. On seven probe runs scored with `maximal-curves`,
+/// a 10 ms bar kept every word but 1-2% of the slow `twocounters` sweeps',
+/// which ran in 55 s and 27 s against 268 s and 75 s with no pool, and asked
+/// 0-122 models on the cheap subjects where taking every one had asked
+/// 129-787 for nothing. A 30 ms bar lost a tenth of the words and 2-5 s; at
+/// 100 ms no query qualified.
+constexpr std::chrono::milliseconds k_min_counterexample_query{10};
+
+/// Words gathered during one sweep from the solver's own answers.
+///
+/// An implication that fails is answered SAT, and a model of that query is a
+/// word the stronger side accepts and the weaker side rejects. Installed as
+/// the sweep's CounterexampleSink, the pool asks black for that model and
+/// keeps it as a word; each later pair is tested on every word kept so far
+/// before its query runs.
+///
+/// A word refutes `lhs -> rhs` only where evaluating the two specifications'
+/// own bit formulas on it separates them, as for `fingerprints_of`, so a
+/// refutation is exact whichever query the word came from. A word the solver
+/// found under one pair settles nothing the solver would not, and the sweep's
+/// result is the one it gives without the pool wherever no check times out.
+/// Thread-safe.
+class CounterexamplePool final : public CounterexampleSink {
+   public:
+    /// Models are asked only of queries that took @p min_query or longer.
+    CounterexamplePool(
+        const std::vector<tlsf::Specification>& specs, ImplicationOrder order,
+        std::chrono::nanoseconds min_query = k_min_counterexample_query);
+    CounterexamplePool(
+        const std::vector<Specification>& specs, ImplicationOrder order,
+        std::chrono::nanoseconds min_query = k_min_counterexample_query);
+    CounterexamplePool(
+        const std::vector<psp::Specification>& specs, ImplicationOrder order,
+        std::chrono::nanoseconds min_query = k_min_counterexample_query);
+    CounterexamplePool(const CounterexamplePool&) = delete;
+    CounterexamplePool& operator=(const CounterexamplePool&) = delete;
+    CounterexamplePool(CounterexamplePool&&) = delete;
+    CounterexamplePool& operator=(CounterexamplePool&&) = delete;
+    ~CounterexamplePool() override;
+
+    /// Asks black for a model of @p counterexample within `k_model_budget`
+    /// and keeps it as a word, unless the pool already holds that word or
+    /// the query took under `k_min_counterexample_query`.
+    void satisfiable(const std::string& counterexample,
+                     std::chrono::nanoseconds elapsed) override;
+
+    /// True when a kept word refutes `specs[lhs] -> specs[rhs]`.
+    bool refutes(std::size_t lhs, std::size_t rhs);
+
+   private:
+    struct BitFormula;
+
+    void index(const std::vector<std::vector<std::string>>& bit_formulas);
+    std::size_t word_count() const;
+    void extend(BitFormula& formula, std::size_t n_words);
+
+    std::vector<std::string> m_signals;
+    std::chrono::nanoseconds m_min_query;
+    /// Each distinct bit formula once: sections recur across specifications,
+    /// and a formula is evaluated on each word once however many share it.
+    std::vector<std::unique_ptr<BitFormula>> m_formulas;
+    /// Per specification, the index into m_formulas of each of its bits.
+    std::vector<std::vector<std::size_t>> m_slots;
+    mutable std::shared_mutex m_words_mutex;
+    /// Never shrinks, so a word's address outlives any reader.
+    std::vector<std::unique_ptr<const LassoWord>> m_words;
+    std::unordered_set<std::string> m_word_keys;
+};
 
 }  // namespace fingerprint::prefilter

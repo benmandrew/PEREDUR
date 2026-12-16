@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <cassert>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -388,20 +389,46 @@ std::optional<Specification> residual_destination(const Specification& from,
     return residual;
 }
 
+namespace {
+
+thread_local CounterexampleSink* t_counterexample_sink = nullptr;
+
+}  // namespace
+
+CounterexampleScope::CounterexampleScope(CounterexampleSink* sink)
+    : m_previous(t_counterexample_sink) {
+    if (sink != nullptr) {
+        t_counterexample_sink = sink;
+    }
+}
+
+CounterexampleScope::~CounterexampleScope() {
+    t_counterexample_sink = m_previous;
+}
+
 std::optional<bool> implication_query(SatisfiabilityChecker& checker,
                                       const std::string& counterexample) {
     // A raising query is undecided in the sense a timeout is, and every caller
     // already reads undecided as "not shown to imply". Left to propagate, one
     // unreadable black answer in the final implication sweep would end a run
     // whose search had finished.
+    std::optional<bool> sat;
+    const auto started = std::chrono::steady_clock::now();
     try {
-        return checker.check_satisfiability(counterexample,
-                                            QueryPolarity::ExpectUnsat);
+        sat = checker.check_satisfiability(counterexample,
+                                           QueryPolarity::ExpectUnsat);
     } catch (const std::exception&) {
         ImplicationFilterStats::n_errors.fetch_add(1,
                                                    std::memory_order_relaxed);
         return std::nullopt;
     }
+    // Outside the try, so a sink that raises cannot turn a decided answer
+    // into an undecided one.
+    if (sat == std::optional<bool>{true} && t_counterexample_sink != nullptr) {
+        t_counterexample_sink->satisfiable(
+            counterexample, std::chrono::steady_clock::now() - started);
+    }
+    return sat;
 }
 
 std::optional<bool> spec_implies(const Specification& from,
