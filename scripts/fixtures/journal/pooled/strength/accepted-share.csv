@@ -1,0 +1,5 @@
+subject,arm,frontier,words,accepted_share
+simple-arbiter-aurus,nsga2-apportion/base,8,32768,0.4
+simple-arbiter-aurus,nsga2-apportion/base-preclimb,8,32768,0.45
+simple-arbiter-aurus,nsga2-apportion/ladder,7,32768,0.3
+simple-arbiter-aurus,nsga2-apportion/random,0,32768,

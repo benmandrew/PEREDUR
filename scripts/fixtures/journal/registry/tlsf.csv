@@ -1,0 +1,3 @@
+id,language,path,source,source_file,cluster,tag,verdict,seconds,guarantee_slots,base_seconds,full_seconds,translation_of,check,base,translate,role,reason
+simple-arbiter-unreal1-pb-2-12-pe,tlsf,examples/simple-arbiter-aurus/spec.tlsf,aurus,simple_arbiter_unreal1_pb_2_12_pe_.tlsf,simple_arbiter_unreal,unrealizable,,,,,,,,,,subject,
+simple-arbiter-unreal1-pb-2-12-pe,tlsf,examples/syntcomp-unreal/simple-arbiter-unreal1-pb-2-12-pe/spec.tlsf,syntcomp26v2,simple_arbiter_unreal1_pb_2_12_pe_.tlsf,simple_arbiter_unreal,unrealizable,,,4,,,,,,,excluded,same id as examples/simple-arbiter-aurus/spec.tlsf

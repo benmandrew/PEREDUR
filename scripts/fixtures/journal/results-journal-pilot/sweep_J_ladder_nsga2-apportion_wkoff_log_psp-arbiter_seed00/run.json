@@ -1,0 +1,47 @@
+{
+ "n_repairs": 9,
+ "commit_short": "1855f221",
+ "input": "examples/psp-arbiter/spec.psp",
+ "finish_wall_s": 0.12916706700000002,
+ "generations_run": 2,
+ "finish_wait_post_climb_s": 2.7892e-05,
+ "stopped_by": "individuals",
+ "input_screen": null,
+ "wall_s": 0.347593873,
+ "seed": 0,
+ "finish_wait_pre_climb_s": 0.128559082,
+ "schema_version": 94,
+ "individuals_bred": 50,
+ "climb": {
+  "wall_s": 0.0,
+  "ltlsynt_execs": 0,
+  "queries": 0
+ },
+ "implication": {
+  "stream_cpu_s": 0.014898647,
+  "comparisons": 4
+ },
+ "final_front": {
+  "gutted": 0,
+  "members": 2,
+  "realizable": 1
+ },
+ "tool_calls": {
+  "ltlsynt": {
+   "calls": 28
+  }
+ },
+ "config": {
+  "filters": {
+   "climb_output": false
+  },
+  "genetic": {
+   "selection_scheme": "nsga2-apportion",
+   "novelty": false,
+   "maximality_removal": false
+  },
+  "fitness": {
+   "status_grading": "aurus"
+  }
+ }
+}

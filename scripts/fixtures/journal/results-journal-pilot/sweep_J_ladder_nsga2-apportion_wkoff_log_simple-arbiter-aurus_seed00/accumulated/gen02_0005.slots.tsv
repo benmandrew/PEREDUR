@@ -1,0 +1,5 @@
+section	index	removed	formula
+ASSERT	0	0	(!(g_0)) || (g_1)
+GUARANTEE	0	0	G((r_0) -> (F(g_0)))
+GUARANTEE	1	0	G((r_1) -> (F(g_1)))
+GUARANTEE	2	0	G(((!(r_0)) && (X((r_1) -> (!(r_0))))) -> (F((g_0) <-> (g_1))))
