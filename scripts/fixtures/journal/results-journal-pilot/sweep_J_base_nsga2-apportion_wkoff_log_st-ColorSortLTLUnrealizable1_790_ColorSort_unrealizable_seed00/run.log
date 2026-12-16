@@ -1,0 +1,9 @@
+warning: the input specification fails the not-well-separated check.
+  It cannot be written as a repair of itself, so a repair of this run
+  is a descendant that fixes the property as well as the unrealizability.
+Seed: 0
+gen: 1/100  time: 4.78s  best: 0.944  real: 0
+gen: 2/100  time: 66.26s  best: 0.944  real: 0
+Implication filter: 100%  0.00s  (0 cmp, 0 skip, 0 dup, 0 equiv, 0 timeout, 0 refuted, 0 by model)
+Realizable specifications: 0 (0 maximal)
+Done in 74.01s
