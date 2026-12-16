@@ -52,6 +52,51 @@ def test_synsim():
           "lift scores an absent side 0")
 
 
+def sat(cube, v, aps):
+    pos, neg = cube
+    return all(not (pos & sim._bit(a)) or v[i] for i, a in enumerate(aps)) and \
+        all(not (neg & sim._bit(a)) or not v[i] for i, a in enumerate(aps))
+
+
+def test_letters():
+    # Brute force over every assignment, against the Shannon expansion.
+    import itertools
+    import random
+    rnd = random.Random(0)
+    for _ in range(500):
+        n = rnd.randint(1, 9)
+        aps = [f"p{i}" for i in range(n)]
+        label = " | ".join(
+            "&".join(("" if rnd.random() < .5 else "!") + str(rnd.randrange(n))
+                     for _ in range(rnd.randint(1, n)))
+            for _ in range(rnd.randint(1, 5)))
+        cubes = sim._cubes(label, aps)
+        want = sum(
+            any(sat(c, v, aps) for c in cubes)
+            for v in itertools.product((False, True), repeat=n))
+        brute = sum(1 for v in itertools.product((False, True), repeat=n)
+                    if any(all(v[int(lit.lstrip("!"))] != lit.startswith("!")
+                               for lit in cube.split("&"))
+                           for cube in label.split(" | ")))
+        check(want == brute == sim._letters(cubes, n),
+              f"_letters {label} over {n}")
+        other = " | ".join(
+            "&".join(("" if rnd.random() < .5 else "!") + str(rnd.randrange(n))
+                     for _ in range(rnd.randint(1, n)))
+            for _ in range(rnd.randint(1, 5)))
+        both = sim._cubes(other, aps)
+        want = sum(
+            any(sat(c, v, aps) for c in cubes)
+            and any(sat(c, v, aps) for c in both)
+            for v in itertools.product((False, True), repeat=n))
+        check(sim._letters(cubes, n, both) == want,
+              f"_letters of {label} and {other} over {n}")
+    check(sim._letters(sim._cubes("t", []), 3) == 8, "_letters of t")
+    check(sim._letters(sim._cubes("0&!0", ["a"]), 1) == 0, "_letters of 0&!0")
+    check(sim._letters(sim._cubes("0 | 1", ["a", "b"]), 30) == 3 << 28,
+          "_letters of a wide alphabet")
+
+
 def test_sidecars(tmp):
     check(closeness.to_spot("G(Fa -> X1)") == 'G("Fa" -> "X1")',
           f"to_spot quotes signals {closeness.to_spot('G(Fa -> X1)')}")
@@ -126,6 +171,18 @@ def test_semantic(tmp):
     check(sim.count(g1, frozenset({"r1", "g1"}), 20) == 3 ** 20, "count G_1")
     check(round(sim.semsim(g1, g1x), 3) == 0.926, "semsim G_1, G^X_1")
     check(sim.semsim("false", "a & !a") == 1.0, "semsim of two empty counts")
+    # The product of the two automata counts what ltlf2dfa's automaton of the
+    # conjunction counts, over the pair's atoms and over a wider alphabet.
+    for phi, psi in [(g1, g1x), ("G a", "F b"), ("a U b", "G(a -> X b)"),
+                     ("F(a & X a)", "G(b W a)"), ("X X a", "!a & X b"),
+                     ("G a", "G !a"), ("true", "F a")]:
+        for sigma in (sim.atoms(phi) | sim.atoms(psi),
+                      sim.atoms(phi) | sim.atoms(psi) | {"z"}):
+            for k in (1, 2, 7, 20):
+                want = sim.count(f"({phi}) & ({psi})", frozenset(sigma), k)
+                got = sim.count_and(phi, psi, frozenset(sigma), k)
+                check(want == got, f"count_and {phi}, {psi}, k={k}: "
+                      f"{got} against {want}")
     # Regression: gen01_0001's GUARANTEE 2 against the original's scored
     # 1.015 when count read a Buchi automaton by ltl2tgba -B -D, whose
     # length-k count is not monotone under conjunction (9.95e24 for the
@@ -136,6 +193,18 @@ def test_semantic(tmp):
            '(F((("g_0") && (!("g_1"))) && (!("g_1")))))')
     s = sim.semsim(orig, rep)
     check(0 <= s <= 1, f"semsim of gen01_0001 GUARANTEE 2 in [0, 1]: {s}")
+    # A translation that runs out is remembered: the second count of the
+    # formula fails at once, without running ltlf2dfa.
+    sim.TIMEOUT = 1e-9
+    slow = "G(a -> X(b U (c & X d)))"
+    for attempt in ("first", "second"):
+        try:
+            sim.count(slow, frozenset("abcd"), 5)
+            check(False, f"{attempt} count under a 1 ns limit returned")
+        except sim.subprocess.TimeoutExpired:
+            pass
+    check(slow in sim._TIMED_OUT, "the timed-out formula is remembered")
+    sim.TIMEOUT = None
     # The phase names an output directory no earlier phase made.
     out = tmp / "analysis" / "closeness" / "full.csv"
     rc = closeness.main([str(out), str(FULL), "--jobs", "2"])
@@ -153,6 +222,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         test_synsim()
+        test_letters()
         test_sidecars(tmp)
         test_tables(tmp)
         test_semantic(tmp)
