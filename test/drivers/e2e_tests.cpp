@@ -2070,6 +2070,48 @@ TEST_IN("driver_compare", test_compare_rejects_bad_arguments) {
            "compare: the refusal says which extension it wanted");
 }
 
+TEST_IN("driver_maximal", test_maximal_settled_and_no_quotient) {
+    const TempDir dir("e2e_maximal_settled");
+    const std::filesystem::path specs = dir.path() / "specs";
+    const std::filesystem::path original = specs / "original.tlsf";
+    const std::filesystem::path weaker = specs / "weaker.tlsf";
+    write_text(original, k_unrealizable);
+    write_text(weaker, k_realizable);
+
+    // A settled survivor still dominates a new file, and the survivor is
+    // listed as a member with no class when the quotient is skipped.
+    const DriverRun grown = run_driver(
+        "maximal",
+        {weaker.string(), "--settled", original.string(), "--no-quotient"});
+    expect(grown.m_exit_code == 0, "maximal --settled: exits zero");
+    expect(contains(grown.m_output, "files      2") &&
+               contains(grown.m_output, "maximal    1"),
+           "maximal --settled: a new file is checked against the settled one");
+    expect(contains(grown.m_output, "member  ") &&
+               contains(grown.m_output, "original.tlsf") &&
+               !contains(grown.m_output, "classes"),
+           "maximal --no-quotient: survivors are listed with no class");
+
+    // No pair of settled files is asked: told the pair is an antichain, the
+    // sweep keeps both even though one implies the other. That is the
+    // contract a caller relies on to skip the pairs it has already decided.
+    const DriverRun trusted =
+        run_driver("maximal", {"--settled", original.string(), "--settled",
+                               weaker.string(), "--no-quotient"});
+    expect(
+        trusted.m_exit_code == 0 && contains(trusted.m_output, "maximal    2"),
+        "maximal --settled: no pair of settled files is asked");
+
+    // A file passed both ways is read once, as settled.
+    const DriverRun twice =
+        run_driver("maximal", {specs.string(), "--settled", original.string()});
+    expect(contains(twice.m_output, "files      2") &&
+               contains(twice.m_output, "maximal    1") &&
+               contains(twice.m_output, "classes    1"),
+           "maximal --settled: a settled file in a directory is not read "
+           "twice");
+}
+
 TEST_IN("driver_maximal", test_maximal_reports_unparsed_and_equivalent) {
     const TempDir dir("e2e_maximal_mixed");
     const std::filesystem::path specs = dir.path() / "specs";

@@ -74,9 +74,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 for path in repairs_dir.glob("*.json")
                 if path.name != "run.json"}
 
-    def fake_maximal(files, jobs, timeout_s):
-        calls["maximal"].append(list(files))
-        return {path.name for path in files}
+    def fake_maximal(settled, files, jobs, timeout_s):
+        calls["maximal"].append((list(settled), list(files)))
+        return {path.name for path in settled + files}
 
     S.compare_relations = fake_compare
     S.maximal_over = fake_maximal
@@ -99,13 +99,21 @@ with tempfile.TemporaryDirectory() as tmp:
           "the climbed repair reaches the maximal set")
     check(calls["compare"], [climb_run / "accumulated", climb_run],
           "compare reads the accumulated files and then the repairs")
-    check(calls["maximal"][-1][-1], climb_run / "repair_1.json",
+    check(calls["maximal"][-1][1][-1], climb_run / "repair_1.json",
           "maximal reads the climbed repair from the run directory")
+    check([p.name for p in calls["maximal"][-1][0]],
+          sorted({p.name for s, f in calls["maximal"][:-1] for p in s + f}),
+          "the last cut settles every earlier survivor, by name")
+    check(bool(S.MAXIMAL_SURVIVOR_LINE.match("member  a/repair_3.json")) and
+          bool(S.MAXIMAL_SURVIVOR_LINE.match(
+              "class 2  a/repair_3.json  (+1 identical)")), True,
+          "a survivor line parses with or without a class")
 
     # --out-dir writes one CSV per run and skips a run already written.
     out_dir = root / "curves"
     batch = Namespace(**vars(args), run_dir=[climb_run, plain_run],
-                      out_dir=out_dir, summary=False, deadline_s=0)
+                      out_dir=out_dir, summary=False, deadline_s=0,
+                      parallel_runs=1)
     check(S.score_into(batch), 0, "--out-dir scores every run")
     check(sorted(p.name for p in out_dir.iterdir()),
           sorted(f"{r.name}.csv" for r in (climb_run, plain_run)),
@@ -113,5 +121,15 @@ with tempfile.TemporaryDirectory() as tmp:
     before = len(calls["compare"])
     S.score_into(batch)
     check(len(calls["compare"]), before, "and a second pass scores nothing")
+
+    # Scoring runs side by side writes the same files as one at a time.
+    side_dir = root / "curves-parallel"
+    side = Namespace(**{**vars(batch), "out_dir": side_dir,
+                        "parallel_runs": 2})
+    check(S.score_into(side), 0, "--parallel-runs scores every run")
+    for run in (climb_run, plain_run):
+        name = f"{run.name}.csv"
+        check((side_dir / name).read_text(), (out_dir / name).read_text(),
+              f"{name}: the same rows side by side as one at a time")
 
 print("ok: score_curves reads climbed repairs")
