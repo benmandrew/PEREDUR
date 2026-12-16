@@ -548,7 +548,7 @@ void CounterexamplePool::satisfiable(const std::string& counterexample,
     }
 }
 
-std::size_t CounterexamplePool::n_words() const {
+std::size_t CounterexamplePool::word_count() const {
     const std::shared_lock lock(m_words_mutex);
     return m_words.size();
 }
@@ -578,7 +578,7 @@ void CounterexamplePool::extend(BitFormula& formula, std::size_t n_words) {
 }
 
 bool CounterexamplePool::refutes(std::size_t lhs, std::size_t rhs) {
-    const std::size_t n_kept = n_words();
+    const std::size_t n_kept = word_count();
     if (n_kept == 0 || m_slots.empty()) {
         return false;
     }

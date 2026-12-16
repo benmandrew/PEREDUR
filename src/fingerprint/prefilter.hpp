@@ -177,7 +177,7 @@ class CounterexamplePool final : public CounterexampleSink {
     struct BitFormula;
 
     void index(const std::vector<std::vector<std::string>>& bit_formulas);
-    std::size_t n_words() const;
+    std::size_t word_count() const;
     void extend(BitFormula& formula, std::size_t n_words);
 
     std::vector<std::string> m_signals;

@@ -388,10 +388,10 @@ TEST(test_tlsf_model_words_refute_only_non_implications) {
 // sides, but the sections separate on words where p fails, and the Pair
 // order, which asks each section on its own, holds in neither direction.
 TEST(test_tlsf_pair_bits_separate_sections) {
-    const std::string frame = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const std::string header = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
     const std::vector<tlsf::Specification> specs{
-        parse_main(frame + "  ASSERT { p; }\n  GUARANTEE { q; }\n", "Mealy"),
-        parse_main(frame + "  GUARANTEE { q; G p; }\n", "Mealy"),
+        parse_main(header + "  ASSERT { p; }\n  GUARANTEE { q; }\n", "Mealy"),
+        parse_main(header + "  GUARANTEE { q; G p; }\n", "Mealy"),
     };
     const std::vector<PackedFingerprint> prints =
         prefilter::fingerprints_of(specs, ImplicationOrder::Pair);
@@ -415,9 +415,9 @@ TEST(test_tlsf_pair_bits_separate_sections) {
 // Every failed implication's own counterexample word refutes that pair once
 // the pool holds it, and no word refutes an implication that holds.
 TEST(test_counterexample_words_refute_only_non_implications) {
-    const std::string frame = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
-    const auto spec_with = [&frame](const std::string& guarantees) {
-        return parse_main(frame + "  GUARANTEE {\n" + guarantees + "  }\n",
+    const std::string header = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const auto spec_with = [&header](const std::string& guarantees) {
+        return parse_main(header + "  GUARANTEE {\n" + guarantees + "  }\n",
                           "Mealy");
     };
     const std::vector<tlsf::Specification> specs{
