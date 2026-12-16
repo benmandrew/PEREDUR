@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lifted syntactic and semantic similarity of each returned repair to its original.
 
-usage: closeness.py OUT.csv RUN_DIR... [--keep FILE] [--jobs N]
+usage: closeness.py OUT.csv RUN_DIR... [--keep FILE] [--jobs N] [--timeout S]
 
 An argument @FILE stands for the arguments FILE lists, one a line, so a
 campaign phase can pass thousands of run directories.
@@ -22,6 +22,10 @@ original does not have is a new slot, and a removed or missing one is empty.
 AuRUS's crossover can leave two formulae descended from one slot, and its
 sidecar then lists both under that slot: the slot is scored by whichever is
 closer to the original, under each measure separately.
+
+--timeout bounds each ltlf2dfa translation. A repair whose count needs a
+formula that ran out is written with error TimeoutExpired and no scores, as
+a Spot failure is, and closeness_tables.py counts it in \\CloseErrors.
 """
 from __future__ import annotations
 
@@ -92,6 +96,10 @@ def score(job):
         return [tool, run, name, len(ps), "", "", type(exc).__name__]
 
 
+def set_timeout(seconds):
+    sim.TIMEOUT = seconds
+
+
 def jobs_for(run: Path, keep: set[str] | None):
     original = run / "original.slots.tsv"
     if not original.exists():
@@ -117,11 +125,16 @@ def main(argv=None):
     ap.add_argument("runs", nargs="+", type=Path)
     ap.add_argument("--keep", type=Path)
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
+    ap.add_argument("--timeout", type=float,
+                    help="seconds per ltlf2dfa translation; a repair with a "
+                    "formula that runs out is reported with error "
+                    "TimeoutExpired (default: no limit)")
     a = ap.parse_args(argv)
     keep = set(a.keep.read_text().split()) if a.keep else None
     jobs = [j for run in a.runs for j in jobs_for(run, keep)]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w", newline="") as f, ProcessPoolExecutor(a.jobs) as pool:
+    with open(a.out, "w", newline="") as f, ProcessPoolExecutor(
+            a.jobs, initializer=set_timeout, initargs=(a.timeout,)) as pool:
         w = csv.writer(f)
         w.writerow(["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"])
         for row in pool.map(score, jobs, chunksize=8):
