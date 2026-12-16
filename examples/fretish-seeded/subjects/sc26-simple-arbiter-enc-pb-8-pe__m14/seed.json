@@ -1,0 +1,15 @@
+{
+  "base": "sc26-simple-arbiter-enc-pb-8-pe",
+  "cluster": "simple_arbiter_log",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1]",
+  "edits": "bound-eventually,widen-condition",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"((((true) & (!(request_2))) & (!(request_1))) & (!(request_0)))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"((((true) & (!(request_2))) & (!(request_1))) & (request_0))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant_0)\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"((((true) & (!(request_2))) & (!(request_1))) & (!(request_0)))\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"((true) & (!(request_1))) & (request_0)\", \"condition-type\": \"continual\", \"response\": \"((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant_0)\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/simple-arbiter-enc-pb-8-pe/spec.json",
+  "stratum": "trivial",
+  "p1": 0.0106,
+  "p2": 0.0062
+}

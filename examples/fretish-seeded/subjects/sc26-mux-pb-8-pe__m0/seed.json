@@ -1,0 +1,15 @@
+{
+  "base": "sc26-mux-pb-8-pe",
+  "cluster": "mux",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1] ;; guarantee[5]",
+  "edits": "widen-condition,widen-condition,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"(((true) & (!(select_2))) & (!(select_1))) & (!(select))\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"(((true) & (!(select_2))) & (!(select_1))) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_1)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"(((true) & (select_2)) & (!(select_1))) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_5)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"((!(select_2)) & (!(select_1))) & (!(select))\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"((true) & (!(select_1))) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_1)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"(((true) & (select_2)) & (select_1)) & (select)\", \"condition-type\": \"continual\", \"response\": \"(out) <-> (in_5)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/mux-pb-8-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-onecounterinrangea3",
+  "cluster": "tsl_paper/onecounter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[3]",
+  "edits": "swap-signal,conjoin-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((counter_dec_counter) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"in_range_counter\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((counter_dec_counter) & (!((counter_dec_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_range_counter) & (counter_inc_counter)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/onecounterinrangea3/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

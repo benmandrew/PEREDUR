@@ -1,0 +1,78 @@
+spec,class,verdict,detail
+alarm-88c5c1c3,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+allheating-d6376bf9,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+amba-decomposed-encode-pb-10-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+amba-decomposed-tburst4,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+automata,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+button,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+checkalarmbroken1-1a2942e3,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+checkwarnlightbroken1-70523fbe,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+cockpitboard-efe2feaf,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+coffee-d6376bf9,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+coffemachine-974f4a68,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+collector-v2-pb-7-pe,unrepresentable,,No weakenable guarantee; unrepresentable.json.
+collector-v3-pb-3-pe,unrepresentable,,No weakenable guarantee; unrepresentable.json.
+core-solved-974f4a68,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+door-2d1010f8,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+door-locking-problem-d6c5ac79,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+enemeymodule,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+escalatorcountinginit,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+escalatorsmart,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+example1-d6376bf9,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+felixspecfixed-2418b67e,unverified,,Equivalent only by parts (parts.json); unverified.json.
+felixspecfixed4-3916ec59,unverified,,Equivalent only by parts (parts.json); unverified.json.
+gamemodule,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+generalized-buffer-pb-2-pe,unrepresentable,,No weakenable guarantee; unrepresentable.json.
+heating-b209ff21,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+kitchentimerv10,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+kitchentimerv5,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+lazy-shades-problem-d6376bf9,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+lights-9cac58d3,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+lights3-6bea956e,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+lilydemo16,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+lilydemo22,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+load-balancer-pb-3-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+load-balancer-pb-5-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+load-balancer-unreal2-pb-2-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+ltl2dpa01,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+ltl2dpa06,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+moddifiedledmatrix5x,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+morning2min-6cbc6174,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+morningmin-d6c5ac79,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+musicappfeedback,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+musicappsimple,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+mux-pb-12-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+mux-pb-8-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+onecounter,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+onecounterinrangea3,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+plugcontroller-fa4d4ce3,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+prioritized-arbiter-enc-pb-8-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+prioritized-arbiter-pb-1-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+prioritized-arbiter-pb-7-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+radarboard,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+regmanager,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+round-robin-arbiter-pb-2-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+round-robin-arbiter-pb-3-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+sensorinit,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+sensorpart,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+shades-6479ef9a,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+shift-pb-10-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+shift-pb-8-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+simple-arbiter-enc-pb-8-pe,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+sliderdelayed,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+sliderscored,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+spireadmanag,equivalent-after-lift,unrealizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+spireadsdi,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+test2-f2774e0b,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+test3-efe2feaf,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+timer-a50cadd7,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+tmp-13cfc6f2,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+torcssimple,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+torcssteeringsmart,equivalent,realizable,Lowering equivalent to the source (black or ltlfilt at 300 s).
+twocounters3,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+twocountersrefinedrefined,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+warnlight-2d1010f8,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+window2-6479ef9a,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+windowmin-a5f99bc6,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+zoo0,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).
+zoo5,equivalent-after-lift,realizable,Each part of the g0 & (assume -> g1) split in lift.json equivalent to its counterpart (black or ltlfilt at 300 s).

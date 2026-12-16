@@ -1,0 +1,15 @@
+{
+  "base": "sc26-twocountersrefinedrefined",
+  "cluster": "tsl_paper/twocounters",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; assumption[3]",
+  "edits": "swap-signal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((selected_selected) & (!(selected_toggle_selected))) <-> ((selected_toggle_selected) & (!(selected_selected))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"!((first_selected) & (selected_selected))\", \"condition-type\": \"continual\", \"response\": \"!(first_selected)\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((selected_selected) & (!(selected_toggle_selected))) <-> ((second_counter_increment_second_counter) & (!(selected_selected))))\", \"timing\": {\"type\": \"Immediately\"}} ;; (dropped)",
+  "base_path": "examples/syntcomp-real-fret/twocountersrefinedrefined/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

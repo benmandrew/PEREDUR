@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Estimate the trivial-reversion probability of each subject of a TLSF, PSP or
-Spectra seeded corpus.
+"""Estimate the trivial-reversion probability of each subject of a TLSF,
+FRETISH, PSP or Spectra seeded corpus.
 
 For a mutant O with base B, ``sample-mutants`` draws chains of one and two
 undirected mutations from O with the search's own operator (the config's
@@ -109,7 +109,7 @@ def realizable(tools: Tools, paths: list[Path], budget: Budget,
 def spec_extension(subject: Path) -> str:
     """The extension of @p subject's spec and base. A Spectra subject's
     samples are TLSF, and compare reads both, so only the inputs differ."""
-    for ext in (".tlsf", ".spectra"):
+    for ext in (".tlsf", ".spectra", ".json"):
         if (subject / f"spec{ext}").is_file():
             return ext
     return ".psp"

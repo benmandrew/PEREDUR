@@ -1,0 +1,15 @@
+{
+  "base": "sc26-mux-pb-8-pe",
+  "cluster": "mux",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[2]",
+  "edits": "swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((((true) & (select_2)) & (!(select_1))) & (select)) -> ((out) <-> (in_5))) holds. ;; Globally, it is always the case that (((((true) & (!(select_2))) & (select_1)) & (!(select))) -> ((out) <-> (in_2))) holds.",
+  "after": "Globally, it is always the case that (((((true) & (select_2)) & (!(in_2))) & (select)) -> ((out) <-> (in_5))) holds. ;; Globally, it is always the case that (((((true) & (select_2)) & (select_1)) & (!(select))) -> ((out) <-> (in_2))) holds.",
+  "base_path": "examples/syntcomp-real-psp/mux-pb-8-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

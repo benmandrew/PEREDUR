@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test3-efe2feaf",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[5]",
+  "edits": "flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!((a_c_4) & (b_c_4))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((in_5) | (in4)) <-> (e_fun_p1db_in3)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!((a_c_4) & (!(b_c_4)))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((!(in_5)) | (in4)) <-> (e_fun_p1db_in3)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/test3-efe2feaf/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

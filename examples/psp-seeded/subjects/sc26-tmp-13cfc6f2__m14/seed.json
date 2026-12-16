@@ -1,0 +1,15 @@
+{
+  "base": "sc26-tmp-13cfc6f2",
+  "cluster": "tsl_smart_home_jarvis/tmp",
+  "source": "syntcomp2026",
+  "slots": "assumption[4] ;; guarantee[2] ;; guarantee[1]",
+  "edits": "drop-assumption,pattern-swap,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!((is_on_light_input) & (is_off_light_input))) holds. ;; Globally, it is always the case that if env_outside_is_bright holds, then (!(is_on_light_input)) eventually holds. ;; Globally, it is always the case that (!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (!(shutter_ctrl_do_stop))))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl)))))) holds.",
+  "after": "(dropped) ;; Globally, it is always the case that if env_outside_is_bright holds, then (!(is_on_light_input)) previously held. ;; Globally, it is always the case that ((!(((!(((shutter_ctrl_do_open) & (!(shutter_ctrl_shutter_ctrl))) <-> ((shutter_ctrl_shutter_ctrl) & (!(shutter_ctrl_do_open))))) & (!((shutter_ctrl_do_stop) | (shutter_ctrl_do_close)))) <-> ((!(((shutter_ctrl_do_stop) & (!(shutter_ctrl_do_close))) <-> ((shutter_ctrl_do_close) & (!(shutter_ctrl_do_stop))))) & (!((shutter_ctrl_do_open) | (shutter_ctrl_shutter_ctrl)))))) & (!(light_ctrl_do_turn_on))) holds.",
+  "base_path": "examples/syntcomp-real-psp/tmp-13cfc6f2/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

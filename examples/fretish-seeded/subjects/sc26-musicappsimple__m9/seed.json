@@ -1,0 +1,15 @@
+{
+  "base": "sc26-musicappsimple",
+  "cluster": "tsl_paper/musicapp",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(pause_button_sys) -> (ctrl_pause_mp)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(leave_app_sys) -> (ctrl_pause_mp)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(leave_app_sys) -> (ctrl_pause_mp)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(resume_app_sys) -> (ctrl_pause_mp)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/musicappsimple/spec.json",
+  "stratum": "headline",
+  "p1": 0.0006,
+  "p2": 0.0
+}

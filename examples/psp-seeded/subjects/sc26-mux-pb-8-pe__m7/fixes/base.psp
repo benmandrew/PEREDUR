@@ -1,0 +1,53 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (!(select_1))) & (!(select))) -> ((out) <-> (in))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (!(select_1))) & (select)) -> ((out) <-> (in_1))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (select_1)) & (!(select))) -> ((out) <-> (in_2))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (!(select_2))) & (select_1)) & (select)) -> ((out) <-> (in_3))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (!(select_1))) & (!(select))) -> ((out) <-> (in_4))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (!(select_1))) & (select)) -> ((out) <-> (in_5))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (select_1)) & (!(select))) -> ((out) <-> (in_6))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((((true) & (select_2)) & (select_1)) & (select)) -> ((out) <-> (in_7))"
+    }
+  ],
+  "in_atoms": [
+    "in",
+    "in_1",
+    "in_2",
+    "in_3",
+    "in_4",
+    "in_5",
+    "in_6",
+    "in_7",
+    "select",
+    "select_1",
+    "select_2"
+  ],
+  "out_atoms": [
+    "out"
+  ]
+}

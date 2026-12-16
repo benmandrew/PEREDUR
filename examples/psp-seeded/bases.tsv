@@ -1,0 +1,56 @@
+# The realisable bases of the PSP seeded corpus, one per line: id, path from
+# the repository root, cluster and source. The bases are the checked PSP
+# translations in examples/syntcomp-real-psp (class equivalent or
+# equivalent-after-lift in its checks.csv) of the SYNTCOMP 2026 v2 bases chosen
+# for translation, found REALIZABLE within 10 s, and with 3 to 20 guarantees
+# that are neither fixed nor unweakenable. The id, cluster and source are those
+# of the TLSF base the translation is of (examples/tlsf-seeded/bases.tsv).
+# scripts/import_translated_bases.py writes this file.
+id	path	cluster	source
+sc26-allheating-d6376bf9	examples/syntcomp-real-psp/allheating-d6376bf9/spec.psp	tsl_smart_home_jarvis/heating	syntcomp2026
+sc26-automata	examples/syntcomp-real-psp/automata/spec.psp	tsl_paper/automata	syntcomp2026
+sc26-button	examples/syntcomp-real-psp/button/spec.psp	tsl_paper/button	syntcomp2026
+sc26-cockpitboard-efe2feaf	examples/syntcomp-real-psp/cockpitboard-efe2feaf/spec.psp	tsl_smart_home_jarvis/cockpitboard	syntcomp2026
+sc26-core-solved-974f4a68	examples/syntcomp-real-psp/core-solved-974f4a68/spec.psp	tsl_smart_home_jarvis/core	syntcomp2026
+sc26-enemeymodule	examples/syntcomp-real-psp/enemeymodule/spec.psp	tsl_paper/enemeymodule	syntcomp2026
+sc26-escalatorsmart	examples/syntcomp-real-psp/escalatorsmart/spec.psp	tsl_paper/escalator	syntcomp2026
+sc26-example1-d6376bf9	examples/syntcomp-real-psp/example1-d6376bf9/spec.psp	tsl_smart_home_jarvis/example1	syntcomp2026
+sc26-gamemodule	examples/syntcomp-real-psp/gamemodule/spec.psp	tsl_paper/game	syntcomp2026
+sc26-kitchentimerv10	examples/syntcomp-real-psp/kitchentimerv10/spec.psp	tsl_paper/kitchentimer	syntcomp2026
+sc26-lilydemo16	examples/syntcomp-real-psp/lilydemo16/spec.psp	lily	syntcomp2026
+sc26-load-balancer-pb-3-pe	examples/syntcomp-real-psp/load-balancer-pb-3-pe/spec.psp	load_balancer	syntcomp2026
+sc26-load-balancer-pb-5-pe	examples/syntcomp-real-psp/load-balancer-pb-5-pe/spec.psp	load_balancer	syntcomp2026
+sc26-moddifiedledmatrix5x	examples/syntcomp-real-psp/moddifiedledmatrix5x/spec.psp	tsl_paper/ledmatrix	syntcomp2026
+sc26-morningmin-d6c5ac79	examples/syntcomp-real-psp/morningmin-d6c5ac79/spec.psp	tsl_smart_home_jarvis/morning	syntcomp2026
+sc26-musicappfeedback	examples/syntcomp-real-psp/musicappfeedback/spec.psp	tsl_paper/musicapp	syntcomp2026
+sc26-musicappsimple	examples/syntcomp-real-psp/musicappsimple/spec.psp	tsl_paper/musicapp	syntcomp2026
+sc26-mux-pb-12-pe	examples/syntcomp-real-psp/mux-pb-12-pe/spec.psp	mux	syntcomp2026
+sc26-mux-pb-8-pe	examples/syntcomp-real-psp/mux-pb-8-pe/spec.psp	mux	syntcomp2026
+sc26-onecounter	examples/syntcomp-real-psp/onecounter/spec.psp	tsl_paper/onecounter	syntcomp2026
+sc26-onecounterinrangea3	examples/syntcomp-real-psp/onecounterinrangea3/spec.psp	tsl_paper/onecounter	syntcomp2026
+sc26-prioritized-arbiter-enc-pb-8-pe	examples/syntcomp-real-psp/prioritized-arbiter-enc-pb-8-pe/spec.psp	prioritized_arbiter_log	syntcomp2026
+sc26-prioritized-arbiter-pb-7-pe	examples/syntcomp-real-psp/prioritized-arbiter-pb-7-pe/spec.psp	prioritized_arbiter	syntcomp2026
+sc26-radarboard	examples/syntcomp-real-psp/radarboard/spec.psp	tsl_paper/radarboard	syntcomp2026
+sc26-regmanager	examples/syntcomp-real-psp/regmanager/spec.psp	tsl_paper/regmanager	syntcomp2026
+sc26-round-robin-arbiter-pb-2-pe	examples/syntcomp-real-psp/round-robin-arbiter-pb-2-pe/spec.psp	round_robin_arbiter	syntcomp2026
+sc26-round-robin-arbiter-pb-3-pe	examples/syntcomp-real-psp/round-robin-arbiter-pb-3-pe/spec.psp	round_robin_arbiter	syntcomp2026
+sc26-sensorinit	examples/syntcomp-real-psp/sensorinit/spec.psp	tsl_paper/sensor	syntcomp2026
+sc26-sensorpart	examples/syntcomp-real-psp/sensorpart/spec.psp	tsl_paper/sensor	syntcomp2026
+sc26-shift-pb-10-pe	examples/syntcomp-real-psp/shift-pb-10-pe/spec.psp	shift	syntcomp2026
+sc26-shift-pb-8-pe	examples/syntcomp-real-psp/shift-pb-8-pe/spec.psp	shift	syntcomp2026
+sc26-simple-arbiter-enc-pb-8-pe	examples/syntcomp-real-psp/simple-arbiter-enc-pb-8-pe/spec.psp	simple_arbiter_log	syntcomp2026
+sc26-sliderdelayed	examples/syntcomp-real-psp/sliderdelayed/spec.psp	tsl_paper/slider	syntcomp2026
+sc26-sliderscored	examples/syntcomp-real-psp/sliderscored/spec.psp	tsl_paper/slider	syntcomp2026
+sc26-spireadsdi	examples/syntcomp-real-psp/spireadsdi/spec.psp	tsl_paper/spi	syntcomp2026
+sc26-test2-f2774e0b	examples/syntcomp-real-psp/test2-f2774e0b/spec.psp	tsl_smart_home_jarvis/test	syntcomp2026
+sc26-test3-efe2feaf	examples/syntcomp-real-psp/test3-efe2feaf/spec.psp	tsl_smart_home_jarvis/test	syntcomp2026
+sc26-timer-a50cadd7	examples/syntcomp-real-psp/timer-a50cadd7/spec.psp	tsl_smart_home_jarvis/time	syntcomp2026
+sc26-tmp-13cfc6f2	examples/syntcomp-real-psp/tmp-13cfc6f2/spec.psp	tsl_smart_home_jarvis/tmp	syntcomp2026
+sc26-torcssimple	examples/syntcomp-real-psp/torcssimple/spec.psp	tsl_paper/torcs	syntcomp2026
+sc26-torcssteeringsmart	examples/syntcomp-real-psp/torcssteeringsmart/spec.psp	tsl_paper/torcs	syntcomp2026
+sc26-twocounters3	examples/syntcomp-real-psp/twocounters3/spec.psp	tsl_paper/twocounters	syntcomp2026
+sc26-twocountersrefinedrefined	examples/syntcomp-real-psp/twocountersrefinedrefined/spec.psp	tsl_paper/twocounters	syntcomp2026
+sc26-window2-6479ef9a	examples/syntcomp-real-psp/window2-6479ef9a/spec.psp	tsl_smart_home_jarvis/window	syntcomp2026
+sc26-windowmin-a5f99bc6	examples/syntcomp-real-psp/windowmin-a5f99bc6/spec.psp	tsl_smart_home_jarvis/window	syntcomp2026
+sc26-zoo0	examples/syntcomp-real-psp/zoo0/spec.psp	tsl_paper/zoo	syntcomp2026
+sc26-zoo5	examples/syntcomp-real-psp/zoo5/spec.psp	tsl_paper/zoo	syntcomp2026

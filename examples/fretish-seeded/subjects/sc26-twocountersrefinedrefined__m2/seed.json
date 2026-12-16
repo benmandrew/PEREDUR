@@ -1,0 +1,15 @@
+{
+  "base": "sc26-twocountersrefinedrefined",
+  "cluster": "tsl_paper/twocounters",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[1]",
+  "edits": "conjoin-output,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((first_counter_decrement_first_counter) & (second_counter_decrement_second_counter))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((second_counter_decrement_second_counter) & (!((second_counter_increment_second_counter) | (second_counter_second_counter)))) <-> ((!(((second_counter_increment_second_counter) & (!(second_counter_second_counter))) <-> ((second_counter_second_counter) & (!(second_counter_increment_second_counter))))) & (!(second_counter_decrement_second_counter))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!((first_counter_decrement_first_counter) & (second_counter_decrement_second_counter))) & (!(second_counter_increment_second_counter))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((second_counter_decrement_second_counter) & (!((second_counter_increment_second_counter) | (!(second_counter_second_counter))))) <-> ((!(((second_counter_increment_second_counter) & (!(second_counter_second_counter))) <-> ((second_counter_second_counter) & (!(second_counter_increment_second_counter))))) & (!(second_counter_decrement_second_counter))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/twocountersrefinedrefined/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

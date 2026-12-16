@@ -1,0 +1,7 @@
+Host: the local workstation (20 cores), not a lab host, on 2026-12-14 (UTC), 12 jobs.
+Code: scripts at 89ccdc3c (journal/corpus); binaries (realize, compare, ltl, sample-mutants and the build's Spot) built from 93026b71 with cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release in nix develop. The C++ is the same at both commits.
+Bases: examples/fretish-seeded/bases.tsv, written by scripts/import_translated_bases.py at 546e3753.
+Probe config: python3 scripts/gen_configs.py --sweeps O --schemes nsga2-apportion --weakening off --weights 0.1 0.2 0.7 --termination individuals --max-individuals 1000 --generations 500 --population-size 100 --out-dir <dir> --pin-vintage, which wrote sweep_O_base.toml (md5 3800522ae2d9b0fc9ea42dcb0ac1e4aa).
+Seeding, 19:05:28 to 19:05:40: python3 scripts/seed_corpus.py --lang fretish --out RUN --work WORK --jobs 12, with the defaults: seed 20261214, 15 candidates a base, edit sizes 2,3,4, drawn by scripts/fretish_seeding.py (no sample-mutants).
+Probe, 19:05:47 to 19:29:38: python3 scripts/probe_seeded.py --corpus RUN --config sweep_O_base.toml --budget 3600 --jobs 12 --work PROBEWORK, exit 0, no subject unfinished.
+Selection: python3 scripts/seed_corpus.py --lang fretish --merge RUN --probe RUN/probe.csv, with the defaults: max-reversion 0.01, cap 40, target 120, trivial 10, seed 20261214. It wrote mutants.csv.gz (md5 a2792573b7a27aae20e73647cd3ce0a9), selected.txt (md5 03bd9ec6e787c902f347b8d670e05ea5) and subjects/.

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-gamemodule",
+  "cluster": "tsl_paper/game",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[3]",
+  "edits": "drop-disjunct,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((outpoint_scoreboardpoint) | (outpoint_radarboardpoint)) | (outpoint_cockpitboardpoint)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(outpoint_radarboardpoint) | (outpoint_cockpitboardpoint)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(outpoint_radarboardpoint) | (outpoint_cockpitboardpoint)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(outpoint_radarboardpoint) | (outpoint_outpoint)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/gamemodule/spec.json",
+  "stratum": "headline",
+  "p1": 0.0032,
+  "p2": 0.002
+}

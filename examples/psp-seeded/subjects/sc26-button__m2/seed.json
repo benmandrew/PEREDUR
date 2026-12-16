@@ -1,0 +1,15 @@
+{
+  "base": "sc26-button",
+  "cluster": "tsl_paper/button",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[2] ;; guarantee[1] ;; guarantee[2]",
+  "edits": "narrow-field,flip-literal,narrow-field,flip-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that ((event_click) <-> (count_increment_count)) holds. ;; Globally, it is always the case that pic_render_button_count holds. ;; Globally, it is always the case that (((event_click) <-> (count_increment_count)) & (count_count)) holds. ;; Globally, it is always the case that (!(pic_render_button_count)) holds.",
+  "after": "Globally, it is always the case that (((event_click) <-> (count_increment_count)) & (count_count)) holds. ;; Globally, it is always the case that (!(pic_render_button_count)) holds. ;; Globally, it is always the case that ((((event_click) <-> (count_increment_count)) & (count_count)) & (pic_render_button_count)) holds. ;; Globally, it is always the case that pic_render_button_count holds.",
+  "base_path": "examples/syntcomp-real-psp/button/spec.psp",
+  "stratum": "trivial",
+  "p1": 0.0166,
+  "p2": 0.0112
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-example1-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/example1",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[2]",
+  "edits": "swap-signal,conflict-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((power_intent_power_intent) & (!(power_intent_on))) <-> ((power_intent_on) & (!(power_intent_power_intent))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((system_system) & (!(system_notify_c_m))) <-> ((system_notify_c_m) & (!(system_system))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((maschine_a_intent_stop) & (!(power_intent_on))) <-> ((power_intent_on) & (!(power_intent_power_intent))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((system_system) & (!(system_notify_c_m))) <-> ((system_notify_c_m) & (!(system_system))))) & (!(maschine_a_intent_stop))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/example1-d6376bf9/spec.json",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0004
+}

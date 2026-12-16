@@ -1,0 +1,15 @@
+{
+  "base": "sc26-example1-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/example1",
+  "source": "syntcomp2026",
+  "slots": "assumption[1] ;; guarantee[3] ;; guarantee[0] ;; guarantee[2]",
+  "edits": "drop-assumption,conflict-output,flip-literal,conflict-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"power_failed\", \"condition-type\": \"continual\", \"response\": \"door_failed\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((maschine_a_intent_maschine_a_intent) & (!(maschine_a_intent_stop))) <-> ((maschine_a_intent_stop) & (!(maschine_a_intent_maschine_a_intent))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((c_m_intent_c_m_intent) & (!(c_m_intent_ready))) <-> ((c_m_intent_ready) & (!(c_m_intent_c_m_intent))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((system_system) & (!(system_notify_c_m))) <-> ((system_notify_c_m) & (!(system_system))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "(dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((maschine_a_intent_maschine_a_intent) & (!(maschine_a_intent_stop))) <-> ((maschine_a_intent_stop) & (!(maschine_a_intent_maschine_a_intent))))) & (!(maschine_a_intent_stop))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(c_m_intent_c_m_intent)) & (!(c_m_intent_ready))) <-> ((c_m_intent_ready) & (!(c_m_intent_c_m_intent))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((system_system) & (!(system_notify_c_m))) <-> ((system_notify_c_m) & (!(system_system))))) & (!(maschine_a_intent_stop))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/example1-d6376bf9/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

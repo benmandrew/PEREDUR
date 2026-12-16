@@ -11,6 +11,8 @@ Hand translations into PSP of the 77 realisable specifications from the 2026 Syn
 
 The conjuncts with no PSP pattern form are the fixed entries. PSP has no next-step and no initial pattern, so these include anything that needs `X` or constrains tick 0 alone, as well as a release or until under a temporal operator and a biconditional or disjunction of temporal formulas.
 
+`checks.csv`, written by `scripts/import_translated_bases.py`, gives each directory's class below, read from these files, and for each checked translation the verdict of `realize --timeout 10`. `spireadmanag`, equivalent after lift, is found unrealizable, though its source is realisable, so it is no seeded base. `scripts/build_registry.py` reads the file, and the PSP seeded corpus takes its bases from it.
+
 `scripts/syntcomp_fret_check.py` checked each translation with two solvers, black and `ltlfilt --equivalent-to` (SPOT), at 300 s per query per tool. Neither solver refuted any query, and the two never disagreed. For 35 of the bases both solvers proved every query; for the other 42 a query counted as settled when either solver proved it. Every source falls into one class:
 
 - **Equivalent (37).** The lowering of `spec.psp` (`ltl`), with the atoms renamed by `atoms.json`, is equivalent to the source.

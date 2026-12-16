@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-pb-7-pe",
+  "cluster": "prioritized_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[6] ;; guarantee[11]",
+  "edits": "flip-literal,conflict-output,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((g_m) & (g_6))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((g_m) & (g_5))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"r_3\", \"condition-type\": \"continual\", \"response\": \"g_3\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((!(g_m)) & (g_6))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!((g_m) & (g_5))) & (!(g_6))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"r_3\", \"condition-type\": \"continual\", \"response\": \"g_6\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/prioritized-arbiter-pb-7-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

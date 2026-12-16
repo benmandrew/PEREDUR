@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lights-9cac58d3",
+  "cluster": "tsl_smart_home_jarvis/light",
+  "source": "syntcomp2026",
+  "slots": "assumption[0] ;; guarantee[0] ;; guarantee[1]",
+  "edits": "drop-assumption,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(room_empty) -> (!(switch_toggled))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((room_light_toggle) & (!(room_light_room_light))) <-> ((room_light_room_light) & (!(room_light_toggle))))) & (!((room_light_turn_off) | (room_light_turn_on)))) <-> ((!(((room_light_turn_off) & (!(room_light_turn_on))) <-> ((room_light_turn_on) & (!(room_light_turn_off))))) & (!((room_light_toggle) | (room_light_room_light)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"!(!(room_empty))\", \"condition-type\": \"continual\", \"response\": \"!(room_light_on)\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "after": "(dropped) ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(((room_light_toggle) & (!(room_light_room_light))) <-> ((room_light_room_light) & (!(room_light_toggle))))) & (!((room_light_turn_off) | (!(room_light_turn_on))))) <-> ((!(((room_light_turn_off) & (!(room_light_turn_on))) <-> ((room_light_turn_on) & (!(room_light_turn_off))))) & (!((room_light_toggle) | (room_light_room_light)))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"!(!(room_empty))\", \"condition-type\": \"continual\", \"response\": \"!(room_somebody_enters)\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "base_path": "examples/syntcomp-real-fret/lights-9cac58d3/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

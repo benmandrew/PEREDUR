@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderdelayed",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[6]",
+  "edits": "widen-condition,conflict-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"right_most_pos\", \"condition-type\": \"continual\", \"response\": \"!(pos_add_pos_vel)\", \"timing\": {\"stop\": \"left_most_pos\", \"type\": \"Until\"}} ;; {\"condition\": \"left_most_pos\", \"condition-type\": \"continual\", \"response\": \"!(pos_sub_pos_vel)\", \"timing\": {\"stop\": \"right_most_pos\", \"type\": \"Until\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(pos_add_pos_vel)\", \"timing\": {\"stop\": \"left_most_pos\", \"type\": \"Until\"}} ;; {\"condition\": \"left_most_pos\", \"condition-type\": \"continual\", \"response\": \"(!(pos_sub_pos_vel)) & (!(pos_sub_pos_vel))\", \"timing\": {\"stop\": \"right_most_pos\", \"type\": \"Until\"}}",
+  "base_path": "examples/syntcomp-real-fret/sliderdelayed/spec.json",
+  "stratum": "headline",
+  "p1": 0.0014,
+  "p2": 0.0006
+}

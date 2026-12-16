@@ -1,0 +1,90 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "r_1",
+      "condition-type": "continual",
+      "response": "a_1",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "r1",
+      "condition-type": "continual",
+      "response": "a1",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "r",
+      "condition-type": "continual",
+      "response": "a",
+      "timing": {
+        "type": "Eventually"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((a_1) & (a1))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((a_1) & (a))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "continual",
+      "response": "!((a1) & (a))",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(a_1)",
+      "timing": {
+        "type": "Until",
+        "stop": "r_1"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(a1)",
+      "timing": {
+        "type": "Until",
+        "stop": "r1"
+      }
+    },
+    {
+      "condition": "true",
+      "condition-type": "trigger",
+      "response": "!(a)",
+      "timing": {
+        "type": "Until",
+        "stop": "r"
+      }
+    }
+  ],
+  "in_atoms": [
+    "r",
+    "r1",
+    "r_1"
+  ],
+  "out_atoms": [
+    "a",
+    "a1",
+    "a_1"
+  ]
+}

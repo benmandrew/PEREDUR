@@ -48,7 +48,7 @@ def check(got, want, msg):
 
 def test_spec_extension():
     with tempfile.TemporaryDirectory() as tmp:
-        for ext in (".tlsf", ".spectra", ".psp"):
+        for ext in (".tlsf", ".spectra", ".json", ".psp"):
             subject = Path(tmp) / ext[1:]
             subject.mkdir()
             (subject / f"spec{ext}").write_text("")

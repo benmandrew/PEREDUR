@@ -1,0 +1,15 @@
+{
+  "base": "sc26-enemeymodule",
+  "cluster": "tsl_paper/enemeymodule",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[4] ;; guarantee[1]",
+  "edits": "flip-literal,swap-signal,conjoin-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"color_incolor\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(on_reset) <-> (radius_startradius)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((color_color) & (!(color_incolor))) <-> ((color_incolor) & (!(color_color))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(color_incolor)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(on_reset) <-> (radius_dec_radius)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((color_color) & (!(color_incolor))) <-> ((color_incolor) & (!(color_color))))) & (!(radius_radius))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/enemeymodule/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

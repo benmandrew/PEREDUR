@@ -1,0 +1,15 @@
+{
+  "base": "sc26-musicappsimple",
+  "cluster": "tsl_paper/musicapp",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[0] ;; guarantee[3]",
+  "edits": "narrow-field,swap-signal,swap-signal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that ((ctrl_pause_mp) -> ((leave_app_sys) | (pause_button_sys))) holds. ;; Globally, it is always the case that (!(((ctrl_pause_mp) & (!((ctrl_play_tr_track_pos_mp) | (ctrl_ctrl)))) <-> ((!(((ctrl_play_tr_track_pos_mp) & (!(ctrl_ctrl))) <-> ((ctrl_ctrl) & (!(ctrl_play_tr_track_pos_mp))))) & (!(ctrl_pause_mp))))) holds. ;; Globally, it is always the case that (((ctrl_pause_mp) -> ((leave_app_sys) | (pause_button_sys))) & (!(ctrl_play_tr_track_pos_mp))) holds.",
+  "after": "Globally, it is always the case that (((ctrl_pause_mp) -> ((leave_app_sys) | (pause_button_sys))) & (!(ctrl_play_tr_track_pos_mp))) holds. ;; Globally, it is always the case that (!(((ctrl_pause_mp) & (!((ctrl_play_tr_track_pos_mp) | (ctrl_ctrl)))) <-> ((!(((ctrl_ctrl) & (!(ctrl_ctrl))) <-> ((ctrl_ctrl) & (!(ctrl_play_tr_track_pos_mp))))) & (!(ctrl_pause_mp))))) holds. ;; Globally, it is always the case that (((ctrl_pause_mp) -> ((pause_button_sys) | (pause_button_sys))) & (!(ctrl_play_tr_track_pos_mp))) holds.",
+  "base_path": "examples/syntcomp-real-psp/musicappsimple/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

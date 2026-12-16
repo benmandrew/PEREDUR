@@ -1,0 +1,15 @@
+{
+  "base": "sc26-amba-decomposed-tburst4",
+  "cluster": "amba/amba_decomposed",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[1] ;; guarantee[2]",
+  "edits": "conflict-output,widen-condition,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"ready2\", \"condition-type\": \"continual\", \"response\": \"(!(decide)) -> (ready2)\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"ready2\", \"condition-type\": \"continual\", \"response\": \"(!(decide)) -> ((ready2) & (ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"ready2\", \"condition-type\": \"continual\", \"response\": \"(decide) -> (!(ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "after": "{\"condition\": \"ready2\", \"condition-type\": \"continual\", \"response\": \"(!(decide)) -> ((ready2) & (ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(decide)) -> ((ready2) & (ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"ready2\", \"condition-type\": \"continual\", \"response\": \"(burst4) -> (!(ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "base_path": "examples/syntcomp-real-fret/amba-decomposed-tburst4/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -12,6 +12,8 @@ Hand translations into FRETISH of the 77 realisable specifications from the 2026
 
 The conjuncts with no FRETISH sentence form are the fixed entries: a next-step obligation such as `G(c -> X r)`, a strong until or release under a temporal operator, an `F` whose target is a weak until, an `X F`, a biconditional or disjunction of temporal formulas, or a tick-0-only guarantee.
 
+`checks.csv`, written by `scripts/import_translated_bases.py`, gives each directory's class below, read from these files, and for each checked translation the verdict of `realize --timeout 10`. `spireadmanag`, equivalent after lift, is found unrealizable, though its source is realisable, so it is no seeded base. `scripts/build_registry.py` reads the file, and the FRETISH seeded corpus takes its bases from it.
+
 `scripts/syntcomp_fret_check.py` checked each translation with two solvers, black and `ltlfilt --equivalent-to` (SPOT), at 300 s per query per tool. Neither solver refuted any query, and the two never disagreed. For 35 of the bases both solvers proved every query; for the other 42 a query counted as settled when either solver proved it. Every source falls into one class:
 
 - **Equivalent (39).** The lowering of `spec.json` (`ltl`), with the atoms renamed by `atoms.json`, is equivalent to the source.

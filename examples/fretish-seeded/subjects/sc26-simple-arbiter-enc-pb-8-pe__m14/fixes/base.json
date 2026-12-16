@@ -1,0 +1,83 @@
+{
+ "assumptions": [],
+ "guarantees": [
+  {
+   "condition": "((((true) & (!(request_2))) & (!(request_1))) & (!(request_0)))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (!(grant_0))",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (!(request_2))) & (!(request_1))) & (request_0))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (!(grant_2))) & (!(grant_1))) & (grant_0)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (!(request_2))) & (request_1)) & (!(request_0)))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (!(grant_0))",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (!(request_2))) & (request_1)) & (request_0))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (!(grant_2))) & (grant_1)) & (grant_0)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (request_2)) & (!(request_1))) & (!(request_0)))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (!(grant_0))",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (request_2)) & (!(request_1))) & (request_0))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (grant_2)) & (!(grant_1))) & (grant_0)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (request_2)) & (request_1)) & (!(request_0)))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (!(grant_0))",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "((((true) & (request_2)) & (request_1)) & (request_0))",
+   "condition-type": "continual",
+   "response": "((((true) & (!(grant_3))) & (grant_2)) & (grant_1)) & (grant_0)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "fixed": "G(F((((grant_0) <-> (X(grant_0))) & ((grant_1) <-> (X(grant_1)))) & ((grant_2) <-> (X(grant_2)))))"
+  }
+ ],
+ "in_atoms": [
+  "request_0",
+  "request_1",
+  "request_2"
+ ],
+ "out_atoms": [
+  "grant_0",
+  "grant_1",
+  "grant_2",
+  "grant_3"
+ ]
+}

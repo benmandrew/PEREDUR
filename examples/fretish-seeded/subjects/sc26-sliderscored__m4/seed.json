@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderscored",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[5] ;; guarantee[1] ;; guarantee[9]",
+  "edits": "conjoin-output,flip-literal,conflict-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"(!(left_most_pos)) & (!(right_most_pos))\", \"condition-type\": \"continual\", \"response\": \"(pos_sub_pos_vel) | (pos_add_pos_vel)\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((score_zero) & (!((score_add_score_one) | (score_score)))) <-> ((!(((score_add_score_one) & (!(score_score))) <-> ((score_score) & (!(score_add_score_one))))) & (!(score_zero))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((!(center_pos)) & (clicked_button)) <-> ((score_zero) & (vel_one))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"(!(left_most_pos)) & (!(right_most_pos))\", \"condition-type\": \"continual\", \"response\": \"((pos_sub_pos_vel) | (pos_add_pos_vel)) & (score_score)\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((score_zero) & (!((score_add_score_one) | (score_score)))) <-> ((!(((score_add_score_one) & (score_score)) <-> ((score_score) & (!(score_add_score_one))))) & (!(score_zero))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(center_pos)) & (clicked_button)) <-> ((score_zero) & (vel_one))) & (pos_add_pos_vel)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/sliderscored/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

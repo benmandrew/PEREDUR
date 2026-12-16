@@ -1,0 +1,78 @@
+{
+  "assumptions": [
+    {
+      "fixed": "G((pos_add_pos_vel) -> (X(!(left_most_pos))))"
+    },
+    {
+      "fixed": "G((pos_sub_pos_vel) -> (X(!(right_most_pos))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((score_zero) & (!((score_add_score_one) | (score_score)))) <-> ((!(((score_add_score_one) & (!(score_score))) <-> ((score_score) & (!(score_add_score_one))))) & (!(score_zero))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((vel_one) & (!((vel_add_vel_one) | (vel_vel)))) <-> ((!(((vel_add_vel_one) & (!(vel_vel))) <-> ((vel_vel) & (!(vel_add_vel_one))))) & (!(vel_one))))",
+      "scope": "globally"
+    },
+    {
+      "p": "left_most_pos",
+      "pattern": "response",
+      "s": "pos_add_pos_vel",
+      "scope": "globally"
+    },
+    {
+      "p": "right_most_pos",
+      "pattern": "response",
+      "s": "(pos_sub_pos_vel) & (!(vel_add_vel_one))",
+      "scope": "globally"
+    },
+    {
+      "p": "(!(left_most_pos)) & (!(right_most_pos))",
+      "pattern": "response",
+      "s": "(pos_sub_pos_vel) | (pos_add_pos_vel)",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((left_most_pos) -> ((!(pos_sub_pos_vel)) W (right_most_pos)))"
+    },
+    {
+      "fixed": "G((right_most_pos) -> ((!(pos_add_pos_vel)) W (left_most_pos)))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((center_pos) & (clicked_button)) <-> ((score_add_score_one) & (pos_add_pos_vel))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((!(center_pos)) & (!(clicked_button))) <-> ((score_zero) & (vel_one))",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "center_pos",
+    "clicked_button",
+    "left_most_pos",
+    "right_most_pos"
+  ],
+  "out_atoms": [
+    "pos_add_pos_vel",
+    "pos_pos",
+    "pos_sub_pos_vel",
+    "score_add_score_one",
+    "score_score",
+    "score_zero",
+    "vel_add_vel_one",
+    "vel_one",
+    "vel_vel"
+  ]
+}

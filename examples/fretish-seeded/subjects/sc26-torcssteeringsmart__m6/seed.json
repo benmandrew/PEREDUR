@@ -1,0 +1,15 @@
+{
+  "base": "sc26-torcssteeringsmart",
+  "cluster": "tsl_paper/torcs",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[1]",
+  "edits": "conjoin-output,conflict-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((x_x) & (!(x_turning))) <-> ((x_turning) & (!(x_x))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((x_x) & (!(x_turning))) <-> ((x_turning) & (!(x_x))))) & (steer_steer_side_track)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((x_x) & (!(x_turning))) <-> ((x_turning) & (!(x_x))))) & (steer_steer_side_track)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((!(((x_x) & (!(x_turning))) <-> ((x_turning) & (!(x_x))))) & (steer_steer_side_track)) & (x_turning)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/torcssteeringsmart/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

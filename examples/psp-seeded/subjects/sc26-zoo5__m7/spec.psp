@@ -1,0 +1,66 @@
+{
+  "assumptions": [
+    {
+      "p": "activated_toggle",
+      "pattern": "precedence",
+      "s": "toggle_on",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((toggle_on) -> (X((activated_toggle) W (toggle_off))))"
+    },
+    {
+      "fixed": "G((toggle_off) -> (X((!(activated_toggle)) W (toggle_on))))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((counter_button_set_label_counter_button_minus_one) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))) & (!(value_inc_value))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((toggle_off) & (!((toggle_on) | (toggle_toggle)))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((value_value) & (!(value_inc_value))) <-> ((value_inc_value) & (!(value_value))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(activated_toggle)) <-> (counter_button_set_label_counter_button_value)",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "((activated_toggle) <-> (counter_button_set_label_counter_button_minus_one)) & (!(clicked_counter_button))",
+      "scope": "globally"
+    },
+    {
+      "fixed": "G((clicked_toggle_button) <-> ((activated_toggle) <-> (X(!(activated_toggle)))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((clicked_counter_button) & (activated_toggle)) <-> (value_inc_value)",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "activated_toggle",
+    "clicked_counter_button",
+    "clicked_toggle_button"
+  ],
+  "out_atoms": [
+    "counter_button_counter_button",
+    "counter_button_set_label_counter_button_minus_one",
+    "counter_button_set_label_counter_button_value",
+    "toggle_off",
+    "toggle_on",
+    "toggle_toggle",
+    "value_inc_value",
+    "value_value"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-twocountersrefinedrefined",
+  "cluster": "tsl_paper/twocounters",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[4] ;; guarantee[6]",
+  "edits": "swap-signal,narrow-field,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((first_counter_decrement_first_counter) & (!((first_counter_increment_first_counter) | (first_counter_first_counter)))) <-> ((!(((first_counter_increment_first_counter) & (!(first_counter_first_counter))) <-> ((first_counter_first_counter) & (!(first_counter_increment_first_counter))))) & (!(first_counter_decrement_first_counter))))) holds. ;; After second_selected until button_pressed_switch, it is always the case that (((button_pressed_up) <-> (second_counter_increment_second_counter)) & ((button_pressed_down) <-> (second_counter_decrement_second_counter))) holds. ;; Globally, it is always the case that (!((first_counter_increment_first_counter) & (second_counter_increment_second_counter))) holds.",
+  "after": "Globally, it is always the case that (!(((first_counter_decrement_first_counter) & (!((first_counter_increment_first_counter) | (first_counter_first_counter)))) <-> ((!(((first_counter_increment_first_counter) & (!(first_counter_first_counter))) <-> ((first_counter_first_counter) & (!(first_counter_increment_first_counter))))) & (!(second_counter_increment_second_counter))))) holds. ;; After ((second_selected) | (!(button_pressed_down))) until button_pressed_switch, it is always the case that (((button_pressed_up) <-> (second_counter_increment_second_counter)) & ((button_pressed_down) <-> (second_counter_decrement_second_counter))) holds. ;; Globally, it is always the case that ((!((first_counter_increment_first_counter) & (second_counter_increment_second_counter))) & (!(selected_toggle_selected))) holds.",
+  "base_path": "examples/syntcomp-real-psp/twocountersrefinedrefined/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

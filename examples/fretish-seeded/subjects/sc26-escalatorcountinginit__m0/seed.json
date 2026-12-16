@@ -1,0 +1,15 @@
+{
+  "base": "sc26-escalatorcountinginit",
+  "cluster": "tsl_paper/escalator",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[0] ;; guarantee[2]",
+  "edits": "flip-literal,swap-signal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"users_reset_to_zero\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((steps_move) & (!((steps_stop) | (steps_steps)))) <-> ((!(((steps_stop) & (!(steps_steps))) <-> ((steps_steps) & (!(steps_stop))))) & (!(steps_move))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(users_reset_to_zero)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"!(users_reset_to_zero)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((steps_move) & (!((steps_stop) | (users_users)))) <-> ((!(((steps_stop) & (!(steps_steps))) <-> ((steps_steps) & (!(steps_stop))))) & (!(steps_move))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"users_reset_to_zero\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/escalatorcountinginit/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-musicappsimple",
+  "cluster": "tsl_paper/musicapp",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[1] ;; guarantee[4]",
+  "edits": "drop-disjunct,conjoin-output,conjoin-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(ctrl_pause_mp) -> ((leave_app_sys) | (pause_button_sys))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(play_button_sys) -> (ctrl_play_tr_track_pos_mp)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(ctrl_play_tr_track_pos_mp) -> (!(leave_app_sys))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(ctrl_pause_mp) -> (pause_button_sys)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(play_button_sys) -> ((ctrl_play_tr_track_pos_mp) & (ctrl_pause_mp))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(ctrl_play_tr_track_pos_mp) -> ((!(leave_app_sys)) & (!(ctrl_pause_mp)))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/musicappsimple/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}
