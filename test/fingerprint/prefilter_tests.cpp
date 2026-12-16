@@ -383,4 +383,89 @@ TEST(test_tlsf_model_words_refute_only_non_implications) {
     expect(refuted >= 4, "tlsf prefilter: the model words refuted too few");
 }
 
+// Under Pair a TLSF word gives a bit per section. `p` in ASSERT and `G p` in
+// GUARANTEE lower to the same guarantee side, so no word separates the
+// sides, but the sections separate on words where p fails, and the Pair
+// order, which asks each section on its own, holds in neither direction.
+TEST(test_tlsf_pair_bits_separate_sections) {
+    const std::string frame = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const std::vector<tlsf::Specification> specs{
+        parse_main(frame + "  ASSERT { p; }\n  GUARANTEE { q; }\n", "Mealy"),
+        parse_main(frame + "  GUARANTEE { q; G p; }\n", "Mealy"),
+    };
+    const std::vector<PackedFingerprint> prints =
+        prefilter::fingerprints_of(specs, ImplicationOrder::Pair);
+    expect(prints.size() == specs.size(), "tlsf pair bits: no table");
+    expect(prints.front().size() >= prefilter::k_sampled_elements,
+           "tlsf pair bits: the sampled region shrank");
+    SatisfiabilityChecker checker;
+    checker.set_timeout(k_budget);
+    checker.set_spot_budget(k_budget);
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        const std::size_t other = 1 - i;
+        expect(sampled_refutes(prints[i], prints[other]),
+               "tlsf pair bits: no sampled word separated the sections");
+        const std::optional<bool> implies = tlsf_spec_implies(
+            specs[i], specs[other], checker, ImplicationOrder::Pair);
+        expect(implies.has_value() && !*implies,
+               "tlsf pair bits: the pair should hold in neither direction");
+    }
+}
+
+// Every failed implication's own counterexample word refutes that pair once
+// the pool holds it, and no word refutes an implication that holds.
+TEST(test_counterexample_words_refute_only_non_implications) {
+    const std::string frame = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const auto spec_with = [&frame](const std::string& guarantees) {
+        return parse_main(frame + "  GUARANTEE {\n" + guarantees + "  }\n",
+                          "Mealy");
+    };
+    const std::vector<tlsf::Specification> specs{
+        spec_with("    G p;\n"),           spec_with("    G q;\n"),
+        spec_with("    G p;\n    G q;\n"), spec_with("    G !p;\n"),
+        spec_with("    F p;\n"),
+    };
+    // Every query of so small a family is quicker than the default bar.
+    prefilter::CounterexamplePool pool(specs, ImplicationOrder::Pair,
+                                       std::chrono::nanoseconds{0});
+    SatisfiabilityChecker checker;
+    checker.set_timeout(k_budget);
+    checker.set_spot_budget(k_budget);
+    const std::size_t n_specs = specs.size();
+    std::vector<std::vector<bool>> holds(n_specs,
+                                         std::vector<bool>(n_specs, true));
+    std::size_t failed = 0;
+    for (std::size_t i = 0; i < n_specs; ++i) {
+        for (std::size_t j = 0; j < n_specs; ++j) {
+            if (i == j) {
+                continue;
+            }
+            const CounterexampleScope scope(&pool);
+            const std::optional<bool> implies = tlsf_spec_implies(
+                specs[i], specs[j], checker, ImplicationOrder::Pair);
+            if (!implies.has_value()) {
+                fail("counterexample words: SPOT left a pair open");
+            }
+            holds[i][j] = *implies;
+            if (!*implies) {
+                ++failed;
+            }
+        }
+    }
+    std::size_t refuted = 0;
+    for (std::size_t i = 0; i < n_specs; ++i) {
+        for (std::size_t j = 0; j < n_specs; ++j) {
+            if (i == j || !pool.refutes(i, j)) {
+                continue;
+            }
+            ++refuted;
+            expect(!holds[i][j],
+                   "counterexample words: refuted an implication that holds");
+        }
+    }
+    expect(failed >= 10, "counterexample words: the family lost its pairs");
+    expect(refuted == failed,
+           "counterexample words: a failed pair's own word did not refute it");
+}
+
 }  // namespace

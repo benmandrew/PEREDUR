@@ -6,11 +6,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 #include "prop_formula.hpp"
+
+namespace prop_formula_internal {
+struct Node;
+}  // namespace prop_formula_internal
 
 namespace fingerprint {
 
@@ -61,6 +66,23 @@ std::vector<bool> fingerprint_of(const Formula& formula,
 ///         parser reads back.
 std::vector<bool> fingerprint_of(const std::string& ltl,
                                  const std::vector<LassoWord>& words);
+
+/// A formula parsed once, for a caller whose words arrive a few at a time:
+/// `fingerprint_of` parses on every call, which costs more than the handful
+/// of words such a caller evaluates each time.
+class ParsedFormula {
+   public:
+    /// @throws std::invalid_argument if @p ltl is not a string this
+    ///         codebase's own parser reads back.
+    explicit ParsedFormula(const std::string& ltl);
+
+    /// One bit per word of @p words, as `fingerprint_of` gives.
+    [[nodiscard]] std::vector<bool> evaluate(
+        const std::vector<const LassoWord*>& words) const;
+
+   private:
+    std::shared_ptr<const std::vector<prop_formula_internal::Node>> m_nodes;
+};
 
 /// A fingerprint packed for the pairwise test, 64 words to an element.
 using PackedFingerprint = std::vector<std::uint64_t>;

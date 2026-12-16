@@ -57,6 +57,9 @@ struct Args {
     // survivors: no pair among them is asked again.
     std::vector<std::string> settled;
     bool quotient = true;
+    // Whether the sweep keeps models of its satisfiable queries as words
+    // (CounterexamplePool). Off only to measure what the pool saves.
+    bool counterexamples = true;
     ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
@@ -67,6 +70,7 @@ void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
         << " <dir-or-file>... [--settled FILE]... [--no-quotient]\n"
+        << "       [--no-counterexample-words]\n"
         << "       [--jobs N] [--timeout S] [--order O] [--no-spot-server]\n"
         << "\n"
         << "Reports the maximal subset of a set of specifications under an\n"
@@ -87,6 +91,10 @@ void print_usage(const char* prog) {
         << "  --no-quotient  Skip the quotient by mutual implication, and "
            "list\n"
         << "               each survivor as `member  FILE` with no class.\n"
+        << "  --no-counterexample-words  Do not keep models of failed\n"
+        << "               implications as words to test later pairs on.\n"
+        << "               The survivors are the same; only the cost\n"
+        << "               differs.\n"
         << solver_flags_usage(k_flags) << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
 }
@@ -96,6 +104,19 @@ void print_usage(const char* prog) {
 // reports every positional as unknown and the second collects the flags as
 // paths. This one takes a variable number of positional arguments, so it walks
 // argv once and still refuses an unrecognised flag rather than ignoring it.
+// Sets the flag @p arg names, where it names one that takes no value.
+bool read_switch(const std::string& arg, Args& args) {
+    if (arg == "--no-quotient") {
+        args.quotient = false;
+        return true;
+    }
+    if (arg == "--no-counterexample-words") {
+        args.counterexamples = false;
+        return true;
+    }
+    return false;
+}
+
 std::optional<Args> parse_args(int argc, const char* const* argv) {
     Args args;
     for (int i = 1; i < argc; ++i) {
@@ -111,8 +132,7 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
             args.settled.emplace_back(argv[++i]);
             continue;
         }
-        if (arg == "--no-quotient") {
-            args.quotient = false;
+        if (read_switch(arg, args)) {
             continue;
         }
         if (arg == "--order") {
@@ -339,6 +359,10 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
     // operator< with no similarity to rank it.
     antichain::reset_stats();
     const ImplicationOrder order = args.order;
+    std::optional<fingerprint::prefilter::CounterexamplePool> counterexamples;
+    if (args.counterexamples) {
+        counterexamples.emplace(corpus.m_distinct, order);
+    }
     const std::vector<std::uint8_t> subsumed = antichain::merge_subsumed(
         corpus.m_distinct, std::vector<double>(corpus.m_distinct.size(), 0.0),
         fingerprint::prefilter::fingerprints_of(corpus.m_distinct, order),
@@ -353,7 +377,8 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
             if (stderr_is_tty() && (done % 500 == 0 || done == total)) {
                 std::cerr << "\r  pairs " << done << "/" << total << std::flush;
             }
-        });
+        },
+        counterexamples.has_value() ? &*counterexamples : nullptr);
     std::vector<Spec> maximal;
     for (std::size_t i = 0; i < corpus.m_distinct.size(); ++i) {
         if (subsumed[i] == 0U) {
@@ -374,6 +399,10 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
               << ImplicationFilterStats::n_fingerprint_refuted
               << " model_words " << ImplicationFilterStats::n_model_words
               << " model_refuted " << ImplicationFilterStats::n_model_refuted
+              << " counterexample_words "
+              << ImplicationFilterStats::n_counterexample_words
+              << " counterexample_refuted "
+              << ImplicationFilterStats::n_counterexample_refuted
               << " residual_queries "
               << ImplicationFilterStats::n_residual_queries << " rule_covered "
               << ImplicationFilterStats::n_rule_covered << "\n";
