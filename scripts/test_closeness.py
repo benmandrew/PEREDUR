@@ -52,51 +52,6 @@ def test_synsim():
           "lift scores an absent side 0")
 
 
-def sat(cube, v, aps):
-    pos, neg = cube
-    return all(not (pos & sim._bit(a)) or v[i] for i, a in enumerate(aps)) and \
-        all(not (neg & sim._bit(a)) or not v[i] for i, a in enumerate(aps))
-
-
-def test_letters():
-    # Brute force over every assignment, against the Shannon expansion.
-    import itertools
-    import random
-    rnd = random.Random(0)
-    for _ in range(500):
-        n = rnd.randint(1, 9)
-        aps = [f"p{i}" for i in range(n)]
-        label = " | ".join(
-            "&".join(("" if rnd.random() < .5 else "!") + str(rnd.randrange(n))
-                     for _ in range(rnd.randint(1, n)))
-            for _ in range(rnd.randint(1, 5)))
-        cubes = sim._cubes(label, aps)
-        want = sum(
-            any(sat(c, v, aps) for c in cubes)
-            for v in itertools.product((False, True), repeat=n))
-        brute = sum(1 for v in itertools.product((False, True), repeat=n)
-                    if any(all(v[int(lit.lstrip("!"))] != lit.startswith("!")
-                               for lit in cube.split("&"))
-                           for cube in label.split(" | ")))
-        check(want == brute == sim._letters(cubes, n),
-              f"_letters {label} over {n}")
-        other = " | ".join(
-            "&".join(("" if rnd.random() < .5 else "!") + str(rnd.randrange(n))
-                     for _ in range(rnd.randint(1, n)))
-            for _ in range(rnd.randint(1, 5)))
-        both = sim._cubes(other, aps)
-        want = sum(
-            any(sat(c, v, aps) for c in cubes)
-            and any(sat(c, v, aps) for c in both)
-            for v in itertools.product((False, True), repeat=n))
-        check(sim._letters(cubes, n, both) == want,
-              f"_letters of {label} and {other} over {n}")
-    check(sim._letters(sim._cubes("t", []), 3) == 8, "_letters of t")
-    check(sim._letters(sim._cubes("0&!0", ["a"]), 1) == 0, "_letters of 0&!0")
-    check(sim._letters(sim._cubes("0 | 1", ["a", "b"]), 30) == 3 << 28,
-          "_letters of a wide alphabet")
-
-
 def test_sidecars(tmp):
     check(closeness.to_spot("G(Fa -> X1)") == 'G("Fa" -> "X1")',
           f"to_spot quotes signals {closeness.to_spot('G(Fa -> X1)')}")
@@ -157,6 +112,44 @@ def test_tables(tmp):
     check(split.read_text() == tex, "several CSVs read as their union")
 
 
+def hoa_count(phi, alphabet, k):
+    """The count by ltlf2dfa's HOA output, each label's letters enumerated:
+    the reference the MTDFA reading must match."""
+    import itertools
+    import re
+    import subprocess
+    hoa = subprocess.run([sim.LTLF2DFA, "-H", "-f", phi], check=True,
+                         capture_output=True, text=True).stdout
+    aps, start, edges, state = [], None, [], None
+    for line in hoa.splitlines():
+        if line.startswith("AP:"):
+            aps = re.findall(r'"((?:[^"\\]|\\.)*)"', line)
+        elif line.startswith("Start:"):
+            start = int(line.split()[1])
+        elif line.startswith("State:"):
+            state = int(line.split()[1])
+        elif line.startswith("["):
+            m = re.match(r"\[(.*)\]\s*(\d+)\s*(\{[^}]*\})?", line)
+            expr = re.sub(r"\d+", lambda d: f"v[{d.group(0)}]", m.group(1))
+            expr = expr.replace("!", " not ").replace("&", " and ")
+            expr = expr.replace("|", " or ")
+            expr = re.sub(r"\bt\b", "True", re.sub(r"\bf\b", "False", expr))
+            letters = sum(1 for v in itertools.product((False, True),
+                                                       repeat=len(aps))
+                          if eval(expr, {"v": v}))
+            edges.append((state, letters, int(m.group(2)), bool(m.group(3))))
+    scale = 2 ** (len(alphabet) - len(aps))
+    vec = {start: 1}
+    for _ in range(k - 1):
+        nxt = {}
+        for src, letters, dst, _acc in edges:
+            if src in vec:
+                nxt[dst] = nxt.get(dst, 0) + vec[src] * letters * scale
+        vec = nxt
+    return sum(vec[src] * letters * scale
+               for src, letters, _dst, acc in edges if acc and src in vec)
+
+
 def test_semantic(tmp):
     tool = os.environ.get("LTLF2DFA", "ltlf2dfa")
     if shutil.which(tool) is None:
@@ -171,18 +164,6 @@ def test_semantic(tmp):
     check(sim.count(g1, frozenset({"r1", "g1"}), 20) == 3 ** 20, "count G_1")
     check(round(sim.semsim(g1, g1x), 3) == 0.926, "semsim G_1, G^X_1")
     check(sim.semsim("false", "a & !a") == 1.0, "semsim of two empty counts")
-    # The product of the two automata counts what ltlf2dfa's automaton of the
-    # conjunction counts, over the pair's atoms and over a wider alphabet.
-    for phi, psi in [(g1, g1x), ("G a", "F b"), ("a U b", "G(a -> X b)"),
-                     ("F(a & X a)", "G(b W a)"), ("X X a", "!a & X b"),
-                     ("G a", "G !a"), ("true", "F a")]:
-        for sigma in (sim.atoms(phi) | sim.atoms(psi),
-                      sim.atoms(phi) | sim.atoms(psi) | {"z"}):
-            for k in (1, 2, 7, 20):
-                want = sim.count(f"({phi}) & ({psi})", frozenset(sigma), k)
-                got = sim.count_and(phi, psi, frozenset(sigma), k)
-                check(want == got, f"count_and {phi}, {psi}, k={k}: "
-                      f"{got} against {want}")
     # Regression: gen01_0001's GUARANTEE 2 against the original's scored
     # 1.015 when count read a Buchi automaton by ltl2tgba -B -D, whose
     # length-k count is not monotone under conjunction (9.95e24 for the
@@ -193,6 +174,18 @@ def test_semantic(tmp):
            '(F((("g_0") && (!("g_1"))) && (!("g_1")))))')
     s = sim.semsim(orig, rep)
     check(0 <= s <= 1, f"semsim of gen01_0001 GUARANTEE 2 in [0, 1]: {s}")
+    # The count read from the MTDFA equals the count the earlier code took
+    # from ltlf2dfa's HOA output by enumerating each edge label's letters.
+    for phi in [g1, g1x, "G a", "F b", "a U b", "G(a -> X b)", "F(a & X a)",
+                "G(b W a)", "X X a", "!a & X b", "true", "false", "a & !a",
+                '"a b" | X "X1"', f"({g1}) & ({g1x})", "(G a) & (F b)",
+                "(a U b) & (G(a -> X b))", "(X X a) & (!a & X b)", orig, rep]:
+        sigma = sim.atoms(phi)
+        for extra in (frozenset(), frozenset({"z"})):
+            for k in (1, 2, 7, 20):
+                want = hoa_count(phi, frozenset(sigma | extra), k)
+                got = sim.count(phi, frozenset(sigma | extra), k)
+                check(want == got, f"count {phi}, k={k}: {got} against {want}")
     # A translation that runs out is remembered: the second count of the
     # formula fails at once, without running ltlf2dfa.
     sim.TIMEOUT = 1e-9
@@ -222,7 +215,6 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         test_synsim()
-        test_letters()
         test_sidecars(tmp)
         test_tables(tmp)
         test_semantic(tmp)
