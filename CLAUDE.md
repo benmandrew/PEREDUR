@@ -17,12 +17,12 @@ Detail lives in `docs/dev/`. Read the file covering an area before changing it. 
 | `docs/dev/psp.md` | Language, What the language leaves out, The chain patterns, Lowering, Against the Dwyer table, Precedence after Q, File format, Measured orders, Implication rule, Operators, Gutting, Mechanisms on PSP, Corpus (Hand-written subjects, SYNTECH17, Seeded corpus), Lean proofs, Out of scope |
 | `docs/dev/performance.md` | Cache keys, Scoring dispatch, Per-generation gate, Implication prefilter, Implication residual query, Implication model probe, Satisfiability route, Decomposition re-ask, Controller-store gate, Tool subprocesses, Spot fork server, Symbolic realizability backend, Trace counter, Solver calls by mechanism, Profiling |
 | `docs/dev/config-and-provenance.md` | Config keys, Commit provenance, Run manifest schema versions, Where the campaign records are, Config vintage (including retired keys) |
-| `docs/dev/campaigns.md` | Campaigns (the operating manual for `scripts/campaign.py`), The declaration, Staging a host, Launching, Scoring phases, Compare phases, Fingerprint phases, Reduce phases, Reading a run, The binary freshness gate, The queue, A tick stages its own branch, Collecting and closing, Large outputs, Testing this |
+| `docs/dev/campaigns.md` | Campaigns (the operating manual for `scripts/campaign.py`), The declaration (Declared arms), Staging a host, Launching, Fingerprint phases, Reduce phases, Reading a run, The binary freshness gate, The queue, A tick stages its own branch, Collecting and closing, Large outputs, Testing this |
 | `docs/dev/testing.md` | Tests, Python tests, Fuzzing, Coverage |
 | `docs/dev/tooling.md` | Build, Lint & Format, Docs |
 | `docs/dev/packaging.md` | External tools, Packaging |
 | `docs/dev/site-bundle.md` | Site bundle (the docs tarball benmandrew.com embeds): Release and assets, Tarball layout, When a bundle is published |
-| `docs/dev/history.md` | Dated evidence moved out of the notes above: Order crossover default, Grammar fixes, Assumption reach, Measured feature interactions, Scoring phases, Ubuntu mirror, VM testing, SPOT SAT confirmation, Run manifest schema versions (2 to 62), Config vintage (rows before 2026-10-29) |
+| `docs/dev/history.md` | Dated evidence moved out of the notes above: Order crossover default, Grammar fixes, Assumption reach, Measured feature interactions, Ubuntu mirror, VM testing, SPOT SAT confirmation, Run manifest schema versions (2 to 62), Config vintage (rows before 2026-10-29) |
 
 ## Build, test, lint
 
@@ -96,6 +96,6 @@ Tests use `expect`/`fail` from `test/test_support.hpp` and register themselves w
 - A PSP subject is registered in `scripts/run_experiments.py` in `PSP_SPECS` (hand-written, `examples/psp-*`), which joins `SPECS`. No PSP seeded corpus is tracked; `scripts/seed_corpus.py --lang psp --bases TSV` writes one. The SYNTECH subjects, used only to compare the GR(1) repair tools with PEREDUR, are the `.spectra` files in `examples/spectra-syntech/` that `realize` finds unrealisable as their folder says (`manifest.csv` there); `SYNTECH_SPECS` registers them with the prefix `st-`. Unlike the FRETISH seeded corpora, the TLSF and Spectra seeded corpora are tracked under `examples/`; the Spectra one (`examples/spectra-seeded`, prefix `ss-`) seeds faults into realisable SYNTECH files.
 - Everything that acts on a campaign goes through `scripts/campaign.py`, reading `experiments/<name>/campaign.toml`. Never hand-roll an ssh launch or choose a seed range at the prompt.
 - `campaign.py status` is the source of truth. Re-run it instead of recalling state, never poll in a loop, and never spawn an agent to watch a run: `enqueue` and let the tick drive it.
-- `KEY_FIELDS` in `merge_experiments.py` and the resume key in `run_experiments.py` are off limits, and `commit`/`dirty` never join either. Renaming a factor directory means extending `canonical_scheme()` in both scripts.
+- `KEY_FIELDS` in `merge_experiments.py` and the resume key in `run_experiments.py` are off limits, and `commit`/`dirty` never join either.
 - Never delete a `provenance/*` tag. Cut a campaign branch's tag before rebasing or splitting that branch.
 - No blob over 500 KiB enters history, and nothing under `experiments/` is committed with `git add -f`. Large outputs stay untracked here and on av2 and av3 ("Large outputs" in `docs/dev/campaigns.md`); `scripts/check_blob_size.sh` enforces the limit in the pre-commit hook and in CI.

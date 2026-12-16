@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Pool each subject's members over its seeds and arms into nodes.
 
-    python3 scripts/pool_members.py DESIGN.toml OUT_DIR [--root .] \\
+    python3 scripts/pool_members.py DESIGN.toml OUT_DIR [--root . ...] \\
         [--subjects SUBJECT... | --subjects-file FILE] [--copy-from DIR] \\
         [--allow-missing] [--manifest experiments/compare-manifests/NAME.json]
 
-A pool needs every seed of a subject. Where the hosts split a subject's seeds,
+A pool needs every seed of a subject. `--root` may name several
+directories, such as the checkout and the copies of other hosts' trees that
+a cross analysis phase gathers: each run directory is read from the first
+root that holds it, so a subject whose seeds the hosts split pools whole. Where the hosts split a subject's seeds,
 run this locally after `campaign.py collect` and commit the output. Where one
 host runs every seed of a subject, a `kind = "pool"` campaign phase runs it
 there, with --copy-from naming the committed pool: a subject already in
@@ -17,18 +20,39 @@ DESIGN.toml is read by scripts/pooled_design.py. For each subject, every arm
 its contrasts name is read at every seed declared for it, from
 `<root>/<results>/<run_dir>` (the group's, or the arm's `sources` entry). A member is a file named in the run's
 `accumulated/maximal.tsv` (`members = "maximal"`, the default) or one of its
-`repair_N.json` (or a PSP run's `repair_N.psp`) with the fitness record dropped
-(`members = "output"`).
-Members whose JSON is identical once its keys are sorted are one node, as in
-the 2026-10-08 FRETISH pass. Nodes are numbered in order of first appearance,
+`repair_N.json` (or a PSP run's `repair_N.psp`, a TLSF or Spectra run's
+`repair_N.tlsf`) with the fitness record dropped (`members = "output"`). An
+AuRUS run (`members = "aurus"`, arm `aurus`, run_dir
+`{subject}/seed-{seed:02d}` under the aurus phase's output) holds its
+solutions as `spec<i>.tlsf`; its members are the files named in the
+`maximal.tsv` that scripts/aurus_maximal.py writes beside them, the run's
+maximal set under PEREDUR's implication filter.
+
+A FRETISH or PSP member is JSON, and members whose JSON is identical once its
+keys are sorted are one node, as in the 2026-10-08 FRETISH pass. A TLSF member
+(`.tlsf`, or `.spectra`) is text, kept whole as the node's `spec` with its
+extension as `ext`; members are one node when their text is identical once
+`//` comments are dropped and each run of whitespace is one space, so an AuRUS
+solution's trailing fitness comments do not split a node. That is identity of
+the text, not of the formulae: a PEREDUR repair and an AuRUS solution of the
+same specification, written by different printers, stay two nodes. No measure
+reads across arms within a node, so this changes node counts only. Nodes are numbered in order of first appearance,
 walking arms in design order, seeds in ascending order, and each run's members
 in their own order.
 
 A missing run directory fails the subject unless --allow-missing is given,
-since a pool built from half the seeds reads as a complete one. So does one
-without run.json, which the search writes last: a killed run leaves its
-directory behind without it. A finished run directory with no members (no
-maximal.tsv, or no repair) contributes nothing and is counted.
+since a pool built from half the seeds reads as a complete one. A run
+directory counts when it holds run.json, which the search writes last, or
+when its harness.json says the harness killed it at the time cap (outcome
+`timeout`). A capped run is a run of the design like any other: its members
+are what its accumulator held when it was killed, the files named in
+accumulated/maximal.tsv whatever `members` says, as journal_reduce.py counts
+its output and as AuRUS's killed runs are counted. A directory with neither,
+such as a crash or a run still going, fails the subject as a missing one
+does. An AuRUS run is finished once aurus_maximal.py has written its
+maximal.tsv, which it does only for runs with a row in aurus_results.csv. A
+finished run directory with no members (no maximal.tsv, or no repair)
+contributes nothing and is counted.
 
 Writes OUT_DIR/<subject>.jsonl.gz, one node a line:
 
@@ -39,7 +63,8 @@ Writes OUT_DIR/<subject>.jsonl.gz, one node a line:
 `members` lists every (arm, seed, file) holding the node, the file relative
 to its run directory. The gzip header carries no name or mtime, so the same
 inputs give the same bytes. Also writes OUT_DIR/index.csv with one row per
-subject and arm, rewritten after each subject, and one progress row per
+subject and arm, rewritten after each subject (runs counts the capped ones,
+which runs_capped also counts), and one progress row per
 finished subject to OUT_DIR/done-<subjects file stem>.csv (done.csv with
 --subjects), which a --manifest names for `campaign.py status`. Exits 0 only
 when every subject is pooled or copied.
@@ -62,60 +87,130 @@ import pooled_design as D
 from common import write_manifest
 
 # A FRETISH repair is repair_N.json; a PSP one is repair_N.psp (JSON too),
-# beside a repair_N.fitness.json sidecar the pattern leaves out.
-REPAIR = re.compile(r"^repair_(\d+)\.(?:json|psp)$")
+# beside a repair_N.fitness.json sidecar the pattern leaves out. A TLSF or
+# Spectra run writes repair_N.tlsf, Spectra lowered to TLSF.
+REPAIR = re.compile(r"^repair_(\d+)\.(?:json|psp|tlsf)$")
+# The files read as TLSF text rather than JSON.
+TEXT_EXTS = (".tlsf", ".spectra")
+AURUS_LISTING = "maximal.tsv"
+COMMENT = re.compile(r"//[^\n]*")
 
 
-def run_members(run: str, source: str) -> list:
-    """(file relative to the run directory, spec) for each member of a run."""
-    out = []
-    if source == "maximal":
+def is_text(rel: str) -> bool:
+    return os.path.splitext(rel)[1] in TEXT_EXTS
+
+
+def read_member(path: str):
+    """A member's spec: parsed JSON, or a TLSF file's text."""
+    with open(path) as handle:
+        return handle.read() if is_text(path) else json.load(handle)
+
+
+def node_key(rel: str, spec) -> str:
+    """The identity two members share when they are one node."""
+    if isinstance(spec, str):
+        return os.path.splitext(rel)[1] + "\0" + " ".join(
+            COMMENT.sub(" ", spec).split())
+    return json.dumps(spec, sort_keys=True)
+
+
+def listed(tsv: str) -> list:
+    """The first column of a maximal.tsv below its header, blanks dropped."""
+    with open(tsv) as handle:
+        lines = handle.read().splitlines()[1:]
+    return [n for n in (line.split("\t")[0].strip() for line in lines) if n]
+
+
+def capped(run: str) -> bool:
+    """Whether the harness killed the run at the time cap: no run.json, and
+    harness.json (scripts/run_experiments.py) records outcome `timeout`."""
+    if os.path.isfile(os.path.join(run, "run.json")):
+        return False
+    try:
+        with open(os.path.join(run, "harness.json")) as handle:
+            record = json.load(handle)
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, dict) and record.get("outcome") == "timeout"
+
+
+def run_state(run: str, source: str):
+    """"done", "capped", or None for a run that does not count (missing,
+    crashed or unfinished)."""
+    if source == "aurus":
+        return ("done" if os.path.isfile(os.path.join(run, AURUS_LISTING))
+                else None)
+    if os.path.isfile(os.path.join(run, "run.json")):
+        return "done"
+    return "capped" if capped(run) else None
+
+
+def run_members(run: str, source: str, state: str = "done") -> list:
+    """(file relative to the run directory, spec) for each member of a run.
+
+    A capped run wrote no output, so its members are its accumulator's
+    maximal set whatever ``source`` says."""
+    if source == "aurus":
+        return [(name, read_member(os.path.join(run, name)))
+                for name in listed(os.path.join(run, AURUS_LISTING))]
+    if source == "maximal" or state == "capped":
         tsv = os.path.join(run, "accumulated", "maximal.tsv")
         if not os.path.exists(tsv):
-            return out
-        with open(tsv) as handle:
-            lines = handle.read().splitlines()[1:]
-        for line in lines:
-            name = line.split("\t")[0].strip()
-            if name:
-                rel = os.path.join("accumulated", name)
-                with open(os.path.join(run, rel)) as handle:
-                    out.append((rel, json.load(handle)))
-        return out
+            return []
+        rels = [os.path.join("accumulated", name) for name in listed(tsv)]
+        return [(rel, read_member(os.path.join(run, rel))) for rel in rels]
+    out = []
     names = sorted((f for f in os.listdir(run) if REPAIR.match(f)),
                    key=lambda f: int(REPAIR.match(f).group(1)))
     for name in names:
-        with open(os.path.join(run, name)) as handle:
-            spec = json.load(handle)
-        spec.pop("fitness", None)
+        spec = read_member(os.path.join(run, name))
+        if isinstance(spec, dict):
+            spec.pop("fitness", None)
         out.append((name, spec))
     return out
 
 
-def pool(root: str, subject: dict, allow_missing: bool) -> tuple:
+def run_path(roots, results: str, name: str) -> str:
+    """The run directory under the first root that holds it, else under the
+    first root, where its absence is reported."""
+    roots = [roots] if isinstance(roots, str) else list(roots)
+    for root in roots:
+        path = os.path.join(root, results, name)
+        if os.path.isdir(path):
+            return path
+    return os.path.join(roots[0], results, name)
+
+
+def pool(root, subject: dict, allow_missing: bool) -> tuple:
     nodes: dict = {}
-    stats = {arm: {"runs": 0, "missing": 0, "empty": 0, "members": 0}
+    stats = {arm: {"runs": 0, "missing": 0, "empty": 0, "capped": 0,
+                   "members": 0}
              for arm in subject["arms"]}
     missing = []
     for arm in subject["arms"]:
         source = subject["sources"][arm]
         for seed in source["seeds"]:
-            run = os.path.join(root, source["results"],
-                               D.run_dir_name(subject, arm, seed))
-            if not os.path.isfile(os.path.join(run, "run.json")):
+            run = run_path(root, source["results"],
+                           D.run_dir_name(subject, arm, seed))
+            state = run_state(run, source["members"])
+            if state is None:
                 stats[arm]["missing"] += 1
                 missing.append(run)
                 continue
             stats[arm]["runs"] += 1
-            members = run_members(run, source["members"])
+            if state == "capped":
+                stats[arm]["capped"] += 1
+            members = run_members(run, source["members"], state)
             if not members:
                 stats[arm]["empty"] += 1
             for rel, spec in members:
-                key = json.dumps(spec, sort_keys=True)
+                key = node_key(rel, spec)
                 node = nodes.get(key)
                 if node is None:
                     node = nodes[key] = {"node": len(nodes), "arms": [],
                                          "n": {}, "members": [], "spec": spec}
+                    if isinstance(spec, str):
+                        node["ext"] = os.path.splitext(rel)[1]
                 if arm not in node["arms"]:
                     node["arms"].append(arm)
                     node["arms"].sort()
@@ -125,7 +220,9 @@ def pool(root: str, subject: dict, allow_missing: bool) -> tuple:
     if missing and not allow_missing:
         raise D.DesignError(
             f"{subject['name']}: {len(missing)} run director(ies) missing or "
-            f"unfinished (no run.json), first {missing[0]}. Finish or collect "
+            f"unfinished (no run.json and no capped harness.json, or for "
+            f"AuRUS no {AURUS_LISTING}), "
+            f"first {missing[0]}. Finish or collect "
             f"every seed first, or pass --allow-missing to pool what is there.")
     return list(nodes.values()), stats
 
@@ -141,7 +238,8 @@ def write_jsonl_gz(path: str, nodes: list) -> str:
 
 
 INDEX_HEADER = ["subject", "arm", "runs", "runs_missing", "runs_empty",
-                "members", "nodes", "nodes_total", "sha256_jsonl"]
+                "members", "nodes", "nodes_total", "sha256_jsonl",
+                "runs_capped"]
 
 
 def read_index(path: str) -> list:
@@ -229,6 +327,7 @@ def pool_one(args, subject: dict) -> tuple:
         s = stats[arm]
         rows.append({"subject": name, "arm": arm, "runs": s["runs"],
                      "runs_missing": s["missing"], "runs_empty": s["empty"],
+                     "runs_capped": s["capped"],
                      "members": s["members"],
                      "nodes": sum(arm in n["arms"] for n in nodes),
                      "nodes_total": len(nodes), "sha256_jsonl": sha})
@@ -241,8 +340,9 @@ def main(argv=None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("design")
     ap.add_argument("out")
-    ap.add_argument("--root", default=".",
-                    help="directory the design's results paths are under")
+    ap.add_argument("--root", nargs="+", action="extend", default=None,
+                    help="directories the design's results paths are "
+                         "under, searched in order (default: .)")
     pick = ap.add_mutually_exclusive_group()
     pick.add_argument("--subjects", nargs="*", default=None)
     pick.add_argument("--subjects-file", default=None,
@@ -253,6 +353,7 @@ def main(argv=None) -> int:
     ap.add_argument("--allow-missing", action="store_true")
     ap.add_argument("--manifest", default=None)
     args = ap.parse_args(argv)
+    args.root = args.root or ["."]
     try:
         design = D.load_design(args.design)
         names, stem = subject_names(args, design)

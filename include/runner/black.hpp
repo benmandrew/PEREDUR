@@ -179,6 +179,16 @@ struct LassoModel {
 /// repeated, which keeps the model within its own states.
 std::optional<LassoModel> parse_black_model(const std::string& json);
 
+/// @p ltl_formula as black is to read it, prepared as `SatisfiabilityChecker`
+/// prepares a query: W and M rewritten in terms of U and R (through
+/// `ltlfilt --remove-wm`), the constants respelled `True` and `False`, and
+/// every operand parenthesised. A formula the rewrite folds to a constant
+/// comes back as `True` or `False`. Nullopt when a weak operator could not be
+/// rewritten away. Each step is an equivalence, so a model black gives of the
+/// text is a model of @p ltl_formula. For tools that call black themselves,
+/// such as the fingerprint draw of scripts/fpdraw.cpp.
+std::optional<std::string> black_query_text(const std::string& ltl_formula);
+
 /// A model of @p ltl_formula from one black solve within @p budget, or nullopt
 /// on UNSAT, UNKNOWN, a timeout, or a weak operator that could not be
 /// rewritten away. Prepared as `SatisfiabilityChecker` prepares a query: W and

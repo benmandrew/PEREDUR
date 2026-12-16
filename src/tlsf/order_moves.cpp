@@ -4,12 +4,17 @@
 #include <array>
 #include <cassert>
 #include <cstddef>
+#include <exception>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include "genetic/formula_sites.hpp"
+#include "genetic/monotone.hpp"
 #include "genetic/order_step.hpp"
 #include "prop_formula.hpp"
+#include "runner/black.hpp"
 #include "runner/spot.hpp"
 #include "tlsf/implication.hpp"
 #include "tlsf/ordered_language.hpp"
@@ -65,27 +70,75 @@ void keep_if_stronger(const Specification& current, Step step,
     }
 }
 
-// Formula steps on one side: a live slot whose formula differs from the
-// original's live one takes the original's.
-void formula_steps(const Specification& current, const Specification& original,
-                   StepSide side, std::vector<Step>& steps) {
+// Whether @p stronger implies @p weaker as LTL formulae: true where the rule
+// proves it, and otherwise the satisfiability of `stronger & !weaker`, nothing
+// where that check is undecided or raises.
+std::optional<bool> ltl_implies(const Formula& stronger,
+                                const Formula& weaker) {
+    if (formula_implies_syntactically(stronger, weaker)) {
+        return true;
+    }
+    const std::string counterexample =
+        Formula::make_binary(Formula::Kind::And, stronger,
+                             Formula::make_unary(Formula::Kind::Not, weaker))
+            .to_string();
+    try {
+        const std::optional<bool> satisfiable =
+            global_sat_checker().check_satisfiability(counterexample);
+        if (!satisfiable.has_value()) {
+            return std::nullopt;
+        }
+        return !*satisfiable;
+    } catch (const std::exception&) {
+        return std::nullopt;
+    }
+}
+
+// The live slots on @p side whose formula differs from the original's live
+// one, as (section, index) pairs.
+std::vector<std::pair<SectionKind, std::size_t>> differing_slots(
+    const Specification& current, const Specification& original,
+    StepSide side) {
+    std::vector<std::pair<SectionKind, std::size_t>> slots;
     for (const SectionKind kind : side_sections(side)) {
         const Section& now = section_of(current, kind);
         const Section& was = section_of(original, kind);
         for (std::size_t i = 0; i < std::min(now.size(), was.size()); ++i) {
-            if (now[i].m_removed || was[i].m_removed ||
-                now[i].m_formula == was[i].m_formula) {
-                continue;
+            if (!now[i].m_removed && !was[i].m_removed &&
+                !(now[i].m_formula == was[i].m_formula)) {
+                slots.emplace_back(kind, i);
             }
-            Step step;
-            step.m_kind = StepKind::Field;
-            step.m_side = side;
-            step.m_slot = flat_slot(current, kind, i);
-            step.m_field = SlotField::Formula;
-            step.m_result = current;
-            section_of(step.m_result, kind)[i].m_formula = was[i].m_formula;
-            keep_if_stronger(current, std::move(step), steps);
         }
+    }
+    return slots;
+}
+
+// A step that replaces the formula of entry @p index of section @p kind.
+Step formula_step(const Specification& current, StepKind step_kind,
+                  StepSide side, SectionKind kind, std::size_t index,
+                  const Formula& formula) {
+    Step step;
+    step.m_kind = step_kind;
+    step.m_side = side;
+    step.m_slot = flat_slot(current, kind, index);
+    step.m_field = SlotField::Formula;
+    step.m_result = current;
+    section_of(step.m_result, kind)[index].m_formula = formula;
+    return step;
+}
+
+// Formula steps on one side: a live slot whose formula differs from the
+// original's live one takes the original's. Where the rule cannot prove the
+// original's formula stronger in the section, the slot has no Field step and
+// only site_steps move it.
+void formula_steps(const Specification& current, const Specification& original,
+                   StepSide side, std::vector<Step>& steps) {
+    for (const auto& [kind, index] : differing_slots(current, original, side)) {
+        const Formula& was = section_of(original, kind)[index].m_formula;
+        keep_if_stronger(
+            current,
+            formula_step(current, StepKind::Field, side, kind, index, was),
+            steps);
     }
 }
 
@@ -135,6 +188,35 @@ std::vector<Step> steps_towards(const Specification& current,
             Section& section = section_of(step.m_result, kind);
             section.erase(section.begin() + static_cast<std::ptrdiff_t>(j));
             keep_if_stronger(current, std::move(step), steps);
+        }
+    }
+    return steps;
+}
+
+std::vector<Step> site_steps(const Specification& current,
+                             const Specification& original) {
+    std::vector<Step> steps;
+    if (current.m_semantics != original.m_semantics ||
+        current.m_inputs != original.m_inputs ||
+        current.m_outputs != original.m_outputs) {
+        return steps;
+    }
+    for (const StepSide side : {StepSide::Assumption, StepSide::Guarantee}) {
+        // A stronger guarantee or a weaker assumption strengthens the whole.
+        const MonotoneDirection direction = side == StepSide::Guarantee
+                                                ? MonotoneDirection::Strengthen
+                                                : MonotoneDirection::Weaken;
+        for (const auto& [kind, index] :
+             differing_slots(current, original, side)) {
+            const Formula& now = section_of(current, kind)[index].m_formula;
+            const Formula& was = section_of(original, kind)[index].m_formula;
+            for (const Formula& candidate :
+                 formula_site_candidates(now, was, direction, ltl_implies)) {
+                keep_if_stronger(current,
+                                 formula_step(current, StepKind::Site, side,
+                                              kind, index, candidate),
+                                 steps);
+            }
         }
     }
     return steps;

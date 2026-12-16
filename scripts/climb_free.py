@@ -34,6 +34,23 @@ the climbed run's.
 Usage:
     python scripts/climb_free.py <climbed-run> --out <dir>
     python scripts/climb_free.py <climbed-run> --out <dir> --against <run>
+    python scripts/climb_free.py --out-root <dir> <tree>...
+
+With `--out-root`, each argument is a results tree, and every run in it that
+climbed is rebuilt into `<dir>/<tree name>/<run name>`, the layout a campaign
+phase reads the rebuilds in. A run already rebuilt there and a run that did
+not climb are skipped. A run of a climbing arm that the harness killed at the
+cap (no `run.json`, `harness.json` outcome `timeout`) never reached the climb,
+so it is its own climb-free run and is copied whole, for the pooled
+`-preclimb` arms and the climb-free closeness to count it as the climbed
+reading does. A run of a climbing arm that accumulated no repair
+(`n_accumulated_repairs` 0 in `run.json`, no `accumulated/`) had nothing to
+climb, so it too is its own climb-free run: it is copied whole, and its
+`run.json` marked climb-free as a rebuild's is. Any other run with no
+`run.json` is skipped. A rebuild or copy
+is written beside its place and renamed into it, so a killed pass leaves no
+half-written run. It exits 1 if any run that climbed cannot be rebuilt, after
+trying every other.
 
 With `--against`, the rebuild is compared with a real climb-free run of the
 same input and seed: the repair set, the index rows and the listings must be
@@ -46,6 +63,13 @@ import json
 import shutil
 import sys
 from pathlib import Path
+
+# tomllib arrived in Python 3.11, which the lab hosts have; tomli is the same
+# parser for a workstation on 3.10.
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib  # type: ignore[no-redef]
 
 ACCUMULATED = "accumulated"
 INDEX = "index.tsv"
@@ -243,14 +267,117 @@ def cost_line(rebuilt: Path, real: Path) -> str:
             f"real {real_calls}")
 
 
+def climbed(run: Path) -> bool:
+    """Whether a finished run directory ran with the output climb on."""
+    try:
+        manifest = json.loads((run / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return False
+    return bool(manifest.get("config", {}).get("filters", {})
+                .get("climb_output", False))
+
+
+def capped_climber(run: Path) -> bool:
+    """Whether a run with the climb on was killed at the cap before it.
+
+    Such a run has no run.json, so its climb is read from the config.toml the
+    harness wrote beside it, and its end from harness.json."""
+    if (run / MANIFEST).exists():
+        return False
+    try:
+        harness = json.loads((run / "harness.json").read_text())
+        config = tomllib.loads((run / "config.toml").read_text())
+    except (OSError, ValueError):
+        return False
+    return (isinstance(harness, dict) and harness.get("outcome") == "timeout"
+            and bool(config.get("filters", {}).get("climb_output", False)))
+
+
+def empty_climber(run: Path) -> bool:
+    """Whether a finished run with the climb on accumulated no repair.
+
+    Such a run writes no accumulated/ directory, and with nothing to climb
+    it is its own climb-free run."""
+    if (run / ACCUMULATED).exists():
+        return False
+    try:
+        manifest = json.loads((run / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return False
+    return (manifest.get("n_accumulated_repairs") == 0
+            and bool(manifest.get("config", {}).get("filters", {})
+                     .get("climb_output", False)))
+
+
+def copy_empty(run: Path, out: Path) -> None:
+    """Copy an empty climber whole, its run.json marked climb-free."""
+    shutil.copytree(run, out)
+    manifest = json.loads((out / MANIFEST).read_text())
+    manifest["climb_free"] = {"rebuilt_from": str(run),
+                              "climbed_rows_dropped": 0,
+                              "climbed_wall_s": manifest.get("wall_s")}
+    manifest["config"]["filters"]["climb_output"] = False
+    (out / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
+
+
+def rebuild_trees(trees: list[Path], out_root: Path) -> int:
+    """Rebuild every climbed run of each tree under out_root/<tree name>/."""
+    done = skipped = copied = empty = 0
+    failed = []
+    for tree in trees:
+        for run in sorted(p for p in tree.iterdir() if p.is_dir()):
+            dest = out_root / tree.name / run.name
+            cap = not dest.exists() and capped_climber(run)
+            if dest.exists() or not (cap or climbed(run)):
+                skipped += 1
+                continue
+            part = dest.with_name(dest.name + ".part")
+            if part.exists():
+                shutil.rmtree(part)
+            if cap:
+                shutil.copytree(run, part)
+                part.rename(dest)
+                copied += 1
+                continue
+            if empty_climber(run):
+                copy_empty(run, part)
+                part.rename(dest)
+                empty += 1
+                continue
+            try:
+                rebuild(run, part)
+            except (RebuildError, OSError, KeyError, ValueError) as exc:
+                failed.append(f"{run}: {exc}")
+                shutil.rmtree(part, ignore_errors=True)
+                continue
+            part.rename(dest)
+            done += 1
+    for line in failed:
+        print(line, file=sys.stderr)
+    print(f"rebuilt {done} run(s), copied {copied} capped and {empty} "
+          f"empty, skipped {skipped}, failed {len(failed)}")
+    return 1 if failed else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("run", type=Path, help="a run made with the climb on")
-    parser.add_argument("--out", type=Path, required=True,
+    parser.add_argument("run", type=Path, nargs="+",
+                        help="a run made with the climb on, or with "
+                             "--out-root, a results tree")
+    parser.add_argument("--out", type=Path,
                         help="the directory to write, which must not exist")
+    parser.add_argument("--out-root", type=Path,
+                        help="rebuild every climbed run of each tree here")
     parser.add_argument("--against", type=Path,
                         help="a climb-free run to compare the rebuild with")
     args = parser.parse_args()
+    if args.out_root is not None:
+        if args.out is not None or args.against is not None:
+            parser.error("--out-root takes neither --out nor --against")
+        return rebuild_trees(args.run, args.out_root)
+    if args.out is None or len(args.run) != 1:
+        parser.error("give one run and --out, or --out-root and trees")
+    args.run = args.run[0]
     try:
         summary = rebuild(args.run, args.out)
     except RebuildError as exc:

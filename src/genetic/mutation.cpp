@@ -1,7 +1,9 @@
 #include "genetic/mutation.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
 #include <mutex>
 #include <optional>
@@ -50,10 +52,25 @@ std::string mutate_atom_name(const std::string& atom,
     // Without this a rename is a no-op one time in the pool size, which on a
     // two-signal specification is every other draw. The step past costs no
     // draw.
-    if (atoms[index] == atom && atoms.size() > 1) {
-        return atoms[(index + 1) % atoms.size()];
+    for (std::size_t step = 0; step < atoms.size(); ++step) {
+        const std::string& name = atoms[(index + step) % atoms.size()];
+        if (name != atom) {
+            return name;
+        }
     }
-    return atoms[index];
+    return atom;
+}
+
+// Whether @p atoms holds a name other than @p atom, so that a rename changes
+// the atom. A boolean constant always renames, to the other constant.
+bool can_rename(const std::string& atom,
+                const std::vector<std::string>& atoms) {
+    if (atom == "true" || atom == "false") {
+        return true;
+    }
+    return std::any_of(
+        atoms.begin(), atoms.end(),
+        [&atom](const std::string& name) { return name != atom; });
 }
 
 // Rename the atom, negate it, or graft a drawn anchor onto it under a fresh
@@ -66,6 +83,9 @@ std::string mutate_atom_name(const std::string& atom,
 // the consequence: minepump's ideals guard a positive antecedent, and PEREDUR
 // reached one in 1 of 20 seeds while AuRUS, whose add-disjunct rule has no
 // such gate, reached it in 30 of 30.
+//
+// Every move changes the atom. A rename is offered only where the pool holds
+// another name, and the graft only where the pool holds an anchor.
 Formula mutate_atom_formula(const Formula& formula,
                             const std::vector<std::string>& atoms,
                             const RandomSource& random_source) {
@@ -74,16 +94,22 @@ Formula mutate_atom_formula(const Formula& formula,
         assert(false);
         __builtin_unreachable();
     }
-    // Without a pool there is no anchor to draw, so the graft case is dropped
-    // rather than guarded inside it.
-    const std::size_t n_moves = atoms.empty() ? 2 : 3;
-    switch (random_source.next_index(n_moves)) {
-        case 0:
+    enum class Move : std::uint8_t { Rename, Negate, Graft };
+    std::vector<Move> moves;
+    if (can_rename(*atom, atoms)) {
+        moves.push_back(Move::Rename);
+    }
+    moves.push_back(Move::Negate);
+    if (!atoms.empty()) {
+        moves.push_back(Move::Graft);
+    }
+    switch (moves[random_source.next_index(moves.size())]) {
+        case Move::Rename:
             return Formula::make_atom(
                 mutate_atom_name(*atom, atoms, random_source));
-        case 1:
+        case Move::Negate:
             return Formula::make_unary(Formula::Kind::Not, formula);
-        default: {
+        case Move::Graft: {
             // Sequenced into locals: each call draws, and the evaluation order
             // of a call's arguments is unspecified. The anchor's polarity is
             // drawn as well: a guard is as often negative as positive, and
@@ -103,39 +129,79 @@ Formula mutate_atom_formula(const Formula& formula,
                                 : Formula::make_binary(kind, formula, anchor);
         }
     }
+    assert(false);
+    __builtin_unreachable();
 }
 
-Formula mutate_not_subtree(Formula child, const std::vector<std::string>& atoms,
+// At `!child`: strip the negation, or, where the pool holds an anchor, join
+// one to the negation under a drawn connective. Both change the node.
+Formula mutate_not_subtree(const Formula& child,
+                           const std::vector<std::string>& atoms,
                            const RandomSource& random_source) {
-    const int selector = static_cast<int>(random_source.next_index(3));
-    switch (selector) {
-        case 0:
-            return child;
-        case 1:
-            return Formula::make_unary(Formula::Kind::Not, child);
-        case 2:
-            break;
-        default:
-            assert(false);
-            __builtin_unreachable();
+    if (atoms.empty() || random_source.next_bool()) {
+        return child;
     }
     const Formula anchor =
         Formula::make_atom(random_atom(atoms, random_source));
-    return Formula::make_binary(pick_binary_kind(random_source), anchor,
+    const Formula::Kind kind = pick_binary_kind(random_source);
+    return Formula::make_binary(kind, anchor,
                                 Formula::make_unary(Formula::Kind::Not, child));
 }
 
-Formula mutate_binary_subtree(const std::pair<Formula, Formula>& children,
+// A connective drawn uniformly from pick_binary_kind's four other than
+// @p kind. One draw.
+Formula::Kind pick_other_binary_kind(Formula::Kind kind,
+                                     const RandomSource& random_source) {
+    constexpr std::array<Formula::Kind, 4> k_kinds = {
+        Formula::Kind::And, Formula::Kind::Or, Formula::Kind::Implies,
+        Formula::Kind::Iff};
+    std::vector<Formula::Kind> others;
+    for (const Formula::Kind other : k_kinds) {
+        if (other != kind) {
+            others.push_back(other);
+        }
+    }
+    return others[random_source.next_index(others.size())];
+}
+
+// At `left op right`: keep one operand, or rebuild the node, either negated
+// under any connective or unnegated under a connective other than op. Each
+// changes the node.
+Formula mutate_binary_subtree(Formula::Kind kind,
+                              const std::pair<Formula, Formula>& children,
                               const RandomSource& random_source) {
     if (!random_source.next_bool()) {
         return random_source.next_bool() ? children.first : children.second;
     }
-    Formula combined = Formula::make_binary(pick_binary_kind(random_source),
-                                            children.first, children.second);
-    if (!random_source.next_bool()) {
-        return combined;
+    if (random_source.next_bool()) {
+        return Formula::make_unary(
+            Formula::Kind::Not,
+            Formula::make_binary(pick_binary_kind(random_source),
+                                 children.first, children.second));
     }
-    return Formula::make_unary(Formula::Kind::Not, combined);
+    return Formula::make_binary(pick_other_binary_kind(kind, random_source),
+                                children.first, children.second);
+}
+
+bool is_temporal_kind(Formula::Kind kind) {
+    switch (kind) {
+        case Formula::Kind::Next:
+        case Formula::Kind::Eventually:
+        case Formula::Kind::Globally:
+        case Formula::Kind::Until:
+        case Formula::Kind::Release:
+        case Formula::Kind::WeakUntil:
+            return true;
+        case Formula::Kind::Atom:
+        case Formula::Kind::Not:
+        case Formula::Kind::And:
+        case Formula::Kind::Or:
+        case Formula::Kind::Implies:
+        case Formula::Kind::Iff:
+            return false;
+    }
+    assert(false);
+    __builtin_unreachable();
 }
 
 }  // namespace
@@ -149,45 +215,46 @@ Formula draw_literal(const std::vector<std::string>& pool,
                : atom;
 }
 
+// One site, drawn uniformly over the formula's non-temporal nodes, as
+// crossover's graft_at_uniform_site draws over every node, and that node's
+// rule. FRETISH formulae are propositional; the TLSF path calls this only on
+// propositional subtrees, and a temporal node is never a site. Every rule
+// changes its node, so the formula changes.
 Formula mutate_formula(const Formula& formula,
                        const std::vector<std::string>& atoms,
                        const RandomSource& random_source) {
     assert(random_source);
-    const std::size_t n_subformulas = formula.n_subformulae();
-    // Views, not copies: a subtree is copied only where a draw fires, so the
-    // walk is linear in the formula rather than in the sum of subtree sizes.
-    const auto mutation_function =
+    std::size_t n_sites = 0;
+    formula.visit_post_order(
+        [&n_sites](Formula::Kind kind, const std::string*) {
+            if (!is_temporal_kind(kind)) {
+                ++n_sites;
+            }
+        });
+    // Every leaf is an atom, so a formula has a site.
+    assert(n_sites > 0);
+    const std::size_t site = random_source.next_index(n_sites);
+    std::size_t visited = 0;
+    // Views, not copies: only the drawn site's subtree is copied.
+    auto mutated = formula.rewrite_subtrees(
         [&](const Formula::Subtree& subtree) -> std::optional<Formula> {
-        if (random_source.next_index(n_subformulas) != 0) {
-            return std::nullopt;
-        }
-        switch (subtree.kind()) {
-            case Formula::Kind::Atom:
-                return mutate_atom_formula(subtree.formula(), atoms,
-                                           random_source);
-            case Formula::Kind::Not:
-                return mutate_not_subtree(subtree.child().formula(), atoms,
-                                          random_source);
-            case Formula::Kind::And:
-            case Formula::Kind::Or:
-            case Formula::Kind::Implies:
-            case Formula::Kind::Iff:
-                return mutate_binary_subtree(
-                    {subtree.left().formula(), subtree.right().formula()},
-                    random_source);
-            // FRETISH formulae are propositional; temporal operators never
-            // occur here. Leave any such subtree unmutated.
-            case Formula::Kind::Next:
-            case Formula::Kind::Eventually:
-            case Formula::Kind::Globally:
-            case Formula::Kind::Until:
-            case Formula::Kind::Release:
-            case Formula::Kind::WeakUntil:
+            if (is_temporal_kind(subtree.kind()) || visited++ != site) {
                 return std::nullopt;
-        }
-        return std::nullopt;
-    };
-    auto mutated = formula.rewrite_subtrees(mutation_function);
+            }
+            switch (subtree.kind()) {
+                case Formula::Kind::Atom:
+                    return mutate_atom_formula(subtree.formula(), atoms,
+                                               random_source);
+                case Formula::Kind::Not:
+                    return mutate_not_subtree(subtree.child().formula(), atoms,
+                                              random_source);
+                default:
+                    return mutate_binary_subtree(
+                        subtree.kind(),
+                        {subtree.left().formula(), subtree.right().formula()},
+                        random_source);
+            }
+        });
     mutated.remove_double_negation();
     return mutated;
 }
@@ -712,6 +779,18 @@ bool moves_off_extreme(const Requirement& requirement, Direction direction) {
                : std::holds_alternative<timing::Always>(requirement.m_timing);
 }
 
+// The fields of a FRETISH requirement a mutation may draw, in the order of
+// their weights.
+enum class FretishField : std::uint8_t {
+    Response,
+    Trigger,
+    Timing,
+    Stop,
+    ConditionType,
+    Scope
+};
+constexpr std::size_t k_n_fretish_fields = 6;
+
 }  // namespace
 
 Requirement mutate_requirement_tracked(
@@ -722,65 +801,64 @@ Requirement mutate_requirement_tracked(
     const RandomSource& random_source, const MutationConfig& cfg,
     bool* free_rewrite, StepScale scale) {
     Requirement mutated = requirement;
-    // Under cfg.p_monotone these two rewrites move along the
-    // implication order and are direction-agnostic otherwise, rewriting the
-    // propositional structure freely and relying on the population filters to
-    // discard candidates that moved the wrong way. The key defaults to 0, so
-    // that is still what a run does unless it is turned on.
-    if (random_source.next_real() < cfg.p_response) {
-        mutated.m_response =
-            rewrite_field(requirement.m_response, atoms,
-                          response_direction(requirement, direction), cfg,
-                          random_source, free_rewrite);
+    // A timing moving off Always or Eventually is a large move, so under a
+    // step scale its weight scales.
+    const bool off_extreme = moves_off_extreme(requirement, direction);
+    const bool scaled_extreme = scale.m_factor.has_value() && off_extreme;
+    const double timing_weight =
+        scaled_extreme ? scaled_share(cfg.p_timing, *scale.m_factor)
+                       : cfg.p_timing;
+    const Formula* stop = timing_stop(requirement.m_timing);
+    // One field, drawn by weight among the fields the requirement has. A
+    // field at weight 0 is left out before the draw, and with every weight
+    // at 0 nothing is drawn.
+    const std::array<double, k_n_fretish_fields> weights = {
+        cfg.p_response,       cfg.p_trigger,
+        timing_weight,        stop != nullptr ? cfg.p_stop : 0.0,
+        cfg.p_condition_type, cfg.p_scope};
+    const std::optional<std::size_t> field =
+        draw_weighted(weights, random_source);
+    if (!field.has_value()) {
+        return mutated;
     }
-    if (random_source.next_real() < cfg.p_trigger) {
-        mutated.m_condition =
-            rewrite_field(requirement.m_condition, condition_atoms,
-                          condition_direction(requirement, direction), cfg,
-                          random_source, free_rewrite);
-    }
-    // The draw against the rate is the same one, scaled or not.
-    const bool scaled_extreme =
-        scale.m_factor.has_value() && moves_off_extreme(requirement, direction);
-    const double timing_rate = scaled_extreme
-                                   ? scaled_share(cfg.p_timing, *scale.m_factor)
-                                   : cfg.p_timing;
-    if (random_source.next_real() < timing_rate) {
-        if (scaled_extreme) {
-            StepScalingStats::n_large++;
-        } else if (moves_off_extreme(requirement, direction)) {
-            scale.tally_large();
-        }
-        mutated.m_timing = mutate_timing_scaled(
-            requirement.m_timing, direction, requirement.m_scope.m_kind,
-            timing_pool, random_source, scale);
-    }
-    // Read off the mutated timing, which the arm above may have just moved onto
-    // or off a stop. A requirement without one returns before the draw, so no
-    // current specification's breeding stream moves at any value of the key.
-    const Formula* stop = timing_stop(mutated.m_timing);
-    if (cfg.p_stop > 0.0 && stop != nullptr &&
-        random_source.next_real() < cfg.p_stop) {
-        mutated.m_timing = with_stop(
-            mutated.m_timing, rewrite_field(*stop, condition_atoms,
-                                            stop_direction(mutated, direction),
-                                            cfg, random_source, free_rewrite));
-    }
-    // Both arms test their probability before touching the RandomSource, so at
-    // the default of 0 neither costs a draw and the breeding stream is what it
-    // was before scopes existed -- the p_remove_guarantee discipline. The
-    // determinism goldens are recorded at that default and pin both keys.
-    if (cfg.p_condition_type > 0.0 &&
-        random_source.next_real() < cfg.p_condition_type) {
-        mutated.m_condition_type = mutate_condition_type(direction);
-    }
-    if (cfg.p_scope > 0.0 && random_source.next_real() < cfg.p_scope) {
-        // Read off the mutated timing and condition type, not the original's:
-        // the order table is a fact about the requirement being written, and an
-        // arm above may have just moved either of them.
-        mutated.m_scope =
-            move_scope(requirement.m_scope, direction, mutated.m_timing,
-                       mutated.m_condition_type, mode_pool, random_source);
+    switch (static_cast<FretishField>(*field)) {
+        case FretishField::Response:
+            mutated.m_response =
+                rewrite_field(requirement.m_response, atoms,
+                              response_direction(requirement, direction), cfg,
+                              random_source, free_rewrite);
+            break;
+        case FretishField::Trigger:
+            mutated.m_condition =
+                rewrite_field(requirement.m_condition, condition_atoms,
+                              condition_direction(requirement, direction), cfg,
+                              random_source, free_rewrite);
+            break;
+        case FretishField::Timing:
+            if (scaled_extreme) {
+                StepScalingStats::n_large++;
+            } else if (off_extreme) {
+                scale.tally_large();
+            }
+            mutated.m_timing = mutate_timing_scaled(
+                requirement.m_timing, direction, requirement.m_scope.m_kind,
+                timing_pool, random_source, scale);
+            break;
+        case FretishField::Stop:
+            mutated.m_timing =
+                with_stop(requirement.m_timing,
+                          rewrite_field(*stop, condition_atoms,
+                                        stop_direction(requirement, direction),
+                                        cfg, random_source, free_rewrite));
+            break;
+        case FretishField::ConditionType:
+            mutated.m_condition_type = mutate_condition_type(direction);
+            break;
+        case FretishField::Scope:
+            mutated.m_scope = move_scope(
+                requirement.m_scope, direction, requirement.m_timing,
+                requirement.m_condition_type, mode_pool, random_source);
+            break;
     }
     mutated.m_ltl = requirement_to_ltl(mutated);
     return mutated;
@@ -876,12 +954,29 @@ Formula add_assumption_condition(const std::vector<std::string>& pool,
     return condition;
 }
 
+// The timing of a conditional assumption's response, drawn uniformly from
+// eventually, next and immediately, which lower to G(c -> F r), G(c -> X r)
+// and G(c -> r) as tlsf_add_assumption's consequent modalities F, X and none
+// do, and in the same order. One draw.
+Timing draw_assumption_timing(const RandomSource& random_source) {
+    switch (random_source.next_index(3)) {
+        case 0:
+            return timing::eventually();
+        case 1:
+            return timing::next_timepoint();
+        default:
+            return timing::immediately();
+    }
+}
+
 // Builds a new environment assumption:
-// `whenever <literal|true> C shall eventually satisfy <input literal>` -- i.e.
-// G(c -> F r), a conditional fairness assumption (each of condition and
-// response is negated on a coin flip). Appending it strengthens the
-// environment, which is how the algorithm repairs unrealizability that the
-// rewrite-only operators cannot reach. It mirrors tlsf_add_assumption.
+// `whenever <literal|true> C shall <timing> satisfy <input literal>`. An
+// unconditional one is the fairness assumption G F r. A conditional one draws
+// its timing from eventually, next and immediately: G(c -> F r), G(c -> X r)
+// or G(c -> r). Each of condition and response is negated on a coin flip.
+// Appending it strengthens the environment, which is how the algorithm
+// repairs unrealizability that the rewrite-only operators cannot reach. It
+// mirrors tlsf_add_assumption.
 //
 // The response is always an *input*, though the condition may be an output. An
 // assumption that obliges an output is one the system can defeat by never
@@ -894,9 +989,10 @@ Formula add_assumption_condition(const std::vector<std::string>& pool,
 // nothing the environment alone can be obliged to do, so nothing is added.
 //
 // Condition and response are drawn independently from overlapping pools, so
-// they can coincide, and `G(l -> F l)` is a tautology that constrains nothing.
-// Flipping the condition's polarity in that case costs no draw and yields an
-// assumption that says something.
+// they can coincide, and `G(l -> F l)` and `G(l -> l)` are tautologies that
+// constrain nothing. Flipping the condition's polarity in that case costs no
+// draw and yields an assumption that says something. The flip applies under
+// every timing, so that one rule covers all three.
 Specification add_assumption(const Specification& specification,
                              const RandomSource& random_source,
                              const Config& cfg) {
@@ -912,22 +1008,29 @@ Specification add_assumption(const Specification& specification,
     Formula condition = add_assumption_condition(
         assumption_condition_pool(specification), random_source,
         cfg.mutation.p_conditional_assumption);
+    const Timing timing = condition == Formula("true")
+                              ? timing::eventually()
+                              : draw_assumption_timing(random_source);
     if (condition == response) {
         condition = Formula::make_unary(Formula::Kind::Not, condition);
         condition.remove_double_negation();
     }
     std::vector<Requirement> assumptions = specification.m_assumptions;
-    assumptions.emplace_back(std::move(condition), std::move(response),
-                             timing::eventually(), ConditionType::Continual,
+    assumptions.emplace_back(std::move(condition), std::move(response), timing,
+                             ConditionType::Continual,
                              /*weakenable=*/true);
     return Specification(std::move(assumptions), specification.m_guarantees,
                          specification.m_in_atoms, specification.m_out_atoms,
                          specification.m_modes);
 }
 
-// The PSP mirror of add_assumption above: `globally, whenever <literal|true>
-// holds, <input literal> eventually holds`, the response pattern under the
-// globally scope, which lowers to the same G(c -> F r). The draws are those
+// The PSP mirror of add_assumption above, under the globally scope: the
+// response pattern `whenever c holds, r eventually holds`, which lowers to
+// the same G(c -> F r), or, for a conditional one, the universality pattern
+// over `c -> r`, which lowers to G(c -> r). No PSP pattern lowers to
+// G(c -> X r): bounded response at its least count, 1, gives
+// G(c -> (r | X r)). So a conditional assumption draws its form from these
+// two, where FRETISH and TLSF draw from three. The draws are otherwise those
 // of the FRETISH operator, in the same order.
 psp::Specification add_assumption(const psp::Specification& specification,
                                   const RandomSource& random_source,
@@ -946,14 +1049,23 @@ psp::Specification add_assumption(const psp::Specification& specification,
                 specification.m_out_atoms.end());
     Formula condition = add_assumption_condition(
         pool, random_source, cfg.mutation.p_conditional_assumption);
+    const bool immediate =
+        !(condition == Formula("true")) && random_source.next_bool();
     if (condition == response) {
         condition = Formula::make_unary(Formula::Kind::Not, condition);
         condition.remove_double_negation();
     }
     std::vector<psp::Requirement> assumptions = specification.m_assumptions;
-    assumptions.emplace_back(psp::pattern::Response{},
-                             psp::PspScopeKind::Globally, std::move(condition),
-                             std::move(response));
+    if (immediate) {
+        assumptions.emplace_back(
+            psp::pattern::Universality{}, psp::PspScopeKind::Globally,
+            std::nullopt,
+            Formula::make_binary(Formula::Kind::Implies, condition, response));
+    } else {
+        assumptions.emplace_back(psp::pattern::Response{},
+                                 psp::PspScopeKind::Globally,
+                                 std::move(condition), std::move(response));
+    }
     return psp::Specification(
         std::move(assumptions), specification.m_guarantees,
         specification.m_in_atoms, specification.m_out_atoms);

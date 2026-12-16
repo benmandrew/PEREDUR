@@ -61,8 +61,11 @@ struct PspMoveStats {
 /// The pools of @p spec.
 MutationPoolData mutation_pool_data(const Specification& spec);
 
-/// Slot @p req moved in @p direction. Each arm reads its probability before
-/// its draw, so an arm at 0 costs no draw:
+/// Slot @p req moved in @p direction, in exactly one field. The field is
+/// drawn with draw_weighted among those the requirement has, weighted by its
+/// `[psp]` key, so a field at 0 is never drawn and costs no draw. The count
+/// is offered only on a bounded pattern, and a formula field only where the
+/// requirement reads it and its atom pool is not empty:
 ///
 /// - `psp.p_pattern`: a covering edge of the pattern order under the scope's
 ///   class, over the base patterns and the bounded ones at the slot's count
@@ -71,14 +74,14 @@ MutationPoolData mutation_pool_data(const Specification& spec);
 ///   cell;
 /// - `psp.p_count`: the count halved or doubled, or a donated count, in the
 ///   direction's sense, between 1 and k_max_count;
-/// - `psp.p_p`, `psp.p_s`, `psp.p_q`, `psp.p_r`: a rewrite of the field, a
+/// - `psp.p_p` to `psp.p_z`: a rewrite of the field, a
 ///   monotone one (under `mutation.p_monotone`) in the direction the field's
 ///   polarity gives, and a free one where it has none.
 ///
 /// A field the requirement reads after a pattern or scope move and did not
 /// before takes a donated formula (one next_index); a field it no longer
-/// reads is dropped. @p free_rewrite, where given, is set when a formula arm
-/// took a free rewrite. A fixed requirement comes back unchanged.
+/// reads is dropped. @p free_rewrite, where given, is set when the formula
+/// rewrite was a free one. A fixed requirement comes back unchanged.
 Requirement mutate_requirement(const Requirement& req,
                                const MutationPoolData& pools,
                                Direction direction,
@@ -94,14 +97,16 @@ Specification mutate_specification(
     const Config& cfg, const ParentContextT<Specification>* parent = nullptr,
     bool* stepped = nullptr);
 
-/// Crossover of @p first with @p second, field by field: one slot pair
-/// (assumption or guarantee, by index over the slots both have) and one
-/// field of it. The pattern takes the donor's (its count included), the
-/// count alone is swapped where both are one bounded pattern, the scope
-/// takes the donor's, and a formula field read on both sides is crossed with
-/// the FRETISH subformula graft. Fields the result reads and the target did
-/// not are taken from the donor. Returns @p first unchanged where the draw
-/// lands on a fixed, removed or unweakenable slot.
+/// Crossover of @p first with @p second, as the FRETISH
+/// crossover_specifications does it: for the assumptions and again for the
+/// guarantees, a target slot of @p first and a donor slot of @p second, drawn
+/// uniformly and independently over the live, weakenable, non-fixed slots, are
+/// crossed into the target slot (crossover_one_pair). Every field is crossed:
+/// the pattern, its count with it, and the scope are each taken from one
+/// parent on a coin, and each formula field the result reads is the FRETISH
+/// subformula graft (crossover_formula) of the two parents' fields, or the one
+/// parent's where only one has it. Returns @p first unchanged where the
+/// parents' atoms differ or the result loses a slot to deduplication.
 Specification crossover_specifications(const Specification& first,
                                        const Specification& second,
                                        const RandomSource& random_source);

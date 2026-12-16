@@ -54,6 +54,12 @@ bool reads(FormulaField field, const Pattern& pattern, PspScopeKind scope) {
     __builtin_unreachable();
 }
 
+// The fields a mutation draws among: the pattern, the scope and the count,
+// then the six formula fields in k_formula_fields' order.
+constexpr std::size_t k_first_formula_field = 3;
+constexpr std::size_t k_n_fields =
+    k_first_formula_field + k_formula_fields.size();
+
 // The six formula fields of a requirement, P, S, Q, R, T and Z, by value.
 using Fields = std::array<std::optional<Formula>, 6>;
 
@@ -321,98 +327,43 @@ void collect_formulas(const std::vector<Requirement>& reqs,
     }
 }
 
-// Whether @p reqs holds an entry equal to the one at @p idx.
-bool creates_duplicate(const std::vector<Requirement>& reqs, std::size_t idx) {
-    for (std::size_t i = 0; i < reqs.size(); ++i) {
-        if (i != idx && reqs[i] == reqs[idx]) {
-            return true;
-        }
-    }
-    return false;
+// Whether a slot takes part in crossover, as target or donor: a removed slot
+// is content its parent has thrown away, and an unweakenable or fixed one is
+// locked.
+bool crossable(const Requirement& req) {
+    return !req.m_removed && req.m_weakenable && !req.is_fixed();
 }
 
-// The fields a crossover of @p target with @p donor may take.
-enum class CrossField : std::uint8_t {
-    Pattern,
-    Count,
-    Scope,
-    P,
-    S,
-    Q,
-    R,
-    T,
-    Z
-};
-
-std::vector<CrossField> crossable_fields(const Requirement& target,
-                                         const Requirement& donor) {
-    std::vector<CrossField> fields;
-    if (!(target.m_pattern == donor.m_pattern)) {
-        fields.push_back(CrossField::Pattern);
-    }
-    if (target.m_pattern.index() == donor.m_pattern.index() &&
-        pattern_count(target.m_pattern).has_value() &&
-        !(target.m_pattern == donor.m_pattern)) {
-        fields.push_back(CrossField::Count);
-    }
-    if (target.m_scope != donor.m_scope) {
-        fields.push_back(CrossField::Scope);
-    }
-    const Fields lhs = fields_of(target);
-    const Fields rhs = fields_of(donor);
-    constexpr std::array<CrossField, 6> k_cross_formulas = {
-        CrossField::P, CrossField::S, CrossField::Q,
-        CrossField::R, CrossField::T, CrossField::Z};
-    for (std::size_t idx = 0; idx < lhs.size(); ++idx) {
-        if (lhs[idx].has_value() && rhs[idx].has_value()) {
-            fields.push_back(k_cross_formulas[idx]);
-        }
-    }
-    return fields;
-}
-
-Requirement cross_field(const Requirement& target, const Requirement& donor,
-                        CrossField field, const RandomSource& random_source) {
-    Pattern pattern = target.m_pattern;
-    PspScopeKind scope = target.m_scope;
-    Fields values = fields_of(target);
-    const Fields donated = fields_of(donor);
-    switch (field) {
-        case CrossField::Pattern:
-            pattern = donor.m_pattern;
-            break;
-        case CrossField::Count:
-            pattern =
-                with_count(pattern, pattern_count(donor.m_pattern).value_or(1));
-            break;
-        case CrossField::Scope:
-            scope = donor.m_scope;
-            break;
-        case CrossField::P:
-        case CrossField::S:
-        case CrossField::Q:
-        case CrossField::R:
-        case CrossField::T:
-        case CrossField::Z: {
-            const auto idx = static_cast<std::size_t>(field) -
-                             static_cast<std::size_t>(CrossField::P);
-            const std::optional<Formula>& mine = values[idx];
-            const std::optional<Formula>& theirs = donated[idx];
-            if (mine.has_value() && theirs.has_value()) {
-                Formula child =
-                    crossover_formula(*mine, *theirs, random_source);
-                child.remove_double_negation();
-                values[idx] = std::move(child);
-            }
-            break;
-        }
-    }
+// The crossover of one slot pair, every field crossed. The pattern, its count
+// with it, is taken from one parent on a coin, then the scope likewise. Each
+// formula field the result reads is the FRETISH subformula graft of the two
+// parents' where both have it, and otherwise the one parent's that has it:
+// the pattern's fields come with the pattern and the scope's with the scope,
+// so one parent always has it. The flags are the target's.
+Requirement cross_requirements(const Requirement& target,
+                               const Requirement& donor,
+                               const RandomSource& random_source) {
+    const Pattern pattern =
+        random_source.next_bool() ? donor.m_pattern : target.m_pattern;
+    const PspScopeKind scope =
+        random_source.next_bool() ? donor.m_scope : target.m_scope;
+    const Fields mine = fields_of(target);
+    const Fields theirs = fields_of(donor);
+    Fields values;
     for (std::size_t idx = 0; idx < k_formula_fields.size(); ++idx) {
         if (!reads(k_formula_fields[idx], pattern, scope)) {
-            values[idx].reset();
-        } else if (!values[idx].has_value()) {
-            values[idx] = donated[idx];
+            continue;
         }
+        const std::optional<Formula>& lhs = mine[idx];
+        const std::optional<Formula>& rhs = theirs[idx];
+        if (lhs.has_value() && rhs.has_value()) {
+            Formula child = crossover_formula(*lhs, *rhs, random_source);
+            child.remove_double_negation();
+            values[idx] = std::move(child);
+        } else {
+            values[idx] = mine[idx].has_value() ? mine[idx] : theirs[idx];
+        }
+        assert(values[idx].has_value());
     }
     return from_fields(pattern, scope, values, target.m_weakenable,
                        target.m_removed);
@@ -450,50 +401,65 @@ Requirement mutate_requirement(const Requirement& req,
     Pattern pattern = req.m_pattern;
     PspScopeKind scope = req.m_scope;
     Fields values = fields_of(req);
-    if (cfg.psp.p_pattern > 0.0 &&
-        random_source.next_real() < cfg.psp.p_pattern) {
-        pattern = move_pattern(pattern, scope_class(scope), direction,
-                               pools.counts, random_source);
-        if (!(pattern == req.m_pattern)) {
-            PspMoveStats::n_pattern++;
-        }
-    }
-    // Read off the moved pattern: the scope order is a fact about the cell
-    // the requirement is now in.
-    if (cfg.psp.p_scope_kind > 0.0 &&
-        random_source.next_real() < cfg.psp.p_scope_kind) {
-        scope =
-            move_scope(scope, pattern_cell(pattern), direction, random_source);
-        if (scope != req.m_scope) {
-            PspMoveStats::n_scope++;
-        }
-    }
-    fit_fields(values, pattern, scope, pools.formulas, random_source);
-    if (cfg.psp.p_count > 0.0 && pattern_count(pattern).has_value() &&
-        random_source.next_real() < cfg.psp.p_count) {
-        const Pattern before = pattern;
-        pattern = move_count(pattern, direction, pools.counts, random_source);
-        if (!(pattern == before)) {
-            PspMoveStats::n_count++;
-        }
-    }
+    // One field, drawn by weight among the fields the requirement has: the
+    // pattern, the scope, the count of a bounded pattern, and each formula
+    // field the requirement reads where its pool has an atom. A field at
+    // weight 0 is left out before the draw, and with every weight at 0
+    // nothing is drawn.
+    std::array<double, k_n_fields> weights = {
+        cfg.psp.p_pattern, cfg.psp.p_scope_kind,
+        pattern_count(pattern).has_value() ? cfg.psp.p_count : 0.0};
     for (std::size_t idx = 0; idx < k_formula_fields.size(); ++idx) {
         const FormulaField field = k_formula_fields[idx];
-        const double rate = field_rate(cfg, field);
-        const std::optional<Formula>& value = values[idx];
-        if (rate <= 0.0 || !value.has_value() ||
-            random_source.next_real() >= rate) {
-            continue;
+        const bool rewritable = values[idx].has_value() &&
+                                !field_atoms(field, pattern, pools).empty();
+        weights[k_first_formula_field + idx] =
+            rewritable ? field_rate(cfg, field) : 0.0;
+    }
+    const std::optional<std::size_t> drawn =
+        draw_weighted(weights, random_source);
+    if (!drawn.has_value()) {
+        return req;
+    }
+    switch (*drawn) {
+        case 0:
+            pattern = move_pattern(pattern, scope_class(scope), direction,
+                                   pools.counts, random_source);
+            if (!(pattern == req.m_pattern)) {
+                PspMoveStats::n_pattern++;
+            }
+            fit_fields(values, pattern, scope, pools.formulas, random_source);
+            break;
+        case 1:
+            scope = move_scope(scope, pattern_cell(pattern), direction,
+                               random_source);
+            if (scope != req.m_scope) {
+                PspMoveStats::n_scope++;
+            }
+            fit_fields(values, pattern, scope, pools.formulas, random_source);
+            break;
+        case 2:
+            pattern =
+                move_count(pattern, direction, pools.counts, random_source);
+            if (!(pattern == req.m_pattern)) {
+                PspMoveStats::n_count++;
+            }
+            break;
+        default: {
+            const std::size_t idx = *drawn - k_first_formula_field;
+            const FormulaField field = k_formula_fields[idx];
+            std::optional<Formula>& slot = values[idx];
+            if (!slot.has_value()) {
+                // A field with no value has weight 0, so it is never drawn.
+                break;
+            }
+            slot = rewrite_formula(
+                *slot, field_atoms(field, pattern, pools),
+                field_direction(field_polarity(field, pattern, scope),
+                                direction),
+                cfg, random_source, free_rewrite);
+            break;
         }
-        const std::vector<std::string>& atoms =
-            field_atoms(field, pattern, pools);
-        if (atoms.empty()) {
-            continue;
-        }
-        values[idx] = rewrite_formula(
-            *value, atoms,
-            field_direction(field_polarity(field, pattern, scope), direction),
-            cfg, random_source, free_rewrite);
     }
     return from_fields(pattern, scope, values, req.m_weakenable, req.m_removed);
 }
@@ -501,41 +467,29 @@ Requirement mutate_requirement(const Requirement& req,
 Specification crossover_specifications(const Specification& first,
                                        const Specification& second,
                                        const RandomSource& random_source) {
-    const std::size_t n_assumptions =
-        std::min(first.m_assumptions.size(), second.m_assumptions.size());
-    const std::size_t n_guarantees =
-        std::min(first.m_guarantees.size(), second.m_guarantees.size());
-    if (n_assumptions + n_guarantees == 0) {
+    if (first.m_in_atoms != second.m_in_atoms ||
+        first.m_out_atoms != second.m_out_atoms) {
         return first;
     }
-    const std::size_t idx =
-        random_source.next_index(n_assumptions + n_guarantees);
-    const bool is_assumption = idx < n_assumptions;
-    const std::size_t local = is_assumption ? idx : idx - n_assumptions;
-    std::vector<Requirement> assumptions = first.m_assumptions;
-    std::vector<Requirement> guarantees = first.m_guarantees;
-    std::vector<Requirement>& side = is_assumption ? assumptions : guarantees;
-    const Requirement& target = side[local];
-    const Requirement& donor = is_assumption ? second.m_assumptions[local]
-                                             : second.m_guarantees[local];
-    const auto movable = [](const Requirement& req) {
-        return !req.m_removed && req.m_weakenable && !req.is_fixed();
-    };
-    if (!movable(target) || !movable(donor)) {
+    // Sequenced: both calls draw.
+    std::vector<Requirement> assumptions =
+        crossover_one_pair(first.m_assumptions, second.m_assumptions, crossable,
+                           cross_requirements, random_source);
+    std::vector<Requirement> guarantees =
+        crossover_one_pair(first.m_guarantees, second.m_guarantees, crossable,
+                           cross_requirements, random_source);
+    Specification offspring(std::move(assumptions), std::move(guarantees),
+                            first.m_in_atoms, first.m_out_atoms);
+    // The constructor deduplicates. An offspring that lost a slot no longer
+    // pairs with the original by position, so the first parent stands in.
+    if (offspring.m_assumptions.size() != first.m_assumptions.size() ||
+        offspring.m_guarantees.size() != first.m_guarantees.size()) {
         return first;
     }
-    const std::vector<CrossField> fields = crossable_fields(target, donor);
-    if (fields.empty()) {
-        return first;
+    if (!(offspring == first)) {
+        PspMoveStats::n_crossovers++;
     }
-    const CrossField field = fields[random_source.next_index(fields.size())];
-    side[local] = cross_field(target, donor, field, random_source);
-    if (creates_duplicate(side, local)) {
-        return first;
-    }
-    PspMoveStats::n_crossovers++;
-    return Specification(std::move(assumptions), std::move(guarantees),
-                         first.m_in_atoms, first.m_out_atoms);
+    return offspring;
 }
 
 SpecificationSides specification_sides(const Specification& spec) {
