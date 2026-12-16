@@ -1060,8 +1060,7 @@ psp::Specification add_assumption(const psp::Specification& specification,
         assumptions.emplace_back(
             psp::pattern::Universality{}, psp::PspScopeKind::Globally,
             std::nullopt,
-            Formula::make_binary(Formula::Kind::Implies, std::move(condition),
-                                 std::move(response)));
+            Formula::make_binary(Formula::Kind::Implies, condition, response));
     } else {
         assumptions.emplace_back(psp::pattern::Response{},
                                  psp::PspScopeKind::Globally,
