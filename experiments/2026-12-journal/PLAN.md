@@ -67,7 +67,7 @@ To do, in order:
 14. [x] The Spectra assumption stratum, from `~/asm-seed-2026-12-12-main-t1800/merged/` on av2, tracked in `examples/spectra-assumption-seeded`.
 15. [x] AuRUS and PEREDUR seeds on the same host, so wall time pairs: `enqueue` splits every seeded phase by one seed-to-host map, and `test_campaign.py` holds the journal declaration to it. `reassign` moves an unfinished seed with every seeded phase its host holds it in (`seeds_to_move`), so a reassignment keeps each pair on one host.
 16. [ ] Stale text: `EVALUATION.md` (native Spectra importer pending, 43 readable files, AuRUS on the seeded corpus); the paper's `setup.tex` strength frontier wording, once the other session's paper edits are committed.
-17. [ ] A full-chain pilot rerun (enqueued 2026-12-14 with `--split av2=0,av3=1`, behind the probes) that fills every cell of every table for every language, then `check --final` (`arm_configs.py check experiments/2026-12-journal --final --campaign experiments/2026-12-journal-pilot` for the pilot's measures).
+17. [x] A full-chain pilot rerun (enqueued 2026-12-14 with `--split av2=0,av3=1`, behind the probes) that fills every cell of every table for every language, then `check --final` (`arm_configs.py check experiments/2026-12-journal --final --campaign experiments/2026-12-journal-pilot` for the pilot's measures). Done: av2 entry 154 and av3 entry 143 at a4c4d76 ran 43 of 43 phases each, and `check --final` passes at 6647e195.
 
 Open findings for the author:
 
