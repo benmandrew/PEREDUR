@@ -46,7 +46,7 @@ Done:
 
 In flight:
 
-- [ ] Registry probe: half a on av2, half b on av3, split by SHA-256 parity of the name, so a name stays on its host when the list changes. The first round timed 313 paths; the family cap left 178 candidates (90 and 88), queued at 3184e07c. Then `registry_probe.py` on both trees, `build_registry.py`, and a rerun of any crashed run. A family whose first 2 candidates fail or crash frees its waiting members, which need a second round.
+- [x] Registry probe: half a on av2, half b on av3, split by SHA-256 parity of the name, so a name stays on its host when the list changes. The first round timed 313 paths; the family cap left 178 candidates (90 and 88), run at 3184e07c and finished on 2026-12-16. `registry_probe.py` over both trees timed 492 of 500 paths on both arms, 469 under 7,200 s; the 8 untimed runs are members above the family cap left from the first round, so no current candidate is short of a time. `build_registry.py` left no candidate and no waiting member, so no second round is needed: 326 subjects (TLSF 111, FRETISH 111, PSP 104), 570 reach and 386 seeded mutants.
 - [x] Pilot on av3 (runs, then AuRUS at `e1cfadf`; its `campaign.toml` pins `d06f654`, so av3 is re-staged before a rerun). Then `arm_configs.py verify` on its tree. Verify passed on its 70 runs: 10 per arm, one commit (6f4d207c). The full-chain rerun is item 17.
 
 To do, in order:
