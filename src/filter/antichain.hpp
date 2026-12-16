@@ -19,6 +19,7 @@
 
 #include "bounded_async.hpp"
 #include "filter/implication.hpp"
+#include "filter/implication_check.hpp"
 #include "fingerprint/lasso.hpp"
 #include "fingerprint/prefilter.hpp"
 #include "thread_pool.hpp"
@@ -95,6 +96,7 @@ namespace detail {
 template <typename Spec, typename Implies>
 void check_pair(const std::vector<Spec>& specs, const std::vector<double>& keys,
                 const std::vector<fingerprint::PackedFingerprint>& prints,
+                fingerprint::prefilter::CounterexamplePool* pool,
                 std::vector<std::atomic<std::uint8_t>>& subsumed,
                 const Implies& implies, std::size_t a_pos, std::size_t b_pos) {
     if (subsumed[a_pos].load(std::memory_order_relaxed) != 0U ||
@@ -105,6 +107,18 @@ void check_pair(const std::vector<Spec>& specs, const std::vector<double>& keys,
     }
     ImplicationFilterStats::n_comparisons.fetch_add(1,
                                                     std::memory_order_relaxed);
+    // The pool's words are tested here, when the task starts, rather than
+    // when the pairs are listed, so that a pair meets every word the tasks
+    // before it found.
+    const auto asks = [&specs, &prints, pool, &implies](std::size_t lhs,
+                                                        std::size_t rhs) {
+        if (refutes(prints, lhs, rhs) ||
+            (pool != nullptr && pool->refutes(lhs, rhs))) {
+            return false;
+        }
+        const CounterexampleScope scope(pool);
+        return static_cast<bool>(implies(specs[lhs], specs[rhs]));
+    };
     const Spec& spec_a = specs[a_pos];
     const Spec& spec_b = specs[b_pos];
     // A timed-out check cannot establish dominance, so @p implies reads one as
@@ -114,10 +128,8 @@ void check_pair(const std::vector<Spec>& specs, const std::vector<double>& keys,
     //
     // A refuted direction is settled as false with no solver call, which can
     // only replace an undecided verdict with the answer it was already given.
-    const bool a_implies_b =
-        !refutes(prints, a_pos, b_pos) && implies(spec_a, spec_b);
-    const bool b_implies_a =
-        !refutes(prints, b_pos, a_pos) && implies(spec_b, spec_a);
+    const bool a_implies_b = asks(a_pos, b_pos);
+    const bool b_implies_a = asks(b_pos, a_pos);
     if (a_implies_b && b_implies_a) {
         const bool keep_a =
             prefer_first(spec_a, spec_b, keys[a_pos], keys[b_pos]);
@@ -143,12 +155,17 @@ void check_pair(const std::vector<Spec>& specs, const std::vector<double>& keys,
 //
 // @p implies(a, b) is called concurrently from pool workers and returns
 // whether a implies b, reading a timeout as false.
+//
+// @p counterexamples, where not null, was built over @p specs in order. It is
+// installed as the sink of every query @p implies asks, and each pair is
+// tested on its words before any query.
 template <typename Spec, typename Implies>
 std::vector<std::uint8_t> merge_subsumed(
     const std::vector<Spec>& specs, const std::vector<double>& keys,
     const std::vector<fingerprint::PackedFingerprint>& prints,
     std::size_t n_settled, const Implies& implies, TaskPriority priority,
-    const std::function<void(std::size_t, std::size_t)>& on_progress) {
+    const std::function<void(std::size_t, std::size_t)>& on_progress,
+    fingerprint::prefilter::CounterexamplePool* counterexamples = nullptr) {
     const std::size_t n_specs = specs.size();
     assert(keys.size() == n_specs);
     assert(prints.empty() || prints.size() == n_specs);
@@ -193,12 +210,14 @@ std::vector<std::uint8_t> merge_subsumed(
     std::size_t completed = 0;
     run_bounded_async(
         pairs.size(), dispatch_window(),
-        [&specs, &keys, &prints, &subsumed, &implies, &pairs](std::size_t idx) {
+        [&specs, &keys, &prints, counterexamples, &subsumed, &implies,
+         &pairs](std::size_t idx) {
             const std::size_t a_pos = pairs[idx].first;
             const std::size_t b_pos = pairs[idx].second;
-            return [&specs, &keys, &prints, &subsumed, &implies, a_pos, b_pos] {
-                detail::check_pair(specs, keys, prints, subsumed, implies,
-                                   a_pos, b_pos);
+            return [&specs, &keys, &prints, counterexamples, &subsumed,
+                    &implies, a_pos, b_pos] {
+                detail::check_pair(specs, keys, prints, counterexamples,
+                                   subsumed, implies, a_pos, b_pos);
             };
         },
         [&on_progress, &completed, total = pairs.size()](std::size_t) {
@@ -257,6 +276,10 @@ inline void reset_stats() {
         0, std::memory_order_relaxed);
     ImplicationFilterStats::n_model_words.store(0, std::memory_order_relaxed);
     ImplicationFilterStats::n_model_refuted.store(0, std::memory_order_relaxed);
+    ImplicationFilterStats::n_counterexample_words.store(
+        0, std::memory_order_relaxed);
+    ImplicationFilterStats::n_counterexample_refuted.store(
+        0, std::memory_order_relaxed);
     ImplicationFilterStats::n_residual_queries.store(0,
                                                      std::memory_order_relaxed);
     ImplicationFilterStats::n_residual_settled.store(0,

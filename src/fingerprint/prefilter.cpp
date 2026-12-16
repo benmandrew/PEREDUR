@@ -6,8 +6,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <optional>
+#include <shared_mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -15,6 +17,7 @@
 
 #include "bounded_async.hpp"
 #include "filter/implication.hpp"
+#include "filter/implication_check.hpp"
 #include "formula_key.hpp"
 #include "profile.hpp"
 #include "runner/black.hpp"
@@ -114,6 +117,34 @@ Lowered lowered(const Spec& spec, ImplicationOrder order) {
     std::string guarantees = spec.guarantee_ltl();
     return {{"!(" + assumptions + ")", guarantees},
             {std::move(assumptions), std::move(guarantees)}};
+}
+
+// The live conjunction of @p section, as `tlsf_spec_implies` phrases each
+// section's query.
+std::string section_conjunction(const tlsf::Section& section) {
+    std::vector<std::string> rendered;
+    for (const Formula& formula : tlsf::live_formulae(section)) {
+        rendered.push_back(formula.to_string());
+    }
+    return side_conjunction(rendered);
+}
+
+// Under Pair, a bit per section: each assumption section negated, as `!A` is
+// above, then each guarantee section. The models stay one per side.
+Lowered lowered(const tlsf::Specification& spec, ImplicationOrder order) {
+    if (order == ImplicationOrder::Implication) {
+        std::string whole = spec.to_ltl();
+        return {{whole}, {whole}};
+    }
+    Lowered out;
+    for (const tlsf::Section* section : tlsf::assumption_sections_of(spec)) {
+        out.bits.push_back("!(" + section_conjunction(*section) + ")");
+    }
+    for (const tlsf::Section* section : tlsf::guarantee_sections_of(spec)) {
+        out.bits.push_back(section_conjunction(*section));
+    }
+    out.models = {spec.assumption_ltl(), spec.guarantee_ltl()};
+    return out;
 }
 
 // The bits each formula has already been given, process-wide. The streaming
@@ -354,17 +385,66 @@ std::optional<LassoWord> word_of_model(
     return word;
 }
 
+namespace {
+
+std::vector<std::string> signals_of(const tlsf::Specification& spec) {
+    std::vector<std::string> signals = spec.m_inputs;
+    signals.insert(signals.end(), spec.m_outputs.begin(), spec.m_outputs.end());
+    return signals;
+}
+
+std::vector<std::string> signals_of(const Specification& spec) {
+    std::vector<std::string> signals = environment_signals(spec);
+    signals.insert(signals.end(), spec.m_out_atoms.begin(),
+                   spec.m_out_atoms.end());
+    return signals;
+}
+
+std::vector<std::string> signals_of(const psp::Specification& spec) {
+    std::vector<std::string> signals = spec.m_in_atoms;
+    signals.insert(signals.end(), spec.m_out_atoms.begin(),
+                   spec.m_out_atoms.end());
+    return signals;
+}
+
+template <typename Spec>
+std::vector<std::string> pool_signals(const std::vector<Spec>& specs) {
+    return specs.empty() ? std::vector<std::string>{}
+                         : signals_of(specs.front());
+}
+
+template <typename Spec>
+std::vector<std::vector<std::string>> bit_formulas_of(
+    const std::vector<Spec>& specs, ImplicationOrder order) {
+    std::vector<std::vector<std::string>> formulas;
+    formulas.reserve(specs.size());
+    for (const Spec& spec : specs) {
+        formulas.push_back(lowered(spec, order).bits);
+    }
+    return formulas;
+}
+
+// A word's identity, for keeping each word once.
+std::string word_key(const LassoWord& word,
+                     const std::vector<std::string>& signals) {
+    std::string key = std::to_string(word.m_loop_start) + "/" +
+                      std::to_string(word.m_n_positions);
+    for (const std::string& signal : signals) {
+        const auto found = word.m_signal_masks.find(signal);
+        key += "/" + std::to_string(found == word.m_signal_masks.end()
+                                        ? 0
+                                        : found->second);
+    }
+    return key;
+}
+
+}  // namespace
+
 std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<tlsf::Specification>& specs, ImplicationOrder order,
     TaskPriority priority, const std::vector<bool>& model_of) {
     return fingerprints_over(
-        specs,
-        [](const tlsf::Specification& spec) {
-            std::vector<std::string> signals = spec.m_inputs;
-            signals.insert(signals.end(), spec.m_outputs.begin(),
-                           spec.m_outputs.end());
-            return signals;
-        },
+        specs, [](const tlsf::Specification& spec) { return signals_of(spec); },
         order, priority, model_of);
 }
 
@@ -372,13 +452,7 @@ std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<Specification>& specs, ImplicationOrder order,
     TaskPriority priority, const std::vector<bool>& model_of) {
     return fingerprints_over(
-        specs,
-        [](const Specification& spec) {
-            std::vector<std::string> signals = environment_signals(spec);
-            signals.insert(signals.end(), spec.m_out_atoms.begin(),
-                           spec.m_out_atoms.end());
-            return signals;
-        },
+        specs, [](const Specification& spec) { return signals_of(spec); },
         order, priority, model_of);
 }
 
@@ -386,14 +460,160 @@ std::vector<PackedFingerprint> fingerprints_of(
     const std::vector<psp::Specification>& specs, ImplicationOrder order,
     TaskPriority priority, const std::vector<bool>& model_of) {
     return fingerprints_over(
-        specs,
-        [](const psp::Specification& spec) {
-            std::vector<std::string> signals = spec.m_in_atoms;
-            signals.insert(signals.end(), spec.m_out_atoms.begin(),
-                           spec.m_out_atoms.end());
-            return signals;
-        },
+        specs, [](const psp::Specification& spec) { return signals_of(spec); },
         order, priority, model_of);
+}
+
+// One distinct bit formula and its bits on the first `n_words` words, packed
+// as a fingerprint is. A formula that does not parse refutes nothing.
+struct CounterexamplePool::BitFormula {
+    std::optional<ParsedFormula> parsed;
+    std::mutex mutex;
+    PackedFingerprint bits;
+    std::size_t n_words = 0;
+};
+
+CounterexamplePool::CounterexamplePool(
+    const std::vector<tlsf::Specification>& specs, ImplicationOrder order,
+    std::chrono::nanoseconds min_query)
+    : m_signals(pool_signals(specs)), m_min_query(min_query) {
+    index(bit_formulas_of(specs, order));
+}
+
+CounterexamplePool::CounterexamplePool(const std::vector<Specification>& specs,
+                                       ImplicationOrder order,
+                                       std::chrono::nanoseconds min_query)
+    : m_signals(pool_signals(specs)), m_min_query(min_query) {
+    index(bit_formulas_of(specs, order));
+}
+
+CounterexamplePool::CounterexamplePool(
+    const std::vector<psp::Specification>& specs, ImplicationOrder order,
+    std::chrono::nanoseconds min_query)
+    : m_signals(pool_signals(specs)), m_min_query(min_query) {
+    index(bit_formulas_of(specs, order));
+}
+
+CounterexamplePool::~CounterexamplePool() = default;
+
+void CounterexamplePool::index(
+    const std::vector<std::vector<std::string>>& bit_formulas) {
+    std::unordered_map<std::string, std::size_t> position_of;
+    m_slots.reserve(bit_formulas.size());
+    for (const std::vector<std::string>& formulas : bit_formulas) {
+        std::vector<std::size_t> slots;
+        slots.reserve(formulas.size());
+        for (const std::string& formula : formulas) {
+            const auto [found, added] =
+                position_of.try_emplace(formula, m_formulas.size());
+            if (added) {
+                auto entry = std::make_unique<BitFormula>();
+                try {
+                    entry->parsed.emplace(formula);
+                } catch (const std::exception&) {
+                    entry->parsed.reset();
+                }
+                m_formulas.push_back(std::move(entry));
+            }
+            slots.push_back(found->second);
+        }
+        m_slots.push_back(std::move(slots));
+    }
+}
+
+void CounterexamplePool::satisfiable(const std::string& counterexample,
+                                     std::chrono::nanoseconds elapsed) {
+    if (m_signals.empty() || elapsed < m_min_query) {
+        return;
+    }
+    std::optional<LassoModel> model;
+    try {
+        model = black_model(counterexample, k_model_budget);
+    } catch (const std::exception&) {
+        return;
+    }
+    if (!model.has_value()) {
+        return;
+    }
+    std::optional<LassoWord> word = word_of_model(*model, m_signals);
+    if (!word.has_value()) {
+        return;
+    }
+    std::string key = word_key(*word, m_signals);
+    const std::unique_lock lock(m_words_mutex);
+    if (m_word_keys.insert(std::move(key)).second) {
+        m_words.push_back(std::make_unique<const LassoWord>(std::move(*word)));
+        ImplicationFilterStats::n_counterexample_words.fetch_add(
+            1, std::memory_order_relaxed);
+    }
+}
+
+std::size_t CounterexamplePool::word_count() const {
+    const std::shared_lock lock(m_words_mutex);
+    return m_words.size();
+}
+
+// Called with @p formula's mutex held.
+void CounterexamplePool::extend(BitFormula& formula, std::size_t n_words) {
+    if (formula.n_words >= n_words || !formula.parsed.has_value()) {
+        return;
+    }
+    std::vector<const LassoWord*> fresh;
+    {
+        const std::shared_lock lock(m_words_mutex);
+        fresh.reserve(n_words - formula.n_words);
+        for (std::size_t idx = formula.n_words; idx < n_words; ++idx) {
+            fresh.push_back(m_words[idx].get());
+        }
+    }
+    const std::vector<bool> bits = formula.parsed->evaluate(fresh);
+    formula.bits.resize((n_words + 63) / 64, 0);
+    for (std::size_t slot = 0; slot < bits.size(); ++slot) {
+        if (bits[slot]) {
+            const std::size_t idx = formula.n_words + slot;
+            formula.bits[idx / 64] |= std::uint64_t{1} << (idx % 64);
+        }
+    }
+    formula.n_words = n_words;
+}
+
+bool CounterexamplePool::refutes(std::size_t lhs, std::size_t rhs) {
+    const std::size_t n_kept = word_count();
+    if (n_kept == 0 || m_slots.empty()) {
+        return false;
+    }
+    assert(lhs < m_slots.size() && rhs < m_slots.size());
+    for (std::size_t bit = 0; bit < m_slots[lhs].size(); ++bit) {
+        const std::size_t lhs_formula = m_slots[lhs][bit];
+        const std::size_t rhs_formula = m_slots[rhs][bit];
+        if (lhs_formula == rhs_formula) {
+            continue;
+        }
+        BitFormula& lhs_bits = *m_formulas[lhs_formula];
+        BitFormula& rhs_bits = *m_formulas[rhs_formula];
+        const std::scoped_lock lock(lhs_bits.mutex, rhs_bits.mutex);
+        extend(lhs_bits, n_kept);
+        extend(rhs_bits, n_kept);
+        if (!lhs_bits.parsed.has_value() || !rhs_bits.parsed.has_value()) {
+            continue;
+        }
+        // Another task may have extended either past n_kept; the words past
+        // it are tested on a later pair.
+        const std::size_t elements = (n_kept + 63) / 64;
+        for (std::size_t element = 0; element < elements; ++element) {
+            const std::uint64_t mask =
+                element + 1 < elements || n_kept % 64 == 0
+                    ? ~std::uint64_t{0}
+                    : (std::uint64_t{1} << (n_kept % 64)) - 1;
+            if ((lhs_bits.bits[element] & ~rhs_bits.bits[element] & mask) !=
+                0) {
+                ImplicationFilterStats::n_counterexample_refuted.fetch_add(
+                    1, std::memory_order_relaxed);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool refuted_by_model_alone(const PackedFingerprint& lhs,
