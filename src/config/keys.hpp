@@ -355,51 +355,57 @@ inline constexpr std::array<ConfigKey, 78> k_config_keys{{
     {"mutation", "p_trigger",
      config_field<&Config::mutation, &MutationConfig::p_trigger>(),
      KeyCheck::Probability, KeyReader::Fretish,
-     "Per-requirement probability of mutating the trigger.",
-     "Per-requirement probabilities of rewriting each part of a FRETISH "
-     "requirement.\n"},
+     "Weight of the trigger in the draw of the one field a FRETISH mutation "
+     "rewrites.",
+     "Weights of the parts of a FRETISH requirement in the draw of the one "
+     "part a\n"
+     "mutation rewrites. A part at 0 is never drawn.\n"},
     {"mutation", "p_response",
      config_field<&Config::mutation, &MutationConfig::p_response>(),
      KeyCheck::Probability, KeyReader::Fretish,
-     "Per-requirement probability of mutating the response.", ""},
+     "Weight of the response in the draw of the one field a FRETISH mutation "
+     "rewrites.",
+     ""},
     {"mutation", "p_timing",
      config_field<&Config::mutation, &MutationConfig::p_timing>(),
      KeyCheck::Probability, KeyReader::Fretish,
-     "Per-requirement probability of mutating the timing.", ""},
+     "Weight of the timing in the draw of the one field a FRETISH mutation "
+     "rewrites.",
+     ""},
     {"mutation", "p_condition_type",
      config_field<&Config::mutation, &MutationConfig::p_condition_type>(),
      KeyCheck::Probability, KeyReader::Fretish,
-     "FRETISH only: per-requirement probability of moving the condition type "
-     "along its implication order (Continual strengthens, Trigger weakens).",
-     "FRETISH only, at p_timing's rate. p_scope needs the specification to "
+     "FRETISH only: weight of the condition type in the draw of the one field "
+     "a mutation rewrites; the move follows its implication order (Continual "
+     "strengthens, Trigger weakens).",
+     "FRETISH only, at p_timing's weight. p_scope needs the specification to "
      "declare a\n"
-     "mode to have anywhere to go. Set either to 0 to reproduce a run from "
-     "before\n"
-     "2026-09-11, when both defaulted off.\n"},
+     "mode to have anywhere to go.\n"},
     {"mutation", "p_scope",
      config_field<&Config::mutation, &MutationConfig::p_scope>(),
      KeyCheck::Probability, KeyReader::Fretish,
-     "FRETISH only: per-requirement probability of moving the scope along its "
-     "implication order. Needs a declared mode to reach any non-Global scope.",
+     "FRETISH only: weight of the scope in the draw of the one field a "
+     "mutation rewrites; the move follows its implication order. Needs a "
+     "declared mode to reach any non-Global scope.",
      ""},
     {"mutation", "p_stop",
      config_field<&Config::mutation, &MutationConfig::p_stop>(),
      KeyCheck::Probability, KeyReader::Fretish,
-     "FRETISH only: per-requirement probability of rewriting the stop "
-     "condition of an until or before timing. Draws nothing on a requirement "
-     "without one.",
-     "FRETISH only: rewrites the stop condition of an `until` or `before` "
-     "timing,\n"
-     "and draws nothing on a requirement without one.\n"},
+     "FRETISH only: weight of the stop condition of an until or before timing "
+     "in the draw of the one field a mutation rewrites. A requirement without "
+     "one leaves it out of the draw.",
+     "FRETISH only: the weight of the stop condition of an `until` or "
+     "`before`\n"
+     "timing, left out of the draw on a requirement without one.\n"},
     {"mutation", "p_monotone",
      config_field<&Config::mutation, &MutationConfig::p_monotone>(),
      KeyCheck::Probability, KeyReader::Both,
      "Both modes: probability that a rewrite takes the monotone form, whose "
      "result is comparable to what it replaces under implication. On the "
-     "FRETISH path it is offered inside the condition and response rewrites "
-     "and takes the requirement's own direction; on the TLSF path it is "
-     "offered ahead of the temporal and propositional rewrites, its direction "
-     "a fair coin.",
+     "FRETISH path it is offered inside the condition and response rewrites; "
+     "on the TLSF path it is offered ahead of the temporal and propositional "
+     "rewrites. On both, its direction weakens the specification: a "
+     "guarantee weakens and an assumption strengthens.",
      "Both modes: the share of rewrites that take the monotone form, moving a\n"
      "formula along the implication order rather than rewriting it freely. On "
      "the\n"
@@ -602,10 +608,11 @@ inline constexpr std::array<ConfigKey, 78> k_config_keys{{
      ""},
     {"filters", "climb_formula_sites",
      config_field<&Config::filters, &FilterConfig::climb_formula_sites>(),
-     KeyCheck::None, KeyReader::Ordered,
+     KeyCheck::None, KeyReader::Both,
      "Under climb_output, a round in which no step passes goes on to finer "
      "steps on the formula fields (FRETISH condition and response, PSP P to "
-     "Z): at each subformula where the field differs from "
+     "Z, TLSF section formulae): at each subformula where the field differs "
+     "from "
      "the original's, the subformula reverted or combined with the "
      "original's, and the field combined with each top-level operand of the "
      "original's. Each is proved strictly between the field and its "
@@ -842,45 +849,54 @@ inline constexpr std::array<ConfigKey, 78> k_config_keys{{
      "seven nodes where the assumption-shaped ideals run to thirty.\n"},
     {"psp", "p_pattern", config_field<&Config::psp, &PspConfig::p_pattern>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of moving a PSP pattern one covering edge "
-     "along the pattern order of its scope's class.",
-     "Per-requirement probabilities of the PSP arms. Pattern, scope and count "
-     "move\n"
-     "along their orders; P, S, Q and R are rewritten along their polarity "
-     "under\n"
-     "[mutation] p_monotone. An arm at 0 costs no draw.\n"},
+     "Weight of the pattern in the draw of the one field a PSP mutation "
+     "rewrites; the move is one covering edge along the pattern order of its "
+     "scope's class.",
+     "Weights of the fields of a PSP requirement in the draw of the one field "
+     "a\n"
+     "mutation rewrites. Pattern, scope and count move along their orders; P "
+     "to Z\n"
+     "are rewritten along their polarity under [mutation] p_monotone. A field "
+     "at 0\n"
+     "is never drawn.\n"},
     {"psp", "p_scope_kind",
      config_field<&Config::psp, &PspConfig::p_scope_kind>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of moving a PSP scope one covering edge "
-     "along the scope order of its pattern's cell.",
+     "Weight of the scope in the draw of the one field a PSP mutation "
+     "rewrites; the move is one covering edge along the scope order of its "
+     "pattern's cell.",
      ""},
     {"psp", "p_count", config_field<&Config::psp, &PspConfig::p_count>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of halving or doubling the count of a "
-     "bounded PSP pattern, or moving it to a donated count. Draws nothing on "
-     "a pattern without one.",
+     "Weight of the count of a bounded PSP pattern in the draw of the one "
+     "field a mutation rewrites; the move halves or doubles it, or takes a "
+     "donated count. A pattern without one leaves it out of the draw.",
      ""},
     {"psp", "p_p", config_field<&Config::psp, &PspConfig::p_p>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of rewriting P.", ""},
+     "Weight of P in the draw of the one field a PSP mutation rewrites.", ""},
     {"psp", "p_s", config_field<&Config::psp, &PspConfig::p_s>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of rewriting S.", ""},
+     "Weight of S in the draw of the one field a PSP mutation rewrites.", ""},
     {"psp", "p_q", config_field<&Config::psp, &PspConfig::p_q>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of rewriting Q, the scope's opening.", ""},
+     "Weight of Q, the scope's opening, in the draw of the one field a PSP "
+     "mutation rewrites.",
+     ""},
     {"psp", "p_r", config_field<&Config::psp, &PspConfig::p_r>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of rewriting R, the scope's closing.", ""},
+     "Weight of R, the scope's closing, in the draw of the one field a PSP "
+     "mutation rewrites.",
+     ""},
     {"psp", "p_t", config_field<&Config::psp, &PspConfig::p_t>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of rewriting T, a chain's second element.",
+     "Weight of T, a chain's second element, in the draw of the one field a "
+     "PSP mutation rewrites.",
      ""},
     {"psp", "p_z", config_field<&Config::psp, &PspConfig::p_z>(),
      KeyCheck::Probability, KeyReader::Psp,
-     "Per-requirement probability of rewriting Z, the constrained chain's "
-     "forbidden proposition.",
+     "Weight of Z, the constrained chain's forbidden proposition, in the draw "
+     "of the one field a PSP mutation rewrites.",
      ""},
 }};
 

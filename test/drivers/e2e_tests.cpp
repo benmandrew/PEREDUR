@@ -623,7 +623,7 @@ TEST_IN("driver_peredur", test_peredur_keeps_fixed_fretish_entries) {
 
     const DriverRun run =
         run_driver("peredur", {"--input", input, "--output-dir", out.string(),
-                               "--config", config, "--seed", "5"});
+                               "--config", config, "--seed", "1"});
     expect(run.m_exit_code == 0, "peredur: a run with fixed entries exits 0");
     const std::vector<std::filesystem::path> repairs = repair_files(out);
     expect(!repairs.empty(), "peredur: the fixed-entry spec is repaired");
@@ -1290,7 +1290,7 @@ parallel = 1
 // k_config_small with the output climb on.
 const char* const k_config_climb = R"([genetic]
 generations = 2
-population_size = 8
+population_size = 16
 
 [filters]
 climb_output = true

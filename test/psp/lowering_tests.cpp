@@ -30,6 +30,7 @@
 #include "requirement.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
+#include "structured_slots.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 
@@ -595,6 +596,31 @@ TEST(test_psp_format_rejects_malformed_documents) {
             [&text] { psp::parse_specification(text); },
             "psp: a malformed document is rejected: " + text, item.second);
     }
+}
+
+// The PSP sidecar has the FRETISH one's rows, the formula each requirement's
+// lowering, so the live rows conjoin to what realizability checks.
+TEST(test_psp_structured_slots) {
+    psp::Specification spec = psp::parse_specification(k_spec);
+    spec.m_guarantees[1].m_removed = true;
+    std::string expected = "section\tindex\tremoved\tformula\n";
+    for (std::size_t i = 0; i < spec.m_assumptions.size(); ++i) {
+        expected += "ASSUME\t" + std::to_string(i) + "\t0\t" +
+                    spec.m_assumptions[i].m_ltl + "\n";
+    }
+    for (std::size_t i = 0; i < spec.m_guarantees.size(); ++i) {
+        expected += "GUARANTEE\t" + std::to_string(i) + "\t" +
+                    (i == 1 ? "1" : "0") + "\t" + spec.m_guarantees[i].m_ltl +
+                    "\n";
+    }
+    const std::string slots = write_structured_slots(spec);
+    expect(slots == expected,
+           "psp slots: one row per requirement, got:\n" + slots);
+    expect(slots.find("iap_req") != std::string::npos,
+           "psp slots: the formulae are the prefixed lowering");
+    expect(spec.guarantee_ltl() == "(" + spec.m_guarantees[0].m_ltl + ") & (" +
+                                       spec.m_guarantees[2].m_ltl + ")",
+           "psp slots: the live guarantee rows conjoin to guarantee_ltl()");
 }
 
 }  // namespace

@@ -4,6 +4,7 @@
 /// @brief Mutation operators for formulae, timing constraints, requirements,
 ///        and full specifications used in the genetic algorithm.
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -23,19 +24,56 @@ namespace psp {
 struct Specification;
 }  // namespace psp
 
+/// Draws an index of @p weights with probability proportional to its weight,
+/// or nothing where no weight is above 0. One `next_real`, and none where
+/// nothing can be drawn, so an entry at weight 0 is never drawn and costs no
+/// draw. A mutation draws the one field it rewrites this way.
+template <std::size_t N>
+std::optional<std::size_t> draw_weighted(const std::array<double, N>& weights,
+                                         const RandomSource& random_source) {
+    double total = 0.0;
+    std::optional<std::size_t> last;
+    for (std::size_t i = 0; i < N; ++i) {
+        if (weights[i] > 0.0) {
+            total += weights[i];
+            last = i;
+        }
+    }
+    if (!last.has_value()) {
+        return std::nullopt;
+    }
+    double remaining = random_source.next_real() * total;
+    for (std::size_t i = 0; i < N; ++i) {
+        if (weights[i] <= 0.0) {
+            continue;
+        }
+        remaining -= weights[i];
+        if (remaining < 0.0) {
+            return i;
+        }
+    }
+    // Rounding can leave a sliver past the last positive weight.
+    return last;
+}
+
 /// Draws a literal from @p pool: an atom drawn uniformly, negated on a coin
 /// flip. Two draws, in that order.
 Formula draw_literal(const std::vector<std::string>& pool,
                      const RandomSource& random_source);
 
-/// Mutates a formula according to a propositional GA mutation strategy. Atom
-/// names are replaced by atoms drawn from @p atoms; if @p atoms is empty,
-/// atom names are left unchanged.
+/// Rewrites one node of a formula: the node is drawn uniformly over the
+/// formula's non-temporal nodes, and one of its kind's rules is applied.
 ///
-/// An atom has three moves: rename, negate, or graft a drawn anchor onto it
-/// under a drawn connective, which is what guards a positive literal in one
-/// draw. A rename prefers a name the atom does not already have. With @p atoms
-/// empty there is no anchor to draw, so the graft is dropped.
+/// - An atom is renamed to another atom of @p atoms, negated, or joined to a
+///   drawn anchor literal under a drawn connective, which is what guards a
+///   positive literal in one draw. A rename is offered only where @p atoms
+///   holds another name, and the graft only where @p atoms is not empty.
+/// - `!a` loses its negation, or, where @p atoms is not empty, becomes
+///   `anchor op !a`.
+/// - `a op b` becomes `a` or `b`, `!(a op' b)` for any connective op', or
+///   `a op' b` for a connective op' other than op.
+///
+/// Every rule changes its node, so the result differs from @p formula.
 ///
 /// @param formula        The formula to mutate
 /// @param atoms          Pool of atom names to draw replacements from
@@ -88,15 +126,18 @@ Timing mutate_timing(const Timing& timing, Direction direction, ScopeKind scope,
 /// @p timing_pool argument of mutate_timing.
 std::vector<Timing> collect_timing_pool(const Specification& specification);
 
-/// Mutates a requirement. Each of trigger, response, timing, condition type and
-/// scope is mutated independently with probabilities from @p cfg. Response
-/// atoms are drawn from @p atoms; trigger (condition) atoms are drawn only from
-/// @p condition_atoms, so that output atoms never leak into a trigger.
+/// Mutates one field of a requirement: the response, the trigger, the
+/// timing, the stop of an `until` or `before` timing (only where there is
+/// one), the condition type or the scope. The field is drawn with
+/// draw_weighted, weighted by `p_response`, `p_trigger`, `p_timing`,
+/// `p_stop`, `p_condition_type` and `p_scope` of @p cfg, so a field at weight
+/// 0 is never drawn and costs no draw. Response atoms are drawn from @p atoms;
+/// trigger (condition) and stop atoms only from @p condition_atoms, so that
+/// output atoms never leak into a trigger.
 ///
-/// The condition-type and scope arms move along an implication order, as the
-/// timing arm does, and both are off by default. Each reads its probability
-/// before touching @p random_source, so at 0 neither costs a draw and the
-/// breeding stream is byte-identical to the one before they existed.
+/// The timing, condition-type and scope moves follow an implication order in
+/// @p direction. The response, trigger and stop take a monotone rewrite in
+/// the matching direction under `p_monotone`, and a free one otherwise.
 ///
 /// @param requirement     The requirement to mutate
 /// @param atoms           Pool of atom names for response mutation

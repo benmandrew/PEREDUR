@@ -29,7 +29,8 @@ struct FilterConfig {
     std::size_t climb_orders = 1;
     /// Under climb_output, a round in which no step passes goes on to Site
     /// steps, which move one formula field part of the way to its target at a
-    /// subformula (`genetic/formula_sites.hpp`).
+    /// subformula (`genetic/formula_sites.hpp`): FRETISH condition and
+    /// response, PSP P to Z, and TLSF section formulae.
     bool climb_formula_sites = false;
     /// FRETISH only: after deduplication, drop each offspring proved stronger
     /// than a parent that an unrealizable query already asked proves

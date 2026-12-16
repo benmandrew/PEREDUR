@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for the pooled pass's scripts: compare_pairs.py,
-fingerprint_members.py, pool_members.py, pooled_design.py and
-pooled_reduce.py.
+"""Tests for the pooled pass's scripts: fingerprint_members.py,
+pool_members.py, pooled_design.py and pooled_reduce.py.
 
 No pytest dependency: run it directly (``python scripts/test_pooled.py``). Like
 test_campaign.py, it records every failure and reports them together at the
@@ -10,11 +9,9 @@ machine: the tools the scripts call are stubs.
 """
 
 import csv
-import io
 import json
 import os
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -43,155 +40,10 @@ def check_true(cond, msg):
         fail(msg)
 
 
-# ── compare_pairs.py ──────────────────────────────────────────────────────────
-#
-# The pairwise pass, against a stub compare that answers from the repair's
-# file name, run as the tick runs it: a subprocess. The output format is the
-# hand-written runner's, which analyses already read; the exit status is what
-# the tick advances on, so a pass with any pair unanswered must not exit 0.
-
-COMPARE_PAIRS_PY = Path(__file__).resolve().parent / "compare_pairs.py"
-STUB_COMPARE = """#!/bin/sh
-# --repairs DIR --ideals DIR --timeout S: answer from the repair's name.
-name=$(ls "$2")
-case "$name" in
-  eq*) echo "$name : equivalent to ideal" ;;
-  weak*) echo "$name : strictly weaker than ideal" ;;
-  strong*) echo "$name : strictly stronger than ideal" ;;
-  inc*) echo "$name : incomparable with ideal" ;;
-  to*) echo "$name : timeout" ;;
-  hang*) sleep 10 ;;
-  *) echo "nothing useful" ;;
-esac
-echo "Summary : 1 repair(s)"
-"""
-
-cp_root = Path(tempfile.mkdtemp(prefix="compare-pairs-"))
-try:
-    stub_bin = cp_root / "compare"
-    stub_bin.write_text(STUB_COMPARE)
-    stub_bin.chmod(0o755)
-    names = ["eq.json", "weak.json", "strong.json", "inc.json", "to.json",
-             "hang.json", "junk.json"]
-    for n in names + ["ideal.json"]:
-        (cp_root / n).write_text("{}")
-    pairs_csv = cp_root / "pairs.csv"
-    pairs_csv.write_text("id,a_path,b_path\n" + "".join(
-        f"p{i},{cp_root / n},{cp_root / 'ideal.json'}\n"
-        for i, n in enumerate(names)))
-    out_csv = cp_root / "out" / "o.csv"
-    manifest = cp_root / "m" / "x.json"
-
-    def run_pairs(*extra) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, str(COMPARE_PAIRS_PY), str(pairs_csv),
-             str(out_csv), "--jobs", "3", "--wall-timeout", "1",
-             "--compare", str(stub_bin), "--manifest", str(manifest), *extra],
-            capture_output=True, text=True,
-            env=dict(os.environ, COMPARE_PAIRS_TMP=str(cp_root / "tmp")))
-
-    proc = run_pairs()
-    check(proc.returncode, 0, f"a complete pass exits 0: {proc.stderr}")
-    with open(out_csv, newline="") as handle:
-        got = {r["id"]: r for r in csv.DictReader(handle)}
-    check(out_csv.read_text().splitlines()[0], "id,relation,rc,secs",
-          "the output keeps run.py's header")
-    check({k: got[k]["relation"] for k in sorted(got)},
-          {"p0": "equivalent", "p1": "weaker", "p2": "stronger",
-           "p3": "incomparable", "p4": "undecided", "p5": "undecided",
-           "p6": "error"},
-          "relations map as run.py maps them, the wall timeout to undecided")
-    check(got["p5"]["rc"], "124", "with timeout's own exit status recorded")
-    check_true(proc.stdout.startswith("7 pairs to run, 0 done")
-               and re.search(r"^done \d+s$", proc.stdout, re.M) is not None,
-               f"and run.py's progress lines: {proc.stdout!r}")
-    meta = json.loads(manifest.read_text())
-    check((meta["kind"], meta["pairs_total"], meta["missing"]),
-          ("compare", 7, 0), "the manifest records the planned and missing")
-    check_true(not any((cp_root / "tmp").iterdir()),
-               "and the symlink directories are removed")
-
-    proc = run_pairs()
-    check((proc.returncode, proc.stdout.splitlines()[0]),
-          (0, "0 pairs to run, 7 done"), "a rerun skips every id present")
-    check(len(out_csv.read_text().splitlines()), 8, "and appends nothing")
-
-    # A pass missing an id -- a killed one, or a pair that raised -- is not
-    # done. Simulated by a new id whose temporary directory cannot be made.
-    with open(pairs_csv, "a") as handle:
-        handle.write(f"p7,{cp_root / 'eq.json'},{cp_root / 'ideal.json'}\n")
-    proc = subprocess.run(
-        [sys.executable, str(COMPARE_PAIRS_PY), str(pairs_csv), str(out_csv),
-         "--compare", str(stub_bin)], capture_output=True, text=True,
-        env=dict(os.environ, COMPARE_PAIRS_TMP=str(cp_root / "nowhere" / "x")))
-    check(proc.returncode, 0, "the tmp directory is created when absent")
-    (cp_root / "ro").mkdir()
-    (cp_root / "ro").chmod(0o500)
-    with open(pairs_csv, "a") as handle:
-        handle.write(f"p8,{cp_root / 'eq.json'},{cp_root / 'ideal.json'}\n")
-    proc = subprocess.run(
-        [sys.executable, str(COMPARE_PAIRS_PY), str(pairs_csv), str(out_csv),
-         "--compare", str(stub_bin)], capture_output=True, text=True,
-        env=dict(os.environ, COMPARE_PAIRS_TMP=str(cp_root / "ro")))
-    if os.geteuid() != 0:
-        check(proc.returncode, 1,
-              f"a pass with an id still missing exits non-zero: {proc.stderr}")
-        check_true("incomplete: 1 of 9" in proc.stderr, "and says how many")
-    (cp_root / "ro").chmod(0o700)
-
-    # A dirs column: COMPARE_DIRECTIONS reaches compare, the DIR line becomes
-    # two columns, and a pair the outer timeout killed reads ? where it was
-    # asked and 0 where the planner had already refuted the direction.
-    dir_bin = cp_root / "compare-dirs"
-    dir_bin.write_text("""#!/bin/sh
-name=$(ls "$2")
-case "$name" in
-  hang*) sleep 10 ;;
-esac
-case "$COMPARE_DIRECTIONS" in
-  fwd) echo "DIR\t$name\tideal.json\t1\t0" >&2; echo "$name : strictly stronger than ideal" ;;
-  rev) echo "DIR\t$name\tideal.json\t0\t?" >&2; echo "$name : timeout" ;;
-  *) echo "DIR\t$name\tideal.json\t1\t1" >&2; echo "$name : equivalent to ideal" ;;
-esac
-""")
-    dir_bin.chmod(0o755)
-    dpairs = cp_root / "dpairs.csv"
-    dpairs.write_text("id,a_path,b_path,dirs\n"
-                      f"d0,{cp_root / 'eq.json'},{cp_root / 'ideal.json'},both\n"
-                      f"d1,{cp_root / 'eq.json'},{cp_root / 'ideal.json'},fwd\n"
-                      f"d2,{cp_root / 'eq.json'},{cp_root / 'ideal.json'},rev\n"
-                      f"d3,{cp_root / 'hang.json'},{cp_root / 'ideal.json'},fwd\n")
-    dout = cp_root / "dout.csv"
-    proc = subprocess.run(
-        [sys.executable, str(COMPARE_PAIRS_PY), str(dpairs), str(dout),
-         "--compare", str(dir_bin), "--wall-timeout", "1", "--jobs", "2"],
-        capture_output=True, text=True,
-        env=dict(os.environ, COMPARE_PAIRS_TMP=str(cp_root / "tmp")))
-    check(proc.returncode, 0, f"a pass over a dirs column exits 0: {proc.stderr}")
-    lines = dout.read_text().splitlines()
-    check(lines[0], "id,relation,rc,secs,a_implies_b,b_implies_a",
-          "the output gains the two direction columns")
-    got = {r["id"]: (r["relation"], r["a_implies_b"], r["b_implies_a"])
-           for r in csv.DictReader(io.StringIO(dout.read_text()))}
-    check(got, {"d0": ("equivalent", "1", "1"), "d1": ("stronger", "1", "0"),
-                "d2": ("undecided", "0", "?"), "d3": ("undecided", "?", "0")},
-          "each direction is read off the DIR line, or ? where none came")
-    dpairs.write_text("id,a_path,b_path,dirs\n"
-                      f"x,{cp_root / 'eq.json'},{cp_root / 'ideal.json'},up\n")
-    proc = subprocess.run(
-        [sys.executable, str(COMPARE_PAIRS_PY), str(dpairs),
-         str(cp_root / "x.csv"), "--compare", str(dir_bin)],
-        capture_output=True, text=True)
-    check((proc.returncode, "dirs must be one of" in proc.stderr), (2, True),
-          "an unknown direction is refused before any call")
-finally:
-    shutil.rmtree(cp_root, ignore_errors=True)
-
 # ── fingerprint_members.py ────────────────────────────────────────────────────
 #
 # The driver against a stub fpdraw and a stub draw script: what is checked is
-# the bookkeeping (resume, progress, join) and the planner, whose pruning
-# decides which pairs compare ever sees.
+# the bookkeeping (resume, progress) and the fingerprints it writes.
 
 FINGERPRINT_MEMBERS_PY = Path(__file__).resolve().parent / "fingerprint_members.py"
 STUB_FPDRAW = """#!/usr/bin/env python3
@@ -228,8 +80,6 @@ try:
     draw.write_text(STUB_DRAW)
     members = fm_root / "members"
     members.mkdir()
-    # fsm: 0 holds {0,1}, 1 holds {0}, 2 holds {0,1}, 3 holds {2}. Open
-    # directions: 1 => 0, 0 <=> 2, 1 => 2; node 3 meets nobody.
     nodes = [("03", [["directed", 0, "a.json"], ["uniform", 1, "b.json"]]),
              ("01", [["directed", 2, "c.json"]]),
              ("03", [["uniform", 3, "d.json"]]),
@@ -241,16 +91,18 @@ try:
     with _gzip.open(members / "rad-core-1.jsonl.gz", "wt") as handle:
         handle.write(json.dumps({"node": 0, "members": [["directed", 0, "x"]],
                                  "spec": {"fp": "01"}}) + "\n")
+    # A subject no run kept a repair of: its pool is empty.
+    with _gzip.open(members / "empty.jsonl.gz", "wt") as handle:
+        pass
     subjects = fm_root / "subjects-h.txt"
-    subjects.write_text("fsm\nrad-core-1\n")
+    subjects.write_text("fsm\nrad-core-1\nempty\n")
     work, out = fm_root / "work", fm_root / "out"
-    joined = fm_root / "pairs-h.csv"
     manifest = fm_root / "m.json"
 
     def run_fm(**env) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, str(FINGERPRINT_MEMBERS_PY), str(subjects),
-             str(members), str(work), str(out), "--pairs", str(joined),
+             str(members), str(work), str(out),
              "--words", "5", "--workers", "1", "--fpdraw", str(fpdraw),
              "--draw-script", str(draw), "--manifest", str(manifest)],
             capture_output=True, text=True, env=dict(os.environ, **env))
@@ -258,19 +110,18 @@ try:
     proc = run_fm(STUB_RESULT="ERROR")
     check(proc.returncode, 1, f"a draw black answered ERROR on fails: "
                               f"{proc.stdout}")
-    check_true("ERROR on 5 of 5" in proc.stdout and not joined.exists(),
-               "naming the count, and joining nothing")
+    check_true("ERROR on 5 of 5" in proc.stdout,
+               "naming the count")
     check_true(not (out / "fsm" / "words").exists(),
                "and leaving no words behind to resume from")
 
     proc = run_fm()
     check(proc.returncode, 0, f"a clean pass exits 0: {proc.stdout} {proc.stderr}")
-    plan = list(csv.DictReader(open(work / "fsm" / "pairs.csv", newline="")))
-    check([(r["id"], r["dirs"]) for r in plan],
-          [("fsm:0:1", "rev"), ("fsm:0:2", "both"), ("fsm:1:2", "fwd")],
-          "a pair is planned in each direction no word refutes, none else")
-    check(plan[0]["a_path"], str(work / "fsm" / "nodes" / "00000.json"),
-          "with the node files written under the work directory")
+    fp_rows = (out / "fsm" / "fp.tsv").read_text().splitlines()
+    check([r.split("\t") for r in fp_rows],
+          [[str(work / "fsm" / "nodes" / f"{i:05d}.json"), fp]
+           for i, (fp, _) in enumerate(nodes)],
+          "fp.tsv holds each node file's fingerprint")
     check(len((work / "fsm" / "members.list").read_text().split()), 5,
           "a node is drawn once per member that holds it")
     check(json.loads((work / "fsm" / "nodes" / "00002.json").read_text()),
@@ -278,41 +129,42 @@ try:
     calls = (fm_root / "fpdraw-calls.txt").read_text().split("\n")
     check([c for c in calls if c.startswith("eval")], ["eval 0", "eval 1"],
           "FPDRAW_UNGLUE is set on rad-core-* alone")
-    check(len(joined.read_text().splitlines()), 4,
-          "the joined pair list holds every subject's rows under one header")
     done_rows = list(csv.DictReader(open(out / "done-subjects-h.csv")))
-    check([(r["subject"], r["pairs"]) for r in done_rows],
-          [("fsm", "3"), ("rad-core-1", "0")],
-          "each finished subject appends one progress row")
+    check([(r["subject"], r["nodes"]) for r in done_rows],
+          [("empty", "0"), ("fsm", "4"), ("rad-core-1", "1")],
+          "each finished subject appends one progress row, the empty pool "
+          "in the failed pass, as it draws nothing")
+    check(((out / "empty" / "fp.tsv").read_text(),
+           (out / "empty" / "words").read_text()), ("", ""),
+          "an empty pool is done with no draw: empty words and fp.tsv")
     meta = json.loads(manifest.read_text())
     check((meta["kind"], meta["planned"], meta["missing"], meta["out"]),
-          ("fingerprint", 2, 0, str(out / "done-subjects-h.csv")),
+          ("fingerprint", 3, 0, str(out / "done-subjects-h.csv")),
           "the manifest names the progress file status counts")
 
     (fm_root / "fpdraw-calls.txt").unlink()
     proc = run_fm()
     check((proc.returncode, (fm_root / "fpdraw-calls.txt").exists()),
           (0, False), "a rerun skips every finished subject")
-    check(len(list(csv.DictReader(open(out / "done-subjects-h.csv")))), 2,
+    check(len(list(csv.DictReader(open(out / "done-subjects-h.csv")))), 3,
           "and appends no progress row")
-    (work / "fsm" / "pairs.csv").unlink()
+    (out / "fsm" / "fp.tsv").unlink()
     proc = run_fm()
-    check((proc.returncode, (fm_root / "fpdraw-calls.txt").exists(),
-           (work / "fsm" / "pairs.csv").exists()),
-          (0, False, True), "a subject missing only its plan is re-planned "
-                            "without re-drawing or re-evaluating")
+    calls = (fm_root / "fpdraw-calls.txt").read_text().split("\n")
+    check((proc.returncode, [c.split()[0] for c in calls if c]),
+          (0, ["eval"]), "a subject missing only its fp.tsv is evaluated "
+                         "again without re-drawing")
 finally:
     shutil.rmtree(fm_root, ignore_errors=True)
 
-# ── pooled design: pool_members.py, planning, pooled_reduce.py ────────────────
+# ── pooled design: pool_members.py, fingerprint_members.py, pooled_reduce.py ──
 #
-# One design read three ways. Arms x/full, x/base and x/only, contrasts full
-# and only against base. Each subject's runs hold, at seed 0:
+# One design read by the pool and the reduction. Arms x/full, x/base and
+# x/only, contrasts full and only against base. Each subject's runs hold, at
+# seed 0:
 #   full: n0 = {fp 01, i 0}
 #   base: n1 = {fp 03, i 1}
 #   only: n1 again (one node, two arms), n2 = {fp 01, i 3}, n3 = {fp 07, i 4}
-# Open directions: 0 => 1, 2 => 1, 1 => 3, 0 => 3 and 2 => 3, 0 <=> 2. The
-# design drops 0-2 and 0-3, since full and only share no node and no contrast.
 
 SCRIPTS = Path(__file__).resolve().parent
 POOL_MEMBERS_PY = SCRIPTS / "pool_members.py"
@@ -328,14 +180,11 @@ try:
 
     def write_design(seeds: str, extra: str = "") -> None:
         design.write_text(f"""
-draws = 7
 [[groups]]
 results = "res"
 run_dir = "{{level}}_{{scheme}}_{{subject}}_seed{{seed:02d}}"
 seeds = "{seeds}"
 subjects = ["fsm", "big"]
-sampled = ["big"]
-draws = 10
 contrasts = [
   {{ name = "full", a = "x/full", b = "x/base" }},
   {{ name = "only-a", a = "x/only", b = "x/base", family = "only" }},
@@ -344,16 +193,11 @@ contrasts = [
 
     write_design("0-1")
     rec = PD.load_design(str(design))["subjects"]
-    check((rec["fsm"]["arms"], rec["fsm"]["sampled"], rec["big"]["sampled"],
-           rec["big"]["draws"], rec["fsm"]["seeds"],
+    check((rec["fsm"]["arms"], rec["fsm"]["seeds"],
            [c["family"] for c in rec["fsm"]["contrasts"]]),
-          (["x/full", "x/base", "x/only"], False, True, 10, [0, 1],
-           ["full", "only"]),
-          "a design gives each subject its arms in contrast order, its "
-          "estimator, draws and seeds, and a contrast its own family by default")
-    check((PD.partners(rec["fsm"], "x/base"), PD.partners(rec["fsm"], "x/only")),
-          (["x/full", "x/only"], ["x/base"]),
-          "an arm's partners are the arms a contrast pairs it with")
+          (["x/full", "x/base", "x/only"], [0, 1], ["full", "only"]),
+          "a design gives each subject its arms in contrast order and its "
+          "seeds, and a contrast its own family by default")
     check(PD.parse_seeds("0-2,15-16", "s"), [0, 1, 2, 15, 16],
           "seeds take ranges and lists")
     for body, expect_in, why in (
@@ -362,9 +206,9 @@ contrasts = [
                           {"name": "c", "a": "s/a", "b": "s/b"}]}]},
          "run_dir may use only", "a run_dir naming an unknown field"),
         ({"groups": [{"results": "r", "run_dir": "d", "seeds": "0",
-                      "subjects": ["s"], "sampled": ["t"], "contrasts": [
+                      "subjects": ["s"], "sampled": ["s"], "contrasts": [
                           {"name": "c", "a": "s/a", "b": "s/b"}]}]},
-         "sampled names t", "a sampled subject outside subjects"),
+         "unknown key(s) sampled", "a key the design does not read"),
         ({"groups": [{"results": "r", "run_dir": "d", "seeds": "0",
                       "subjects": ["s"], "contrasts": [
                           {"name": "c", "a": "base", "b": "s/b"}]}]},
@@ -411,9 +255,6 @@ contrasts = [
         except PD.DesignError as exc:
             got = str(exc)
         check_true(expect_in in got, f"{why} must be refused ({got!r})")
-    check(PD.draw_order("s", "x/a", 3, [5, 1, 9, 2]),
-          PD.draw_order("s", "x/a", 3, [2, 9, 1, 5]),
-          "a draw order depends on the node set, not the order it is given in")
 
     def put_run(subject: str, arm: str, seed: int, specs) -> None:
         scheme, level = arm.split("/")
@@ -478,6 +319,19 @@ contrasts = [
            len(list(csv.DictReader(open(pmembers / "index.csv"))))),
           (True, 6), "a re-pool gives the same bytes and keeps other "
                      "subjects' index rows")
+    # A subject whose seeds two hosts split pools whole from two roots.
+    other = pd_root / "other"
+    for arm in ("full_x", "base_x", "only_x"):
+        shutil.move(str(pd_root / "res" / f"{arm}_fsm_seed01"),
+                    str(other / "res" / f"{arm}_fsm_seed01"))
+    proc = run_pool("--subjects", "fsm")
+    check(proc.returncode, 1, "with seed 1 on another root, one root fails")
+    proc = run_pool("--subjects", "fsm", "--root", str(other))
+    check((proc.returncode, (pmembers / "fsm.jsonl.gz").read_bytes() == first),
+          (0, True), f"and two roots pool the same bytes: {proc.stderr}")
+    for arm in ("full_x", "base_x", "only_x"):
+        shutil.move(str(other / "res" / f"{arm}_fsm_seed01"),
+                    str(pd_root / "res" / f"{arm}_fsm_seed01"))
     write_design("0-1", "members = \"output\"")
     # members = "output" is a group key; the extra line lands in the group.
     run_pool("--subjects", "fsm")
@@ -553,6 +407,36 @@ contrasts = [
     check([r["subject"] for r in csv.DictReader(
         open(host_out / "done-subjects-h.csv"))], ["fsm"],
           "and the progress file holds only what this pass finished")
+    # A run the harness killed at the cap has no run.json, and its
+    # accumulator's maximal set is its output.
+    capped_run = pd_root / "res" / "only_x_big_seed01"
+    (capped_run / "harness.json").write_text(json.dumps(
+        {"outcome": "crash", "returncode": -11}))
+    proc = run_host_pool()
+    check(proc.returncode, 1, f"a crashed run still fails its subject: "
+                              f"{proc.stderr}")
+    (capped_run / "harness.json").write_text(json.dumps(
+        {"outcome": "timeout", "wall_s": 7200.4, "timeout_s": 7200}))
+    (capped_run / "accumulated" / "gen02_0000.json").write_text(
+        json.dumps({"fp": "09", "i": 9}))
+    (capped_run / "accumulated" / "maximal.tsv").write_text(
+        "file\ngen02_0000.json\n")
+    proc = run_host_pool()
+    check(proc.returncode, 0, f"a capped run is pooled: {proc.stderr}")
+    with _gzip.open(host_out / "big.jsonl.gz", "rt") as handle:
+        capped_nodes = [json.loads(line) for line in handle]
+    check([n["members"] for n in capped_nodes if n["spec"].get("i") == 9],
+          [[["x/only", 1, "accumulated/gen02_0000.json"]]],
+          "with its accumulated maximal set as its members")
+    capped_rows = {r["arm"]: r for r in csv.DictReader(
+        open(host_out / "index.csv", newline="")) if r["subject"] == "big"}
+    check((capped_rows["x/only"]["runs"], capped_rows["x/only"]["runs_capped"],
+           capped_rows["x/only"]["runs_missing"],
+           capped_rows["x/full"]["runs_capped"]), ("2", "1", "0", "0"),
+          "and the index counts it as a run and as capped")
+    (capped_run / "harness.json").unlink()
+    (capped_run / "accumulated" / "gen02_0000.json").unlink()
+    (capped_run / "accumulated" / "maximal.tsv").unlink()
     (pd_root / "res" / "only_x_big_seed01" / "run.json").write_text("{}")
     with _gzip.open(committed / "fsm.jsonl.gz", "wt") as handle:
         handle.write("{}\n")
@@ -577,110 +461,27 @@ contrasts = [
     draw = pd_root / "draw.py"
     draw.write_text(STUB_DRAW)
 
-    def run_planner(*extra) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, str(FINGERPRINT_MEMBERS_PY), str(psubjects),
-             str(pmembers), str(pwork), str(pout), "--words", "5",
-             "--workers", "1", "--fpdraw", str(fpdraw), "--draw-script",
-             str(draw), *extra], capture_output=True, text=True)
-
-    def planned(subject: str) -> list:
-        return sorted((r["id"], r["dirs"]) for r in csv.DictReader(
-            open(pwork / subject / "pairs.csv", newline="")))
-
-    proc = run_planner()
-    check(proc.returncode, 0, f"the planner runs on a pool: {proc.stderr}")
-    check(len(planned("fsm")), 6,
-          "without a design every pair with an open direction is planned")
-    shutil.rmtree(pwork)
-    shutil.rmtree(pout)
-    proc = run_planner("--design", str(design))
-    check(proc.returncode, 0, f"a design narrows the plan: {proc.stderr}")
-    want = [("fsm:0:1", "fwd"), ("fsm:1:2", "rev"), ("fsm:1:3", "fwd"),
-            ("fsm:2:3", "fwd")]
-    check(planned("fsm"), want,
-          "an exhaustive subject keeps pairs sharing an arm or a contrast")
-    check(planned("big"), [(i.replace("fsm", "big"), d) for i, d in want],
-          "a sampled subject drawing every node keeps the pairs that can "
-          "decide a draw")
-    orders = {arm: [int(x) for x in (pout / "big" / f"order-x__{arm}.txt")
-                    .read_text().split()] for arm in ("full", "base", "only")}
-    check({arm: sorted(v) for arm, v in orders.items()},
-          {"full": [0], "base": [1], "only": [1, 2, 3]},
-          "the draw order of each arm is written in full")
-    check_true(not (pout / "fsm" / "order-x__only.txt").exists(),
-               "and an exhaustive subject writes none")
-    big = PD.load_design(str(design))["subjects"]["big"]
-    one_draw = dict(big, draws=1)
-    bits = [0x01, 0x03, 0x01, 0x07]
-    narrow = {(x, y) for x, y, _ in PD.sampled_plan(
-        one_draw, pooled, bits, {"x/full": [0], "x/base": [1],
-                                 "x/only": [2, 3, 1]})}
-    check(narrow, {(0, 1), (1, 2)},
-          "one draw an arm keeps only the drawn nodes' pairs")
-
-    # Verdicts: each planned direction holds, except 1 => 3 is undecided.
+    proc = subprocess.run(
+        [sys.executable, str(FINGERPRINT_MEMBERS_PY), str(psubjects),
+         str(pmembers), str(pwork), str(pout), "--words", "5",
+         "--workers", "1", "--fpdraw", str(fpdraw), "--draw-script",
+         str(draw)], capture_output=True, text=True)
+    check(proc.returncode, 0, f"fingerprints are drawn over a pool: "
+                              f"{proc.stderr}")
     collected = pd_root / "collected"
     hfp = collected / "h" / "fp"
     hfp.mkdir(parents=True)
     for subject in ("fsm", "big"):
         shutil.copytree(pout / subject, hfp / subject)
 
-    def write_verdicts(skip=None) -> None:
-        with open(collected / "h" / "subsumption-h.csv", "w", newline="") as h:
-            w = csv.writer(h)
-            w.writerow(["id", "relation", "rc", "secs", "a_implies_b",
-                        "b_implies_a"])
-            for subject in ("fsm", "big"):
-                for pid, dirs in want:
-                    pid = pid.replace("fsm", subject)
-                    if pid == skip:
-                        continue
-                    fwd = "?" if pid.endswith(":1:3") else (
-                        "1" if dirs in ("fwd", "both") else "0")
-                    rev = "1" if dirs in ("rev", "both") else "0"
-                    w.writerow([pid, "x", 0, 2, fwd, rev])
-
     rout = pd_root / "reduced"
-
-    def run_reduce() -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, str(POOLED_REDUCE_PY), str(design), str(pmembers),
-             str(collected), str(rout)], capture_output=True, text=True)
-
-    write_verdicts(skip="fsm:2:3")
-    proc = run_reduce()
-    check_true(proc.returncode != 0 and "1 planned pair(s) have no row"
-               in proc.stderr,
-               f"a reduction missing a planned row is refused: {proc.stderr}")
-    write_verdicts()
-    proc = run_reduce()
-    check(proc.returncode, 0, f"a complete reduction exits 0: {proc.stderr}")
-    rows = {(r["subject"], r["contrast"]): r for r in csv.DictReader(
-        open(rout / "strength" / "contrasts.csv", newline=""))}
-    fsm_full, fsm_only = rows[("fsm", "full")], rows[("fsm", "only-a")]
-    check((fsm_full["a_front"], fsm_full["b_front"],
-           fsm_full["net_imp"], fsm_full["net_non"]),
-          ("1", "1", "1.0", "1.0"),
-          "full's lone node implies base's: a is the stronger, net +1")
-    check_true("net" not in fsm_full and "sub_a" not in fsm_full,
-               "the dropped-pair reading writes no shares, being non's")
-    check((fsm_only["a_front"], fsm_only["net_non"], fsm_only["queries"],
-           fsm_only["call_s_sum"]),
-          ("1", "1.0", "4", "8"),
-          "only's frontier is n2 alone, which implies base's n1")
-    big_full, big_only = rows[("big", "full")], rows[("big", "only-a")]
-    check((big_full["plan"], big_full["net_non"], big_only["net_non"],
-           big_only["frontier_draws_a"], big_only["undecided"],
-           big_full["undecided"]),
-          ("sampled", "1.0", "1.0", "1", "2", "0"),
-          "the sampled estimator agrees when every node is drawn, and counts "
-          "the undecided direction a draw met")
-    summary_text = (rout / "strength" / "summary.txt").read_text()
-    check_true("Holm (only)" in summary_text and "Holm (full)" in summary_text,
-               "the summary corrects within each contrast family")
-    check_true((rout / "ball-radii" / "report-k1.txt").exists(),
-               "and the ball-radii report is written")
+    proc = subprocess.run(
+        [sys.executable, str(POOLED_REDUCE_PY), str(design), str(pmembers),
+         str(collected), str(rout)], capture_output=True, text=True)
+    check(proc.returncode, 0, f"a reduction exits 0: {proc.stderr}")
+    check_true((rout / "ball-radii" / "report-k1.txt").exists()
+               and not (rout / "ball-radii-pooled").exists(),
+               "and writes the per-run ball radii alone by default")
 
     check(PR.wilcoxon_p([1, 2, 3, 4, 5]), 0.0625,
           "the exact signed-rank p of five positive differences is 2/32")
@@ -736,48 +537,6 @@ contrasts = [
           "an arm identical to base run for run reads as base's own control")
     check_true(trows[0]["b_in_a"] < 1.0,
                "and the shared seeds do not count as overlap")
-    # The seed-half reach control. n0 is held at seeds 0 and 1, so in both
-    # halves; n1 at seed 0 alone, n2 at seed 1 alone, and n1 strictly implies
-    # n2. The halves' joint front is {n0, n1}: the even half holds both, the
-    # odd half n0 alone.
-    import joint_measures as JM  # noqa: E402
-    hnodes = [{"node": 0, "arms": ["x/a"],
-               "members": [["x/a", 0, "f"], ["x/a", 1, "f"]]},
-              {"node": 1, "arms": ["x/a"], "members": [["x/a", 0, "f"]]},
-              {"node": 2, "arms": ["x/a"], "members": [["x/a", 1, "f"]]}]
-    hV = {(1, 2): "1", (2, 1): "0", (0, 1): "0", (1, 0): "0",
-          (0, 2): "0", (2, 0): "0"}
-    hbits = [0b0011, 0b0100, 0b1100]
-    got = JM.half_control(hnodes, hbits, hV, "x/a", {"sampled": False}, None, 4)
-    check(got, {"even": 1.0, "odd": 0.5, "control": 0.75, "joint_front": 2},
-          "each half's reach is on the joint front of the two halves, and the "
-          "control is their mean")
-    got = JM.half_control(hnodes, hbits, hV, "x/a",
-                          {"sampled": True, "draws": 3}, {"x/a": [2, 1, 0]}, 4)
-    check(got, {"even": 1.0, "odd": 0.5, "control": 0.75, "joint_front": 2},
-          "the sampled estimator agrees when every node is drawn")
-    lone = [dict(n, members=[["x/a", 0, "f"]]) for n in hnodes]
-    check(JM.half_control(lone, hbits, hV, "x/a", {"sampled": False}, None,
-                          4)["control"], None,
-          "an arm with no odd seed has no control")
-    jout = pd_root / "joint"
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPTS / "joint_measures.py"), str(design),
-         str(pmembers), str(collected), str(jout), "--half-control"],
-        capture_output=True, text=True)
-    check(proc.returncode, 0, f"joint_measures.py --half-control exits 0: "
-                              f"{proc.stderr}")
-    crow = list(csv.DictReader(open(jout / "half-control.csv", newline="")))
-    check((len(crow), {r["control"] for r in crow}), (6, {""}),
-          "a row per subject and arm, blank where an arm's odd seed is empty")
-    check_true("reach control, odd against even seeds" in
-               (jout / "summary.txt").read_text(),
-               "and the summary reports the control")
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPTS / "joint_measures.py"), str(design),
-         str(pmembers), str(collected), str(jout), "--half-control",
-         "--share-only"], capture_output=True, text=True)
-    check(proc.returncode, 2, "--half-control with --share-only is refused")
     proc = subprocess.run(
         [sys.executable, str(POOLED_REDUCE_PY), str(design), str(pmembers),
          str(collected), str(rout), "--pooled-only", "--pooled-draws", "2"],
@@ -813,8 +572,8 @@ try:
 finally:
     shutil.rmtree(psp_run, ignore_errors=True)
 
-# A registered PSP subject writes its nodes as .psp, so fpdraw and compare
-# read them as PSP, and fpdraw ltl reads its registered input; a FRETISH one
+# A registered PSP subject writes its nodes as .psp, so fpdraw reads them as
+# PSP, and fpdraw ltl reads its registered input; a FRETISH one
 # keeps .json and examples/<subject>/spec.json.
 if REX.PSP_SPECS:
     psp_subject = next(iter(REX.PSP_SPECS))
@@ -827,6 +586,45 @@ check(Path(FMP.node_path("w", "fsm", 3)).name, "00003.json",
 check(FMP.subject_input("not-a-subject"),
       FMP.REPO_ROOT / "examples" / "not-a-subject" / "spec.json",
       "an unregistered subject falls back to examples/<subject>/spec.json")
+
+# Strength: each arm's median accepted-trace share over every node it holds,
+# the union of its runs' maximal sets with no reduction across runs.
+st_root = Path(tempfile.mkdtemp(prefix="pooled-strength-"))
+try:
+    import gzip as _gzip
+    (st_root / "members").mkdir()
+    nodes = [{"node": 0, "arms": ["x/base", "x/full"]},
+             {"node": 1, "arms": ["x/base"]},
+             {"node": 2, "arms": ["x/full"]},
+             {"node": 3, "arms": ["x/base"]}]
+    with _gzip.open(st_root / "members" / "s.jsonl.gz", "wt") as h:
+        h.write("".join(json.dumps(n) + "\n" for n in nodes))
+    sdir = st_root / "collected" / "av2" / "fp" / "s"
+    sdir.mkdir(parents=True)
+    # Four words: node 0 accepts 1, node 1 accepts 4, node 2 accepts 2,
+    # node 3 accepts 3.
+    (sdir / "fp.tsv").write_text("w/00000.json\t1\nw/00001.json\tf\n"
+                                 "w/00002.json\t3\nw/00003.json\t7\n")
+    (sdir / "words").write_text("a\nb\nc\nd\n")
+    rows = PR.strength_rows(
+        {"subjects": {"s": {"arms": ["x/base", "x/full", "x/none"]}}}, ["s"],
+        str(st_root / "members"), str(st_root / "collected"))
+    check([(r["arm"], r["frontier"], r["accepted_share"]) for r in rows],
+          [("x/base", 3, 0.75), ("x/full", 2, 0.375), ("x/none", 0, "")],
+          "an arm's strength is the median accepted-trace share over every "
+          "node it holds, and an arm with no node has none")
+    # An empty pool: no fp.tsv is read, and every arm has an empty frontier.
+    with _gzip.open(st_root / "members" / "e.jsonl.gz", "wt") as h:
+        pass
+    rows = PR.strength_rows(
+        {"subjects": {"e": {"arms": ["x/base", "x/full"]}}}, ["e"],
+        str(st_root / "members"), str(st_root / "collected"))
+    check([(r["arm"], r["frontier"], r["words"], r["accepted_share"])
+           for r in rows],
+          [("x/base", 0, 0, ""), ("x/full", 0, 0, "")],
+          "a subject with an empty pool gives every arm an empty frontier")
+finally:
+    shutil.rmtree(st_root, ignore_errors=True)
 
 if FAILURES:
     print(f"\n{len(FAILURES)} pooled-pass test(s) failed.")

@@ -2,7 +2,9 @@
 
 usage: draw_black.py <repairs.ltl> <n_words> <seed> <out.words> [workers]
 
-<repairs.ltl> is `fpdraw ltl` output. Word i picks repair r uniformly with
+<repairs.ltl> is `fpdraw ltl` output, for any language fpdraw reads; a TLSF
+row is already black's text (W rewritten away, constants respelled), so this
+script passes every row to black as it is. Word i picks repair r uniformly with
 Random(seed, i), asks black for a model of A(r) & G(r) & hints, where the hints
 are 1-8 random literals at random offsets 0-15, halving the hints on UNSAT
 until none are left. Atoms black leaves undefined or never mentions are filled

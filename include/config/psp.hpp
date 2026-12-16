@@ -5,19 +5,21 @@
 
 /// PSP-only mutation arms (`[psp]`).
 struct PspConfig {
-    /// PSP-mode mutation: per-requirement probability of moving the pattern
-    /// one covering edge along the pattern order of the scope's class.
+    /// PSP-mode mutation: the weights of the one field a mutation rewrites,
+    /// drawn among the fields the requirement has (draw_weighted). A field at
+    /// 0 is never drawn and costs no draw. This one moves the pattern one
+    /// covering edge along the pattern order of the scope's class.
     double p_pattern = 0.15;
-    /// PSP-mode mutation: per-requirement probability of moving the scope
-    /// one covering edge along the scope order of the pattern's cell.
+    /// Weight of moving the scope one covering edge along the scope order of
+    /// the pattern's cell.
     double p_scope_kind = 0.15;
-    /// PSP-mode mutation: per-requirement probability of halving or doubling
-    /// the count of a bounded pattern, or moving it to a donated count, in
-    /// the direction of the move. Draws nothing on a pattern without one.
+    /// Weight of halving or doubling the count of a bounded pattern, or moving
+    /// it to a donated count, in the direction of the move. A pattern without
+    /// one leaves it out of the draw.
     double p_count = 0.15;
-    /// PSP-mode mutation: per-requirement probabilities of rewriting P, S, Q,
-    /// R, T and Z, each along its polarity under p_monotone. A field the
-    /// requirement does not read draws nothing.
+    /// Weights of rewriting P, S, Q, R, T and Z, each along its polarity under
+    /// p_monotone. A field the requirement does not read is left out of the
+    /// draw.
     double p_p = 0.5;
     double p_s = 0.5;
     double p_q = 0.15;

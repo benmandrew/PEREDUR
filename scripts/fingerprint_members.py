@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Fingerprint pooled FRETISH or PSP repairs on drawn lasso words, then plan the pairs
-that `compare` must decide.
+"""Fingerprint pooled FRETISH, PSP, TLSF or Spectra repairs on drawn lasso
+words.
 
     python3 scripts/fingerprint_members.py SUBJECTS.txt MEMBERS_DIR WORK_DIR OUT_DIR \\
-        [--pairs PAIRS.csv] [--words 32768] [--seed 3] [--workers 8] \\
-        [--black-timeout 30] [--design DESIGN.toml] \\
+        [--words 32768] [--seed 3] [--workers 8] [--black-timeout 30] \\
         [--manifest experiments/compare-manifests/NAME.json]
 
 What a `kind = "fingerprint"` phase in campaign.toml runs. SUBJECTS.txt names
@@ -13,8 +12,11 @@ nodes (scripts/pool_members.py), and the steps are those of the archive's
 draw (the local attempt's draw.sh, after the frontier-approx batch5.sh):
 
 1. Write each node to WORK_DIR/<subject>/nodes/<node>.json, or <node>.psp
-   for a subject whose input is a .psp file, so that fpdraw and compare read
-   it as PSP.
+   for a subject whose input is a .psp file, so that fpdraw reads it as PSP.
+   A TLSF node (pool_members.py's text nodes, from TLSF and Spectra runs and
+   from AuRUS) is written as its text under its own extension, `.tlsf`, and
+   fpdraw reads it through PEREDUR's TLSF front end, a `.spectra` subject
+   input through the native Spectra importer.
 2. `fpdraw ltl <input>` over the members, each node listed once per member
    that holds it, so a word's target is drawn by member. <input> is the
    subject's input in run_experiments.SPECS, or examples/<subject>/spec.json
@@ -22,32 +24,21 @@ draw (the local attempt's draw.sh, after the frontier-approx batch5.sh):
 3. scripts/draw_black.py: WORDS black lasso models at SEED, WORKERS in
    parallel.
 4. `fpdraw eval` of every node on those words (FPDRAW_UNGLUE=1 on rad-core-*
-   and mode-arbiter, as the archive), to OUT_DIR/<subject>/fp.tsv.
-5. Plan: an unordered node pair is a candidate when some direction survives
-   the words (a word that one node accepts and the other rejects refutes that
-   direction). Every candidate is written to WORK_DIR/<subject>/pairs.csv as
-   id,a_path,b_path,dirs, with dirs `both`, `fwd` (only a => b open) or `rev`
-   (only b => a open), the COMPARE_DIRECTIONS value compare_pairs.py hands
-   compare.
-
-Without --design, every node pair is a candidate, as in the 2026-10-08 pass.
-With --design (scripts/pooled_design.py), the subject's contrasts restrict it.
-An exhaustive subject keeps a pair only when the two nodes share an arm or
-hold two arms a contrast pairs. A sampled subject draws the first `draws`
-nodes of a seeded permutation of each arm, written to
-OUT_DIR/<subject>/order-<arm>.txt, and keeps a drawn node's pairs with the
-nodes of its own and its partner arms that could imply it. Either way the
-reduction (scripts/pooled_reduce.py) re-derives the plan and checks it.
+   and mode-arbiter, as the archive), to OUT_DIR/<subject>/fp.tsv, which
+   scripts/pooled_reduce.py reads for its ball radii.
 
 OUT_DIR/<subject>/ keeps what the analysis reads and a collect should copy:
-the words, their .meta, fp.tsv and the logs. WORK_DIR keeps the bulk only the
-next phase reads: node files, lists, the LTL dump and the pair lists.
+the words, their .meta, fp.tsv and the logs. WORK_DIR keeps the bulk: node
+files, lists and the LTL dump.
+
+A subject whose pool is empty (no run of any arm kept a repair) has nothing
+to draw a word from or to fingerprint: it is done at once, with empty words
+and fp.tsv, and pooled_reduce.py gives each of its arms an empty frontier.
 
 Each step's output is written whole and renamed into place, and a subject is
-done once its pairs.csv exists, so a killed pass resumes at the first missing
+done once its fp.tsv exists, so a killed pass resumes at the first missing
 step. A finished subject appends one row to OUT_DIR/done-<SUBJECTS stem>.csv.
-With --pairs, the subjects' pair lists are joined into PAIRS.csv once every
-subject is done. The exit status is 0 only then.
+The exit status is 0 only once every subject is done.
 
 Stdlib only, on python 3.10: this runs on the lab hosts from a cron tick.
 """
@@ -63,14 +54,14 @@ import sys
 import time
 from pathlib import Path
 
-import pooled_design
 from common import git_field, load_nodes, write_manifest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUILD = REPO_ROOT / "build-release"
 THIRD_PARTY = BUILD / "third_party"
 # draw_black.py and fpdraw.cpp are the 2026-10-01-fretish-frontier-approx
-# scripts, blob for blob (61e922f, 9aef80c on campaign/fretish-rerun-analysis).
+# scripts (61e922f, 9aef80c on campaign/fretish-rerun-analysis), with the TLSF
+# front end added since; their FRETISH and PSP paths are unchanged.
 DRAW_SCRIPT = REPO_ROOT / "scripts" / "draw_black.py"
 
 # The values a fingerprint phase takes when campaign.toml omits a key.
@@ -82,20 +73,20 @@ DEFAULTS = {
     "black_timeout": 30,
 }
 
-PAIRS_HEADER = ["id", "a_path", "b_path", "dirs"]
-
 
 def spec_path(subject: str) -> Path:
     """The specification a subject's members repair.
 
-    A specification under examples/ by its own name; a mutant of the
+    A specification under examples/ by its own name (spec.json, spec.tlsf
+    or spec.spectra); a mutant of the
     sideways seeded corpus by its id less the prefix "sw-", and one of the
     strengthening-only corpus by its id, under that campaign's subjects/
     (as scripts/run_experiments.py resolves them).
     """
     plain = REPO_ROOT / "examples" / subject / "spec.json"
-    if plain.is_file():
-        return plain
+    for name in ("spec.json", "spec.tlsf", "spec.spectra"):
+        if (REPO_ROOT / "examples" / subject / name).is_file():
+            return REPO_ROOT / "examples" / subject / name
     if subject.startswith("sw-"):
         return (REPO_ROOT / "experiments" / "2026-11-18-seeded-corpus-sideways"
                 / "subjects" / subject[3:] / "spec.json")
@@ -120,8 +111,10 @@ def subject_input(subject: str) -> Path:
     return Path(spec["input"]) if spec else spec_path(subject)
 
 
-def node_path(work: str, subject: str, node: int) -> str:
-    ext = ".psp" if subject_input(subject).suffix == ".psp" else ".json"
+def node_path(work: str, subject: str, node: int, ext: str = "") -> str:
+    """A node's file: under @p ext, a text node's own extension, or else
+    .psp or .json by the subject's input."""
+    ext = ext or (".psp" if subject_input(subject).suffix == ".psp" else ".json")
     return os.path.join(work, subject, "nodes", f"{node:05d}{ext}")
 
 
@@ -147,69 +140,13 @@ def materialise(nodes: list, work: str, subject: str) -> list:
     os.makedirs(os.path.join(work, subject, "nodes"), exist_ok=True)
     paths = []
     for n in nodes:
-        path = node_path(work, subject, n["node"])
-        body = json.dumps(n["spec"], sort_keys=True) + "\n"
+        path = node_path(work, subject, n["node"], n.get("ext", ""))
+        body = (n["spec"] if isinstance(n["spec"], str)
+                else json.dumps(n["spec"], sort_keys=True) + "\n")
         if not (os.path.exists(path) and open(path).read() == body):
             write_whole(path, body)
         paths.append(path)
     return paths
-
-
-def read_fingerprints(path: str) -> dict:
-    """{node id: int} from fpdraw eval output, keyed by the node file's stem."""
-    out = {}
-    with open(path) as handle:
-        for line in handle:
-            p, _, digits = line.rstrip("\n").partition("\t")
-            out[int(Path(p).stem)] = int(digits, 16)
-    return out
-
-
-def write_orders(rec: dict, nodes: list, seed: int, sdir: str) -> dict:
-    """Each design arm's draw order, written whole so the reduction reads the
-    order the plan used rather than recomputing it."""
-    orders = {}
-    for arm in rec["arms"]:
-        ids = [n["node"] for n in nodes if arm in n["arms"]]
-        orders[arm] = pooled_design.draw_order(rec["name"], arm, seed, ids)
-        write_whole(os.path.join(sdir, f"order-{pooled_design.arm_slug(arm)}.txt"),
-                    "".join(f"{i}\n" for i in orders[arm]))
-    return orders
-
-
-def plan(subject: str, nodes: list, paths: list, fp: dict, rec=None,
-         orders=None):
-    """Candidate rows: every unordered pair with a direction no word refutes,
-    narrowed by the design record `rec` when one is given.
-
-    a => b survives the words when a accepts no word b rejects, that is when
-    a's accepted set is a subset of b's: fp[a] | fp[b] == fp[b]. A generator,
-    since the largest subject plans millions of rows.
-    """
-    ids = [n["node"] for n in nodes]
-    if ids != list(range(len(ids))):
-        raise RuntimeError(f"{subject}: nodes are not numbered 0..n-1 in order")
-    missing = [i for i in ids if i not in fp]
-    if missing:
-        raise RuntimeError(f"{subject}: {len(missing)} node(s) have no "
-                           f"fingerprint, first {missing[0]}")
-    bits = [fp[i] for i in ids]
-    if rec is not None:
-        rows = (pooled_design.sampled_plan(rec, nodes, bits, orders)
-                if rec["sampled"] else
-                pooled_design.exhaustive_plan(rec, nodes, bits))
-        for x, y, dirs in rows:
-            yield (f"{subject}:{ids[x]}:{ids[y]}", paths[x], paths[y], dirs)
-        return
-    for x in range(len(ids)):
-        fx = bits[x]
-        for y in range(x + 1, len(ids)):
-            fy = bits[y]
-            union = fx | fy
-            fwd, rev = union == fy, union == fx
-            if fwd or rev:
-                dirs = "both" if fwd and rev else "fwd" if fwd else "rev"
-                yield (f"{subject}:{ids[x]}:{ids[y]}", paths[x], paths[y], dirs)
 
 
 def unglue(subject: str) -> str:
@@ -221,8 +158,16 @@ def do_subject(subject: str, args, env: dict) -> dict:
     sdir = os.path.join(args.out, subject)
     wdir = os.path.join(args.work, subject)
     os.makedirs(sdir, exist_ok=True)
-    pairs_path = os.path.join(wdir, "pairs.csv")
     nodes = load_nodes(args.members, subject)
+    if not nodes:
+        os.makedirs(wdir, exist_ok=True)
+        for path in (os.path.join(wdir, "nodes.list"),
+                     os.path.join(sdir, "words"),
+                     os.path.join(sdir, "words.meta"),
+                     os.path.join(sdir, "fp.tsv")):
+            write_whole(path, "")
+        return {"subject": subject, "nodes": 0, "words": 0,
+                "secs": round(time.time() - t0, 1)}
     paths = materialise(nodes, args.work, subject)
     write_whole(os.path.join(wdir, "nodes.list"), "".join(p + "\n" for p in paths))
 
@@ -262,45 +207,10 @@ def do_subject(subject: str, args, env: dict) -> dict:
         run_to(fp_path, [args.fpdraw, "eval", words, os.path.join(wdir, "nodes.list"),
                          str(args.workers)],
                dict(env, FPDRAW_UNGLUE=unglue(subject)), os.path.join(sdir, "eval.err"))
-    fp = read_fingerprints(fp_path)
-    rec = args.design_subjects.get(subject) if args.design_subjects else None
-    if args.design_subjects is not None and rec is None:
-        raise RuntimeError(f"{subject}: not in the design {args.design}")
-    orders = (write_orders(rec, nodes, args.seed, sdir)
-              if rec is not None and rec["sampled"] else None)
-    tmp, n_pairs = pairs_path + ".part", 0
-    with open(tmp, "w", newline="") as handle:
-        w = csv.writer(handle)
-        w.writerow(PAIRS_HEADER)
-        for row in plan(subject, nodes, paths, fp, rec, orders):
-            w.writerow(row)
-            n_pairs += 1
-    os.replace(tmp, pairs_path)
     with open(words) as handle:
         n_words = sum(1 for _ in handle)
     return {"subject": subject, "nodes": len(nodes), "words": n_words,
-            "pairs": n_pairs,
-            "plan": ("all-pairs" if rec is None else
-                     "sampled" if rec["sampled"] else "exhaustive"),
             "secs": round(time.time() - t0, 1)}
-
-
-def join_pairs(subjects: list, work: str, dest: str) -> int:
-    if os.path.dirname(dest):
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-    tmp, n = dest + ".part", 0
-    with open(tmp, "w", newline="") as handle:
-        w = csv.writer(handle)
-        w.writerow(PAIRS_HEADER)
-        for s in subjects:
-            with open(os.path.join(work, s, "pairs.csv"), newline="") as src:
-                reader = csv.reader(src)
-                next(reader)
-                for row in reader:
-                    w.writerow(row)
-                    n += 1
-    os.replace(tmp, dest)
-    return n
 
 
 def file_sha256(path: str) -> str:
@@ -330,10 +240,8 @@ def parse_args(argv=None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("subjects", help="text file, one subject a line")
     parser.add_argument("members", help="directory of <subject>.jsonl.gz")
-    parser.add_argument("work", help="directory for node files and pair lists")
+    parser.add_argument("work", help="directory for node files and lists")
     parser.add_argument("out", help="output directory, one subdirectory a subject")
-    parser.add_argument("--pairs", default=None,
-                        help="join every subject's pair list into this CSV")
     parser.add_argument("--words", type=int, default=DEFAULTS["words"])
     parser.add_argument("--seed", type=int, default=DEFAULTS["seed"])
     parser.add_argument("--workers", type=int, default=DEFAULTS["workers"])
@@ -343,21 +251,12 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--fpdraw", default=os.environ.get(
         "FPDRAW", str(BUILD / "fpdraw")))
     parser.add_argument("--draw-script", default=str(DRAW_SCRIPT))
-    parser.add_argument("--design", default=None,
-                        help="pooled design TOML (scripts/pooled_design.py)")
     parser.add_argument("--manifest", default=None)
     return parser.parse_args(argv)
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
-    args.design_subjects = None
-    if args.design:
-        try:
-            args.design_subjects = pooled_design.load_design(args.design)["subjects"]
-        except (OSError, pooled_design.DesignError) as exc:
-            print(f"error: {exc}", file=sys.stderr, flush=True)
-            return 2
     with open(args.subjects) as handle:
         subjects = [ln.strip() for ln in handle if ln.strip() and not ln.startswith("#")]
     env = dict(os.environ, BLACK_TIMEOUT=str(args.black_timeout))
@@ -375,7 +274,7 @@ def main(argv=None) -> int:
         with open(progress, newline="") as handle:
             done = {r["subject"] for r in csv.DictReader(handle)}
     done &= {s for s in subjects
-             if os.path.exists(os.path.join(args.work, s, "pairs.csv"))}
+             if os.path.exists(os.path.join(args.out, s, "fp.tsv"))}
 
     manifest = None
     if args.manifest:
@@ -391,13 +290,10 @@ def main(argv=None) -> int:
             "out_dir": args.out,
             # status counts this file's rows against `planned`.
             "out": progress,
-            "pairs": args.pairs,
             "planned": len(subjects),
             "done_at_start": len(done),
             "words": args.words, "seed": args.seed, "workers": args.workers,
             "black_timeout": args.black_timeout,
-            "design": ({"path": args.design, "sha256": file_sha256(args.design)}
-                       if args.design else None),
             "binaries": {
                 "fpdraw": {"path": args.fpdraw, "sha256": file_sha256(args.fpdraw)},
                 "peredur": {"path": str(BUILD / "peredur"),
@@ -430,16 +326,11 @@ def main(argv=None) -> int:
             w.writerow(row)
         done.add(s)
         log(f"{s}: {row['nodes']} nodes, {row['words']} words, "
-            f"{row['pairs']} pairs, {row['secs']}s")
+            f"{row['secs']}s")
 
-    joined = None
-    if not failed and args.pairs:
-        joined = join_pairs(subjects, args.work, args.pairs)
-        log(f"joined {joined} pairs into {args.pairs}")
     if manifest is not None:
         manifest["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         manifest["missing"] = len(failed)
-        manifest["pairs_joined"] = joined
         write_manifest(args.manifest, manifest)
     if failed:
         print(f"incomplete: {', '.join(failed)}", file=sys.stderr, flush=True)

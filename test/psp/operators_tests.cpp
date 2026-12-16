@@ -343,25 +343,85 @@ TEST(psp_mutator_monotone_rewrite_follows_polarity) {
     expect(n_moved > 0, "mutate_requirement: the S arm moves S");
 }
 
-TEST(psp_crossover_swaps_one_field) {
+// The crossover crosses one slot pair per side, drawing the donor apart from
+// the target, and takes the pattern and the scope each from one parent.
+TEST(psp_crossover_crosses_one_pair_per_side) {
     const Specification first = arbiter();
-    const Specification second =
-        with_guarantee(first, 0, bounded_response(4, "grant"));
-    bool swapped = false;
-    for (std::size_t seed = 0; seed < 32; ++seed) {
+    const Specification second = with_guarantee(
+        first, 0,
+        Requirement(psp::pattern::BoundedResponse{4}, PspScopeKind::Globally,
+                    Formula("req"), Formula("grant")));
+    bool cross_slot = false;
+    bool mixed = false;
+    for (std::size_t seed = 0; seed < 64; ++seed) {
         const RandomSource source = make_random_source_from_seed(seed);
         const Specification child =
             psp::crossover_specifications(first, second, source);
+        expect(child.m_guarantees.size() == first.m_guarantees.size() &&
+                   child.m_assumptions.size() == first.m_assumptions.size(),
+               "crossover: the first parent's shape is kept");
         std::size_t n_changed = 0;
         for (std::size_t slot = 0; slot < first.m_guarantees.size(); ++slot) {
             n_changed +=
                 child.m_guarantees[slot] == first.m_guarantees[slot] ? 0U : 1U;
         }
-        n_changed += child.m_assumptions == first.m_assumptions ? 0U : 1U;
-        expect(n_changed <= 1, "crossover: one slot changes at most");
-        swapped = swapped || child.m_guarantees[0] == second.m_guarantees[0];
+        expect(n_changed <= 1, "crossover: one guarantee changes at most");
+        const Requirement& late = child.m_guarantees[1];
+        const bool late_count =
+            std::holds_alternative<psp::pattern::BoundedResponse>(
+                late.m_pattern) &&
+            std::get<psp::pattern::BoundedResponse>(late.m_pattern).m_count ==
+                4;
+        cross_slot = cross_slot || late_count;
+        for (const Requirement& req : child.m_guarantees) {
+            const bool donor_count =
+                std::holds_alternative<psp::pattern::BoundedResponse>(
+                    req.m_pattern) &&
+                std::get<psp::pattern::BoundedResponse>(req.m_pattern)
+                        .m_count == 4;
+            mixed = mixed ||
+                    (donor_count && req.m_scope == PspScopeKind::AfterUntil);
+        }
     }
-    expect(swapped, "crossover: some draw takes the donor's count");
+    expect(cross_slot, "crossover: a donor can land in another slot");
+    expect(mixed,
+           "crossover: the pattern and the scope can come from different "
+           "parents");
+}
+
+// A conditional added assumption is the response pattern, G(c -> F r), or the
+// universality pattern over `c -> r`, G(c -> r), both under globally.
+TEST(psp_add_assumption_draws_response_or_universality) {
+    Config cfg = psp_arms_off();
+    cfg.mutation.p_add_assumption = 1.0;
+    cfg.mutation.p_conditional_assumption = 1.0;
+    const Specification spec = arbiter();
+    bool saw_response = false;
+    bool saw_universality = false;
+    for (std::size_t seed = 0; seed < 100; ++seed) {
+        const Specification out = psp::mutate_specification(
+            spec, make_random_source_from_seed(seed), cfg);
+        expect(out.m_assumptions.size() == spec.m_assumptions.size() + 1,
+               "psp add-assumption: one assumption is appended");
+        const Requirement& added = out.m_assumptions.back();
+        expect(added.m_scope == PspScopeKind::Globally,
+               "psp add-assumption: the scope is globally");
+        if (std::holds_alternative<psp::pattern::Response>(added.m_pattern)) {
+            saw_response = true;
+            expect(added.m_p.has_value() && added.m_s.has_value(),
+                   "psp add-assumption: a response reads P and S");
+        } else if (std::holds_alternative<psp::pattern::Universality>(
+                       added.m_pattern)) {
+            saw_universality = true;
+            expect(!added.m_p.has_value() && added.m_s.has_value() &&
+                       added.m_s->to_string().find("->") != std::string::npos,
+                   "psp add-assumption: a universality reads S = c -> r");
+        } else {
+            expect(false, "psp add-assumption: an unexpected pattern");
+        }
+    }
+    expect(saw_response && saw_universality,
+           "psp add-assumption: both forms are reachable");
 }
 
 TEST(psp_empty_scope_is_detected) {

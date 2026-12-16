@@ -6,13 +6,14 @@ CSV they land in (see PROFILES below and scripts/README.md). --profile is
 required: there is no default campaign.
 
 Usage:
-    python scripts/run_experiments.py --profile fretish-order              # one profile
-    python scripts/run_experiments.py --profile fretish-order --jobs 8     # 8 parallel runs
-    python scripts/run_experiments.py --profile fretish-order --sweeps O   # specific sweeps
-    python scripts/run_experiments.py --profile fretish-order --specs fsm  # specific specs
-    python scripts/run_experiments.py --profile fretish-order --seeds 0 1  # specific seeds
-    python scripts/run_experiments.py --profile fretish-order --dry-run    # print plan only
-    python scripts/run_experiments.py --profile fretish-order --no-resume  # ignore results
+    python scripts/run_experiments.py --profile journal-subject              # one profile
+    python scripts/run_experiments.py --profile journal-subject --jobs 8     # 8 parallel runs
+    python scripts/run_experiments.py --profile journal-subject --sweeps J   # specific sweeps
+    python scripts/run_experiments.py --profile journal-subject --specs fsm  # specific specs
+    python scripts/run_experiments.py --profile journal-subject --registry tlsf/subject  # from examples/registry/
+    python scripts/run_experiments.py --profile journal-subject --seeds 0 1  # specific seeds
+    python scripts/run_experiments.py --profile journal-subject --dry-run    # print plan only
+    python scripts/run_experiments.py --profile journal-subject --no-resume  # ignore results
 
 Every row records the commit the PEREDUR binary was built from, read once at
 startup from `peredur --version` rather than from the working tree — the two
@@ -23,6 +24,7 @@ branch, describe, binary commits and the sweep the launch asked for.
 """
 
 import argparse
+import hashlib
 import csv
 import json
 import math
@@ -39,7 +41,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).parent.parent
 EXPERIMENTS_DIR = REPO_ROOT / "experiments"
 CONFIGS_DIR = EXPERIMENTS_DIR / "configs"
-RESULTS_DIR = EXPERIMENTS_DIR / "results"
 
 # Overridable so a checkout without a release build (e.g. a worktree) can
 # point at another checkout's binaries.
@@ -91,22 +92,6 @@ FRETISH_SPECS: dict[str, dict[str, Path]] = {
         "rad-core-65", "rad-core-68",
     )},
 }
-
-# The FRETISH order-search evaluation (experiments/2026-11-05-fretish-order).
-# The small set runs every arm of sweep O (profile fretish-order); the large
-# set runs base, full and the random baseline only (fretish-order-large), at
-# fewer jobs and more threads per run.
-FRETISH_ORDER_SMALL: tuple[str, ...] = (
-    "fsm", "fsm-timing", "fsm-combined", "mode-arbiter", "takeoff",
-    "liquid-mixer", "valu3s-uc6", "fsm-lmcps", "lift-plus-cruise-mini",
-)
-FRETISH_ORDER_LARGE: tuple[str, ...] = (
-    "lift-plus-cruise-full", "rad", "ventilator-controller",
-)
-# rad's cores, run under every arm of the small set
-# (experiments/2026-11-09-fretish-order-cores, profile fretish-order-cores).
-FRETISH_ORDER_CORES: tuple[str, ...] = tuple(
-    s for s in FRETISH_SPECS if s.startswith("rad-core-"))
 
 # Basic-TLSF specs with ideal fixes. PEREDUR infers the TLSF format from the
 # .tlsf extension, and compare reads the .tlsf ideals the same way. The first
@@ -161,7 +146,9 @@ TLSF_SPECS: dict[str, dict[str, Path]] = {
     # The basic-TLSF half of the same corpus, byte-identical to its AuRUS
     # source. None has an upstream reference repair, so every ideal here is
     # hand-written. humanoid-741 is imported but absent from this table and
-    # has no fixes/ dir: see H2H_UNSCOREABLE for why no valid ideal exists.
+    # has no fixes/ dir: its input is ill-separated (the robot can force both
+    # ASSUME conjuncts false), and no descendant the operators reach is
+    # well-separated, so no valid ideal exists.
     "lily11": _spec("lily11", "tlsf"),
     "lily15": _spec("lily15", "tlsf"),
     "lily16": _spec("lily16", "tlsf"),
@@ -170,68 +157,6 @@ TLSF_SPECS: dict[str, dict[str, Path]] = {
     "pcar-v2-888": _spec("pcar-v2-888", "tlsf"),
 }
 
-# The head-to-head corpus IS the AuRUS paper's evaluation set: the 26
-# specifications the paper's tables evaluate. Both arms target all 26, so this
-# is the campaign's declared scope rather than whatever PEREDUR happens to be
-# able to run today.
-#
-# amba, codesample-un1 and codesample-un2 are not rows in the paper's tables,
-# so they are not in this list. They keep their PEREDUR families and ideals
-# for the ablation corpus.
-#
-# takeoff-tlsf is out because both of its upstream "genuine" fixes are invalid
-# (one truncated, one unsatisfiable).
-H2H_TLSF_SPECS: list[str] = [
-    # Literature (5)
-    "arbiter-aurus", "lift", "minepump", "rg1", "rg2",
-    # SYNTCOMP (13)
-    "detector-aurus", "full-arbiter-aurus", "lily02", "lily11", "lily15",
-    "lily16", "load-balancer-aurus", "ltl2dba-r-2", "ltl2dba-theta-2",
-    "ltl2dba27", "prioritized-arbiter-aurus", "round-robin-arbiter-aurus",
-    "simple-arbiter-aurus",
-    # SYNTECH15 (8)
-    "gyro-var1", "gyro-var2", "humanoid-458", "humanoid-503", "humanoid-531",
-    "humanoid-741", "humanoid-742", "pcar-v2-888",
-]
-
-# The gap between the declared scope above and what PEREDUR can currently run,
-# named rather than silently subtracted. A family lands here until it has an
-# `examples/<name>/` with a spec and at least one lint-clean ideal; the PEREDUR
-# arm runs `H2H_TLSF_SPECS` minus this list, and `test_experiment_paths.py`
-# asserts the two partition exactly, so importing a family fails that test
-# until it is struck off here.
-H2H_PENDING_IMPORT: list[str] = []
-
-# Imported, but permanently unscoreable, so held out of the PEREDUR arm rather
-# than left pending as though an import would fix it.
-#
-# humanoid-741's own input is ill-separated: both ASSUME conjuncts constrain
-# the environment relative to the robot's own outputs, and the robot can force
-# them false (entering move mode 11 once and never returning defeats
-# `G(nmm=11 -> F(!obstacle && nmm=11))`). That is unreachable for the operators
-# to fix, not merely hard. Well-separation reads the assumption side alone, so
-# removing a guarantee cannot affect it, and the only assumption-side move is
-# appending an ASSUME conjunct -- which strengthens the conjunction and can
-# only make it easier to force false. Every descendant is therefore
-# ill-separated too, the output gate rejects all of them, and the family would
-# contribute a guaranteed zero to the PEREDUR arm while costing a full seed
-# sweep to produce it.
-#
-# Note this is not the FRETISH input-screen case in docs/dev/algorithm.md, where
-# an ill-separated input is warned about rather than rejected because a
-# descendant may fix the property. On the TLSF assumption side no descendant
-# can. A semantically sound repair does exist -- dropping the `G(!next_head)`
-# ASSERT that `mucs` names makes it realizable -- but it is outside the
-# operators' image, so no ideal built on it would be a fair target either.
-H2H_UNSCOREABLE: list[str] = ["humanoid-741"]
-
-# What the PEREDUR arm can run right now.
-H2H_TLSF_READY: list[str] = [
-    s for s in H2H_TLSF_SPECS
-    if s not in H2H_PENDING_IMPORT and s not in H2H_UNSCOREABLE
-]
-
-# Unified lookup for run_one()/--specs; each profile picks its own subset.
 # The seeded mutant corpus (experiments/2026-11-13-seeded-corpus): each
 # subject is a realisable base strengthened by a compound seed, with the base
 # as its one ideal. The campaign's scripts/ writes them under subjects/, and
@@ -357,6 +282,71 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
                                      **TLSF_SEEDED_SPECS, **SYNTECH_SPECS,
                                      **SPECTRA_SEEDED_SPECS}
 
+# The corpus registry (examples/registry/<language>.csv, written by
+# scripts/build_registry.py): every specification of the evaluation with its
+# language and role. Each row that is not excluded joins SPECS under the name
+# a table above already gives its file, or else as "reg-<language>-<id>", so
+# --registry can select subjects by language and role.
+REGISTRY_DIR = EXAMPLES_DIR / "registry"
+# The reach corpus is every unrealisable entry, subjects and candidates
+# included.
+REGISTRY_ROLE_GROUPS = {"reach": ("subject", "candidate", "reach")}
+
+
+def _relative(path: Path) -> str:
+    try:
+        return path.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
+        dict[str, dict[str, Path]], list[tuple[str, str, str]]]:
+    """The registry's runnable rows as SPECS entries, and (name, language,
+    role) for each, in registry order."""
+    by_input = {_relative(s["input"]): name for name, s in known.items()}
+    specs: dict[str, dict[str, Path]] = {}
+    roles: list[tuple[str, str, str]] = []
+    listings = sorted(REGISTRY_DIR.glob("*.csv")) \
+        if REGISTRY_DIR.is_dir() else []
+    for listing in listings:
+        with listing.open(newline="") as fh:
+            for row in csv.DictReader(fh):
+                if row["role"] == "excluded" or not row["path"]:
+                    continue
+                path = REPO_ROOT / row["path"]
+                name = by_input.get(row["path"])
+                if name is None:
+                    name = f"reg-{row['language']}-{row['id']}"
+                    ideals = (path.parent / "fixes" if path.stem == "spec"
+                              else path.parent.parent / "fixes" / path.stem)
+                    specs[name] = {"input": path, "ideals_dir": ideals}
+                roles.append((name, row["language"], row["role"]))
+                if row["role"] == "candidate" and row["reason"]:
+                    REGISTRY_WAITING.add(name)
+    return specs, roles
+
+
+# Candidates that build_registry.py holds back from the probe: the larger
+# instances of a parameterised family, which its smaller ones settle.
+REGISTRY_WAITING: set[str] = set()
+REGISTRY_SPECS, REGISTRY_ROLES = _registry_specs(SPECS)
+SPECS.update(REGISTRY_SPECS)
+
+
+def registry_selection(selectors: list[str]) -> list[str]:
+    """The SPECS names that `--registry LANGUAGE/ROLE ...` selects, in
+    registry order. ROLE `reach` takes every unrealisable entry."""
+    wanted = set()
+    for sel in selectors:
+        language, _, role = sel.partition("/")
+        if not role:
+            raise ValueError(f"--registry {sel}: expected LANGUAGE/ROLE")
+        for r in REGISTRY_ROLE_GROUPS.get(role, (role,)):
+            wanted.add((language, r))
+    names = [n for n, lang, role in REGISTRY_ROLES if (lang, role) in wanted]
+    return list(dict.fromkeys(names))
+
 # compare runs n_repairs * n_ideals * 2 implication checks, each with compare's
 # own 20s black budget. fsm-timing (bounded-interval operators) is slow, and
 # repair counts grow with generations/population, so keep this generous.
@@ -372,25 +362,6 @@ CSV_FIELDS = [
     "dirty",
 ]
 
-# Rows written before `selection` existed are all NSGA-II. Defaulting them to
-# "nsga2" keeps resume working against those CSVs instead of re-running them.
-LEGACY_SELECTION = "nsga2"
-
-# The two NSGA-II schemes were renamed -- "nsga2" -> "nsga2-truncate" and
-# "nsga2-replicate" -> "nsga2-apportion" -- and the binary rejects the old
-# spellings outright. Only the name moved: the scheme each one selects is
-# unchanged, so a row recorded under either spelling names the same cell of the
-# design. Canonicalising every `selection` value as it is read back -- from an
-# archived CSV on resume, or from a config directory name -- is what keeps old
-# rows matching the plan instead of missing it and re-running finished
-# campaigns.
-# gen_configs.py emits the new names only; this mapping is read-side alone.
-SCHEME_ALIASES: dict[str, str] = {
-    "nsga2": "nsga2-truncate",
-    "nsga2-replicate": "nsga2-apportion",
-}
-
-
 def usable_cpus() -> int:
     """The CPUs this process may run on, falling back to the host's count
     where the platform has no affinity call."""
@@ -400,55 +371,13 @@ def usable_cpus() -> int:
         return os.cpu_count() or 1
 
 
-def canonical_scheme(name: str) -> str:
-    """Current spelling of a selection scheme; any other name passes through."""
-    return SCHEME_ALIASES.get(name, name)
+# Every row records the repair mode as `mono`: monolithic repair is the only
+# mode, and the column stays so the resume and merge keys keep their shape.
+REPAIR_MODE = "mono"
 
-
-# Rows written before `weakening` existed ran configs with run_weakening = true
-# (the DEFAULTS value). Same purpose as LEGACY_SELECTION: keep resume matching
-# those rows rather than re-running them.
-LEGACY_WEAKENING = "wkon"
-
-# Directory names gen_configs.py --weakening emits. A config directly under
-# <scheme>/ predates the factor and is read as LEGACY_WEAKENING.
-WEAKENING_DIRS: tuple[str, ...] = ("wkon", "wkoff")
-
-# Rows written before `metric` existed ran the direct similarity metric (the
-# config.hpp / DEFAULTS value; model_counting.metric did not yet exist, so the
-# binary always scored directly). Same purpose as LEGACY_SELECTION: keep resume
-# and merge matching those rows rather than re-running them.
-LEGACY_METRIC = "direct"
-
-# Metric directory names (the short label, not the TOML value "logarithmic").
-# gen_configs.py now writes log/ under every config; direct/ survives in archived
-# grids. A config with no such ancestor predates the factor and is read as
-# LEGACY_METRIC.
-METRIC_DIRS: tuple[str, ...] = ("direct", "log")
-
-# Rows written before `repair_mode` existed ran monolithic repair (the
-# config.hpp / DEFAULTS value; tlsf.repair_mode did not yet exist, so the binary
-# always evolved the whole spec). Same purpose as LEGACY_SELECTION: keep resume
-# and merge matching those rows rather than re-running them.
-LEGACY_REPAIR = "mono"
-
-# Repair-mode directory names (the short label, not the TOML value
-# "monolithic"). Only archived grids carry one; gen_configs.py writes none, since
-# monolithic repair is the only mode left, and a config with no such ancestor is
-# read as LEGACY_REPAIR.
-REPAIR_DIRS: tuple[str, ...] = ("mono", "muc")
-
-# Rows written before `commit` existed have no recorded commit at all, and a
-# binary's commit is not recoverable after the fact. Unlike LEGACY_SELECTION
-# this is an admission of ignorance rather than a known value, so it must never
-# join the resume or merge key: keying on it would make every archived row miss
-# and re-run whole campaigns.
-LEGACY_COMMIT = "unknown"
-
-# Every factor directory name, so scheme_of can tell a scheme segment apart
-# from a factor segment regardless of nesting order or depth.
-FACTOR_DIRS: frozenset[str] = (frozenset(WEAKENING_DIRS) | frozenset(METRIC_DIRS)
-                               | frozenset(REPAIR_DIRS))
+# What a commit column or manifest records when the commit cannot be read.
+# It never joins the resume or merge key.
+UNKNOWN_COMMIT = "unknown"
 
 # Higher index = better relation
 RELATION_PRIORITY: dict[str, int] = {
@@ -506,15 +435,10 @@ TOOLING_ERROR_RELATION = "tooling-error"
 
 # ── Profiles ─────────────────────────────────────────────────────────────────
 
-# Each profile selects a subset of the configs generated by gen_configs.py.
-# `schemes` picks which <configs_dir>/<scheme>/ directories are read.
-# `weakenings` picks the <scheme>/<wkon|wkoff>/ directories under those; None
-# means the profile predates the factor and reads the flat <scheme>/ layout,
-# recording every row as LEGACY_WEAKENING.
-# `metrics` picks the <direct|log> directories nested below (after weakening,
-# where present); None means the flat layout, recorded as LEGACY_METRIC.
-# `repair_modes` picks the <mono|muc> directories nested below the metric one;
-# None means the flat layout, recorded as LEGACY_REPAIR.
+# Each profile selects a subset of the configs under its `configs_dir`, laid
+# out as <configs_dir>/<scheme>/<weakening>/<metric>/sweep_<S>_<level>.toml.
+# `schemes`, `weakenings` and `metrics` name the directories read at each
+# depth.
 # `sweeps` is the set run by default (--sweeps overrides it, so a profile can
 # hold back a sweep until asked). `levels` restricts a sweep to named levels;
 # sweeps absent from the map keep every level found in `configs_dir`.
@@ -525,460 +449,177 @@ TOOLING_ERROR_RELATION = "tooling-error"
 # across profiles: the same (sweep, level, scheme, spec, seed) is one directory
 # name regardless of operating point, so two profiles sharing a results_dir
 # would have parse_repair_files() read the other's stale repair_*.json.
-#
-# The tlsf, h2h-tlsf and arbiter-probe profiles were retired on 2026-11-18:
-# each read nsga2-truncate configs, which the binary has rejected since
-# 2026-10-30. Every campaign that ran them vendors the run_experiments.py that
-# defines them, so reproduce one from its archive at the revision it names.
-# Never reuse those names for a new profile.
-PROFILES: dict[str, dict] = {
-    # The head-to-head at AuRUS's own budget. Separate from the retired
-    # `h2h-tlsf` profile in every path it writes, because it differs from that
-    # profile in the two things the resume key does not carry: the corpus and
-    # the wall cap. Sharing that profile's CSV would put rows from both caps
-    # under one key and let the merge keep whichever arrived first.
-    #
-    # 7200s matches AuRUS's `--gato 7200`, the published 2 h budget, so
-    # neither tool's figure needs a budget caveat.
-    "aurus-h2h": {
-        # Both of these track the built-in defaults rather than pinning an
-        # arm, because a head-to-head has to run PEREDUR as it ships: a
-        # baseline comparison against a configuration no user gets by
-        # default measures the wrong thing. Re-check both against
-        # include/config.hpp whenever a default moves.
-        "schemes": ["nsga2-apportion"],
-        "weakenings": None,
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["C"],
-        "levels": {"C": ["default"]},
-        # H2H_TLSF_READY, not H2H_TLSF_SPECS: the campaign's declared scope is
-        # all 26, and the PEREDUR arm runs the subset already imported. The
-        # remainder is named in H2H_PENDING_IMPORT rather than subtracted
-        # silently, and topping up as families land is a resume rather than a
-        # re-run, (spec, seed) being in the key.
-        "specs": H2H_TLSF_READY,
-        "seeds": list(range(20)),
-        "timeout_caps": {s: 7200 for s in H2H_TLSF_READY},
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-aurus-h2h",
-        "results_dir": EXPERIMENTS_DIR / "results-aurus-h2h",
-        "results_csv": EXPERIMENTS_DIR / "results-aurus-h2h.csv",
-        "default_jobs": 1,
-    },
-    # The FRETISH order-directed search (the keys of 2026-10-31), against an
-    # all-off baseline and the random selection scheme, at the paper's budget:
-    # 1000 bred individuals at population 100 and a 7200 s cap. Sweep O holds
-    # the arms; random/ holds only base and only-climb. See
-    # experiments/2026-11-05-fretish-order/PLAN.md. Generate the configs with
-    # the `configs` line of that campaign's campaign.toml.
-    "fretish-order": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {},
-        "specs": list(FRETISH_ORDER_SMALL),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL},
-        # The arms differ in repair count, and the climb in particular moves
-        # it, so the default 600 s would censor one arm's comparisons first.
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order.csv",
-        "default_jobs": 16,
-    },
-    # fretish-order again at be57f58f, which adds run.json counters for the
-    # paper (climb wall time, mutation totals, the final front's gutting).
-    # The search is unchanged; its own results, so nothing resumes from the
-    # first pass (experiments/2026-11-11-fretish-order-counters).
-    "fretish-order-counters": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {},
-        "specs": list(FRETISH_ORDER_SMALL),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL},
-        # The arms differ in repair count, and the climb in particular moves
-        # it, so the default 600 s would censor one arm's comparisons first.
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order-counters",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order-counters.csv",
-        "default_jobs": 16,
-    },
-    # The large FRETISH specs at the same budget, on the base and full arms and
-    # the random baseline alone: a whole-sweep ablation there would cost days.
-    # Same config tree as fretish-order, its own results, since it runs a
-    # different subset of the tree.
-    "fretish-order-large": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {"O": ["base", "full"]},
-        "specs": list(FRETISH_ORDER_LARGE),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_LARGE},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order-large",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order-large.csv",
-        "default_jobs": 4,
-    },
-    # fretish-order-large's full arm again at a commit whose run.json records
-    # the climb's wall time, on the two large specs whose runs finish, seeds
-    # 0-9. Own results, so nothing resumes from the first pass
-    # (experiments/2026-11-13-fretish-order-large-counters).
-    "fretish-order-large-counters": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {"O": ["full"]},
-        "specs": ["lift-plus-cruise-full", "rad"],
-        "seeds": list(range(10)),
-        "timeout_caps": {"lift-plus-cruise-full": 7200, "rad": 7200},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order-large-counters",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order-large-counters.csv",
-        "default_jobs": 2,
-    },
-    # ventilator-controller's full arm under a 3000 s search deadline, so each
-    # run stops itself and writes run.json; in the first pass every run met
-    # the 7200 s harness cap and wrote none. Runs overrun the deadline by up to
-    # 2.2x (docs/dev/algorithm.md, Termination modes), which stays under the
-    # cap. Its own config tree, the first pass's with genetic.max_wall_s.
-    # The small set's full arm without each of three feature pairs, for the
-    # interactions the one-at-a-time ablation cannot attribute. The configs
-    # are the first pass's except for the pair, in their own tree.
-    "fretish-order-pairs": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {"O": ["no-climb-gate", "no-climb-demote", "no-blame-scale"]},
-        "specs": list(FRETISH_ORDER_SMALL),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order-pairs",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order-pairs",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order-pairs.csv",
-        "default_jobs": 16,
-    },
-    "fretish-order-vent-deadline": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {"O": ["full"]},
-        "specs": ["ventilator-controller"],
-        "seeds": list(range(10)),
-        "timeout_caps": {"ventilator-controller": 7200},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order-deadline",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order-vent-deadline",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order-vent-deadline.csv",
-        "default_jobs": 4,
-    },
-    # The seeded mutant corpus under every arm of sweep O, at the order
-    # campaign's budget, with its own config tree and results. See
-    # experiments/2026-11-13-seeded-corpus/PLAN.md.
-    "fretish-seeded": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O", "P"],
-        "levels": {},
-        "specs": list(SEEDED_SPECS),
-        "seeds": list(range(5)),
-        "timeout_caps": {s: 7200 for s in SEEDED_SPECS},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-seeded",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-seeded",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-seeded.csv",
-        "default_jobs": 8,
-    },
-    # rad's ten cores under every arm of fretish-order, since whole rad finds
-    # nothing at the budget. Same config tree, its own results.
-    "fretish-order-cores": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["O"],
-        "levels": {},
-        "specs": list(FRETISH_ORDER_CORES),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-fretish-order",
-        "results_dir": EXPERIMENTS_DIR / "results-fretish-order-cores",
-        "results_csv": EXPERIMENTS_DIR / "results-fretish-order-cores.csv",
-        "default_jobs": 16,
-    },
-    # The paper's full (sweep D's remove-no-blame-exchange at e117a76) at one
-    # and four climb orders, on the small set and rad's cores at 2 threads a
-    # run, as fretish-exchange-rerun ran it. See
-    # experiments/2026-11-19-diversity-screen-runs.
-    "diversity-climb": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["K"],
-        "levels": {"K": ["full-k1", "full-k4"]},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-diversity-climb",
-        "results_dir": EXPERIMENTS_DIR / "results-diversity-climb",
-        "results_csv": EXPERIMENTS_DIR / "results-diversity-climb.csv",
-        "default_jobs": 14,
-    },
-    # full-k1 plus one diversity mechanism per arm, on seeds 0-9 so that each
-    # pairs with diversity-climb's full-k1. Same config tree, its own results.
-    "diversity-screen": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["K"],
-        "levels": {"K": ["crowd-spec", "novelty", "slot-coverage",
-                         "spread-init", "flip-tabu", "flip-sideways"]},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(10)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-diversity-climb",
-        "results_dir": EXPERIMENTS_DIR / "results-diversity-screen",
-        "results_csv": EXPERIMENTS_DIR / "results-diversity-screen.csv",
-        "default_jobs": 14,
-    },
-    # The same two profiles after the user kept blame on (19 Nov): sweep K's
-    # full is now remove-exchange, so its configs and results get their own
-    # directories and never mix with the cancelled no-blame runs above. See
-    # experiments/2026-11-19-diversity-screen-blame.
-    "diversity-climb-blame": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["K"],
-        "levels": {"K": ["full-k1", "full-k4"]},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-diversity-climb-blame",
-        "results_dir": EXPERIMENTS_DIR / "results-diversity-climb-blame",
-        "results_csv": EXPERIMENTS_DIR / "results-diversity-climb-blame.csv",
-        "default_jobs": 14,
-    },
-    "diversity-screen-blame": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["K"],
-        "levels": {"K": ["crowd-spec", "novelty", "slot-coverage",
-                         "spread-init", "flip-tabu", "flip-sideways"]},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(10)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-diversity-climb-blame",
-        "results_dir": EXPERIMENTS_DIR / "results-diversity-screen-blame",
-        "results_csv": EXPERIMENTS_DIR / "results-diversity-screen-blame.csv",
-        "default_jobs": 14,
-    },
-    # Seeds 10-29 of the four screen arms that passed or were promising
-    # (2026-11-19-diversity-screen PLAN.md). They write into
-    # diversity-screen-blame's tree and CSV, so each arm has seeds 0-29 in one
-    # place for the pooled pass.
-    "diversity-followup-blame": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["K"],
-        "levels": {"K": ["novelty", "slot-coverage", "flip-tabu",
-                         "flip-sideways"]},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(10, 30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-diversity-climb-blame",
-        "results_dir": EXPERIMENTS_DIR / "results-diversity-screen-blame",
-        "results_csv": EXPERIMENTS_DIR / "results-diversity-screen-blame.csv",
-        "default_jobs": 14,
-    },
-    # The novelty count as a within-front tie-breaker in place of crowding
-    # (experiments/2026-11-20-diversity-tiebreak): full-k1 plus
-    # novelty_tiebreak, seeds 0-29, in sweep K's config tree. Its own results
-    # tree and CSV, so the arm pools with the diversity-screen-blame arms.
-    "diversity-tiebreak-blame": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["K"],
-        "levels": {"K": ["novelty-tiebreak"]},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(0, 30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-diversity-climb-blame",
-        "results_dir": EXPERIMENTS_DIR / "results-diversity-tiebreak-blame",
-        "results_csv": EXPERIMENTS_DIR / "results-diversity-tiebreak-blame.csv",
-        "default_jobs": 15,
-    },
-    # The final engine (experiments/2026-11-20-final-engine): every paper arm
-    # of sweep F at one commit. random/ holds base (the random arm) and
-    # only-climb (random+climb). The small set and rad's cores at 2 threads a
-    # run, as fretish-exchange-rerun ran them.
-    "final-engine": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["F"],
-        "levels": {},
-        "specs": list(FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES),
-        "seeds": list(range(30)),
-        "timeout_caps": {s: 7200 for s in FRETISH_ORDER_SMALL + FRETISH_ORDER_CORES},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine",
-        "results_dir": EXPERIMENTS_DIR / "results-final-engine",
-        "results_csv": EXPERIMENTS_DIR / "results-final-engine.csv",
-        "default_jobs": 15,
-    },
-    # The same arms on whole rad, from a tree with
-    # no parallel line, so threads are CPUs over jobs.
-    "final-engine-large": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["F"],
-        "levels": {},
-        "specs": ["rad"],
-        "seeds": list(range(30)),
-        "timeout_caps": {"rad": 7200},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine-large",
-        "results_dir": EXPERIMENTS_DIR / "results-final-engine-large",
-        "results_csv": EXPERIMENTS_DIR / "results-final-engine-large.csv",
-        "default_jobs": 4,
-    },
-    # lift-plus-cruise-full under full, base and random alone, at seeds 0-4
-    # and 15-19 (user, 20 Nov: option B). A run costs about 8.4 slot-h, so the
-    # ablation arms are not run here and the ablation leaves it out.
-    "final-engine-lpc": {
-        "schemes": ["nsga2-apportion", "random"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["F"],
-        "levels": {"F": ["base", "full"]},
-        "specs": ["lift-plus-cruise-full"],
-        "seeds": list(range(30)),
-        "timeout_caps": {"lift-plus-cruise-full": 7200},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine-large",
-        "results_dir": EXPERIMENTS_DIR / "results-final-engine-lpc",
-        "results_csv": EXPERIMENTS_DIR / "results-final-engine-lpc.csv",
-        "default_jobs": 3,
-    },
-    "final-engine-seeded": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["F"],
-        "levels": {},
-        "specs": list(SIDEWAYS_SPECS),
-        "seeds": list(range(5)),
-        "timeout_caps": {s: 7200 for s in SIDEWAYS_SPECS},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine",
-        "results_dir": EXPERIMENTS_DIR / "results-final-engine-seeded",
-        "results_csv": EXPERIMENTS_DIR / "results-final-engine-seeded.csv",
-        "default_jobs": 15,
-    },
-    # Smoke test of engine/maximal-output (experiments/2026-11-30-maximal-
-    # output-smoke): sweep F's no-gate (the paper's full) at seed 0 on the
-    # sideways seeded corpus, split in two halves by subject name, one per
-    # host, capped at 900 s a run so the pass ends in about 20 minutes.
-    # The union variant (2026-11-30-maximal-output-smoke-union) screens the
-    # final population with the accumulated repairs it lost; the stream
-    # variant (2026-11-30-maximal-output-smoke-stream) takes that union's
-    # maximal set from the in-search stream instead of screening it again.
-    **{f"maximal-output-smoke-{variant}{half}": {
-        "schemes": ["nsga2-apportion"],
-        "weakenings": ["wkoff"],
-        "metrics": ["log"],
-        "repair_modes": None,
-        "sweeps": ["F"],
-        "levels": {"F": ["no-gate"]},
-        "specs": specs,
-        "seeds": [0],
-        "timeout_caps": {s: 900 for s in specs},
-        "compare_timeout": 1800,
-        "baseline_aliases": {},
-        "configs_dir": EXPERIMENTS_DIR / "configs-final-engine",
-        "results_dir": EXPERIMENTS_DIR / f"results-maximal-output-smoke{variant and '-' + variant[:-1]}",
-        "results_csv": EXPERIMENTS_DIR / f"results-maximal-output-smoke-{variant}{half}.csv",
-        "default_jobs": 15,
-    } for variant in ("", "union-", "stream-")
-      for half, specs in (("a", sorted(SIDEWAYS_SPECS)[:65]),
-                          ("b", sorted(SIDEWAYS_SPECS)[65:]))},
+
+
+# The journal evaluation (experiments/2026-12-journal). Its arms are declared
+# in that directory's arms.toml and written, every key stated, into its tracked
+# configs/ by scripts/arm_configs.py; nothing here names a key. The subjects
+# come from the registry (examples/registry/, by language and role), so the
+# profiles hold no hand-made list, and `arm_configs.py check --final` refuses
+# to stage while the registry still has candidates or a profile is empty.
+# Seeds are the declaration's: each phase of campaign.toml states its range.
+# The assumption stratum of the Spectra seeded corpus is read from
+# examples/spectra-assumption-seeded once it is tracked.
+JOURNAL_DIR = EXPERIMENTS_DIR / "2026-12-journal"
+JOURNAL_ARMS = ("base", "ladder", "scalarised", "random", "plus-novelty",
+                "plus-remove", "full")
+JOURNAL_LANGUAGES = ("tlsf", "fretish", "psp")
+SPECTRA_ASSUMPTION_SEEDED_DIR = EXAMPLES_DIR / "spectra-assumption-seeded"
+SPECTRA_ASSUMPTION_SEEDED_SPECS: dict[str, dict[str, Path]] = _seeded_specs(
+    SPECTRA_ASSUMPTION_SEEDED_DIR, prefix="sa-", ext="spectra") \
+    if SPECTRA_ASSUMPTION_SEEDED_DIR.is_dir() else {}
+SPECS.update(SPECTRA_ASSUMPTION_SEEDED_SPECS)
+
+
+def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
+    """The SPECS names the registry gives exactly this role, in registry
+    order. Unlike `--registry`, `reach` is the reach role alone: a subject's
+    reach runs are its first seeds of `full` in the subject profile."""
+    return [n for n, lang, r in REGISTRY_ROLES
+            if r == role and lang in languages]
+
+
+def probe_candidates(half: int) -> list[str]:
+    """One half of the candidates the registry probe times, in registry
+    order: every candidate but those REGISTRY_WAITING holds back, whose name's
+    SHA-256 has the parity `half`."""
+    return [n for n in registry_role("candidate")
+            if n not in REGISTRY_WAITING
+            and int(hashlib.sha256(n.encode()).hexdigest(), 16) % 2 == half]
+
+
+# The pilot's specifications (experiments/2026-12-journal-pilot), named
+# rather than drawn, so the pilot stays small whatever the registry holds: one
+# corpus per journal profile, and in each the quickest entry of every language
+# and source that profile reads. The times are the first pilot's
+# (results-journal-pilot.csv, seed 0, every arm) where it ran the entry; the
+# others were picked as the smallest file of their kind, or by the TLSF
+# original's time in results-syntcomp-unreal.csv.
+JOURNAL_PILOT = {
+    "subject": [
+        "simple-arbiter-aurus",              # TLSF subject, 3-8 s
+        "liquid-mixer",                      # FRETish native, 5-20 s
+        "scf-underapproxdemo2",              # FRETish translated
+        "reg-psp-underapproxdemo2",          # PSP translated
+    ],
+    "seeded": [
+        "ts-sc26-alarm-2d1010f8__m11",       # TLSF, 14-166 s
+        "reg-fretish-sc26-button__m12",      # FRETish, the smallest kept
+        "reg-psp-sc26-button__m3",           # PSP, the smallest kept
+    ],
+    # The smallest TLSF file in the reach corpus with a checked FRETish and
+    # PSP translation (2 inputs, 2 outputs). checkwindows-54e1f7d2, the first
+    # pilot's pick, declares no output and is excluded.
+    "reach": ["sc-underapproxdemo2"],
+    # The SYNTECH file of gyro-var1 (12-126 s as TLSF), which the GR(1)
+    # tools repaired, so tab:construction has a row.
+    "spectra": ["st-GyroUnrealizable_Var1_710_GyroAspect_unrealizable"],
+    "spectra-seeded": [
+        "ss-st-AirportShuttle_AirportShuttle_49__m1",  # guarantee, 207-404 s
+        "sa-st-SimpleVehicle_VehicleSpec_6__m7",       # assumption, smallest
+    ],
 }
 
 
-def verify_aliases(configs_by_key: dict[tuple[str, str, str, str, str, str], Path],
-                   scheme: str, weakening: str, metric: str, repair: str,
-                   aliases: dict) -> dict:
+def _journal_pilot_specs(corpus: str) -> list[str]:
+    """JOURNAL_PILOT's names of one corpus that SPECS knows, in its order; a
+    name it does not know is dropped here and refused by `--final`'s profile
+    check."""
+    return [n for n in JOURNAL_PILOT[corpus] if n in SPECS]
+
+
+def _journal_profile(tag: str, specs: list[str], arms: tuple[str, ...],
+                     jobs: int, requires: tuple[str, ...] = ()) -> dict:
+    return {
+        "schemes": ["nsga2-apportion", "weighted", "random"],
+        "weakenings": ["wkoff"],
+        "metrics": ["log"],
+        "sweeps": ["J"],
+        "levels": {"J": list(arms)},
+        "specs": specs,
+        "seeds": list(range(10)),
+        "timeout_caps": {s: 7200 for s in specs},
+        "compare_timeout": 1800,
+        "baseline_aliases": {},
+        "configs_dir": JOURNAL_DIR / "configs",
+        "results_dir": EXPERIMENTS_DIR / f"results-journal-{tag}",
+        "results_csv": EXPERIMENTS_DIR / f"results-journal-{tag}.csv",
+        "default_jobs": jobs,
+        # Read by arm_configs.py check --final: what must land before the
+        # final campaign may stage.
+        "requires": requires,
+    }
+
+
+def _journal_profiles() -> dict[str, dict]:
+    seeded_spectra = {**SPECTRA_SEEDED_SPECS, **SPECTRA_ASSUMPTION_SEEDED_SPECS}
+    return {
+        # Every arm on every specification subject (RQ1-RQ3), 10 seeds.
+        "journal-subject": _journal_profile(
+            "subject", registry_role("subject"), JOURNAL_ARMS, 8),
+        # Every arm on every seeded mutant (RQ2, RQ3, recovery), 5 seeds.
+        "journal-seeded": _journal_profile(
+            "seeded", registry_role("seeded-mutant"), JOURNAL_ARMS, 8,
+            requires=tuple(
+                f"no {lang} seeded mutant in the registry"
+                for lang in JOURNAL_LANGUAGES
+                if not registry_role("seeded-mutant", (lang,)))),
+        # `full` alone on the reach entries (RQ4), 3 seeds.
+        "journal-reach": _journal_profile(
+            "reach", registry_role("reach"), ("full",), 8),
+        # `base` and `full` on the registry's native Spectra subjects: the
+        # files of the SYNTECH folders labelled and confirmed unrealisable
+        # (RQ1 against the GR(1) tools), 10 seeds. The forklift files are
+        # not in the GR(1) set.
+        "journal-spectra": _journal_profile(
+            "spectra", sorted(registry_role("subject", ("spectra",))),
+            ("base", "full"), 8),
+        # `base` and `full` on both strata of the Spectra seeded corpus, 5
+        # seeds.
+        "journal-spectra-seeded": _journal_profile(
+            "spectra-seeded", sorted(seeded_spectra), ("base", "full"), 8,
+            requires=() if SPECTRA_ASSUMPTION_SEEDED_SPECS else (
+                "the assumption stratum is not tracked in "
+                "examples/spectra-assumption-seeded",)),
+        # The pilot: one profile per profile above, on JOURNAL_PILOT's
+        # entries, with the same arms, writing results-journal-pilot-<corpus>.
+        **{f"journal-pilot-{corpus}": _journal_profile(
+            f"pilot-{corpus}", _journal_pilot_specs(corpus), arms, 8,
+            requires=tuple(f"pilot specification {n} is not in SPECS"
+                           for n in JOURNAL_PILOT[corpus] if n not in SPECS))
+           for corpus, arms in (("subject", JOURNAL_ARMS),
+                                ("seeded", JOURNAL_ARMS),
+                                ("reach", ("full",)),
+                                ("spectra", ("base", "full")),
+                                ("spectra-seeded", ("base", "full")))},
+        # `base` and `full` at seed 0 on every registry candidate, under the
+        # journal's configs and cap: the timings that settle each candidate's
+        # role (scripts/registry_probe.py). Two halves, by the parity of the
+        # SHA-256 of each name, so two hosts can share a probe of one seed and
+        # a candidate stays on its host as the registry changes. The
+        # names do not start `journal-`, so `check --final` does not refuse
+        # them once the registry has no candidates left.
+        "registry-probe-a": _journal_profile(
+            "probe", probe_candidates(0), ("base", "full"), 8),
+        "registry-probe-b": _journal_profile(
+            "probe", probe_candidates(1), ("base", "full"), 8),
+    }
+
+
+PROFILES: dict[str, dict] = _journal_profiles()
+
+
+def verify_aliases(configs_by_key: dict[tuple[str, str, str, str, str], Path],
+                   cell: tuple[str, str, str], aliases: dict) -> dict:
     """Return the alias map restricted to pairs whose files are byte-identical."""
     active: dict[tuple[str, str], tuple[str, str]] = {}
     for alias, canon in aliases.items():
-        a_path = configs_by_key.get((scheme, weakening, metric, repair, *alias))
-        c_path = configs_by_key.get((scheme, weakening, metric, repair, *canon))
+        a_path = configs_by_key.get((*cell, *alias))
+        c_path = configs_by_key.get((*cell, *canon))
         if a_path is None:
             continue  # alias config not generated; nothing to alias
         if c_path is None or a_path.read_bytes() != c_path.read_bytes():
-            print(f"WARN: {scheme}/{weakening}/{metric}/{repair}/{a_path.name} "
+            print(f"WARN: {'/'.join(cell)}/{a_path.name} "
                   f"is not byte-identical to canonical "
                   f"sweep_{canon[0]}_{canon[1]}.toml — treating as distinct")
             continue
@@ -998,49 +639,6 @@ def level_value_of(level_name: str) -> int | float | str:
     if not m:
         return level_name
     return float(m.group(1)) if "." in m.group(1) else int(m.group(1))
-
-
-def _factor_dir(config_path: Path, known: tuple[str, ...] | frozenset[str]):
-    """First ancestor directory whose name is in `known`, or None.
-
-    Scans ancestors rather than assuming a fixed depth, so a factor is found
-    wherever it nests. With metric crossed in the layout is up to three deep
-    (<scheme>/<weakening>/<metric>/sweep_*.toml), and a parent/parent.parent
-    walk would mis-attribute the segments.
-    """
-    for p in config_path.parents:
-        if p.name in known:
-            return p.name
-    return None
-
-
-def scheme_of(config_path: Path) -> str:
-    """Selection scheme: the first ancestor that is not a factor directory.
-
-    Canonicalised, so a config tree generated under the old scheme names still
-    reads back as the name the `selection` column now carries -- the same value
-    load_done_set() derives from an archived CSV, which is what lets the two
-    meet on the resume key.
-    """
-    for p in config_path.parents:
-        if p.name not in FACTOR_DIRS:
-            return canonical_scheme(p.name)
-    return canonical_scheme(config_path.parent.name)
-
-
-def weakening_of(config_path: Path) -> str:
-    """Weakening state from the config's ancestor directories."""
-    return _factor_dir(config_path, WEAKENING_DIRS) or LEGACY_WEAKENING
-
-
-def metric_of(config_path: Path) -> str:
-    """Similarity metric (short label) from the config's ancestor directories."""
-    return _factor_dir(config_path, METRIC_DIRS) or LEGACY_METRIC
-
-
-def repair_mode_of(config_path: Path) -> str:
-    """Repair mode (short label) from the config's ancestor directories."""
-    return _factor_dir(config_path, REPAIR_DIRS) or LEGACY_REPAIR
 
 
 def extract_metadata(config_path: Path) -> tuple:
@@ -1190,10 +788,10 @@ def binary_version(bin_path: Path) -> dict[str, str]:
     now, and the binary says what it was compiled from. Those diverge every
     time a fix lands without a rebuild, and that gap is exactly what a recorded
     commit is for. A binary that predates --version exits non-zero and reads as
-    LEGACY_COMMIT, which the staleness check then treats as stale — it is, by
+    UNKNOWN_COMMIT, which the staleness check then treats as stale — it is, by
     definition, older than this script.
     """
-    unknown = {"commit": LEGACY_COMMIT, "commit_short": LEGACY_COMMIT,
+    unknown = {"commit": UNKNOWN_COMMIT, "commit_short": UNKNOWN_COMMIT,
                "dirty": ""}
     try:
         proc = subprocess.run([str(bin_path), "--version"], check=True,
@@ -1245,12 +843,12 @@ def working_tree_head() -> str | None:
 
 def git_describe() -> str:
     described = git_output("describe", "--always", "--dirty", "--tags")
-    return described or LEGACY_COMMIT
+    return described or UNKNOWN_COMMIT
 
 
 def git_branch() -> str:
     branch = git_output("rev-parse", "--abbrev-ref", "HEAD")
-    return branch or LEGACY_COMMIT
+    return branch or UNKNOWN_COMMIT
 
 
 def staleness_problems(versions: dict[str, dict[str, str]],
@@ -1261,7 +859,7 @@ def staleness_problems(versions: dict[str, dict[str, str]],
     """
     problems: list[str] = []
     for name, version in versions.items():
-        if version["commit"] == LEGACY_COMMIT:
+        if version["commit"] == UNKNOWN_COMMIT:
             problems.append(
                 f"{name} does not report a commit: it predates --version, or "
                 f"was built outside a git work tree")
@@ -1316,7 +914,7 @@ def write_manifest(path: Path, profile_name: str, profile: dict,
         "git": {
             "branch": git_branch(),
             "describe": git_describe(),
-            "head": head or LEGACY_COMMIT,
+            "head": head or UNKNOWN_COMMIT,
         },
         "binaries": {
             name: {"path": str(bin_path), **versions[name]}
@@ -1327,7 +925,6 @@ def write_manifest(path: Path, profile_name: str, profile: dict,
             "schemes": profile["schemes"],
             "weakenings": profile["weakenings"],
             "metrics": profile["metrics"],
-            "repair_modes": profile["repair_modes"],
             "sweeps": sorted(sweeps) if sweeps is not None else None,
             # Restricted to the sweeps this launch asked for: a profile's level
             # map covers sweeps a --sweeps run never touches, and recording
@@ -1346,6 +943,30 @@ def write_manifest(path: Path, profile_name: str, profile: dict,
     path.write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+PLAN_FIELDS = ["sweep", "level_name", "selection", "weakening", "metric",
+               "repair_mode", "spec", "seed"]
+
+
+def write_plan(manifest: Path, runs: dict, row_key) -> Path:
+    """Every result row this launch planned, done or not, beside its manifest.
+
+    The CSV holds only the rows that finished, so a run that never wrote one
+    is invisible in it. Written per host and per launch, this file is what a
+    close checks the collected rows against (archive_campaign.py close
+    --plan), so coverage needs neither the configs nor a binary afterwards.
+    """
+    path = manifest.with_name(manifest.name.replace("-manifest-", "-plan-")
+                              ).with_suffix(".csv")
+    rows = sorted(row_key(key, sweep, level)
+                  for key, row_list in runs.items()
+                  for sweep, level in row_list)
+    with path.open("w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(PLAN_FIELDS)
+        writer.writerows(rows)
+    return path
+
+
 def manifest_path(results_csv: Path) -> Path:
     """One manifest per host beside the CSV; campaigns run on av2 and av3 at
     once and merge into one file, so a shared name would have them overwrite
@@ -1362,29 +983,15 @@ def load_done_set(csv_path: Path) -> set:
         return done
     with open(csv_path, newline="") as f:
         for row in csv.DictReader(f):
-            done.add((row["sweep"], row["level_name"],
-                      canonical_scheme(row.get("selection")
-                                       or LEGACY_SELECTION),
-                      row.get("weakening") or LEGACY_WEAKENING,
-                      row.get("metric") or LEGACY_METRIC,
-                      row.get("repair_mode") or LEGACY_REPAIR,
+            done.add((row["sweep"], row["level_name"], row["selection"],
+                      row["weakening"], row["metric"], row["repair_mode"],
                       row["spec"], int(row["seed"])))
     return done
-
-
-def existing_fieldnames(csv_path: Path) -> list | None:
-    """Header of an existing results CSV, or None if absent/empty."""
-    if not csv_path.exists():
-        return None
-    with open(csv_path, newline="") as f:
-        return next(csv.reader(f), None)
 
 
 def append_row(csv_path: Path, row: dict, fieldnames: list) -> None:
     write_header = not csv_path.exists() or csv_path.stat().st_size == 0
     with open(csv_path, "a", newline="") as f:
-        # extrasaction='ignore' drops columns (e.g. timed_out) that a legacy
-        # CSV's header does not have, keeping appends compatible.
         writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
         if write_header:
             writer.writeheader()
@@ -1417,6 +1024,19 @@ def derive_config(config_path: Path, output_dir: Path, parallel_k: int) -> Path:
     derived = output_dir / "config.toml"
     derived.write_text(text)
     return derived
+
+
+def write_harness_record(output_dir: Path, outcome: str, wall: float,
+                         timeout: int, returncode: int | None = None) -> None:
+    """How the harness saw a run end, in the run's own directory.
+
+    A crash returns no CSV row and a capped run writes no run.json, so without
+    this a reduction over run directories alone cannot tell the two apart, nor
+    name the host a run's wall time was measured on.
+    """
+    record = {"outcome": outcome, "host": socket.gethostname(),
+              "wall_s": wall, "timeout_s": timeout, "returncode": returncode}
+    (output_dir / "harness.json").write_text(json.dumps(record, indent=1) + "\n")
 
 
 def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
@@ -1468,19 +1088,27 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
             )
         except subprocess.TimeoutExpired:
             timed_out = True
+            write_harness_record(output_dir, "timeout",
+                                 round(time.monotonic() - t_start, 2), timeout)
             print(f"    [{run_id}] TIMEOUT after {timeout}s  (see {log_path})")
         except subprocess.CalledProcessError as e:
             log_file.flush()
             wall = round(time.monotonic() - t_start, 2)
             if e.returncode == 1 and is_tooling_error(log_path):
+                write_harness_record(output_dir, "tooling-error", wall,
+                                     timeout, e.returncode)
                 print(f"    [{run_id}] TOOLING ERROR: scoring tooling failed"
                       f" — recorded, not scored  (see {log_path})")
                 return tooling_error_row(spec_name, seed, wall, log_path)
+            write_harness_record(output_dir, "crash", wall, timeout,
+                                 e.returncode)
             ctx = tail_line(log_path)
             print(f"    [{run_id}] ERROR: PEREDUR exited {e.returncode}"
                   f"  (see {log_path})" + (f"\n           {ctx}" if ctx else ""))
             return None
     wall = round(time.monotonic() - t_start, 2)
+    if not timed_out:
+        write_harness_record(output_dir, "exited", wall, timeout, 0)
 
     n_repairs, best_fitness = parse_repair_files(output_dir)
 
@@ -1553,6 +1181,10 @@ def main() -> None:
     parser.add_argument("--specs", nargs="+", choices=list(SPECS),
                         metavar="SPEC",
                         help="Specs to run (default: per profile)")
+    parser.add_argument("--registry", nargs="+", metavar="LANGUAGE/ROLE",
+                        help="Specs to run, chosen from examples/registry/ "
+                             "by language and role, e.g. tlsf/subject or "
+                             "fretish/reach (subjects, candidates and reach)")
     parser.add_argument("--seeds", nargs="+", type=int, metavar="N",
                         help="Seeds to run (default: per profile)")
     parser.add_argument("--dry-run", action="store_true")
@@ -1567,7 +1199,17 @@ def main() -> None:
     jobs = args.jobs if args.jobs else profile["default_jobs"]
     if jobs < 1:
         sys.exit("--jobs must be >= 1")
-    specs = args.specs or profile["specs"]
+    if args.specs and args.registry:
+        sys.exit("--specs and --registry are exclusive")
+    if args.registry:
+        try:
+            specs = registry_selection(args.registry)
+        except ValueError as exc:
+            sys.exit(str(exc))
+        if not specs:
+            sys.exit(f"--registry {' '.join(args.registry)} selects nothing")
+    else:
+        specs = args.specs or profile["specs"]
     seeds = args.seeds if args.seeds is not None else profile["seeds"]
     results_csv: Path = profile["results_csv"]
     configs_dir: Path = profile["configs_dir"]
@@ -1575,7 +1217,7 @@ def main() -> None:
 
     # Validate binaries (skipped for --dry-run so plans work without a build)
     head = working_tree_head()
-    unknown_version = {"commit": LEGACY_COMMIT, "commit_short": LEGACY_COMMIT,
+    unknown_version = {"commit": UNKNOWN_COMMIT, "commit_short": UNKNOWN_COMMIT,
                        "dirty": ""}
     versions = {"peredur": dict(unknown_version),
                 "compare": dict(unknown_version)}
@@ -1615,45 +1257,30 @@ def main() -> None:
     if not configs_dir.exists():
         sys.exit(
             f"No configs found at {configs_dir}\n"
-            f"Run: python scripts/gen_configs.py"
+            f"Run: python3 scripts/arm_configs.py write <campaign directory>"
         )
-    def _config_sort_key(p: Path):
+    def _config_sort_key(item: tuple) -> tuple:
+        cell, p = item
         sweep, _, level_value = extract_metadata(p)
         numeric = isinstance(level_value, (int, float))
-        return (scheme_of(p), weakening_of(p), metric_of(p), repair_mode_of(p),
-                sweep, 0 if numeric else 1, level_value if numeric else 0,
-                str(p))
+        return (cell, sweep, 0 if numeric else 1,
+                level_value if numeric else 0, str(p))
 
     wanted_schemes = profile["schemes"]
-    wanted_weakenings = profile["weakenings"]
-    wanted_metrics = profile["metrics"]
-    wanted_repairs = profile["repair_modes"]
-    # Build the directory list by nesting each crossed factor a level deeper:
-    # <scheme>/[<weakening>/][<metric>/][<repair>/]. A None factor means the
-    # profile predates it and its segment is skipped, keeping the flat layout
-    # readable.
-    config_dirs = []
-    for s in wanted_schemes:
-        for w in (wanted_weakenings or [None]):
-            for m in (wanted_metrics or [None]):
-                for r in (wanted_repairs or [None]):
-                    d = configs_dir / s
-                    for seg in (w, m, r):
-                        if seg is not None:
-                            d = d / seg
-                    config_dirs.append(d)
+    # One cell per (scheme, weakening, metric) directory the profile reads.
+    cells = [(s, w, m) for s in wanted_schemes
+             for w in profile["weakenings"] for m in profile["metrics"]]
     all_configs = sorted(
-        (c for d in config_dirs for c in d.glob("sweep_*.toml")),
+        ((cell, c) for cell in cells
+         for c in configs_dir.joinpath(*cell).glob("sweep_*.toml")),
         key=_config_sort_key)
     if not all_configs:
         sys.exit(
             f"No configs found under {configs_dir} for scheme(s) "
-            f"{', '.join(wanted_schemes)}\nRun: python scripts/gen_configs.py"
+            f"{', '.join(wanted_schemes)}"
         )
-    configs_by_key = {
-        (scheme_of(c), weakening_of(c), metric_of(c), repair_mode_of(c),
-         *extract_metadata(c)[:2]): c
-        for c in all_configs}
+    configs_by_key = {(*cell, *extract_metadata(c)[:2]): c
+                      for cell, c in all_configs}
 
     if args.sweeps:
         wanted_sweeps = {s.upper() for s in args.sweeps}
@@ -1662,8 +1289,8 @@ def main() -> None:
     else:
         wanted_sweeps = None  # every sweep found
 
-    def selected(cfg: Path) -> bool:
-        sweep, level_name, _ = extract_metadata(cfg)
+    def selected(item: tuple) -> bool:
+        sweep, level_name, _ = extract_metadata(item[1])
         if wanted_sweeps is not None and sweep not in wanted_sweeps:
             return False
         allowed = profile["levels"].get(sweep)
@@ -1673,22 +1300,13 @@ def main() -> None:
     if not selected_configs:
         sys.exit("No matching config files found.")
 
-    # Aliasing holds within one (scheme, weakening, metric, repair) cell:
-    # wkoff/log's D/ptrig0.5 aliases onto wkoff/log's C/default, never onto
-    # another cell's. The byte-identity check enforces it, since the configs
-    # differ on the factor keys.
-    # canonical_scheme, because configs_by_key is keyed by scheme_of(), which
-    # canonicalises: a profile pointed at a config tree with the old directory
-    # names would otherwise build its alias table under a key the lookup below
-    # never asks for.
-    factor_cells = [(canonical_scheme(s), w, m, r) for s in wanted_schemes
-                    for w in (wanted_weakenings or [LEGACY_WEAKENING])
-                    for m in (wanted_metrics or [LEGACY_METRIC])
-                    for r in (wanted_repairs or [LEGACY_REPAIR])]
+    # Aliasing holds within one (scheme, weakening, metric) cell: wkoff/log's
+    # D/ptrig0.5 aliases onto wkoff/log's C/default, never onto another
+    # cell's. The byte-identity check enforces it, since the configs differ on
+    # the factor keys.
     active_aliases = {
-        (s, w, m, r): verify_aliases(configs_by_key, s, w, m, r,
-                                     profile["baseline_aliases"])
-        for s, w, m, r in factor_cells}
+        cell: verify_aliases(configs_by_key, cell, profile["baseline_aliases"])
+        for cell in cells}
 
     done = set() if args.no_resume else load_done_set(results_csv)
 
@@ -1697,25 +1315,21 @@ def main() -> None:
     # list of (sweep, level_name) rows to emit (aliases share one execution).
     runs: dict[tuple, list] = {}
     n_rows = n_aliased = 0
-    for cfg in selected_configs:
-        scheme, weakening, metric, repair = (
-            scheme_of(cfg), weakening_of(cfg), metric_of(cfg),
-            repair_mode_of(cfg))
+    for cell, cfg in selected_configs:
         sweep, level_name, _ = extract_metadata(cfg)
-        canon = active_aliases[(scheme, weakening, metric, repair)].get(
+        canon = active_aliases[cell].get(
             (sweep, level_name), (sweep, level_name))
         for spec_name in specs:
             for seed in seeds:
                 n_rows += 1
                 if canon != (sweep, level_name):
                     n_aliased += 1
-                key = (scheme, weakening, metric, repair, canon[0], canon[1],
-                       spec_name, seed)
+                key = (*cell, canon[0], canon[1], spec_name, seed)
                 runs.setdefault(key, []).append((sweep, level_name))
 
     def row_key(key: tuple, sweep: str, level_name: str) -> tuple:
-        scheme, weakening, metric, repair, _, _, spec_name, seed = key
-        return (sweep, level_name, scheme, weakening, metric, repair,
+        scheme, weakening, metric, _, _, spec_name, seed = key
+        return (sweep, level_name, scheme, weakening, metric, REPAIR_MODE,
                 spec_name, seed)
 
     n_done = sum(
@@ -1735,10 +1349,8 @@ def main() -> None:
     # under test depends on that ordering for its design to survive an early
     # stop, not merely on its seeds being disjoint across hosts.
     def execution_order(key: tuple) -> tuple:
-        (scheme, weakening, metric, repair, c_sweep, c_level,
-         spec_name, seed) = key
-        return (seed, spec_name, scheme, weakening, metric, repair,
-                c_sweep, c_level)
+        (scheme, weakening, metric, c_sweep, c_level, spec_name, seed) = key
+        return (seed, spec_name, scheme, weakening, metric, c_sweep, c_level)
 
     to_execute = sorted(
         (key for key, row_list in runs.items()
@@ -1756,7 +1368,7 @@ def main() -> None:
         # one property (balance under an early stop) it is read to confirm.
         for key, row_list in sorted(runs.items(),
                                     key=lambda kv: execution_order(kv[0])):
-            (scheme, weakening, metric, repair, c_sweep, c_level,
+            (scheme, weakening, metric, c_sweep, c_level,
              spec_name, seed) = key
             for sweep, level_name in row_list:
                 tags = []
@@ -1764,15 +1376,7 @@ def main() -> None:
                     tags.append(f"(alias of {c_sweep}/{c_level})")
                 if row_key(key, sweep, level_name) in done:
                     tags.append("(skip)")
-                # Names the config as it sits on disk, so a flat profile shows
-                # no factor segment even though its rows record the defaults.
-                cfg_dir = "/".join(
-                    p for p in (scheme,
-                                None if wanted_weakenings is None else weakening,
-                                None if wanted_metrics is None else metric,
-                                None if wanted_repairs is None else repair)
-                    if p is not None)
-                print(f"  {cfg_dir}/sweep_{sweep}_{level_name}"
+                print(f"  {scheme}/{weakening}/{metric}/sweep_{sweep}_{level_name}"
                       f"  spec={spec_name}  seed={seed:02d}"
                       + ("  " + " ".join(tags) if tags else ""))
         return
@@ -1784,13 +1388,8 @@ def main() -> None:
     write_manifest(manifest, args.profile, profile, versions, head, jobs,
                    specs, seeds, wanted_sweeps)
     print(f"Manifest: {manifest}")
-
-    fieldnames = existing_fieldnames(results_csv) or CSV_FIELDS
-    for column in ["timed_out", "compare_timed_out", "weakening", "metric",
-                   "repair_mode", "tooling_error", "commit", "dirty"]:
-        if column not in fieldnames:
-            print(f"Note: {results_csv.name} predates the {column} column; "
-                  f"appending without it")
+    plan = write_plan(manifest, runs, row_key)
+    print(f"Plan: {plan}")
 
     # Cap each run's internal thread pool so jobs * parallel ≈ core count.
     # The count is the CPUs this process may run on: under a campaign's
@@ -1806,18 +1405,10 @@ def main() -> None:
     t0 = time.monotonic()
 
     def execute(key: tuple) -> None:
-        (scheme, weakening, metric, repair, c_sweep, c_level,
-         spec_name, seed) = key
-        cfg = configs_by_key[
-            (scheme, weakening, metric, repair, c_sweep, c_level)]
+        (scheme, weakening, metric, c_sweep, c_level, spec_name, seed) = key
+        cfg = configs_by_key[(scheme, weakening, metric, c_sweep, c_level)]
         timeout = profile["timeout_caps"][spec_name]
-        # A factor state joins run_id only where the profile crosses it: adding
-        # it unconditionally would rename every existing run directory of the
-        # profiles that predate the factor, orphaning their results.
-        wk_tag = "" if wanted_weakenings is None else f"_{weakening}"
-        mx_tag = "" if wanted_metrics is None else f"_{metric}"
-        rp_tag = "" if wanted_repairs is None else f"_{repair}"
-        run_id = (f"sweep_{c_sweep}_{c_level}_{scheme}{wk_tag}{mx_tag}{rp_tag}"
+        run_id = (f"sweep_{c_sweep}_{c_level}_{scheme}_{weakening}_{metric}"
                   f"_{spec_name}_seed{seed:02d}")
         with lock:
             print(f"[start]      {run_id}  (timeout {timeout}s)", flush=True)
@@ -1842,12 +1433,12 @@ def main() -> None:
                 row = {**result, "sweep": sweep, "level_name": level_name,
                        "level_value": level_value_of(level_name),
                        "selection": scheme, "weakening": weakening,
-                       "metric": metric, "repair_mode": repair,
+                       "metric": metric, "repair_mode": REPAIR_MODE,
                        # The abbreviated hash, since this is a column a human
                        # reads; the manifest beside the CSV keeps the full one.
                        "commit": versions["peredur"]["commit_short"],
                        "dirty": versions["peredur"].get("dirty", "")}
-                append_row(results_csv, row, fieldnames)
+                append_row(results_csv, row, CSV_FIELDS)
                 done.add(row_key(key, sweep, level_name))
                 state["rows_written"] += 1
             what = ("tooling error" if result.get("tooling_error")

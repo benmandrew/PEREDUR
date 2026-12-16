@@ -1,42 +1,16 @@
 #!/usr/bin/env python3
-"""Reduce a pooled pass's collected fingerprints and verdicts to strength and
-ball-radii tables, one row per subject and contrast.
+"""Reduce a pooled pass's collected fingerprints to ball-radii tables, one row
+per subject and contrast.
 
     python3 scripts/pooled_reduce.py DESIGN.toml MEMBERS_DIR COLLECTED_DIR OUT_DIR \\
         [--subjects SUBJECT...] [--ball-k 1 3 5] [--no-balls] [--match SEED] \\
-        [--pooled-balls | --pooled-only] [--pooled-draws N] [--jobs N]
+        [--pooled-balls | --pooled-only] [--pooled-draws N] [--jobs N] \\
+        [--strength]
 
-Run locally after `campaign.py collect --outputs NAME`. MEMBERS_DIR is the
-committed output of scripts/pool_members.py. COLLECTED_DIR is
-`experiments/NAME/`, holding `<host>/fp/<subject>/` (fp.tsv, and the draw
-orders of a sampled subject) and `<host>/subsumption-<host>.csv`. A subject's
-files may sit under any one host.
-
-Strength. Verdicts are per direction: a pair id `subject:i:j` carries i => j
-as a_implies_b and j => i as b_implies_a, each 1, 0 or ? (undecided). A pair
-the plan left out was refuted both ways by a word and reads 0. Before any
-figure, each subject's rows are checked against the plan re-derived from the
-design and the fingerprints: every planned pair must have a row, and no other
-pair may.
-
-Within each arm, a node is dominated when another node of the arm implies it
-and is not implied back, an undecided direction reading as no implication, as
-in `maximal`. The undominated nodes, merged by equivalence, are the arm's
-frontier classes. sub_a is the share of arm a's classes that some class of arm
-b strictly implies, sub_b the converse, and net = sub_b - sub_a, positive when
-a is the stronger. Two readings of an undecided direction are reported: `imp`
-reads it as an implication, `non` as none. A third, dropping a pair with an
-undecided direction, is only classified (the `pairs_*` counts and
-relations.csv): its shares were `non`'s exactly, since a dropped pair's class
-stays in the denominator and a direction the plan skipped reads 0, never ?.
-
-An exhaustive subject reads every class pair (the 2026-10-08 FRETISH
-reduce.py). A sampled subject estimates each share from its draws (the
-2026-10-06 pooled RQ2 pooled.py `sample-score`): a drawn node's frontier
-membership and class size come from its own arm, and whether a partner repair
-strictly implies it from the partner's whole pool. A frontier draw is
-weighted 1/class size, so the ratio estimate is a share of classes, with a
-linearised 95% half-width. Sampled rows report `imp` and `non` only.
+Run locally after `campaign.py collect --outputs NAME`, or on a host as a
+reduce phase. MEMBERS_DIR is the output of scripts/pool_members.py.
+COLLECTED_DIR is `experiments/NAME/`, holding `<host>/fp/<subject>/fp.tsv`.
+A subject's files may sit under any one host.
 
 Ball radii. Each member takes its node's fingerprint, and each run's members
 form one group. For every contrast, `triple` units pair a's and b's groups at
@@ -45,6 +19,8 @@ consecutive seeds (a at the r-th, b at the next), so no pair shares an RNG
 prefix. `null` units hold three seeds of one arm, the same-arm control. A
 group's region is the union of balls around its members of radius the Jaccard
 distance to the K-th nearest other member, as in the 2026-10-08 fp_prc.py.
+Writes OUT_DIR/ball-radii/prc-k<K>.csv and report-k<K>.txt, unless
+--no-balls or --pooled-only.
 
 Pooled ball radii (--pooled-balls, or --pooled-only alone). A run with K or
 fewer members has no radius, so an arm whose runs are small loses most of its
@@ -55,10 +31,21 @@ no pair shares a seed's RNG stream. An arm's control pairs its own two halves
 at the same size. Shares are averaged over --pooled-draws draws. Writes
 OUT_DIR/ball-radii-pooled/pooled.csv and report-k<K>.txt.
 
-Writes OUT_DIR/strength/{contrasts,relations}.csv and summary.txt, and, unless
---no-balls, OUT_DIR/ball-radii/prc-k<K>.csv and report-k<K>.txt. The summary
-gives, per contrast, the exact Wilcoxon signed-rank test over subjects, with a
-Holm correction within each contrast family.
+Strength (--strength). A node's accepted-trace share is the share of the
+subject's sampled words (the `words` file beside fp.tsv) that its fingerprint
+accepts. An arm's frontier on a subject is every node it holds: the union of
+its runs' maximal sets, as pool_members.py pools them, with identical repairs
+merged and no reduction across runs. Its strength is the median share over
+that frontier; lower is stronger. Writes OUT_DIR/strength/accepted-share.csv
+(subject, arm, frontier, words, accepted_share).
+
+A subject whose pool is empty (no run of any arm kept a repair) has no
+member to place, so it gives no ball-radii unit; in the strength table each
+of its arms has frontier 0 and an empty share, as an arm with no node has.
+
+Each report gives, per contrast, the exact Wilcoxon signed-rank test over
+subjects; the pooled report adds a Holm correction within each contrast
+family.
 
 Stdlib only.
 """
@@ -68,7 +55,6 @@ import array
 import collections
 import csv
 import glob
-import math
 import multiprocessing
 import os
 import random
@@ -77,9 +63,6 @@ import sys
 
 import common
 import pooled_design as D
-
-MODES = ("decided", "imp", "non")
-
 
 # ── inputs ──────────────────────────────────────────────────────────────────
 
@@ -115,45 +98,6 @@ def load_bits(sdir: str, n: int) -> list:
     if missing:
         sys.exit(f"pooled_reduce: {sdir}/fp.tsv lacks nodes {missing[:5]}")
     return bits
-
-
-def load_orders(sdir: str, rec: dict) -> dict:
-    out = {}
-    for arm in rec["arms"]:
-        path = os.path.join(sdir, f"order-{D.arm_slug(arm)}.txt")
-        with open(path) as h:
-            out[arm] = [int(x) for x in h.read().split()]
-    return out
-
-
-def load_rows(collected: str) -> dict:
-    by = collections.defaultdict(dict)
-    for path in sorted(glob.glob(os.path.join(collected, "*",
-                                              "subsumption-*.csv"))):
-        with open(path, newline="") as h:
-            for r in csv.DictReader(h):
-                subject, i, j = r["id"].rsplit(":", 2)
-                by[subject][(int(i), int(j))] = r
-    return by
-
-
-def verdicts(rows: dict) -> tuple:
-    V, secs = {}, 0.0
-    for (i, j), r in rows.items():
-        V[(i, j)] = r.get("a_implies_b") or "?"
-        V[(j, i)] = r.get("b_implies_a") or "?"
-        secs += float(r.get("secs") or 0)
-    return V, secs
-
-
-def check_plan(subject: str, planned: dict, rows: dict) -> int:
-    extra = sum(1 for k in rows if k not in planned)
-    lost = sum(1 for k in planned if k not in rows)
-    if extra or lost:
-        sys.exit(f"pooled_reduce: {subject}: {lost} planned pair(s) have no "
-                 f"row and {extra} row(s) were never planned; collect again "
-                 f"or rerun the compare phase")
-    return sum(2 if d == "both" else 1 for d in planned.values())
 
 
 # ── statistics ──────────────────────────────────────────────────────────────
@@ -198,185 +142,6 @@ def holm(ps: dict) -> dict:
         running = max(running, min(1.0, (m - k) * p))
         out[key] = running
     return out
-
-
-def ratio(y: list, wt: list) -> tuple:
-    """Ratio estimate sum(y)/sum(wt) and its linearised 95% half-width."""
-    if sum(wt) == 0:
-        return float("nan"), float("inf")
-    r = sum(y) / sum(wt)
-    if len(wt) < 2:
-        return r, float("inf")
-    resid = [a - r * b for a, b in zip(y, wt)]
-    var = statistics.variance(resid)
-    return r, 1.96 * math.sqrt(var / len(wt)) / statistics.mean(wt)
-
-
-# ── strength: exhaustive ────────────────────────────────────────────────────
-
-def implies(V: dict, x: int, y: int, mode: str) -> bool:
-    v = V.get((x, y), "0")
-    return v == "1" or (v == "?" and mode == "imp")
-
-
-def frontier(nodes: list, V: dict, arm: str) -> list:
-    """Frontier classes of one arm, from the planned pairs within it."""
-    ids = [n["node"] for n in nodes if arm in n["arms"]]
-    held = set(ids)
-    parent = {i: i for i in ids}
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-    dominated = set()
-    for (a, b), v in V.items():
-        if a >= b or a not in held or b not in held:
-            continue
-        ab, ba = v == "1", V.get((b, a), "0") == "1"
-        if ab and ba:
-            parent[find(a)] = find(b)
-        elif ab:
-            dominated.add(b)
-        elif ba:
-            dominated.add(a)
-    classes = collections.defaultdict(list)
-    for i in ids:
-        if i not in dominated:
-            classes[find(i)].append(i)
-    return sorted(sorted(v) for v in classes.values())
-
-
-def classify(V: dict, x: int, y: int, mode: str) -> str:
-    a, b = V.get((x, y), "0"), V.get((y, x), "0")
-    if mode == "decided" and "?" in (a, b):
-        return "undecided"
-    t = (implies(V, x, y, mode), implies(V, y, x, mode))
-    return {(True, True): "equivalent", (True, False): "a_stronger",
-            (False, True): "b_stronger", (False, False): "incomparable"}[t]
-
-
-def pool_counts(nodes: list, a: str, b: str) -> dict:
-    return {"a_pool": sum(n["n"].get(a, 0) for n in nodes),
-            "b_pool": sum(n["n"].get(b, 0) for n in nodes),
-            "a_nodes": sum(a in n["arms"] for n in nodes),
-            "b_nodes": sum(b in n["arms"] for n in nodes),
-            "both_nodes": sum(a in n["arms"] and b in n["arms"] for n in nodes)}
-
-
-def exhaustive(subject: str, nodes: list, bits: list, V: dict, contrast: dict,
-               fronts: dict, rel_rows: list) -> dict:
-    a, b = contrast["a"], contrast["b"]
-    for arm in (a, b):
-        if arm not in fronts:
-            fronts[arm] = frontier(nodes, V, arm)
-    ra = [c[0] for c in fronts[a]]
-    rb = [c[0] for c in fronts[b]]
-    brep = {m: c[0] for c in fronts[b] for m in c}
-    same = {(c[0], brep[m]) for c in fronts[a] for m in c if m in brep}
-    pairs = {(x, y) for x in ra for y in rb
-             if D.subset(bits[x], bits[y]) or D.subset(bits[y], bits[x])} | same
-    row = {"subject": subject, "contrast": contrast["name"], "a": a, "b": b,
-           "plan": "exhaustive", **pool_counts(nodes, a, b),
-           "a_front": len(ra), "b_front": len(rb)}
-    for mode in MODES:
-        sub_a, sub_b, counts = set(), set(), collections.Counter()
-        for x, y in sorted(pairs):
-            r = ("equivalent" if (x, y) in same or x == y
-                 else classify(V, x, y, mode))
-            counts[r] += 1
-            if r == "b_stronger":
-                sub_a.add(x)
-            elif r == "a_stronger":
-                sub_b.add(y)
-            if mode == "decided" and r != "incomparable":
-                rel_rows.append({
-                    "subject": subject, "contrast": contrast["name"],
-                    "a_class": x, "b_class": y,
-                    "a_implies_b": "1" if (x, y) in same else V.get((x, y), "0"),
-                    "b_implies_a": "1" if (x, y) in same else V.get((y, x), "0"),
-                    "relation": r})
-        counts["incomparable"] += len(ra) * len(rb) - len(pairs)
-        if mode != "decided":
-            sa = len(sub_a) / len(ra) if ra else None
-            sb = len(sub_b) / len(rb) if rb else None
-            row[f"sub_a_{mode}"] = "" if sa is None else round(sa, 4)
-            row[f"sub_b_{mode}"] = "" if sb is None else round(sb, 4)
-            row[f"net_{mode}"] = ("" if sa is None or sb is None
-                                  else round(sb - sa, 4))
-        else:
-            row.update({"pairs": len(ra) * len(rb),
-                        "pairs_equivalent": counts["equivalent"],
-                        "pairs_a_stronger": counts["a_stronger"],
-                        "pairs_b_stronger": counts["b_stronger"],
-                        "pairs_incomparable": counts["incomparable"],
-                        "pairs_undecided": counts["undecided"]})
-    return row
-
-
-# ── strength: sampled ───────────────────────────────────────────────────────
-
-def strictly(V: dict, y: int, x: int, mode: str) -> bool:
-    """y strictly implies x under one reading of an undecided direction."""
-    return implies(V, y, x, mode) and not implies(V, x, y, mode)
-
-
-def draw_stats(nodes: list, V: dict, rec: dict, orders: dict) -> dict:
-    """Per arm, per draw: (on the frontier, class size, {partner: {mode: sub}},
-    {partner: undecided directions met against that partner's pool})."""
-    pool = {arm: [n["node"] for n in nodes if arm in n["arms"]]
-            for arm in rec["arms"]}
-    out = {}
-    for arm in rec["arms"]:
-        stats = []
-        for x in orders[arm][:rec["draws"]]:
-            dom, size, undec = False, 1, {}
-            for y in pool[arm]:
-                if y == x:
-                    continue
-                xy, yx = V.get((x, y), "0") == "1", V.get((y, x), "0") == "1"
-                if yx and not xy:
-                    dom = True
-                elif xy and yx:
-                    size += 1
-            sub = {}
-            for other in D.partners(rec, arm):
-                sub[other] = {"imp": False, "non": False}
-                undec[other] = 0
-                for y in pool[other]:
-                    if y == x:
-                        continue
-                    if "?" in (V.get((x, y), "0"), V.get((y, x), "0")):
-                        undec[other] += 1
-                    for mode in ("imp", "non"):
-                        if not sub[other][mode] and strictly(V, y, x, mode):
-                            sub[other][mode] = True
-            stats.append((not dom, size, sub, undec))
-        out[arm] = stats
-    return out
-
-
-def sampled(subject: str, nodes: list, contrast: dict, stats: dict) -> dict:
-    a, b = contrast["a"], contrast["b"]
-    row = {"subject": subject, "contrast": contrast["name"], "a": a, "b": b,
-           "plan": "sampled", **pool_counts(nodes, a, b),
-           "draws_a": len(stats[a]), "draws_b": len(stats[b]),
-           "frontier_draws_a": sum(f for f, *_ in stats[a]),
-           "frontier_draws_b": sum(f for f, *_ in stats[b])}
-    for mode in ("imp", "non"):
-        est = {}
-        for side, other in ((a, b), (b, a)):
-            wt = [f / s for f, s, _, _ in stats[side]]
-            y = [(f / s) * sub[other][mode] for f, s, sub, _ in stats[side]]
-            est[side] = ratio(y, wt)
-        (sa, ha), (sb, hb) = est[a], est[b]
-        row.update({f"sub_a_{mode}": round(sa, 4), f"sub_a_{mode}_hw": round(ha, 4),
-                    f"sub_b_{mode}": round(sb, 4), f"sub_b_{mode}_hw": round(hb, 4),
-                    f"net_{mode}": round(sb - sa, 4)})
-    row["undecided"] = (sum(u[b] for *_, u in stats[a])
-                        + sum(u[a] for *_, u in stats[b]))
-    return row
 
 
 # ── ball radii ──────────────────────────────────────────────────────────────
@@ -667,11 +432,45 @@ def pooled_report(rows: list, design: dict, k: int) -> str:
     return "\n".join(lines) + "\n"
 
 
+def word_count(sdir: str) -> int:
+    with open(os.path.join(sdir, "words")) as h:
+        return sum(1 for line in h if line.strip())
+
+
+def strength_rows(design: dict, names: list, members: str,
+                  collected: str) -> list:
+    """One row per subject and arm: the median accepted-trace share over the
+    nodes the arm holds."""
+    rows = []
+    for name in names:
+        nodes = load_nodes(members, name)
+        if not nodes:
+            rows += [{"subject": name, "arm": arm, "frontier": 0, "words": 0,
+                      "accepted_share": ""}
+                     for arm in design["subjects"][name]["arms"]]
+            continue
+        sdir = subject_dir(collected, name)
+        bits = load_bits(sdir, len(nodes))
+        words = word_count(sdir)
+        if words == 0:
+            sys.exit(f"pooled_reduce: {sdir}/words is empty")
+        for arm in design["subjects"][name]["arms"]:
+            shares = [bin(bits[n["node"]]).count("1") / words
+                      for n in nodes if arm in n["arms"]]
+            rows.append({"subject": name, "arm": arm,
+                         "frontier": len(shares), "words": words,
+                         "accepted_share": round(statistics.median(shares), 6)
+                         if shares else ""})
+    return rows
+
+
 def pooled_balls(args, design: dict, names: list) -> None:
     tasks = []
     for name in names:
         rec = design["subjects"][name]
         nodes = load_nodes(args.members, name)
+        if not nodes:
+            continue
         bits = load_bits(subject_dir(args.collected, name), len(nodes))
         for c in rec["contrasts"]:
             tasks.append((name, c, nodes, bits, args.ball_k,
@@ -694,39 +493,6 @@ def pooled_balls(args, design: dict, names: list) -> None:
 
 
 # ── driver ──────────────────────────────────────────────────────────────────
-
-def summary(rows: list, design: dict) -> str:
-    lines = []
-    families = collections.defaultdict(list)
-    for rec in design["subjects"].values():
-        for c in rec["contrasts"]:
-            if c["name"] not in families[c["family"]]:
-                families[c["family"]].append(c["name"])
-    for sfx in ("_imp", "_non"):
-        ps, stats = {}, {}
-        for fam, names in families.items():
-            for name in names:
-                net = [r[f"net{sfx}"] for r in rows
-                       if r["contrast"] == name and r.get(f"net{sfx}", "") != ""]
-                if not net:
-                    continue
-                ps[name] = wilcoxon_p(net)
-                stats[name] = net
-        lines.append(f"== net{sfx} (a stronger when positive)")
-        for fam, names in families.items():
-            adj = holm({n: ps[n] for n in names if n in ps})
-            for name in names:
-                if name not in stats:
-                    continue
-                net = stats[name]
-                pos, neg = sum(v > 0 for v in net), sum(v < 0 for v in net)
-                lines.append(
-                    f"  {name:14} n={len(net):2d} median={statistics.median(net):+.4f} "
-                    f"mean={statistics.mean(net):+.4f} a>b {pos}, b>a {neg}, "
-                    f"tie {len(net) - pos - neg}, Wilcoxon p={ps[name]:.4g}, "
-                    f"Holm ({fam}) p={adj[name]:.4g}")
-    return "\n".join(lines) + "\n"
-
 
 def write_csv(path: str, rows: list) -> None:
     header: list = []
@@ -754,8 +520,10 @@ def main(argv=None) -> int:
                     help="also write ball-radii-pooled/: each arm's nodes over "
                          "all seeds, subsampled to the smaller pool")
     ap.add_argument("--pooled-only", action="store_true",
-                    help="write ball-radii-pooled/ alone; skip strength and "
-                         "the per-run ball radii")
+                    help="write ball-radii-pooled/ alone; skip the per-run "
+                         "ball radii")
+    ap.add_argument("--strength", action="store_true",
+                    help="also write strength/accepted-share.csv")
     ap.add_argument("--pooled-draws", type=int, default=20)
     ap.add_argument("--pooled-seed", default="0")
     ap.add_argument("--jobs", type=int, default=1)
@@ -766,46 +534,16 @@ def main(argv=None) -> int:
     design = D.load_design(args.design)
     match = None if args.match == "none" else args.match
     names = args.subjects or list(design["subjects"])
-    if args.pooled_only:
-        pooled_balls(args, design, names)
-        return 0
-    by = load_rows(args.collected)
-    rows, rel_rows = [], []
-    balls = collections.defaultdict(list)
-    for name in names:
-        rec = design["subjects"][name]
-        nodes = load_nodes(args.members, name)
-        sdir = subject_dir(args.collected, name)
-        bits = load_bits(sdir, len(nodes))
-        subject_rows = by.get(name, {})
-        if rec["sampled"]:
-            orders = load_orders(sdir, rec)
-            plan = D.sampled_plan(rec, nodes, bits, orders)
-        else:
-            plan = D.exhaustive_plan(rec, nodes, bits)
-        queries = check_plan(name, {(x, y): d for x, y, d in plan}, subject_rows)
-        V, secs = verdicts(subject_rows)
-        fronts: dict = {}
-        stats = draw_stats(nodes, V, rec, orders) if rec["sampled"] else None
-        for c in rec["contrasts"]:
-            row = (sampled(name, nodes, c, stats) if rec["sampled"] else
-                   exhaustive(name, nodes, bits, V, c, fronts, rel_rows))
-            row["queries"] = queries
-            row["call_s_sum"] = round(secs)
-            rows.append(row)
-            print(f"{name} {c['name']}: net_non={row['net_non']}", flush=True)
-        if not args.no_balls:
+    if not (args.pooled_only or args.no_balls):
+        balls = collections.defaultdict(list)
+        for name in names:
+            rec = design["subjects"][name]
+            nodes = load_nodes(args.members, name)
+            if not nodes:
+                continue
+            bits = load_bits(subject_dir(args.collected, name), len(nodes))
             for k in args.ball_k:
                 balls[k] += ball_rows(name, rec, nodes, bits, k, match)
-    sdir = os.path.join(args.out, "strength")
-    os.makedirs(sdir, exist_ok=True)
-    write_csv(os.path.join(sdir, "contrasts.csv"), rows)
-    write_csv(os.path.join(sdir, "relations.csv"), rel_rows)
-    text = summary(rows, design)
-    with open(os.path.join(sdir, "summary.txt"), "w") as h:
-        h.write(text)
-    print(text, end="")
-    if not args.no_balls:
         bdir = os.path.join(args.out, "ball-radii")
         os.makedirs(bdir, exist_ok=True)
         for k, brows in balls.items():
@@ -818,8 +556,13 @@ def main(argv=None) -> int:
                 report = ball_report(list(csv.DictReader(h)), design)
             with open(os.path.join(bdir, f"report-k{k}.txt"), "w") as h:
                 h.write(report)
-    if args.pooled_balls:
+    if args.pooled_balls or args.pooled_only:
         pooled_balls(args, design, names)
+    if args.strength:
+        sdir = os.path.join(args.out, "strength")
+        os.makedirs(sdir, exist_ok=True)
+        write_csv(os.path.join(sdir, "accepted-share.csv"),
+                  strength_rows(design, names, args.members, args.collected))
     return 0
 
 

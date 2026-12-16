@@ -46,12 +46,6 @@ Climb and gate is the one pair that leans towards overlap, and most of its inter
 
 **Why not to repeat them.** At 30 seeds the largest effect in either experiment reaches only p = 0.07, so a null here does not show that two features are independent; a rerun at the same scale would return the same nulls. A real test needs several times the seeds or a corpus with more subjects. The seeded corpus (`2026-11-13-seeded-corpus`) answers the question that motivated the pairs: its `lean` arm, `full` without demote, scale, crossover and verdict, matches `full` on ideal rate (−2.2 pp, p = 0.17), so dropping those features together costs nothing measurable. Both experiments also measure only ideal and found-repair rates, and pooled repair strength is a different measure, which neither one tests. The paper carried both analyses in its evaluation (commits `f3fa112` and `0944277` in the paper repository) and dropped them in `2c9bf36` on 2026-11-16.
 
-## Scoring phases
-
-From "Scoring phases" in `docs/dev/campaigns.md`.
-
-`2026-08-29-aurus-matched` and `2026-09-04-aurus-rematch` each hand-rolled a `score_curves.py --maximality` pass after their search from ssh'd bash scripts, at 716 and 312 worker-hours. A `score` phase runs that pass as a phase.
-
 ## Ubuntu mirror
 
 From `docs/vm.md`, on the `UBUNTU_MIRROR` setting.
@@ -193,6 +187,6 @@ From "Config vintage" in `docs/dev/config-and-provenance.md`, whose introduction
 | 2026-09-15 | `mutation.p_stop` | added at `0.15` | Exposes nothing. It rewrites the stop condition of an `until` or `before` timing, and it tests whether the requirement holds one before it reads its probability or draws, so on a requirement without a stop timing it costs no draw at any value. Those timings entered the grammar the same day, and no specification any archived campaign ran carries one, so every archive reproduces seed for seed with the key omitted. |
 | 2026-10-06 | `fitness.keyword_similarity` | added at `"semantic"` (old placement `"syntactic"`) | Every FRETISH campaign archived here ran the syntactic placement and none states the key; write `keyword_similarity = "syntactic"` into `[fitness]` to reproduce one. Omitting it moves the timing, scope and condition-type order measures out of the syntactic objective into the semantic one, mixed with the trace count at `semantic_trace_weight = 0.5`, and compares the keyword fields in the syntactic objective as tokens alone. Both objectives change, so selection changes and no FRETISH archive reproduces seed for seed without the key. `2026-10-06-keyword-weight` fixed the weight; re-scoring 4,694 archived candidates, the weights 0.25, 0.5 and 0.75 select the same first front in the median run. TLSF ignores both keys and is unaffected. `gen_configs.py --pin-vintage` wrote both from this commit until the syntactic placement was marked for retirement. |
 
-The archived *results* of the selection renames stay readable. Their `selection` column still says `nsga2`, and `canonical_scheme()` in `run_experiments.py` and `merge_experiments.py` maps that onto `nsga2-truncate` wherever the column is read, so all 224,861 archived `nsga2` rows keep their resume key and still join new ones for resume, merge and cross-campaign comparison. Nothing under `experiments/` was rewritten to match the new names, because the column records the name the campaign ran under.
+The archived *results* of the selection renames keep the name they ran under: their `selection` column still says `nsga2`. Nothing under `experiments/` was rewritten to match the new names, because the column records the name the campaign ran under.
 
 The vacuity merge also reached forward. Setting `run_vacuity = false` switched off the false-condition screen as well, which had run whichever way the flag was set, so an ablation that turned vacuity off no longer isolated the assumption satisfiability check and instead dropped three screens and priced them as one. No archived config set the key, so no archive here was affected. A flag that gains screens gains them for its off position too, which is the half of a merge that is easy to leave unstated.

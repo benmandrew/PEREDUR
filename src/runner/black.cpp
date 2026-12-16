@@ -487,6 +487,17 @@ std::optional<LassoModel> parse_black_model(const std::string& json) {
     return out;
 }
 
+std::optional<std::string> black_query_text(const std::string& ltl_formula) {
+    const BlackQuery query = prepare_black_query(ltl_formula);
+    if (query.m_unresolved) {
+        return std::nullopt;
+    }
+    if (query.m_constant.has_value()) {
+        return std::string(*query.m_constant ? "True" : "False");
+    }
+    return query.m_text;
+}
+
 std::optional<LassoModel> black_model(const std::string& ltl_formula,
                                       std::chrono::milliseconds budget) {
     PEREDUR_PROFILE_SCOPE("black/model");
