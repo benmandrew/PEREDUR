@@ -4216,7 +4216,7 @@ corpora = ["subject"]
           sorted(["found-repair-rate", "output-size", "validity", "strength",
                   "diversity", "closeness", "hypervolume", "recovery",
                   "cost", "gr1-outcomes", "gr1-construction",
-                  "gr1-recovery", "gr1-seeded-tools"]),
+                  "gr1-recovery", "gr1-seeded-tools", "gr1-validity"]),
           "the journal declares each measure the paper reports")
 
     # ── AuRUS and PEREDUR seeds pair by host ──────────────────────────────────
