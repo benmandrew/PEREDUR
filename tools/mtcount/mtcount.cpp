@@ -13,315 +13,346 @@
 // usage: mtcount [-k K] FORMULA
 // Prints one JSON line, {"atoms": ["a", "b"], "count": "1234"}, and exits 0;
 // a formula Spot cannot parse or translate exits 1 with a message on stderr.
-#include <spot/tl/parse.hh>
-#include <spot/twa/bdddict.hh>
-#include <spot/twaalgos/ltlf2dfa.hh>
 #include <bddx.h>
 
 #include <algorithm>
+#include <array>
+#include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <iostream>
 #include <set>
-#include <stdexcept>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
-namespace
-{
-  using limb = std::uint64_t;
+#include <spot/tl/parse.hh>
+#include <spot/twa/bdddict.hh>
+#include <spot/twaalgos/ltlf2dfa.hh>
 
-  // Fixed-width unsigned integers of `width` limbs, stored side by side in
-  // one vector. Counting needs only addition and shifts: a state's v traces
-  // enter its BDD as v << n, each test halves, and every path tests at most
-  // n atoms, so no value exceeds 2^(n*k) and no halving drops a bit.
-  struct numbers
-  {
+namespace {
+using limb = std::uint64_t;
+
+// Fixed-width unsigned integers of `width` limbs, stored side by side in
+// one vector. Counting needs only addition and shifts: a state's v traces
+// enter its BDD as v << n, each test halves, and every path tests at most
+// n atoms, so no value exceeds 2^(n*k) and no halving drops a bit.
+struct numbers {
     unsigned width;
     std::vector<limb> data;
 
-    numbers(std::size_t count, unsigned width)
-      : width(width), data(count * width, 0)
-    {
+    numbers(std::size_t count, unsigned limbs)
+        : width(limbs), data(count * limbs, 0) {}
+    limb* at(std::size_t index) { return data.data() + (index * width); }
+    void clear() { std::ranges::fill(data, 0); }
+};
+
+bool is_zero(const limb* value, unsigned width) {
+    return std::all_of(value, value + width,
+                       [](limb part) { return part == 0; });
+}
+
+// dst += src, where part(i) is the i-th limb of src.
+template <typename Part>
+void add_parts(limb* dst, unsigned width, Part part) {
+    limb carry = 0;
+    for (unsigned i = 0; i < width; ++i) {
+        const limb sum = dst[i] + carry;
+        carry = static_cast<limb>(sum < carry);
+        dst[i] = sum + part(i);
+        carry += static_cast<limb>(dst[i] < sum);
     }
-    limb* at(std::size_t i) { return data.data() + i * width; }
-    void clear() { std::fill(data.begin(), data.end(), 0); }
-  };
+    if (carry != 0) {
+        throw std::overflow_error("count overflows its width");
+    }
+}
 
-  bool is_zero(const limb* x, unsigned w)
-  {
-    for (unsigned i = 0; i < w; ++i)
-      if (x[i])
-        return false;
-    return true;
-  }
+void add(limb* dst, const limb* src, unsigned width) {
+    add_parts(dst, width, [src](unsigned idx) { return src[idx]; });
+}
 
-  void add(limb* dst, const limb* src, unsigned w)
-  {
-    limb carry = 0;
-    for (unsigned i = 0; i < w; ++i)
-      {
-        limb s = dst[i] + carry;
-        carry = s < carry;
-        dst[i] = s + src[i];
-        carry += dst[i] < s;
-      }
-    if (carry)
-      throw std::overflow_error("count overflows its width");
-  }
+// dst += src >> 1
+void add_half(limb* dst, const limb* src, unsigned width) {
+    add_parts(dst, width, [src, width](unsigned idx) {
+        return (src[idx] >> 1U) | (idx + 1 < width ? src[idx + 1] << 63U : 0);
+    });
+}
 
-  // dst += src >> 1
-  void add_half(limb* dst, const limb* src, unsigned w)
-  {
-    limb carry = 0;
-    for (unsigned i = 0; i < w; ++i)
-      {
-        limb half = (src[i] >> 1) | (i + 1 < w ? src[i + 1] << 63 : 0);
-        limb s = dst[i] + carry;
-        carry = s < carry;
-        dst[i] = s + half;
-        carry += dst[i] < s;
-      }
-    if (carry)
-      throw std::overflow_error("count overflows its width");
-  }
-
-  // dst += src << n
-  void add_shifted(limb* dst, const limb* src, unsigned n, unsigned w)
-  {
-    std::vector<limb> t(w, 0);
-    unsigned q = n / 64, r = n % 64;
-    for (unsigned i = 0; i + q < w; ++i)
-      {
-        t[i + q] |= src[i] << r;
-        if (r && i + q + 1 < w)
-          t[i + q + 1] |= src[i] >> (64 - r);
-      }
-    add(dst, t.data(), w);
-  }
-
-  std::string decimal(const limb* x, unsigned w)
-  {
-    std::vector<limb> v(x, x + w);
-    std::string digits;
-    while (!is_zero(v.data(), w))
-      {
-        unsigned __int128 rem = 0;
-        for (unsigned i = w; i-- > 0;)
-          {
-            unsigned __int128 cur = (rem << 64) | v[i];
-            v[i] = static_cast<limb>(cur / 10);
-            rem = cur % 10;
-          }
-        digits.push_back(static_cast<char>('0' + static_cast<int>(rem)));
-      }
-    if (digits.empty())
-      digits = "0";
-    std::reverse(digits.begin(), digits.end());
-    return digits;
-  }
-
-  std::string json_str(const std::string& s)
-  {
-    std::ostringstream o;
-    o << '"';
-    for (char ch: s)
-      switch (const auto c = static_cast<unsigned char>(ch); c)
-        {
-        case '"': o << "\\\""; break;
-        case '\\': o << "\\\\"; break;
-        default:
-          if (c < 0x20)
-            {
-              char buf[8];
-              std::snprintf(buf, sizeof buf, "\\u%04x", c);
-              o << buf;
-            }
-          else
-            o << ch;
+// dst += src << shift
+void add_shifted(limb* dst, const limb* src, unsigned shift, unsigned width) {
+    std::vector<limb> shifted(width, 0);
+    const unsigned whole = shift / 64;
+    const unsigned rest = shift % 64;
+    for (unsigned i = 0; i + whole < width; ++i) {
+        shifted[i + whole] |= src[i] << rest;
+        if (rest != 0 && i + whole + 1 < width) {
+            shifted[i + whole + 1] |= src[i] >> (64 - rest);
         }
-    o << '"';
-    return o.str();
-  }
+    }
+    add(dst, shifted.data(), width);
+}
 
-  // bin/ltlf2dfa.cc's translation with its default options.
-  spot::mtdfa_ptr translate(spot::formula f, const spot::bdd_dict_ptr& dict)
-  {
-    if (f.is_quantified())
-      {
-        auto a = spot::ltlf_to_mtdfa(f, dict, true, true, true, false);
-        a->names.clear();
-        return spot::minimize_mtdfa(a);
-      }
-    return spot::ltlf_to_mtdfa_compose(f, dict, /*minimize*/ true,
+std::string decimal(const limb* value, unsigned width) {
+    std::vector<limb> rest(value, value + width);
+    std::string digits;
+    while (!is_zero(rest.data(), width)) {
+        // Long division by 10, 32 bits at a time so that the remainder
+        // and the next digit fit in 64 bits.
+        limb rem = 0;
+        for (unsigned i = width; i-- > 0;) {
+            const limb high = (rem << 32U) | (rest[i] >> 32U);
+            rem = high % 10;
+            const limb low = (rem << 32U) | (rest[i] & 0xFFFFFFFFU);
+            rem = low % 10;
+            rest[i] = ((high / 10) << 32U) | (low / 10);
+        }
+        digits.push_back(static_cast<char>('0' + rem));
+    }
+    if (digits.empty()) {
+        digits = "0";
+    }
+    std::ranges::reverse(digits);
+    return digits;
+}
+
+std::string json_str(const std::string& text) {
+    std::ostringstream out;
+    out << '"';
+    for (const char chr : text) {
+        const auto code = static_cast<unsigned char>(chr);
+        if (code == '"') {
+            out << R"(\")";
+        } else if (code == '\\') {
+            out << R"(\\)";
+        } else if (code < 0x20) {
+            std::array<char, 8> buf{};
+            std::snprintf(buf.data(), buf.size(), "\\u%04x", code);
+            out << buf.data();
+        } else {
+            out << chr;
+        }
+    }
+    out << '"';
+    return out.str();
+}
+
+// bin/ltlf2dfa.cc's translation with its default options.
+spot::mtdfa_ptr translate(const spot::formula& formula,
+                          const spot::bdd_dict_ptr& dict) {
+    if (formula.is_quantified()) {
+        auto aut = spot::ltlf_to_mtdfa(formula, dict, true, true, true, false);
+        aut->names.clear();
+        return spot::minimize_mtdfa(aut);
+    }
+    return spot::ltlf_to_mtdfa_compose(formula, dict, /*minimize*/ true,
                                        /*order_for_aps*/ false,
                                        /*want_names*/ false);
-  }
+}
 
-  // One node of the automaton's BDDs, parents before children.
-  struct op
-  {
-    enum kind_t { test, to, reject } kind;
-    std::size_t a, b;  // test: low and high children; to: destination, accepting
-  };
-  // The state after bddtrue, where every trace accepts.
-  constexpr std::size_t sink = static_cast<std::size_t>(-1);
+// One node of the automaton's BDDs, parents before children.
+struct op {
+    enum kind_t : std::uint8_t { test, to, reject } kind;
+    std::size_t first;   // test: low child; to: destination
+    std::size_t second;  // test: high child; to: 1 if accepting
+};
+// The state after bddtrue, where every trace accepts.
+constexpr auto sink = static_cast<std::size_t>(-1);
 
-  int run(const std::string& text, int k)
-  {
-    spot::parsed_formula pf = spot::parse_infix_psl(text);
-    if (!pf.errors.empty() || !pf.f)
-      {
-        pf.format_errors(std::cerr);
-        return 1;
-      }
-    spot::bdd_dict_ptr dict = spot::make_bdd_dict();
-    std::vector<std::string> atoms;
+// The automaton flattened: its nodes in an order with every parent before
+// its children, each state's root node, and the atoms its BDDs test.
+struct flat {
     std::vector<op> ops;
     std::vector<std::size_t> root;
-    {
-      spot::mtdfa_ptr a = translate(pf.f, dict);
-      std::unordered_map<int, std::size_t> index;
-      std::vector<bdd> inner, leaves;
-      std::vector<bdd> stack(a->states.begin(), a->states.end());
-      std::set<int> vars;
-      std::unordered_map<int, bool> seen;
-      while (!stack.empty())
-        {
-          bdd b = stack.back();
-          stack.pop_back();
-          if (!seen.emplace(b.id(), true).second)
-            continue;
-          if (b.id() <= 1 || bdd_is_terminal(b))
-            leaves.push_back(b);
-          else
-            {
-              inner.push_back(b);
-              vars.insert(bdd_var(b));
-              stack.push_back(bdd_low(b));
-              stack.push_back(bdd_high(b));
-            }
-        }
-      // A BDD tests its variables in level order, so sorting by level puts
-      // every parent before its children.
-      std::stable_sort(inner.begin(), inner.end(),
-                       [](bdd x, bdd y) { return bdd_level(x) < bdd_level(y); });
-      std::vector<bdd> order = inner;
-      order.insert(order.end(), leaves.begin(), leaves.end());
-      for (std::size_t i = 0; i < order.size(); ++i)
-        index[order[i].id()] = i;
-      ops.reserve(order.size());
-      for (bdd b: order)
-        if (b.id() == 0)
-          ops.push_back({op::reject, 0, 0});
-        else if (b.id() == 1)
-          ops.push_back({op::to, sink, 1});
-        else if (bdd_is_terminal(b))
-          {
-            auto t = static_cast<std::size_t>(bdd_get_terminal(b));
-            ops.push_back({op::to, t / 2, t & 1});
-          }
-        else
-          ops.push_back({op::test, index[bdd_low(b).id()],
-                         index[bdd_high(b).id()]});
-      for (const bdd& s: a->states)
-        root.push_back(index[s.id()]);
-      for (int v: vars)
-        {
-          auto var = static_cast<std::size_t>(v);
-          if (v < 0 || var >= dict->bdd_map.size()
-              || dict->bdd_map[var].type != spot::bdd_dict::var)
-            {
-              std::cerr << "mtcount: BDD variable " << v
-                        << " is not an atom\n";
-              return 1;
-            }
-          atoms.push_back(dict->bdd_map[var].f.ap_name());
-        }
-    }  // the automaton is freed here; only ops remain
+    std::vector<std::string> atoms;
+};
 
-    std::sort(atoms.begin(), atoms.end());
-    auto n = static_cast<unsigned>(atoms.size());
-    unsigned width = (n * static_cast<unsigned>(std::max(k, 1)) + 64) / 64 + 1;
-    std::size_t states = root.size();  // vec[states] holds the sink
-    numbers vec(states + 1, width), nxt(states + 1, width),
-      weight(ops.size(), width);
+// Every node reachable from the states, inner nodes sorted by level (a BDD
+// tests its variables in level order, so parents come first), then leaves.
+std::vector<bdd> nodes(const spot::mtdfa_ptr& aut, std::set<int>& vars) {
+    std::vector<bdd> inner;
+    std::vector<bdd> leaves;
+    std::vector<bdd> stack(aut->states.begin(), aut->states.end());
+    std::unordered_set<int> seen;
+    while (!stack.empty()) {
+        const bdd node = stack.back();
+        stack.pop_back();
+        if (!seen.insert(node.id()).second) {
+            continue;
+        }
+        if (node.id() <= 1 || bdd_is_terminal(node) != 0) {
+            leaves.push_back(node);
+        } else {
+            inner.push_back(node);
+            vars.insert(bdd_var(node));
+            stack.push_back(bdd_low(node));
+            stack.push_back(bdd_high(node));
+        }
+    }
+    std::ranges::stable_sort(inner, [](const bdd& lhs, const bdd& rhs) {
+        return bdd_level(lhs) < bdd_level(rhs);
+    });
+    inner.insert(inner.end(), leaves.begin(), leaves.end());
+    return inner;
+}
+
+flat flatten(const spot::mtdfa_ptr& aut, const spot::bdd_dict_ptr& dict) {
+    flat out;
+    std::set<int> vars;
+    const std::vector<bdd> order = nodes(aut, vars);
+    std::unordered_map<int, std::size_t> index;
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        index[order[i].id()] = i;
+    }
+    out.ops.reserve(order.size());
+    for (const bdd& node : order) {
+        if (node.id() == 0) {
+            out.ops.push_back({.kind = op::reject, .first = 0, .second = 0});
+        } else if (node.id() == 1) {
+            out.ops.push_back({.kind = op::to, .first = sink, .second = 1});
+        } else if (bdd_is_terminal(node) != 0) {
+            const auto term = static_cast<std::size_t>(bdd_get_terminal(node));
+            out.ops.push_back(
+                {.kind = op::to, .first = term / 2, .second = term & 1U});
+        } else {
+            out.ops.push_back({.kind = op::test,
+                               .first = index[bdd_low(node).id()],
+                               .second = index[bdd_high(node).id()]});
+        }
+    }
+    for (const bdd& state : aut->states) {
+        out.root.push_back(index[state.id()]);
+    }
+    for (const int var : vars) {
+        const auto slot = static_cast<std::size_t>(var);
+        if (var < 0 || slot >= dict->bdd_map.size() ||
+            dict->bdd_map[slot].type != spot::bdd_dict::var) {
+            throw std::runtime_error("BDD variable " + std::to_string(var) +
+                                     " is not an atom");
+        }
+        out.atoms.push_back(dict->bdd_map[slot].f.ap_name());
+    }
+    std::ranges::sort(out.atoms);
+    return out;
+}
+
+// One step: the traces in each state at vec spread through its BDD to nxt,
+// and those that reach an accepting terminal add to accepted.
+void advance(const flat& aut, numbers& vec, numbers& nxt, numbers& weight,
+             numbers& accepted) {
+    const unsigned width = vec.width;
+    const auto atoms = static_cast<unsigned>(aut.atoms.size());
+    const std::size_t states = aut.root.size();
+    const limb* in_sink = vec.at(states);
+    if (!is_zero(in_sink, width)) {
+        add_shifted(nxt.at(states), in_sink, atoms, width);
+        add_shifted(accepted.at(0), in_sink, atoms, width);
+    }
+    for (std::size_t state = 0; state < states; ++state) {
+        if (!is_zero(vec.at(state), width)) {
+            add_shifted(weight.at(aut.root[state]), vec.at(state), atoms,
+                        width);
+        }
+    }
+    for (std::size_t i = 0; i < aut.ops.size(); ++i) {
+        const limb* here = weight.at(i);
+        if (is_zero(here, width)) {
+            continue;
+        }
+        const op& node = aut.ops[i];
+        if (node.kind == op::test) {
+            if ((here[0] & 1U) != 0) {
+                throw std::logic_error("a path tests more than n atoms");
+            }
+            add_half(weight.at(node.first), here, width);
+            add_half(weight.at(node.second), here, width);
+        } else if (node.kind == op::to) {
+            add(nxt.at(node.first == sink ? states : node.first), here, width);
+            if (node.second != 0) {
+                add(accepted.at(0), here, width);
+            }
+        }
+    }
+}
+
+// The number of accepted traces of length k: the weight that reaches an
+// accepting terminal at step k.
+std::string count(const flat& aut, int length) {
+    if (length < 1) {
+        return "0";
+    }
+    const auto atoms = static_cast<unsigned>(aut.atoms.size());
+    const unsigned width =
+        (((atoms * static_cast<unsigned>(length)) + 64) / 64) + 1;
+    const std::size_t states = aut.root.size();  // vec[states] is the sink
+    numbers vec(states + 1, width);
+    numbers nxt(states + 1, width);
+    numbers weight(aut.ops.size(), width);
     numbers accepted(1, width);
-    if (k >= 1)
-      vec.at(0)[0] = 1;
-    for (int step = 1; step <= k; ++step)
-      {
+    vec.at(0)[0] = 1;
+    for (int step = 1; step <= length; ++step) {
         weight.clear();
         nxt.clear();
         accepted.clear();
-        const limb* in_sink = vec.at(states);
-        if (!is_zero(in_sink, width))
-          {
-            add_shifted(nxt.at(states), in_sink, n, width);
-            add_shifted(accepted.at(0), in_sink, n, width);
-          }
-        for (std::size_t s = 0; s < states; ++s)
-          if (!is_zero(vec.at(s), width))
-            add_shifted(weight.at(root[s]), vec.at(s), n, width);
-        for (std::size_t i = 0; i < ops.size(); ++i)
-          {
-            limb* w = weight.at(i);
-            if (is_zero(w, width))
-              continue;
-            const op& o = ops[i];
-            if (o.kind == op::test)
-              {
-                if (w[0] & 1)
-                  throw std::logic_error("a path tests more than n atoms");
-                add_half(weight.at(o.a), w, width);
-                add_half(weight.at(o.b), w, width);
-              }
-            else if (o.kind == op::to)
-              {
-                add(nxt.at(o.a == sink ? states : o.a), w, width);
-                if (o.b)
-                  add(accepted.at(0), w, width);
-              }
-          }
+        advance(aut, vec, nxt, weight, accepted);
         std::swap(vec, nxt);
-      }
-
-    std::cout << "{\"atoms\": [";
-    for (unsigned i = 0; i < n; ++i)
-      std::cout << (i ? ", " : "") << json_str(atoms[i]);
-    std::cout << "], \"count\": \""
-              << (k >= 1 ? decimal(accepted.at(0), width) : "0") << "\"}\n";
-    return 0;
-  }
+    }
+    return decimal(accepted.at(0), width);
 }
 
-int main(int argc, char** argv)
-{
-  int k = 20;
-  const char* formula = nullptr;
-  for (int i = 1; i < argc; ++i)
-    if (!std::strcmp(argv[i], "-k") && i + 1 < argc)
-      k = std::atoi(argv[++i]);
-    else if (!formula)
-      formula = argv[i];
-    else
-      formula = nullptr, i = argc;
-  if (!formula || k < 0)
-    {
-      std::cerr << "usage: mtcount [-k K] FORMULA\n";
-      return 2;
+int run(const std::string& text, int length) {
+    spot::parsed_formula parsed = spot::parse_infix_psl(text);
+    if (!parsed.errors.empty() || !parsed.f) {
+        parsed.format_errors(std::cerr);
+        return 1;
     }
-  try
-    {
-      return run(formula, k);
+    const spot::bdd_dict_ptr dict = spot::make_bdd_dict();
+    // The automaton is freed once flattened; only the ops remain.
+    const flat aut = flatten(translate(parsed.f, dict), dict);
+    std::cout << "{\"atoms\": [";
+    for (std::size_t i = 0; i < aut.atoms.size(); ++i) {
+        std::cout << (i != 0 ? ", " : "") << json_str(aut.atoms[i]);
     }
-  catch (const std::exception& e)
-    {
-      std::cerr << "mtcount: " << e.what() << '\n';
-      return 1;
+    std::cout << R"(], "count": ")" << count(aut, length) << "\"}\n";
+    return 0;
+}
+
+// -k's value, or -1 when it is not a non-negative integer.
+int parse_k(std::string_view text) {
+    int length = -1;
+    const auto [end, err] =
+        std::from_chars(text.data(), text.data() + text.size(), length);
+    if (err != std::errc() || end != text.data() + text.size()) {
+        return -1;
+    }
+    return length;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    const std::vector<std::string_view> args(argv + 1, argv + argc);
+    int length = 20;
+    std::vector<std::string_view> formulas;
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        if (args[i] == "-k" && i + 1 < args.size()) {
+            length = parse_k(args[++i]);
+        } else {
+            formulas.push_back(args[i]);
+        }
+    }
+    if (formulas.size() != 1 || length < 0) {
+        std::cerr << "usage: mtcount [-k K] FORMULA\n";
+        return 2;
+    }
+    try {
+        return run(std::string(formulas[0]), length);
+    } catch (const std::exception& e) {
+        std::cerr << "mtcount: " << e.what() << '\n';
+        return 1;
     }
 }

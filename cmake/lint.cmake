@@ -23,17 +23,18 @@ set(PEREDUR_LINT_GLOBS
     ${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/include/*.h
 )
-# tools/spot-forkserver, tools/symgame and tools/spot-rules are ordinary targets
-# with their own flags (C++20, no sanitizers, Spot's headers), so each has a
-# compile command of its own and clang-tidy reads that. symgame and spot-rules
-# are built everywhere; the server
+# tools/spot-forkserver, tools/symgame, tools/spot-rules and tools/mtcount are
+# ordinary targets with their own flags (C++20, no sanitizers, Spot's headers),
+# so each has a compile command of its own and clang-tidy reads that. symgame,
+# spot-rules and mtcount are built everywhere; the server
 # only where the build makes it, elsewhere there being no compile command and
 # no Spot install in the shape it includes.
 list(APPEND PEREDUR_LINT_GLOBS
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/symgame/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/symgame/*.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-rules/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-rules/*.hpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-rules/*.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools/mtcount/*.cpp)
 if(PEREDUR_SPOT_FORKSERVER)
     list(APPEND PEREDUR_LINT_GLOBS
         ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-forkserver/*.cpp)
@@ -46,7 +47,8 @@ set(PEREDUR_LINT_CPP_GLOBS
 )
 list(APPEND PEREDUR_LINT_CPP_GLOBS
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/symgame/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-rules/*.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-rules/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools/mtcount/*.cpp)
 if(PEREDUR_SPOT_FORKSERVER)
     list(APPEND PEREDUR_LINT_CPP_GLOBS
         ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-forkserver/*.cpp)
@@ -74,12 +76,12 @@ if(PEREDUR_LINT_FILES_OVERRIDE)
     set(PEREDUR_LINT_CPP_FILES "")
     foreach(lint_file IN LISTS PEREDUR_LINT_FILES_OVERRIDE)
         if(lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/(src|test|bench|fuzz|include)/"
-           OR lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/(symgame|spot-rules)/"
+           OR lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/(symgame|spot-rules|mtcount)/"
            OR (PEREDUR_SPOT_FORKSERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/"))
             list(APPEND PEREDUR_LINT_FILES ${lint_file})
         endif()
         if(lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/(src|test|bench)/.*\\.cpp$"
-           OR lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/(symgame|spot-rules)/.*\\.cpp$"
+           OR lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/(symgame|spot-rules|mtcount)/.*\\.cpp$"
            OR (PEREDUR_SPOT_FORKSERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/.*\\.cpp$"))
             list(APPEND PEREDUR_LINT_CPP_FILES ${lint_file})
         endif()
