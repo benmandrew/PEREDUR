@@ -1,0 +1,18 @@
+# Written by scripts/arm_configs.py from experiments/2026-12-journal/arms.toml, design pooled-spectra.toml.
+# Do not edit: change arms.toml and run `arm_configs.py write`.
+
+# journal-spectra: every arm.
+[[groups]]
+results = "experiments/results-journal-spectra"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-9"
+subjects = ["st-AirportShuttleProject_AirportShuttle1_AirportShuttle_176", "st-AirportShuttleProject_AirportShuttle1_AirportShuttle_177", "st-ColorSortLTLUnrealizable1_790_ColorSort_unrealizable", "st-Elevator_cmp_Elevator_88", "st-GyroUnrealizable_Var1_710_GyroAspect_unrealizable", "st-GyroUnrealizable_Var2_710_GyroAspect_unrealizable", "st-HumanoidLTL_458_Humanoid_fixed_unrealizable", "st-HumanoidLTL_503_Humanoid_fixed_unrealizable", "st-HumanoidLTL_531_Humanoid_unrealizable", "st-HumanoidLTL_713_Humanoid_unrealizable", "st-HumanoidLTL_741_Humanoid_unrealizable", "st-HumanoidLTL_742_Humanoid_unrealizable", "st-HumanoidLTL_NotRealizable2_879_Humanoid_unrealizable", "st-HumanoidLTL_NotRealizable2_884_Humanoid_unrealizable", "st-PCarLTL_Unrealizable_V_1_unrealizable.0_870_PCar_fixed_unrealizable", "st-PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_unrealizable", "st-PcarLTL_769_PCar_fixed_unrealizable", "st-SimpleVehicle_VehicleSpec_134", "st-SimpleVehicle_VehicleSpec_139", "st-SimpleVehicle_VehicleSpec_31", "st-SimpleVehicle_VehicleSpec_78", "st-SimpleVehicle_VehicleSpec_79", "st-Unrealizable2-SelfParkingSmartCarLTL_974_AspectLTLAspect_unrealizable", "st-roboticarm_Robot_224"]
+contrasts = [
+  { name = "full-base", a = "nsga2-apportion/full", b = "nsga2-apportion/base", family = "full" },
+  { name = "full-base-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/base-preclimb", family = "full" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-climb-free/results-journal-spectra", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-spectra", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
