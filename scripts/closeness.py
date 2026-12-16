@@ -2,6 +2,7 @@
 """Lifted syntactic and semantic similarity of each returned repair to its original.
 
 usage: closeness.py OUT.csv RUN_DIR... [--keep FILE] [--jobs N] [--timeout S]
+                    [--mtcount PATH]
 
 An argument @FILE stands for the arguments FILE lists, one a line, so a
 campaign phase can pass thousands of run directories.
@@ -26,6 +27,12 @@ closer to the original, under each measure separately.
 --timeout bounds each ltlf2dfa translation. A repair whose count needs a
 formula that ran out is written with error TimeoutExpired and no scores, as
 a Spot failure is, and closeness_tables.py counts it in \\CloseErrors.
+
+--mtcount names PEREDUR's mtcount (tools/mtcount, built beside peredur),
+which counts on Spot's automaton in process; the default reads ltlf2dfa's
+--mtdfa-dot output in Python. The counts are the same; mtcount skips an
+output that reaches gigabytes on the smart-home specifications. The MTCOUNT
+environment variable sets the same path.
 """
 from __future__ import annotations
 
@@ -96,8 +103,10 @@ def score(job):
         return [tool, run, name, len(ps), "", "", type(exc).__name__]
 
 
-def set_timeout(seconds):
+def setup(seconds, mtcount):
     sim.TIMEOUT = seconds
+    if mtcount:
+        sim.MTCOUNT = mtcount
 
 
 def jobs_for(run: Path, keep: set[str] | None):
@@ -129,12 +138,15 @@ def main(argv=None):
                     help="seconds per ltlf2dfa translation; a repair with a "
                     "formula that runs out is reported with error "
                     "TimeoutExpired (default: no limit)")
+    ap.add_argument("--mtcount",
+                    help="path of PEREDUR's mtcount, to count in process "
+                    "(default: $MTCOUNT, else ltlf2dfa's DOT output)")
     a = ap.parse_args(argv)
     keep = set(a.keep.read_text().split()) if a.keep else None
     jobs = [j for run in a.runs for j in jobs_for(run, keep)]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w", newline="") as f, ProcessPoolExecutor(
-            a.jobs, initializer=set_timeout, initargs=(a.timeout,)) as pool:
+            a.jobs, initializer=setup, initargs=(a.timeout, a.mtcount)) as pool:
         w = csv.writer(f)
         w.writerow(["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"])
         for row in pool.map(score, jobs, chunksize=8):

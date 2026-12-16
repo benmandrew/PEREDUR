@@ -6,8 +6,10 @@ usage: python3 scripts/test_closeness.py
 The syntactic measure, the lift, the sidecar reading and the tables run on
 small synthetic inputs with known answers. The semantic measure and the run
 of closeness.py on the fixture's full TLSF run need Spot's ltlf2dfa on PATH
-(or LTLF2DFA), and are skipped without it, as in CI. Writes only into a
-temporary directory; reports every failure at the end.
+(or LTLF2DFA), and are skipped without it, as in CI. The in-process counter
+is checked against the DOT reading when MTCOUNT names a built mtcount
+(tools/mtcount), and skipped otherwise. Writes only into a temporary
+directory; reports every failure at the end.
 """
 import csv
 import os
@@ -150,36 +152,41 @@ def hoa_count(phi, alphabet, k):
                for src, letters, _dst, acc in edges if acc and src in vec)
 
 
+# The paper's worked example: G_1 against its one-step-late relaxation.
+G1, G1X = "G(r1 -> g1)", "G(r1 -> (g1 | X g1))"
+# Regression: gen01_0001's GUARANTEE 2 against the original's scored 1.015
+# when count read a Buchi automaton by ltl2tgba -B -D, whose length-k count
+# is not monotone under conjunction (9.95e24 for the conjunction against
+# 4.30e24 for each side). Over ltlf2dfa's DFA a conjunction never counts more
+# than either conjunct.
+ORIG = 'G(((("r_0") && (X("r_1"))) -> (F(("g_0") && ("g_1")))) && (true))'
+REP = ('G(((!("r_0")) && (X((!("g_0")) <-> ("r_1")))) -> '
+       '(F((("g_0") && (!("g_1"))) && (!("g_1")))))')
+FORMULAS = [G1, G1X, "G a", "F b", "a U b", "G(a -> X b)", "F(a & X a)",
+            "G(b W a)", "X X a", "!a & X b", "true", "false", "a & !a",
+            '"a b" | X "X1"', f"({G1}) & ({G1X})", "(G a) & (F b)",
+            "(a U b) & (G(a -> X b))", "(X X a) & (!a & X b)", ORIG, REP]
+
+
 def test_semantic(tmp):
     tool = os.environ.get("LTLF2DFA", "ltlf2dfa")
     if shutil.which(tool) is None:
         print(f"skipping the semantic checks: no {tool}")
         return
+    sim.MTCOUNT = None  # these check the DOT reading; test_mtcount the other
     check(sim.semsim("G a", "G a") == 1.0, "semsim self")
     check(sim.semsim("G a", "G !a") == 0.0, "semsim disjoint")
     s = sim.semsim("G a", "G (a | b)")
     check(0 < s < 1, f"semsim of a weakening {s}")
-    # The paper's worked example: G_1 against its one-step-late relaxation.
-    g1, g1x = "G(r1 -> g1)", "G(r1 -> (g1 | X g1))"
+    g1, g1x, orig, rep = G1, G1X, ORIG, REP
     check(sim.count(g1, frozenset({"r1", "g1"}), 20) == 3 ** 20, "count G_1")
     check(round(sim.semsim(g1, g1x), 3) == 0.926, "semsim G_1, G^X_1")
     check(sim.semsim("false", "a & !a") == 1.0, "semsim of two empty counts")
-    # Regression: gen01_0001's GUARANTEE 2 against the original's scored
-    # 1.015 when count read a Buchi automaton by ltl2tgba -B -D, whose
-    # length-k count is not monotone under conjunction (9.95e24 for the
-    # conjunction against 4.30e24 for each side). Over ltlf2dfa's DFA a
-    # conjunction never counts more than either conjunct.
-    orig = 'G(((("r_0") && (X("r_1"))) -> (F(("g_0") && ("g_1")))) && (true))'
-    rep = ('G(((!("r_0")) && (X((!("g_0")) <-> ("r_1")))) -> '
-           '(F((("g_0") && (!("g_1"))) && (!("g_1")))))')
     s = sim.semsim(orig, rep)
     check(0 <= s <= 1, f"semsim of gen01_0001 GUARANTEE 2 in [0, 1]: {s}")
     # The count read from the MTDFA equals the count the earlier code took
     # from ltlf2dfa's HOA output by enumerating each edge label's letters.
-    for phi in [g1, g1x, "G a", "F b", "a U b", "G(a -> X b)", "F(a & X a)",
-                "G(b W a)", "X X a", "!a & X b", "true", "false", "a & !a",
-                '"a b" | X "X1"', f"({g1}) & ({g1x})", "(G a) & (F b)",
-                "(a U b) & (G(a -> X b))", "(X X a) & (!a & X b)", orig, rep]:
+    for phi in FORMULAS:
         sigma = sim.atoms(phi)
         for extra in (frozenset(), frozenset({"z"})):
             for k in (1, 2, 7, 20):
@@ -211,6 +218,39 @@ def test_semantic(tmp):
               for r in got), "synsim and semsim in [0, 1]")
 
 
+def test_mtcount(tmp):
+    tool = os.environ.get("MTCOUNT")
+    if not tool or shutil.which(os.environ.get("LTLF2DFA", "ltlf2dfa")) is None:
+        print("skipping the mtcount checks: set MTCOUNT and put ltlf2dfa on PATH")
+        return
+    sim.MTCOUNT = tool
+    for phi in FORMULAS:
+        for k in (0, 1, 2, 7, 20):
+            sim.MTCOUNT = None
+            want = sim._own_count.__wrapped__(phi, k)
+            sim.MTCOUNT = tool
+            got = sim._mtcount(phi, k)
+            check(want == got, f"mtcount {phi}, k={k}: {got} against {want}")
+    try:
+        sim._mtcount("G(a ->", 20)
+        check(False, "mtcount accepted a formula that does not parse")
+    except sim.subprocess.CalledProcessError:
+        pass
+    # closeness.py writes the same scores with either counter.
+    rows = []
+    for name, extra in (("dot", []), ("mtcount", ["--mtcount", tool])):
+        sim.MTCOUNT = None
+        sim._own_count.cache_clear()
+        sim.count.cache_clear()
+        sim.semsim.cache_clear()
+        out = tmp / f"{name}.csv"
+        closeness.main([str(out), str(FULL), "--jobs", "2", *extra])
+        with open(out, newline="") as f:
+            rows.append(list(csv.DictReader(f)))
+    check(rows[0] == rows[1], f"closeness.py's scores by counter {rows}")
+    sim.MTCOUNT = None
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -218,6 +258,7 @@ def main():
         test_sidecars(tmp)
         test_tables(tmp)
         test_semantic(tmp)
+        test_mtcount(tmp)
     if FAILURES:
         print(f"{len(FAILURES)} failure(s)")
         return 1
