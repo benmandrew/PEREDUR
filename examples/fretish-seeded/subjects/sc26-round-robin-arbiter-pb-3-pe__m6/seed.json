@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-3-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[1] ;; guarantee[2] ;; guarantee[0]",
+  "edits": "conflict-output,conflict-output,conjoin-output,conflict-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"r\", \"condition-type\": \"continual\", \"response\": \"g\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r\", \"condition-type\": \"continual\", \"response\": \"(g) & (!(g_1))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r_1\", \"condition-type\": \"continual\", \"response\": \"g_1\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"r\", \"condition-type\": \"continual\", \"response\": \"(g) & (!(g_1))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r\", \"condition-type\": \"continual\", \"response\": \"((g) & (!(g_1))) & (!(g_2))\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r_1\", \"condition-type\": \"continual\", \"response\": \"(g_1) & (g)\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))) & (!(g_2))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/round-robin-arbiter-pb-3-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

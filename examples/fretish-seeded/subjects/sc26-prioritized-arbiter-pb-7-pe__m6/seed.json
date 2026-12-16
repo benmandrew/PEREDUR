@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-pb-7-pe",
+  "cluster": "prioritized_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[17] ;; guarantee[11]",
+  "edits": "continual,bound-eventually",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"!(r_m)\", \"condition-type\": \"trigger\", \"response\": \"g_m\", \"scope\": {\"mode\": \"r_m\", \"type\": \"After\"}, \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r_3\", \"condition-type\": \"continual\", \"response\": \"g_3\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"!(r_m)\", \"condition-type\": \"continual\", \"response\": \"g_m\", \"scope\": {\"mode\": \"r_m\", \"type\": \"After\"}, \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r_3\", \"condition-type\": \"continual\", \"response\": \"g_3\", \"timing\": {\"ticks\": 3, \"type\": \"WithinTicks\"}}",
+  "base_path": "examples/syntcomp-real-fret/prioritized-arbiter-pb-7-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0014,
+  "p2": 0.0004
+}

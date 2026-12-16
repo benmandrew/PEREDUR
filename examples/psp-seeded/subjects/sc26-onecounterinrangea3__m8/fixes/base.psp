@@ -1,0 +1,50 @@
+{
+  "assumptions": [
+    {
+      "fixed": "in_range_counter"
+    },
+    {
+      "pattern": "universality",
+      "s": "!((button_pressed_up) & (button_pressed_down))"
+    },
+    {
+      "fixed": "G(((in_range_counter) & (counter_counter)) -> (X(in_range_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_inc_counter) & (counter_inc_counter)) -> (X(in_range_counter)))"
+    },
+    {
+      "fixed": "G(((in_range_dec_counter) & (counter_dec_counter)) -> (X(in_range_counter)))"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((counter_dec_counter) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "((button_pressed_up) & (in_range_inc_counter)) <-> (counter_inc_counter)"
+    },
+    {
+      "pattern": "universality",
+      "s": "((button_pressed_down) & (in_range_dec_counter)) <-> (counter_dec_counter)"
+    },
+    {
+      "pattern": "universality",
+      "s": "in_range_counter"
+    }
+  ],
+  "in_atoms": [
+    "button_pressed_down",
+    "button_pressed_up",
+    "in_range_counter",
+    "in_range_dec_counter",
+    "in_range_inc_counter"
+  ],
+  "out_atoms": [
+    "counter_counter",
+    "counter_dec_counter",
+    "counter_inc_counter"
+  ]
+}

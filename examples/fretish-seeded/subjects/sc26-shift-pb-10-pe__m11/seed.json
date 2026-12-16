@@ -1,0 +1,15 @@
+{
+  "base": "sc26-shift-pb-10-pe",
+  "cluster": "shift",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[3] ;; guarantee[2] ;; guarantee[1]",
+  "edits": "swap-signal,conjoin-output,conjoin-output,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_2) <-> (out_3)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_3) <-> (out_4)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_9) <-> (out_3)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_1) <-> (out_2)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_9) <-> (out_3)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((in_3) <-> (out_4)) & (!(out_7))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((in_9) <-> (out_3)) & (out_2)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_1) <-> (!(out_2))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/shift-pb-10-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

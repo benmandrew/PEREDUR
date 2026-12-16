@@ -1,0 +1,15 @@
+{
+  "base": "sc26-enemeymodule",
+  "cluster": "tsl_paper/enemeymodule",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[4] ;; guarantee[6]",
+  "edits": "flip-literal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that color_incolor holds. ;; Globally, it is always the case that ((on_reset) <-> (radius_startradius)) holds. ;; Globally, it is always the case that (((on_clock) & (!(on_reset))) <-> (radius_dec_radius)) holds.",
+  "after": "Globally, it is always the case that (!(color_incolor)) holds. ;; Globally, it is always the case that ((!(on_reset)) <-> (radius_startradius)) holds. ;; Globally, it is always the case that (((on_clock) & (!(on_reset))) <-> (color_color)) holds.",
+  "base_path": "examples/syntcomp-real-psp/enemeymodule/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

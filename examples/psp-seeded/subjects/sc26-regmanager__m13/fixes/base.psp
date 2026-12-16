@@ -1,0 +1,51 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((reg_data_zero) & (!((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) | (reg_data_reg_data)))) <-> ((!(((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) & (!(reg_data_reg_data))) <-> ((reg_data_reg_data) & (!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer))))) & (!(reg_data_zero))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "!(((reg_type_regnone) & (!((reg_type_extract_reg_reg_manager_cmd) | (reg_type_reg_type)))) <-> ((!(((reg_type_extract_reg_reg_manager_cmd) & (!(reg_type_reg_type))) <-> ((reg_type_reg_type) & (!(reg_type_extract_reg_reg_manager_cmd))))) & (!(reg_type_regnone))))"
+    },
+    {
+      "pattern": "universality",
+      "s": "(firsthalf_reg_manager_cmd) <-> (buffer_extract_dat_reg_manager_cmd)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(secondhalf_reg_manager_cmd) -> (reg_type_extract_reg_reg_manager_cmd)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(secondhalf_reg_manager_cmd)) -> (reg_type_regnone)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(secondhalf_reg_manager_cmd) -> (reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer)"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(secondhalf_reg_manager_cmd)) -> (reg_data_zero)"
+    }
+  ],
+  "in_atoms": [
+    "firsthalf_reg_manager_cmd",
+    "secondhalf_reg_manager_cmd"
+  ],
+  "out_atoms": [
+    "buffer_buffer",
+    "buffer_extract_dat_reg_manager_cmd",
+    "reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer",
+    "reg_data_reg_data",
+    "reg_data_zero",
+    "reg_type_extract_reg_reg_manager_cmd",
+    "reg_type_reg_type",
+    "reg_type_regnone"
+  ]
+}

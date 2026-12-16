@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-3-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2] ;; guarantee[1] ;; guarantee[1]",
+  "edits": "swap-signal,narrow-field,flip-literal,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if r_1 holds, then g_1 eventually holds. ;; Globally, it is always the case that if r holds, then g_1 eventually holds. ;; Globally, it is always the case that if r holds, then g eventually holds. ;; Globally, it is always the case that if (!(r)) holds, then g eventually holds.",
+  "after": "Globally, it is always the case that if r holds, then g_1 eventually holds. ;; Globally, it is always the case that if r holds, then ((g_1) & (!(r_2))) eventually holds. ;; Globally, it is always the case that if (!(r)) holds, then g eventually holds. ;; Globally, it is always the case that if (!(r)) holds, then ((g) & (g_1)) eventually holds.",
+  "base_path": "examples/syntcomp-real-psp/round-robin-arbiter-pb-3-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

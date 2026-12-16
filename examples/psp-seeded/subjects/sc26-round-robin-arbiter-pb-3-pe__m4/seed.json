@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-3-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[0] ;; guarantee[0] ;; guarantee[3]",
+  "edits": "pattern-step,swap-signal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if r_2 holds, then g_2 eventually holds. ;; Globally, it is always the case that ((((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))) holds. ;; Globally, it is always the case that ((((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_1)))) holds. ;; Globally, it is always the case that if r_2 holds, then g_2 holds after at most 1 time units.",
+  "after": "Globally, it is always the case that if r_2 holds, then g_2 holds after at most 1 time units. ;; Globally, it is always the case that ((((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_1)))) holds. ;; Globally, it is always the case that ((((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (g_1))) holds. ;; Globally, it is always the case that if r holds, then g_2 holds after at most 1 time units.",
+  "base_path": "examples/syntcomp-real-psp/round-robin-arbiter-pb-3-pe/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

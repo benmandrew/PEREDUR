@@ -1,0 +1,15 @@
+{
+  "base": "sc26-onecounter",
+  "cluster": "tsl_paper/onecounter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[2] ;; guarantee[2]",
+  "edits": "swap-signal,swap-signal,conflict-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((button_up_disable) & (!((button_up_enable) | (button_up_button_up)))) <-> ((!(((button_up_enable) & (!(button_up_button_up))) <-> ((button_up_button_up) & (!(button_up_enable))))) & (!(button_up_disable))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((counter_dec_counter) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((button_down_enable) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((button_up_disable) & (!((button_up_enable) | (button_up_button_up)))) <-> ((!(((button_up_enable) & (!(button_up_button_up))) <-> ((button_up_button_up) & (!(button_up_button_up))))) & (!(button_up_disable))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((button_down_enable) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!(((button_down_enable) & (!((counter_inc_counter) | (counter_counter)))) <-> ((!(((counter_inc_counter) & (!(counter_counter))) <-> ((counter_counter) & (!(counter_inc_counter))))) & (!(counter_dec_counter))))) & (!(button_down_enable))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/onecounter/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

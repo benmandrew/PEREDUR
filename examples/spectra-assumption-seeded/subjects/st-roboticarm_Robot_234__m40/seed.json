@@ -1,0 +1,15 @@
+{
+  "base": "st-roboticarm_Robot_234",
+  "cluster": "roboticarm",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[3] ;; asm[3]",
+  "edits": "change-value,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "G (((((task = HANOI) & hanoiIsMoving) & hanoiAsms) & hanoiLegalMove) -> hanoiSetColor(hanoiTo, hanoiFromColor)) ;; G (((((task = MOVE_RED_LEFT) & hanoiIsMoving) & hanoiAsms) & hanoiLegalMove) -> hanoiSetColor(hanoiTo, hanoiFromColor))",
+  "after": "G (((((task = MOVE_RED_LEFT) & hanoiIsMoving) & hanoiAsms) & hanoiLegalMove) -> hanoiSetColor(hanoiTo, hanoiFromColor)) ;; G (((((task = MOVE_RED_LEFT) & hanoiIsMoving) & hanoiAsms) & hanoiLegalMove) -> hanoiSetColor(hanoiFrom, hanoiFromColor))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/roboticarm_Robot_234.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

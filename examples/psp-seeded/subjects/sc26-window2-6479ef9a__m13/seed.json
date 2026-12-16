@@ -1,0 +1,15 @@
+{
+  "base": "sc26-window2-6479ef9a",
+  "cluster": "tsl_smart_home_jarvis/window",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1]",
+  "edits": "narrow-field,swap-signal",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((!(((timer_start_new_timer_timer_hour_4) & (!(timer_start_new_timer_timer_start_new_timer))) <-> ((timer_start_new_timer_timer_start_new_timer) & (!(timer_start_new_timer_timer_hour_4))))) & (!((timer_start_new_timer_timer_hour_5) | (timer_start_new_timer_timer_min_5_3)))) <-> ((!(((timer_start_new_timer_timer_hour_5) & (!(timer_start_new_timer_timer_min_5_3))) <-> ((timer_start_new_timer_timer_min_5_3) & (!(timer_start_new_timer_timer_hour_5))))) & (!((timer_start_new_timer_timer_hour_4) | (timer_start_new_timer_timer_start_new_timer)))))) holds. ;; Globally, it is always the case that (!(((warnlight_control_warnlight_turn_on) & (!((warnlight_control_warnlight_turn_off) | (warnlight_control_warnlight_control)))) <-> ((!(((warnlight_control_warnlight_turn_off) & (!(warnlight_control_warnlight_control))) <-> ((warnlight_control_warnlight_control) & (!(warnlight_control_warnlight_turn_off))))) & (!(warnlight_control_warnlight_turn_on))))) holds.",
+  "after": "Globally, it is always the case that ((!(((!(((timer_start_new_timer_timer_hour_4) & (!(timer_start_new_timer_timer_start_new_timer))) <-> ((timer_start_new_timer_timer_start_new_timer) & (!(timer_start_new_timer_timer_hour_4))))) & (!((timer_start_new_timer_timer_hour_5) | (timer_start_new_timer_timer_min_5_3)))) <-> ((!(((timer_start_new_timer_timer_hour_5) & (!(timer_start_new_timer_timer_min_5_3))) <-> ((timer_start_new_timer_timer_min_5_3) & (!(timer_start_new_timer_timer_hour_5))))) & (!((timer_start_new_timer_timer_hour_4) | (timer_start_new_timer_timer_start_new_timer)))))) & (warnlight_control_warnlight_control)) holds. ;; Globally, it is always the case that (!(((warnlight_control_warnlight_turn_on) & (!((warnlight_control_warnlight_turn_off) | (warnlight_control_warnlight_control)))) <-> ((!(((warnlight_control_warnlight_turn_on) & (!(warnlight_control_warnlight_control))) <-> ((warnlight_control_warnlight_control) & (!(warnlight_control_warnlight_turn_off))))) & (!(warnlight_control_warnlight_turn_on))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/window2-6479ef9a/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

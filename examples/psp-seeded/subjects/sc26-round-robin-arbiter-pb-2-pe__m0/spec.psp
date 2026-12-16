@@ -1,0 +1,49 @@
+{
+  "assumptions": [
+    {
+      "fixed": "G(((r) & (!(g))) -> (X(r)))"
+    },
+    {
+      "fixed": "G(((!(r)) & (g)) -> (X(!(r))))"
+    },
+    {
+      "fixed": "G(((r_1) & (!(g_1))) -> (X(r_1)))"
+    },
+    {
+      "fixed": "G(((!(r_1)) & (g_1)) -> (X(!(r_1))))"
+    },
+    {
+      "p": "true",
+      "pattern": "response",
+      "s": "!((r_1) & (g_1))",
+      "scope": "globally"
+    }
+  ],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "((!(g_1)) & (true)) | ((true) & (!(g_1)))",
+      "scope": "globally"
+    },
+    {
+      "p": "r",
+      "pattern": "response",
+      "s": "g",
+      "scope": "globally"
+    },
+    {
+      "p": "r_1",
+      "pattern": "response",
+      "s": "(g_1) & (!(r_1))",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "r",
+    "r_1"
+  ],
+  "out_atoms": [
+    "g",
+    "g_1"
+  ]
+}

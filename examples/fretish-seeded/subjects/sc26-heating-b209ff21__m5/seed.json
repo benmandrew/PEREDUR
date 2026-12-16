@@ -1,0 +1,15 @@
+{
+  "base": "sc26-heating-b209ff21",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[0] ;; guarantee[0]",
+  "edits": "bound-eventually,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"gt_outside_temperature_room_temperature\", \"condition-type\": \"continual\", \"response\": \"heating_off\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (!(heating_ctrl_heating_ctrl))) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (heating_ctrl_heating_ctrl)) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"gt_outside_temperature_room_temperature\", \"condition-type\": \"continual\", \"response\": \"heating_off\", \"timing\": {\"ticks\": 4, \"type\": \"WithinTicks\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_off) & (heating_ctrl_heating_ctrl)) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((heating_ctrl_heating_turn_on) & (!((heating_ctrl_heating_turn_off) | (heating_ctrl_heating_ctrl)))) <-> ((!(((heating_ctrl_heating_turn_on) & (heating_ctrl_heating_ctrl)) <-> ((heating_ctrl_heating_ctrl) & (!(heating_ctrl_heating_turn_off))))) & (!(heating_ctrl_heating_turn_on))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/heating-b209ff21/spec.json",
+  "stratum": "headline",
+  "p1": 0.0004,
+  "p2": 0.0002
+}

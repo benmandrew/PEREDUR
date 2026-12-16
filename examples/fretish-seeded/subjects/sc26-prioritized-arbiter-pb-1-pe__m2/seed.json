@@ -1,0 +1,15 @@
+{
+  "base": "sc26-prioritized-arbiter-pb-1-pe",
+  "cluster": "prioritized_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[0]",
+  "edits": "continual,conflict-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"!(r_m)\", \"condition-type\": \"trigger\", \"response\": \"!(g_0)\", \"scope\": {\"mode\": \"r_m\", \"type\": \"After\"}, \"timing\": {\"stop\": \"g_m\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!((g_m) & (g_0))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"!(r_m)\", \"condition-type\": \"continual\", \"response\": \"!(g_0)\", \"scope\": {\"mode\": \"r_m\", \"type\": \"After\"}, \"timing\": {\"stop\": \"g_m\", \"type\": \"Until\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(!((g_m) & (g_0))) & (!(g_m))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/prioritized-arbiter-pb-1-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0004
+}

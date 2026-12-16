@@ -1,0 +1,15 @@
+{
+  "base": "sc26-radarboard",
+  "cluster": "tsl_paper/radarboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[11] ;; guarantee[4] ;; guarantee[2]",
+  "edits": "flip-literal,swap-signal,flip-literal,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((eq_counter_inc_enemycount) <-> (xcoord_inccoord_xcoord)) holds. ;; Globally, it is always the case that ((eq_counter_inc_enemycount) <-> (tmpcolor_blackcolor)) holds. ;; Globally, it is always the case that bufferdradius_getenemyradius_enemies_counter holds. ;; Globally, it is always the case that ((eq_counter_inc_enemycount) <-> (!(xcoord_inccoord_xcoord))) holds.",
+  "after": "Globally, it is always the case that ((eq_counter_inc_enemycount) <-> (!(xcoord_inccoord_xcoord))) holds. ;; Globally, it is always the case that ((eq_counter_inc_enemycount) <-> (ycoord_ycoord)) holds. ;; Globally, it is always the case that (!(bufferdradius_getenemyradius_enemies_counter)) holds. ;; Globally, it is always the case that (((eq_counter_inc_enemycount) <-> (!(xcoord_inccoord_xcoord))) & (!(bufferdradius_getenemyradius_enemies_counter))) holds.",
+  "base_path": "examples/syntcomp-real-psp/radarboard/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

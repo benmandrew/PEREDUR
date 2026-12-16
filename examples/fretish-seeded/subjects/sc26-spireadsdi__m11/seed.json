@@ -1,0 +1,15 @@
+{
+  "base": "sc26-spireadsdi",
+  "cluster": "tsl_paper/spi",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[0] ;; guarantee[2] ;; guarantee[2]",
+  "edits": "conjoin-output,flip-literal,swap-signal,conjoin-output",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((gte_counter_four) & (lte_counter_seventeen)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (sdi_sdi)))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((gte_counter_four) & (lte_counter_seventeen)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) & (!(sdi_sdi))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((gte_counter_four) & (gte_counter_four)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) & (!(sdi_sdi))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((gte_counter_four) & (lte_counter_seventeen)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) & (!(sdi_sdi))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (sdi_sdi)))) <-> ((!(((!(sdi_get_bit_read_address_sub_eight_div_counter_two)) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((gte_counter_four) & (gte_counter_four)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) & (!(sdi_sdi))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((gte_counter_four) & (gte_counter_four)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) & (!(sdi_sdi))) & (sdi_high)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/spireadsdi/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

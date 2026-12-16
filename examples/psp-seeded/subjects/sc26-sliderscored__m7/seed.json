@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderscored",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[3]",
+  "edits": "swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that if left_most_pos holds, then pos_add_pos_vel eventually holds.",
+  "after": "Globally, it is always the case that (!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((vel_add_vel_one) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that if clicked_button holds, then pos_add_pos_vel eventually holds.",
+  "base_path": "examples/syntcomp-real-psp/sliderscored/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

@@ -1,0 +1,15 @@
+{
+  "base": "sc26-round-robin-arbiter-pb-3-pe",
+  "cluster": "round_robin_arbiter",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1]",
+  "edits": "conflict-output,swap-signal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"r\", \"condition-type\": \"continual\", \"response\": \"g\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((((!(g)) & (!(g_1))) & (true)) | ((((!(g)) & (true)) | ((true) & (!(g_1)))) & (!(g_2)))) & (!(g_1))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"r\", \"condition-type\": \"continual\", \"response\": \"g_1\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/round-robin-arbiter-pb-3-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

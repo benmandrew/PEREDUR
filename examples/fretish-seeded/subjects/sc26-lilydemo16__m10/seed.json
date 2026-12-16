@@ -1,0 +1,15 @@
+{
+  "base": "sc26-lilydemo16",
+  "cluster": "lily",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1]",
+  "edits": "bound-eventually,conjoin-output",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "{\"condition\": \"r_1\", \"condition-type\": \"continual\", \"response\": \"a_1\", \"timing\": {\"type\": \"Eventually\"}} ;; {\"condition\": \"r1\", \"condition-type\": \"continual\", \"response\": \"a1\", \"timing\": {\"type\": \"Eventually\"}}",
+  "after": "{\"condition\": \"r_1\", \"condition-type\": \"continual\", \"response\": \"a_1\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"r1\", \"condition-type\": \"continual\", \"response\": \"(a1) & (!(a))\", \"timing\": {\"type\": \"Eventually\"}}",
+  "base_path": "examples/syntcomp-real-fret/lilydemo16/spec.json",
+  "stratum": "trivial",
+  "p1": 0.0112,
+  "p2": 0.0036
+}

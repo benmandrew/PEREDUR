@@ -1,0 +1,29 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "pattern": "universality",
+      "s": "(!(((count_count) & (!(count_increment_count))) <-> ((count_increment_count) & (!(count_count))))) & (!(((!(pic_pic)) & (!(pic_render_button_count))) <-> ((pic_render_button_count) & (!(pic_pic)))))",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "(!(event_click)) <-> (count_increment_count)",
+      "scope": "globally"
+    },
+    {
+      "pattern": "universality",
+      "s": "count_increment_count",
+      "scope": "globally"
+    }
+  ],
+  "in_atoms": [
+    "event_click"
+  ],
+  "out_atoms": [
+    "pic_render_button_count",
+    "pic_pic",
+    "count_increment_count",
+    "count_count"
+  ]
+}

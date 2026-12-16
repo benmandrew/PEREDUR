@@ -1,0 +1,85 @@
+{
+  "assumptions": [],
+  "guarantees": [
+    {
+      "condition": "(((true) & (!(select_2))) & (!(select_1))) & (!(select))",
+      "condition-type": "continual",
+      "response": "(out) <-> (in)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (!(select_2))) & (!(select_1))) & (select)",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_1)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (!(select_2))) & (select_1)) & (!(select))",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_2)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (!(select_2))) & (select_1)) & (select)",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_3)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (select_2)) & (!(select_1))) & (!(select))",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_4)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (select_2)) & (!(select_1))) & (select)",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_5)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (select_2)) & (select_1)) & (!(select))",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_6)",
+      "timing": {
+        "type": "Immediately"
+      }
+    },
+    {
+      "condition": "(((true) & (select_2)) & (select_1)) & (select)",
+      "condition-type": "continual",
+      "response": "(out) <-> (in_7)",
+      "timing": {
+        "type": "Immediately"
+      }
+    }
+  ],
+  "in_atoms": [
+    "in",
+    "in_1",
+    "in_2",
+    "in_3",
+    "in_4",
+    "in_5",
+    "in_6",
+    "in_7",
+    "select",
+    "select_1",
+    "select_2"
+  ],
+  "out_atoms": [
+    "out"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+ "assumptions": [
+  {
+   "pattern": "universality",
+   "s": "!((gte_counter_four) & (eq_counter_two))"
+  },
+  {
+   "pattern": "universality",
+   "s": "!((gte_counter_four) & (eq_counter_three))"
+  }
+ ],
+ "guarantees": [
+  {
+   "pattern": "universality",
+   "s": "!(((sdi_high) & (!((sdi_get_bit_read_address_sub_eight_div_counter_two) | (sdi_sdi)))) <-> ((!(((sdi_get_bit_read_address_sub_eight_div_counter_two) & (!(sdi_sdi))) <-> ((sdi_sdi) & (!(sdi_get_bit_read_address_sub_eight_div_counter_two))))) & (!(sdi_high))))"
+  },
+  {
+   "pattern": "universality",
+   "s": "((eq_counter_two) | (eq_counter_three)) -> (sdi_high)"
+  },
+  {
+   "pattern": "universality",
+   "s": "((gte_counter_four) & (lte_counter_seventeen)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)"
+  }
+ ],
+ "in_atoms": [
+  "lte_counter_seventeen",
+  "gte_counter_four",
+  "eq_counter_two",
+  "eq_counter_three"
+ ],
+ "out_atoms": [
+  "sdi_get_bit_read_address_sub_eight_div_counter_two",
+  "sdi_high",
+  "sdi_sdi"
+ ]
+}

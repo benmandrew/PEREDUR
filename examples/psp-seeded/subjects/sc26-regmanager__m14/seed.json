@@ -1,0 +1,15 @@
+{
+  "base": "sc26-regmanager",
+  "cluster": "tsl_paper/regmanager",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[1] ;; guarantee[4]",
+  "edits": "flip-literal,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (!(buffer_buffer))))) holds. ;; Globally, it is always the case that (!(((reg_data_zero) & (!((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) | (reg_data_reg_data)))) <-> ((!(((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) & (!(reg_data_reg_data))) <-> ((reg_data_reg_data) & (!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer))))) & (!(reg_data_zero))))) holds. ;; Globally, it is always the case that ((secondhalf_reg_manager_cmd) -> (reg_type_extract_reg_reg_manager_cmd)) holds.",
+  "after": "Globally, it is always the case that (!(((buffer_buffer) & (!(buffer_extract_dat_reg_manager_cmd))) <-> ((buffer_extract_dat_reg_manager_cmd) & (buffer_buffer)))) holds. ;; Globally, it is always the case that (!(((reg_data_zero) & (!((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) | (reg_data_reg_data)))) <-> ((!(((reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer) & (reg_data_reg_data)) <-> ((reg_data_reg_data) & (!(reg_data_merge_reg_extract_dat_reg_manager_cmd_buffer))))) & (!(reg_data_zero))))) holds. ;; Globally, it is always the case that ((!(secondhalf_reg_manager_cmd)) -> (reg_type_extract_reg_reg_manager_cmd)) holds.",
+  "base_path": "examples/syntcomp-real-psp/regmanager/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

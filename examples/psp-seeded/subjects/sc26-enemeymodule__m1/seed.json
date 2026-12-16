@@ -1,0 +1,15 @@
+{
+  "base": "sc26-enemeymodule",
+  "cluster": "tsl_paper/enemeymodule",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[5]",
+  "edits": "swap-signal,narrow-field",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((angle_angle) & (!(angle_resetangle))) <-> ((angle_resetangle) & (!(angle_angle))))) holds. ;; Globally, it is always the case that ((on_reset) <-> (angle_resetangle)) holds.",
+  "after": "Globally, it is always the case that (!(((color_incolor) & (!(angle_resetangle))) <-> ((angle_resetangle) & (!(angle_angle))))) holds. ;; Globally, it is always the case that (((on_reset) <-> (angle_resetangle)) & (radius_startradius)) holds.",
+  "base_path": "examples/syntcomp-real-psp/enemeymodule/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0002
+}

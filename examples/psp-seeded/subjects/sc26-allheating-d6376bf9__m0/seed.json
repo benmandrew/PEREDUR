@@ -1,0 +1,15 @@
+{
+  "base": "sc26-allheating-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/heating",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2] ;; guarantee[1]",
+  "edits": "pattern-step,flip-literal,flip-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then heating_off eventually holds. ;; Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then heating_off holds after at most 1 time units. ;; Globally, it is always the case that (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl))))) holds.",
+  "after": "Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then heating_off holds after at most 1 time units. ;; Globally, it is always the case that if gt_outside_temperature_room_temperature holds, then (!(heating_off)) holds after at most 1 time units. ;; Globally, it is always the case that (!(((!(music_ctrl_music_ctrl)) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/allheating-d6376bf9/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0004
+}

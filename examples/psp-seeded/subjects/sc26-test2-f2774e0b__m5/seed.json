@@ -1,0 +1,15 @@
+{
+  "base": "sc26-test2-f2774e0b",
+  "cluster": "tsl_smart_home_jarvis/test",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[5] ;; guarantee[4] ;; guarantee[0]",
+  "edits": "narrow-field,flip-literal,swap-signal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((in_4) -> (a_c_4)) holds. ;; Globally, it is always the case that (((in_5) & (in3)) -> ((d_fun_p1db_in_5) | (e_e))) holds. ;; Globally, it is always the case that ((a_c_5) <-> (c_c3)) holds. ;; Globally, it is always the case that ((((((!(((a_c_4) & (!((a_c_5) | (a_a)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4))))) & (!(((b_c_4) & (!((b_c5) | (b_b)))) <-> ((!(((b_c5) & (!(b_b))) <-> ((b_b) & (!(b_c5))))) & (!(b_c_4)))))) & (!(((c_c) & (!(c_c3))) <-> ((c_c3) & (!(c_c)))))) & (!(((d_d) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(d_d)))))) & (!(((e_e) & (!(e_fun_p1db_in3))) <-> ((e_fun_p1db_in3) & (!(e_e)))))) & (!(((f_f) & (!(f_c6))) <-> ((f_c6) & (!(f_f)))))) holds.",
+  "after": "Globally, it is always the case that (((in_4) -> (a_c_4)) & (a_c_5)) holds. ;; Globally, it is always the case that (((in_5) & (in3)) -> ((!(d_fun_p1db_in_5)) | (e_e))) holds. ;; Globally, it is always the case that ((a_c_5) <-> (c_c)) holds. ;; Globally, it is always the case that ((((((!(((a_c_4) & (!((a_c_5) | (a_a)))) <-> ((!(((a_c_5) & (!(a_a))) <-> ((a_a) & (!(a_c_5))))) & (!(a_c_4))))) & (!(((b_c_4) & (!((b_c5) | (b_b)))) <-> ((!(((b_c5) & (!(b_b))) <-> ((b_b) & (!(b_c5))))) & (!(b_c_4)))))) & (!(((c_c) & (!(c_c3))) <-> ((c_c3) & (!(c_c)))))) & (!(((d_d) & (!(d_fun_p1db_in_5))) <-> ((d_fun_p1db_in_5) & (!(b_c_4)))))) & (!(((e_e) & (!(e_fun_p1db_in3))) <-> ((e_fun_p1db_in3) & (!(e_e)))))) & (!(((f_f) & (!(f_c6))) <-> ((f_c6) & (!(f_f)))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/test2-f2774e0b/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

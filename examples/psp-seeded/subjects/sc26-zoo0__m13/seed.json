@@ -1,0 +1,15 @@
+{
+  "base": "sc26-zoo0",
+  "cluster": "tsl_paper/zoo",
+  "source": "syntcomp2026",
+  "slots": "assumption[0] ;; assumption[1] ;; guarantee[2]",
+  "edits": "drop-assumption,drop-assumption,narrow-field",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that if activated_toggle holds, then toggle_on previously held. ;; Globally, it is always the case that (!((clicked_toggle_button) & (clicked_counter_button))) holds. ;; Globally, it is always the case that (!(((value_zero) & (!((value_inc_value) | (value_value)))) <-> ((!(((value_inc_value) & (!(value_value))) <-> ((value_value) & (!(value_inc_value))))) & (!(value_zero))))) holds.",
+  "after": "(dropped) ;; (dropped) ;; Globally, it is always the case that ((!(((value_zero) & (!((value_inc_value) | (value_value)))) <-> ((!(((value_inc_value) & (!(value_value))) <-> ((value_value) & (!(value_inc_value))))) & (!(value_zero))))) & (clicked_toggle_button)) holds.",
+  "base_path": "examples/syntcomp-real-psp/zoo0/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0058,
+  "p2": 0.0034
+}

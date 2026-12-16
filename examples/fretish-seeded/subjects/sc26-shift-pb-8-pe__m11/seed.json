@@ -1,0 +1,15 @@
+{
+  "base": "sc26-shift-pb-8-pe",
+  "cluster": "shift",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[4]",
+  "edits": "swap-signal,conjoin-output",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_1) <-> (out_2)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_4) <-> (out_5)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(in_1) <-> (out_1)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((in_4) <-> (out_5)) & (out_2)\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/shift-pb-8-pe/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

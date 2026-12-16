@@ -1,0 +1,15 @@
+{
+  "base": "sc26-morningmin-d6c5ac79",
+  "cluster": "tsl_smart_home_jarvis/morning",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[2]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((radio_ctrl_radio_ctrl) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(radio_ctrl_radio_ctrl)) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(radio_ctrl_radio_ctrl)) & (!(radio_ctrl_turn_on))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(((!(radio_ctrl_radio_ctrl)) & (!(system_start_new_timer_system_start_new_timer))) <-> ((radio_ctrl_turn_on) & (!(radio_ctrl_radio_ctrl))))\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/morningmin-d6c5ac79/spec.json",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0004
+}

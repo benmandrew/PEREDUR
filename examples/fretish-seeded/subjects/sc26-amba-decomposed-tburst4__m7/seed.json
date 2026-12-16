@@ -1,0 +1,15 @@
+{
+  "base": "sc26-amba-decomposed-tburst4",
+  "cluster": "amba/amba_decomposed",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; guarantee[2] ;; guarantee[2] ;; guarantee[2]",
+  "edits": "conflict-output,widen-condition,conflict-output,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"ready2\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"ready2\", \"condition-type\": \"continual\", \"response\": \"(decide) -> (!(ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(decide) -> (!(ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(decide) -> ((!(ready2)) & (!(ready2)))\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"trigger\", \"response\": \"(ready2) & (ready2)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(decide) -> (!(ready2))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(decide) -> ((!(ready2)) & (!(ready2)))\", \"timing\": {\"type\": \"NextTimepoint\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"(burst4) -> ((!(ready2)) & (!(ready2)))\", \"timing\": {\"type\": \"NextTimepoint\"}}",
+  "base_path": "examples/syntcomp-real-fret/amba-decomposed-tburst4/spec.json",
+  "stratum": "headline",
+  "p1": 0.0002,
+  "p2": 0.0
+}

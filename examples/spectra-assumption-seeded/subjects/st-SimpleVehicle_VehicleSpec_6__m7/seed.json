@@ -1,0 +1,15 @@
+{
+  "base": "st-SimpleVehicle_VehicleSpec_6",
+  "cluster": "SimpleVehicle",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[0] ;; asm[1] ;; asm[1] ;; asm[1]",
+  "edits": "change-value,widen-literal,change-value,widen-literal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "pRespondsToS(turning, (sense = CLEAR)) ;; GF ((clapped != true) & (sense = CLEAR)) ;; GF ((clapped != true) & ((sense = CLEAR) | sound)) ;; GF ((clapped != true) & ((sense = BLOCKED) | sound))",
+  "after": "pRespondsToS(turning, (sense = BLOCKED)) ;; GF ((clapped != true) & ((sense = CLEAR) | sound)) ;; GF ((clapped != true) & ((sense = BLOCKED) | sound)) ;; GF ((clapped != true) & ((sense = BLOCKED) | (sound | (sense != BLOCKED))))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/SimpleVehicle_VehicleSpec_6.spectra",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

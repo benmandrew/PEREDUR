@@ -1,0 +1,15 @@
+{
+  "base": "sc26-radarboard",
+  "cluster": "tsl_paper/radarboard",
+  "source": "syntcomp2026",
+  "slots": "guarantee[6] ;; guarantee[13] ;; guarantee[1] ;; guarantee[5]",
+  "edits": "swap-signal,swap-signal,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"ramreqsine_sub_getenemyangle_enemies_counter_rotation\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((eq_counter_inc_enemycount) & (!(ismiddel_xcoord_ycoord))) <-> (color_tmpcolor)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"counter_incmod_counter_inc_inc_enemycount\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"buffercolor_getenemycolor_enemies_counter\", \"timing\": {\"type\": \"Immediately\"}}",
+  "after": "{\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"xcoord_inccoord_xcoord\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"((eq_counter_inc_enemycount) & (!(eq_xcoord_cartesianx_ramcosineout_bufferdradius))) <-> (color_tmpcolor)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"!(counter_incmod_counter_inc_inc_enemycount)\", \"timing\": {\"type\": \"Immediately\"}} ;; {\"condition\": \"true\", \"condition-type\": \"continual\", \"response\": \"color_tmpcolor\", \"timing\": {\"type\": \"Immediately\"}}",
+  "base_path": "examples/syntcomp-real-fret/radarboard/spec.json",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

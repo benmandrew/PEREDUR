@@ -1,0 +1,168 @@
+{
+ "assumptions": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "idle",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "idle",
+   "condition-type": "continual",
+   "response": "(((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (!(grant_3))) & (!(grant_4))) -> (idle)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "fixed": "G((X(!(grant_0))) | (X(((!(request_0)) & (!(idle))) U ((!(request_0)) & (idle)))))"
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (((!(grant_3)) & (true)) | ((true) & (!(grant_4))))) | (((((!(grant_0)) & (!(grant_1))) & (true)) | ((((!(grant_0)) & (true)) | ((true) & (!(grant_1)))) & (!(grant_2)))) & ((!(grant_3)) & (!(grant_4))))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "!(request_0)",
+   "condition-type": "continual",
+   "response": "!(grant_0)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "!(request_1)",
+   "condition-type": "continual",
+   "response": "!(grant_1)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "!(request_2)",
+   "condition-type": "continual",
+   "response": "!(grant_2)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "!(request_3)",
+   "condition-type": "continual",
+   "response": "!(grant_3)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "!(request_4)",
+   "condition-type": "continual",
+   "response": "!(grant_4)",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "request_0",
+   "condition-type": "continual",
+   "response": "grant_1",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "request_0",
+   "condition-type": "continual",
+   "response": "grant_2",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "request_0",
+   "condition-type": "continual",
+   "response": "grant_3",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "request_0",
+   "condition-type": "continual",
+   "response": "grant_4",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "!(idle)",
+   "condition-type": "continual",
+   "response": "((((!(grant_0)) & (!(grant_1))) & (!(grant_2))) & (!(grant_3))) & (!(grant_4))",
+   "timing": {
+    "type": "NextTimepoint"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(request_0)) | (grant_0)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(request_1)) | (grant_1)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(request_2)) | (grant_2)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(request_3)) | (grant_3)",
+   "timing": {
+    "type": "Eventually"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(request_4)) | (grant_4)",
+   "timing": {
+    "type": "Eventually"
+   }
+  }
+ ],
+ "in_atoms": [
+  "idle",
+  "request_0",
+  "request_1",
+  "request_2",
+  "request_3",
+  "request_4"
+ ],
+ "out_atoms": [
+  "grant_0",
+  "grant_1",
+  "grant_2",
+  "grant_3",
+  "grant_4"
+ ]
+}

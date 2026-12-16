@@ -1,0 +1,41 @@
+{
+ "assumptions": [
+  {
+   "fixed": "G((room_heating_ctrl_turn_off) -> (F((room_heating_ctrl_turn_on) R (room_heating_off))))"
+  }
+ ],
+ "guarantees": [
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(!(((room_heating_ctrl_turn_off) & (!((room_heating_ctrl_turn_on) | (room_heating_ctrl_room_heating_ctrl)))) <-> ((!(((room_heating_ctrl_turn_on) & (!(room_heating_ctrl_room_heating_ctrl))) <-> ((room_heating_ctrl_room_heating_ctrl) & (!(room_heating_ctrl_turn_on))))) & (!(room_heating_ctrl_turn_off))))) & (!(((music_ctrl_music_ctrl) & (!(music_ctrl_play_overture))) <-> ((music_ctrl_play_overture) & (!(music_ctrl_music_ctrl)))))",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "condition": "true",
+   "condition-type": "continual",
+   "response": "(room_window_opened) -> (music_ctrl_play_overture)",
+   "timing": {
+    "type": "Immediately"
+   }
+  },
+  {
+   "fixed": "G((room_window_opened) -> (F((room_heating_off) W ((room_window_closed) & (all_windows_closed_room)))))"
+  }
+ ],
+ "in_atoms": [
+  "all_windows_closed_room",
+  "room_window_closed",
+  "room_window_opened",
+  "room_heating_off"
+ ],
+ "out_atoms": [
+  "music_ctrl_play_overture",
+  "music_ctrl_music_ctrl",
+  "room_heating_ctrl_turn_on",
+  "room_heating_ctrl_turn_off",
+  "room_heating_ctrl_room_heating_ctrl"
+ ]
+}

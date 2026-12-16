@@ -1,0 +1,15 @@
+{
+ "assumptions": [
+  {"condition": "true", "condition-type": "continual", "response": "!(r_m)", "timing": {"type": "Eventually"}}
+ ],
+ "guarantees": [
+  {"condition": "true", "condition-type": "continual", "response": "!((g_m) & (g_0))", "timing": {"type": "Immediately"}},
+  {"condition": "r_0", "condition-type": "continual", "response": "g_0", "timing": {"type": "Eventually"}},
+  {"condition": "r_m", "condition-type": "continual", "response": "(r_m) -> ((!(g_0)) | (g_m))", "timing": {"type": "NextTimepoint"}},
+  {"condition": "!(r_m)", "condition-type": "trigger", "response": "!(g_0)", "timing": {"type": "Until", "stop": "g_m"}, "scope": {"type": "After", "mode": "r_m"}},
+  {"condition": "!(r_m)", "condition-type": "trigger", "response": "g_m", "timing": {"type": "Eventually"}, "scope": {"type": "After", "mode": "r_m"}}
+ ],
+ "modes": ["r_m"],
+ "in_atoms": ["r_m", "r_0"],
+ "out_atoms": ["g_m", "g_0"]
+}

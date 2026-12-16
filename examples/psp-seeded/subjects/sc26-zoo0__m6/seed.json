@@ -1,0 +1,15 @@
+{
+  "base": "sc26-zoo0",
+  "cluster": "tsl_paper/zoo",
+  "source": "syntcomp2026",
+  "slots": "guarantee[1] ;; guarantee[1] ;; guarantee[7] ;; guarantee[2]",
+  "edits": "flip-literal,narrow-field,narrow-field,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((toggle_off) & (!((toggle_on) | (toggle_toggle)))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))) holds. ;; Globally, it is always the case that (!(((toggle_off) & (!((toggle_on) | (!(toggle_toggle))))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))) holds. ;; Globally, it is always the case that (((activated_toggle) & (clicked_toggle_button)) <-> (value_zero)) holds. ;; Globally, it is always the case that (!(((value_zero) & (!((value_inc_value) | (value_value)))) <-> ((!(((value_inc_value) & (!(value_value))) <-> ((value_value) & (!(value_inc_value))))) & (!(value_zero))))) holds.",
+  "after": "Globally, it is always the case that (!(((toggle_off) & (!((toggle_on) | (!(toggle_toggle))))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))) holds. ;; Globally, it is always the case that ((!(((toggle_off) & (!((toggle_on) | (!(toggle_toggle))))) <-> ((!(((toggle_on) & (!(toggle_toggle))) <-> ((toggle_toggle) & (!(toggle_on))))) & (!(toggle_off))))) & (activated_toggle)) holds. ;; Globally, it is always the case that ((((activated_toggle) & (clicked_toggle_button)) <-> (value_zero)) & (value_value)) holds. ;; Globally, it is always the case that ((!(((value_zero) & (!((value_inc_value) | (value_value)))) <-> ((!(((value_inc_value) & (!(value_value))) <-> ((value_value) & (!(value_inc_value))))) & (!(value_zero))))) & (!(clicked_toggle_button))) holds.",
+  "base_path": "examples/syntcomp-real-psp/zoo0/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

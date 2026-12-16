@@ -1,0 +1,15 @@
+{
+  "base": "sc26-spireadsdi",
+  "cluster": "tsl_paper/spi",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; assumption[0]",
+  "edits": "swap-signal,drop-assumption",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((gte_counter_four) & (lte_counter_seventeen)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) holds. ;; Globally, it is always the case that (!((gte_counter_four) & (eq_counter_two))) holds.",
+  "after": "Globally, it is always the case that (((gte_counter_four) & (eq_counter_two)) <-> (sdi_get_bit_read_address_sub_eight_div_counter_two)) holds. ;; (dropped)",
+  "base_path": "examples/syntcomp-real-psp/spireadsdi/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

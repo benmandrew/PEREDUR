@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderdelayed",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[2]",
+  "edits": "narrow-field,narrow-field",
+  "rule": "stronger",
+  "relation": "strictly stronger than",
+  "before": "Globally, it is always the case that (!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) holds. ;; Globally, it is always the case that (!(((vel_one) & (!((vel_add_vel_one) | (vel_vel)))) <-> ((!(((vel_add_vel_one) & (!(vel_vel))) <-> ((vel_vel) & (!(vel_add_vel_one))))) & (!(vel_one))))) holds.",
+  "after": "Globally, it is always the case that ((!(((pos_add_pos_vel) & (!((pos_sub_pos_vel) | (pos_pos)))) <-> ((!(((pos_sub_pos_vel) & (!(pos_pos))) <-> ((pos_pos) & (!(pos_sub_pos_vel))))) & (!(pos_add_pos_vel))))) & (score_score)) holds. ;; Globally, it is always the case that ((!(((vel_one) & (!((vel_add_vel_one) | (vel_vel)))) <-> ((!(((vel_add_vel_one) & (!(vel_vel))) <-> ((vel_vel) & (!(vel_add_vel_one))))) & (!(vel_one))))) & (!(score_add_score_one))) holds.",
+  "base_path": "examples/syntcomp-real-psp/sliderdelayed/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0002
+}

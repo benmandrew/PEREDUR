@@ -1,0 +1,15 @@
+{
+  "base": "sc26-zoo5",
+  "cluster": "tsl_paper/zoo",
+  "source": "syntcomp2026",
+  "slots": "guarantee[0] ;; guarantee[4] ;; guarantee[4] ;; guarantee[2]",
+  "edits": "swap-signal,swap-signal,flip-literal,narrow-field",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((counter_button_set_label_counter_button_minus_one) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))) holds. ;; Globally, it is always the case that ((activated_toggle) <-> (counter_button_set_label_counter_button_minus_one)) holds. ;; Globally, it is always the case that ((activated_toggle) <-> (toggle_on)) holds. ;; Globally, it is always the case that (!(((value_value) & (!(value_inc_value))) <-> ((value_inc_value) & (!(value_value))))) holds.",
+  "after": "Globally, it is always the case that (!(((counter_button_set_label_counter_button_value) & (!((counter_button_set_label_counter_button_minus_one) | (counter_button_counter_button)))) <-> ((!(((toggle_toggle) & (!(counter_button_counter_button))) <-> ((counter_button_counter_button) & (!(counter_button_set_label_counter_button_minus_one))))) & (!(counter_button_set_label_counter_button_value))))) holds. ;; Globally, it is always the case that ((activated_toggle) <-> (toggle_on)) holds. ;; Globally, it is always the case that ((activated_toggle) <-> (!(toggle_on))) holds. ;; Globally, it is always the case that ((!(((value_value) & (!(value_inc_value))) <-> ((value_inc_value) & (!(value_value))))) & (clicked_toggle_button)) holds.",
+  "base_path": "examples/syntcomp-real-psp/zoo5/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0004,
+  "p2": 0.0002
+}

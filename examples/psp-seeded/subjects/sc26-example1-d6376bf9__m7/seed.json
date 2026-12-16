@@ -1,0 +1,15 @@
+{
+  "base": "sc26-example1-d6376bf9",
+  "cluster": "tsl_smart_home_jarvis/example1",
+  "source": "syntcomp2026",
+  "slots": "guarantee[7] ;; guarantee[1]",
+  "edits": "flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((maschine_b_failed) -> (maschine_a_intent_stop)) holds. ;; Globally, it is always the case that (!(((power_intent_power_intent) & (!(power_intent_on))) <-> ((power_intent_on) & (!(power_intent_power_intent))))) holds.",
+  "after": "Globally, it is always the case that ((!(maschine_b_failed)) -> (maschine_a_intent_stop)) holds. ;; Globally, it is always the case that (!(((power_intent_power_intent) & (!(power_intent_on))) <-> ((power_intent_on) & (!(maschine_a_intent_stop))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/example1-d6376bf9/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

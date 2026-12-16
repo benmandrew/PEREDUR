@@ -1,0 +1,15 @@
+{
+  "base": "st-ParkingModule_ParkingSpec_168",
+  "cluster": "ParkingModule",
+  "source": "spectra-specs-aa9ddb4",
+  "slots": "asm[1] ;; asm[2]",
+  "edits": "change-value,widen-literal",
+  "rule": "sideways",
+  "relation": "strictly stronger than",
+  "before": "pRespondsToS((reversing & right), (color != BLACK)) ;; GF valid_parking_spot",
+  "after": "pRespondsToS((reversing & right), (color != BLUE)) ;; GF (valid_parking_spot | (sideSense = 5))",
+  "base_path": "examples/spectra-syntech/SYNTECH17/all_realizable/ParkingModule_ParkingSpec_168.spectra",
+  "stratum": "headline",
+  "p1": 0.006,
+  "p2": 0.003
+}

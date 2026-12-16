@@ -1,0 +1,15 @@
+{
+  "base": "sc26-enemeymodule",
+  "cluster": "tsl_paper/enemeymodule",
+  "source": "syntcomp2026",
+  "slots": "guarantee[4] ;; guarantee[1] ;; guarantee[5] ;; guarantee[2]",
+  "edits": "flip-literal,narrow-field,flip-literal,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that ((on_reset) <-> (radius_startradius)) holds. ;; Globally, it is always the case that (!(((color_color) & (!(color_incolor))) <-> ((color_incolor) & (!(color_color))))) holds. ;; Globally, it is always the case that ((on_reset) <-> (angle_resetangle)) holds. ;; Globally, it is always the case that (!(((radius_startradius) & (!((radius_dec_radius) | (radius_radius)))) <-> ((!(((radius_dec_radius) & (!(radius_radius))) <-> ((radius_radius) & (!(radius_dec_radius))))) & (!(radius_startradius))))) holds.",
+  "after": "Globally, it is always the case that ((on_reset) <-> (!(radius_startradius))) holds. ;; Globally, it is always the case that ((!(((color_color) & (!(color_incolor))) <-> ((color_incolor) & (!(color_color))))) & (angle_angle)) holds. ;; Globally, it is always the case that ((on_reset) <-> (!(angle_resetangle))) holds. ;; Globally, it is always the case that (!(((radius_startradius) & (!((radius_dec_radius) | (radius_radius)))) <-> ((!(((radius_dec_radius) & (!(radius_radius))) <-> ((radius_radius) & (!(angle_resetangle))))) & (!(radius_startradius))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/enemeymodule/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

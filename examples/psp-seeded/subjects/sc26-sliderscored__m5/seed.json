@@ -1,0 +1,15 @@
+{
+  "base": "sc26-sliderscored",
+  "cluster": "tsl_paper/slider",
+  "source": "syntcomp2026",
+  "slots": "guarantee[9] ;; guarantee[4] ;; guarantee[8]",
+  "edits": "flip-literal,narrow-field,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (((!(center_pos)) & (clicked_button)) <-> ((score_zero) & (vel_one))) holds. ;; Globally, it is always the case that if right_most_pos holds, then pos_sub_pos_vel eventually holds. ;; Globally, it is always the case that (((center_pos) & (clicked_button)) <-> ((score_add_score_one) & (vel_add_vel_one))) holds.",
+  "after": "Globally, it is always the case that (((!(center_pos)) & (!(clicked_button))) <-> ((score_zero) & (vel_one))) holds. ;; Globally, it is always the case that if right_most_pos holds, then ((pos_sub_pos_vel) & (!(vel_add_vel_one))) eventually holds. ;; Globally, it is always the case that (((center_pos) & (clicked_button)) <-> ((score_add_score_one) & (pos_add_pos_vel))) holds.",
+  "base_path": "examples/syntcomp-real-psp/sliderscored/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

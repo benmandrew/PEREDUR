@@ -1,0 +1,15 @@
+{
+  "base": "sc26-automata",
+  "cluster": "tsl_paper/automata",
+  "source": "syntcomp2026",
+  "slots": "guarantee[3] ;; guarantee[1] ;; guarantee[0] ;; guarantee[3]",
+  "edits": "pattern-step,narrow-field,swap-signal,scope-swap",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that if (!(out_none)) holds, then start previously held. ;; Globally, it is always the case that (!(((!(((!(((out_const_5) & (!(out_const6))) <-> ((out_const6) & (!(out_const_5))))) & (!(((out_out) | (out_const4)) | (out_const8)))) <-> ((!(((out_const4) & (!((out_const8) | (out_out)))) <-> ((!(((out_const8) & (!(out_out))) <-> ((out_out) & (!(out_const8))))) & (!(out_const4))))) & (!((out_const_5) | (out_const6)))))) & (!(((((out_none) | (out_const7)) | (out_const5)) | (out_const3)) | (out_const_4)))) <-> ((!(((!(((out_const3) & (!(out_const7))) <-> ((out_const7) & (!(out_const3))))) & (!(((out_const_4) | (out_const5)) | (out_none)))) <-> ((!(((out_const5) & (!((out_none) | (out_const_4)))) <-> ((!(((out_none) & (!(out_const_4))) <-> ((out_const_4) & (!(out_none))))) & (!(out_const5))))) & (!((out_const3) | (out_const7)))))) & (!(((((out_const8) | (out_const6)) | (out_const4)) | (out_const_5)) | (out_out)))))) holds. ;; Globally, it is always the case that (!(((finished_p1dbt) & (!((finished_p1dbf) | (finished_finished)))) <-> ((!(((finished_p1dbf) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_p1dbf))))) & (!(finished_p1dbt))))) holds. ;; Globally, it is always the case that if (!(out_none)) holds, then start holds for at least 1 time units.",
+  "after": "Globally, it is always the case that if (!(out_none)) holds, then start holds for at least 1 time units. ;; Globally, it is always the case that ((!(((!(((!(((out_const_5) & (!(out_const6))) <-> ((out_const6) & (!(out_const_5))))) & (!(((out_out) | (out_const4)) | (out_const8)))) <-> ((!(((out_const4) & (!((out_const8) | (out_out)))) <-> ((!(((out_const8) & (!(out_out))) <-> ((out_out) & (!(out_const8))))) & (!(out_const4))))) & (!((out_const_5) | (out_const6)))))) & (!(((((out_none) | (out_const7)) | (out_const5)) | (out_const3)) | (out_const_4)))) <-> ((!(((!(((out_const3) & (!(out_const7))) <-> ((out_const7) & (!(out_const3))))) & (!(((out_const_4) | (out_const5)) | (out_none)))) <-> ((!(((out_const5) & (!((out_none) | (out_const_4)))) <-> ((!(((out_none) & (!(out_const_4))) <-> ((out_const_4) & (!(out_none))))) & (!(out_const5))))) & (!((out_const3) | (out_const7)))))) & (!(((((out_const8) | (out_const6)) | (out_const4)) | (out_const_5)) | (out_out)))))) & (!(finished_finished))) holds. ;; Globally, it is always the case that (!(((finished_p1dbt) & (!((out_const7) | (finished_finished)))) <-> ((!(((finished_p1dbf) & (!(finished_finished))) <-> ((finished_finished) & (!(finished_p1dbf))))) & (!(finished_p1dbt))))) holds. ;; Before wait, it is always the case that if (!(out_none)) holds, then start holds for at least 1 time units.",
+  "base_path": "examples/syntcomp-real-psp/automata/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

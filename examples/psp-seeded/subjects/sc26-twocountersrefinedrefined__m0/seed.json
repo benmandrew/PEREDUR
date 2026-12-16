@@ -1,0 +1,15 @@
+{
+  "base": "sc26-twocountersrefinedrefined",
+  "cluster": "tsl_paper/twocounters",
+  "source": "syntcomp2026",
+  "slots": "guarantee[2] ;; guarantee[1]",
+  "edits": "narrow-field,swap-signal",
+  "rule": "sideways",
+  "relation": "incomparable",
+  "before": "Globally, it is always the case that (!(((selected_selected) & (!(selected_toggle_selected))) <-> ((selected_toggle_selected) & (!(selected_selected))))) holds. ;; Globally, it is always the case that (!(((second_counter_decrement_second_counter) & (!((second_counter_increment_second_counter) | (second_counter_second_counter)))) <-> ((!(((second_counter_increment_second_counter) & (!(second_counter_second_counter))) <-> ((second_counter_second_counter) & (!(second_counter_increment_second_counter))))) & (!(second_counter_decrement_second_counter))))) holds.",
+  "after": "Globally, it is always the case that ((!(((selected_selected) & (!(selected_toggle_selected))) <-> ((selected_toggle_selected) & (!(selected_selected))))) & (second_counter_second_counter)) holds. ;; Globally, it is always the case that (!(((second_counter_decrement_second_counter) & (!((second_counter_increment_second_counter) | (second_counter_second_counter)))) <-> ((!(((second_counter_increment_second_counter) & (!(second_counter_second_counter))) <-> ((second_counter_second_counter) & (!(first_counter_decrement_first_counter))))) & (!(second_counter_decrement_second_counter))))) holds.",
+  "base_path": "examples/syntcomp-real-psp/twocountersrefinedrefined/spec.psp",
+  "stratum": "headline",
+  "p1": 0.0,
+  "p2": 0.0
+}

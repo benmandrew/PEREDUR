@@ -10,7 +10,7 @@ PSP translations of the unrealisable specifications from the 2026 Synthesis Comp
 - `notes.md` lists each fixed entry and why no pattern states it. For the arbiter and `moddifiedledmatrix4x` translations of half b it also has a `## Check` section with the solver basis.
 - `unrepresentable.json`, the only file in 28 directories, holds the reason `no weakenable guarantee` and the blocking conjunct verbatim.
 - `unverified.json`, in 140 directories, marks a translation whose whole-formula query neither solver settled. It is left out of every corpus.
-- `checks.csv` has one row per source, with its family, check mechanism (`strict`, `lift`, `unverified` or `unrepresentable`), solver basis and a note.
+- `checks.csv` has one row per source, with its family, check mechanism (`strict`, `lift`, `unverified` or `unrepresentable`), solver basis and a note. `scripts/build_registry.py` reads the mechanism as the check class.
 
 ## Method
 
