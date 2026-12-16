@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797375593317,
+  "lastUpdate": 1797430200172,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8214,6 +8214,100 @@ window.BENCHMARK_DATA = {
             "value": 2553.066793352262,
             "unit": "ns/iter",
             "extra": "iterations: 275222\ncpu: 2552.379660782933 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "62d3f3c4748b786df3c9ec2586adb46bab237618",
+          "message": "feat(registry): add the seeded corpora and the subject registry (#382)\n\nThe FRETISH, PSP and Spectra-assumption seeded corpora, the registry of\nexternal specifications for every language (examples/registry/), the\nregistry probe's timings, and the scripts that build and probe them:\nbuild_registry.py, registry_probe.py, seed_corpus.py, probe_seeded.py,\nfretish_seeding.py and import_translated_bases.py.\n\nFirst of four PRs split from campaign/journal (#376).",
+          "timestamp": "2026-12-16T14:09:16Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/62d3f3c4748b786df3c9ec2586adb46bab237618"
+        },
+        "date": 1797430199300,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 5.549448285301969,
+            "unit": "ns/iter",
+            "extra": "iterations: 125462581\ncpu: 5.549108391130581 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 120.99079024566643,
+            "unit": "ns/iter",
+            "extra": "iterations: 5801892\ncpu: 120.98702992058453 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 83.1038978171986,
+            "unit": "ns/iter",
+            "extra": "iterations: 8444239\ncpu: 83.09980745452611 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 53.84271738007682,
+            "unit": "ns/iter",
+            "extra": "iterations: 13137669\ncpu: 53.83819496441873 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 449.5296011273796,
+            "unit": "ns/iter",
+            "extra": "iterations: 1559721\ncpu: 449.2007628287363 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 1969.7311386228844,
+            "unit": "ns/iter",
+            "extra": "iterations: 356615\ncpu: 1968.9317415139574 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 1697.046575435517,
+            "unit": "ns/iter",
+            "extra": "iterations: 412213\ncpu: 1696.3947716350533 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 63.72811246062406,
+            "unit": "ns/iter",
+            "extra": "iterations: 10944275\ncpu: 63.675899225851005 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 90.68990532893625,
+            "unit": "ns/iter",
+            "extra": "iterations: 7755696\ncpu: 90.68931427946632 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 149.04575176744686,
+            "unit": "ns/iter",
+            "extra": "iterations: 4701414\ncpu: 148.9878517399235 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 327.4658721975768,
+            "unit": "ns/iter",
+            "extra": "iterations: 2137612\ncpu: 327.45835399501885 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 1697.053422664642,
+            "unit": "ns/iter",
+            "extra": "iterations: 414487\ncpu: 1696.6018017452925 ns\nthreads: 1"
           }
         ]
       }
