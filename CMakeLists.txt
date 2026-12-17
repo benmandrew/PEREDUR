@@ -176,6 +176,7 @@ target_sources(peredur_fitness PRIVATE
     src/fitness/trace_counter.cpp
     src/fitness/transfer_matrix.cpp
     src/genetic/accumulator.cpp
+    src/genetic/deadline.cpp
     src/genetic/crossover.cpp
     src/genetic/demotion.cpp
     src/genetic/diversity.cpp

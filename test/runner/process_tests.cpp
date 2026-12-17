@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "bounded_async.hpp"
 #include "read_until_eof.hpp"
 #include "runner/process.hpp"
 #include "test_registry.hpp"
@@ -279,6 +280,93 @@ TEST(test_cancel_flag_kills_a_running_child_and_raises) {
         execute_and_capture({"/bin/sh", "-c", "printf ok"});
     expect(after.m_output == "ok" && !after.m_timed_out,
            "process: leaving the scope should leave later execs unaffected");
+}
+
+// The run flag reaches an exec under a nested ExecCancelScope, and every task
+// run_bounded_async launches from a thread under it; outside any run scope a
+// region's tasks see no flag at all.
+TEST(test_run_cancel_reaches_nested_scopes_and_pool_tasks) {
+    const std::atomic<bool> run{true};
+    const std::atomic<bool> own{false};
+    bool nested_raised = false;
+    {
+        const RunCancelScope scope(&run);
+        const ExecCancelScope inner(own);
+        try {
+            (void)execute_and_capture({"/bin/sh", "-c", "printf ran"});
+        } catch (const ExecCancelled&) {
+            nested_raised = true;
+        }
+    }
+    expect(nested_raised,
+           "process: a set run flag should cancel an exec under a nested "
+           "ExecCancelScope");
+
+    std::atomic<std::size_t> cancelled{0};
+    const auto region = [&cancelled] {
+        run_bounded_async(
+            4, 2,
+            [&cancelled](std::size_t) {
+                return [&cancelled] {
+                    try {
+                        (void)execute_and_capture(
+                            {"/bin/sh", "-c", "printf ran"});
+                    } catch (const ExecCancelled&) {
+                        cancelled.fetch_add(1);
+                    }
+                };
+            },
+            [](std::size_t) {});
+    };
+    {
+        const RunCancelScope scope(&run);
+        region();
+    }
+    expect(cancelled.load() == 4,
+           "process: every task of a region launched under a set run flag "
+           "should be cancelled, got " +
+               std::to_string(cancelled.load()));
+    cancelled.store(0);
+    region();
+    expect(cancelled.load() == 0 && RunCancelScope::current() == nullptr,
+           "process: a region outside any run scope should run its execs");
+
+    {
+        const RunCancelScope none(nullptr);
+        expect(RunCancelScope::current() == nullptr,
+               "process: a null run flag should install nothing");
+    }
+}
+
+// In-process work polls the run flag alone, never an ExecCancelScope's own.
+TEST(test_throw_if_run_cancelled_reads_only_the_run_flag) {
+    const std::atomic<bool> set{true};
+    const std::atomic<bool> unset{false};
+    const auto raises = [] {
+        try {
+            throw_if_run_cancelled();
+        } catch (const ExecCancelled&) {
+            return true;
+        }
+        return false;
+    };
+    expect(!raises(), "process: no run scope should not raise");
+    {
+        const ExecCancelScope own(set);
+        expect(!raises(),
+               "process: a set ExecCancelScope flag alone should not raise");
+    }
+    {
+        const RunCancelScope run(&unset);
+        expect(!raises(), "process: an unset run flag should not raise");
+    }
+    {
+        const RunCancelScope run(&set);
+        const ExecCancelScope inner(unset);
+        expect(raises(),
+               "process: a set run flag should raise, also under a nested "
+               "ExecCancelScope");
+    }
 }
 
 // A scope whose flag is never set changes nothing but the read's wake-ups.

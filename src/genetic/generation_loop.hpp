@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstddef>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -16,6 +17,7 @@
 #include "config.hpp"
 #include "fitness/function.hpp"
 #include "genetic/accumulator.hpp"
+#include "genetic/deadline.hpp"
 #include "genetic/diversity.hpp"
 #include "genetic/filter_report.hpp"
 #include "genetic/generation.hpp"
@@ -23,6 +25,7 @@
 #include "genetic/pipeline.hpp"
 #include "genetic/random_source.hpp"
 #include "genetic/scored.hpp"
+#include "runner/process.hpp"
 #include "status_line.hpp"
 
 // Each generation breeds `selection` offspring and carries the best `elitism`
@@ -62,6 +65,12 @@ inline double seconds_since(std::chrono::steady_clock::time_point start) {
 // early once @p budget is spent. Every generation's gate-passing candidates go
 // to
 // @p accumulator. @p original, where given, is lent to breeding.
+//
+// Under an active RunDeadline the search runs inside its RunCancelScope. At
+// the stop time every exec the generation has in flight is killed, and the
+// generation is discarded before anything of it is kept: the population, the
+// filter counts and the accumulator are those of the last generation that
+// completed, including its gate sweep.
 template <typename Spec>
 SearchResult<Spec> run_generations(
     const Config& cfg, std::vector<Scored<Spec>> population,
@@ -110,12 +119,21 @@ SearchResult<Spec> run_generations(
     // Read by the diversity keys alone, and inert with each of them off.
     DiversityStateOf<Spec> diversity_state(&accumulator.specifications());
     DiversityStateOf<Spec>* diversity = &diversity_state;
+    const RunDeadline* deadline = RunDeadline::current();
+    std::optional<RunCancelScope> cancel_scope;
+    if (deadline != nullptr) {
+        cancel_scope.emplace(&deadline->stop_flag());
+    }
     for (std::size_t gen = 1; gen <= cfg.genetic.generations; ++gen) {
         // Checked before the generation as well as between offspring, matching
         // checkTermination() at the head of AuRUS's evolve(count) loop. Without
         // it a spent budget still pays for a generation of filtering, scoring
         // and selection over an offspring set breeding left empty.
         if (budget.active() && budget.exhausted()) {
+            break;
+        }
+        if (deadline != nullptr && deadline->stop_reached()) {
+            DeadlineStats::stopped_search = true;
             break;
         }
         const auto start = std::chrono::steady_clock::now();
@@ -125,9 +143,31 @@ SearchResult<Spec> run_generations(
             status.set(col_time, format_fixed(seconds_since(start), 2) + "s");
             status.render();
         };
-        population = evolve_generation(
-            cfg, population, sizes.selection, sizes.elitism, fitness, filters,
-            random_source, on_progress, observe, &budget, original, diversity);
+        std::vector<Scored<Spec>> next;
+        std::vector<char> keep;
+        try {
+            next = evolve_generation(cfg, population, sizes.selection,
+                                     sizes.elitism, fitness, filters,
+                                     random_source, on_progress, observe,
+                                     &budget, original, diversity);
+            // Every verdict is in before any candidate is accumulated, so a
+            // cancelled sweep accumulates nothing.
+            keep = gate_verdicts(next, cfg, gate_status);
+        } catch (const ExecCancelled&) {
+            if (deadline == nullptr) {
+                throw;
+            }
+            DeadlineStats::stopped_search = true;
+            DeadlineStats::discarded_generation = gen;
+            DeadlineStats::discarded_s = seconds_since(start);
+            DeadlineStats::cancel_latency_s = deadline->since_stop_s();
+            status.set(col_time,
+                       format_fixed(DeadlineStats::discarded_s, 2) + "s");
+            status.set(col_real, "discarded at the deadline");
+            status.finish();
+            break;
+        }
+        population = std::move(next);
         budget.count_generation();
         for (std::size_t k = 0; k < filters.size(); ++k) {
             filter_stats[k].total_in += filters[k].n_in();
@@ -143,8 +183,8 @@ SearchResult<Spec> run_generations(
         for (const Scored<Spec>& cand : population) {
             best = std::max(best, cand.fitness);
         }
-        const std::size_t n_real = accumulate_gate_passing(
-            population, cfg, gen, accumulator, gate_status);
+        const std::size_t n_real =
+            accumulate_kept(population, keep, gen, accumulator);
 
         const double elapsed = seconds_since(start);
         status.set(col_time, format_fixed(elapsed, 2) + "s");
