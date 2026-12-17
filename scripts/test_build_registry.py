@@ -437,6 +437,34 @@ def test_family_cap():
     assert B.family_of("ltl2dba-r-3") is None
 
 
+def test_cluster_cap():
+    """At most 5 subjects per cluster and language; ids that are subjects in
+    more languages come first, then SHA-256 order; Spectra is not capped."""
+    import hashlib
+
+    def sub(rid, language, cluster="c"):
+        return {"id": rid, "language": language, "cluster": cluster,
+                "role": "subject", "reason": ""}
+    ids = [f"s{i}" for i in range(8)]
+    rows = [sub(i, "fretish") for i in ids]
+    # s6 and s7 are TLSF subjects too, so they stay whatever their hash.
+    rows += [sub("s6", "tlsf"), sub("s7", "tlsf")]
+    rows += [sub(f"g{i}", "spectra") for i in range(7)]
+    rows += [sub("lone", "fretish", cluster="d")]
+    B.cap_clusters(rows)
+    kept = [r["id"] for r in rows
+            if r["language"] == "fretish" and r["cluster"] == "c"
+            and r["role"] == "subject"]
+    by_hash = sorted(ids[:6],
+                     key=lambda i: hashlib.sha256(i.encode()).hexdigest())
+    assert sorted(kept) == sorted(["s6", "s7"] + by_hash[:3])
+    dropped = [r for r in rows if r["role"] == "excluded"]
+    assert len(dropped) == 3
+    assert all(r["reason"] == "c has its 5 subjects" for r in dropped)
+    assert all(r["role"] == "subject" for r in rows
+               if r["language"] in ("spectra", "tlsf") or r["id"] == "lone")
+
+
 def test_write_and_check():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

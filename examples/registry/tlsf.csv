@@ -203,8 +203,8 @@ allheating-d6376bf9,tlsf,examples/syntcomp26/lowered/allheating-d6376bf9.tlsf,sy
 alllights-06e9cad4,tlsf,examples/syntcomp-unreal/alllights-06e9cad4/spec.tlsf,syntcomp26v2,AllLights_06e9cad4.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,4604.29,5538.39,,,,,subject,
 alllights-2c5b09da,tlsf,examples/syntcomp-unreal/alllights-2c5b09da/spec.tlsf,syntcomp26v2,AllLights_2c5b09da.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,6357.29,7052.43,,,,,subject,
 alllights-63831f8c,tlsf,examples/syntcomp-unreal/alllights-63831f8c/spec.tlsf,syntcomp26v2,AllLights_63831f8c.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,2759.26,3153.40,,,,,subject,
-alllights-aeb1d897,tlsf,examples/syntcomp-unreal/alllights-aeb1d897/spec.tlsf,syntcomp26v2,AllLights_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,3199.64,3749.85,,,,,subject,
-alllights-b209ff21,tlsf,examples/syntcomp-unreal/alllights-b209ff21/spec.tlsf,syntcomp26v2,AllLights_b209ff21.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,3166.14,2472.71,,,,,subject,
+alllights-aeb1d897,tlsf,examples/syntcomp-unreal/alllights-aeb1d897/spec.tlsf,syntcomp26v2,AllLights_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,3199.64,3749.85,,,,,excluded,tsl_smart_home_jarvis/light has its 5 subjects
+alllights-b209ff21,tlsf,examples/syntcomp-unreal/alllights-b209ff21/spec.tlsf,syntcomp26v2,AllLights_b209ff21.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,3166.14,2472.71,,,,,excluded,tsl_smart_home_jarvis/light has its 5 subjects
 alllights-d6c5ac79,tlsf,,syntcomp26v2,AllLights_d6c5ac79.tlsf,tsl_smart_home_jarvis/light,,timeout,,2,,,,,,,excluded,untagged
 allshades-66f450a4,tlsf,examples/syntcomp-unreal/allshades-66f450a4/spec.tlsf,syntcomp26v2,AllShades_66f450a4.tlsf,tsl_smart_home_jarvis/shades,unrealizable,,,2,3482.65,3005.64,,,,,subject,
 amba-case-study-pb-2-pe,tlsf,examples/syntcomp26/lowered/amba-case-study-pb-2-pe.tlsf,syntcomp26v2,amba_case_study_pb_2_pe_.tlsf,amba/amba,realizable,timeout,,25,,,,,,,excluded,timeout
@@ -352,7 +352,7 @@ checkdoor-c2b9e44d,tlsf,examples/syntcomp-unreal/checkdoor-c2b9e44d/spec.tlsf,sy
 checkheating-2418b67e,tlsf,examples/syntcomp-unreal/checkheating-2418b67e/spec.tlsf,syntcomp26v2,CheckHeating_2418b67e.tlsf,tsl_smart_home_jarvis/heating,unrealizable,,,2,7.68,65.49,,,,,subject,
 checkheating-3461125b,tlsf,examples/syntcomp-unreal/checkheating-3461125b/spec.tlsf,syntcomp26v2,CheckHeating_3461125b.tlsf,tsl_smart_home_jarvis/heating,unrealizable,,,2,9.24,85.92,,,,,subject,
 checklight-007df645,tlsf,examples/syntcomp-unreal/checklight-007df645/spec.tlsf,syntcomp26v2,CheckLight_007df645.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,5.73,183.35,,,,,subject,
-checklight-aeb1d897,tlsf,examples/syntcomp-unreal/checklight-aeb1d897/spec.tlsf,syntcomp26v2,CheckLight_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,5.88,164.10,,,,,subject,
+checklight-aeb1d897,tlsf,examples/syntcomp-unreal/checklight-aeb1d897/spec.tlsf,syntcomp26v2,CheckLight_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,5.88,164.10,,,,,excluded,tsl_smart_home_jarvis/light has its 5 subjects
 checkroom-06e9cad4,tlsf,examples/syntcomp-unreal/checkroom-06e9cad4/spec.tlsf,syntcomp26v2,CheckRoom_06e9cad4.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
 checkroom-2c5b09da,tlsf,examples/syntcomp-unreal/checkroom-2c5b09da/spec.tlsf,syntcomp26v2,CheckRoom_2c5b09da.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
 checkroom-3916ec59,tlsf,examples/syntcomp-unreal/checkroom-3916ec59/spec.tlsf,syntcomp26v2,CheckRoom_3916ec59.tlsf,tsl_smart_home_jarvis/room,unrealizable,,,1,,,,,,,excluded,no outputs: the system controls nothing
@@ -790,7 +790,7 @@ lift-wrong-physics-unreal-pb-7-pe,tlsf,,syntcomp26v2,lift_wrong_physics_unreal_p
 lift-wrong-physics-unreal-pb-8-pe,tlsf,,syntcomp26v2,lift_wrong_physics_unreal_pb_8_pe_.tlsf,lift,unknown,unrealizable,2.35,63,,,,,,,excluded,tagged unknown
 lift-wrong-physics-unreal-pb-9-pe,tlsf,,syntcomp26v2,lift_wrong_physics_unreal_pb_9_pe_.tlsf,lift,unknown,unrealizable,9.15,72,,,,,,,excluded,tagged unknown
 light-a50cadd7,tlsf,examples/syntcomp-unreal/light-a50cadd7/spec.tlsf,syntcomp26v2,Light_a50cadd7.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,4,2.97,12.14,,,,,subject,
-light-aeb1d897,tlsf,examples/syntcomp-unreal/light-aeb1d897/spec.tlsf,syntcomp26v2,Light_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,242.05,4330.08,,,,,subject,
+light-aeb1d897,tlsf,examples/syntcomp-unreal/light-aeb1d897/spec.tlsf,syntcomp26v2,Light_aeb1d897.tlsf,tsl_smart_home_jarvis/light,unrealizable,,,2,242.05,4330.08,,,,,excluded,tsl_smart_home_jarvis/light has its 5 subjects
 light-d65ed84e,tlsf,examples/syntcomp26/lowered/light-d65ed84e.tlsf,syntcomp26v2,Light_d65ed84e.tlsf,tsl_smart_home_jarvis/light,realizable,realizable,0.04,2,,,,,,,seeded-base,
 lights-06e9cad4,tlsf,examples/syntcomp26/lowered/lights-06e9cad4.tlsf,syntcomp26v2,Lights_06e9cad4.tlsf,tsl_smart_home_jarvis/light,realizable,realizable,0.05,2,,,,,,,seeded-base,
 lights-2c5b09da,tlsf,examples/syntcomp26/lowered/lights-2c5b09da.tlsf,syntcomp26v2,Lights_2c5b09da.tlsf,tsl_smart_home_jarvis/light,realizable,realizable,0.02,2,,,,,,,seeded-base,
@@ -1151,9 +1151,9 @@ narylatch-pb-32-pe,tlsf,,syntcomp26v2,narylatch_pb_32_pe_.tlsf,nary_latch,unknow
 narylatch-pb-64-pe,tlsf,,syntcomp26v2,narylatch_pb_64_pe_.tlsf,nary_latch,unknown,realizable,0.06,1,,,,,,,excluded,tagged unknown
 narylatch-pb-8-pe,tlsf,examples/syntcomp26/lowered/narylatch-pb-8-pe.tlsf,syntcomp26v2,narylatch_pb_8_pe_.tlsf,nary_latch,realizable,realizable,0.02,1,,,,,,,excluded,fewer than 2 live guarantee conjuncts
 onecounter,tlsf,examples/syntcomp26/lowered/onecounter.tlsf,syntcomp26v2,OneCounter.tlsf,tsl_paper/onecounter,realizable,realizable,0.03,2,,,,,,yes,seeded-base,
-onecountergui,tlsf,examples/syntcomp-unreal/onecountergui/spec.tlsf,syntcomp26v2,OneCounterGui.tlsf,tsl_paper/onecounter,unrealizable,,,2,20.42,455.89,,,,,subject,
-onecounterguia1,tlsf,examples/syntcomp-unreal/onecounterguia1/spec.tlsf,syntcomp26v2,OneCounterGuiA1.tlsf,tsl_paper/onecounter,unrealizable,,,2,48.27,538.61,,,,,subject,
-onecounterguia2,tlsf,examples/syntcomp-unreal/onecounterguia2/spec.tlsf,syntcomp26v2,OneCounterGuiA2.tlsf,tsl_paper/onecounter,unrealizable,,,2,92.21,842.20,,,,,subject,
+onecountergui,tlsf,examples/syntcomp-unreal/onecountergui/spec.tlsf,syntcomp26v2,OneCounterGui.tlsf,tsl_paper/onecounter,unrealizable,,,2,20.42,455.89,,,,,excluded,tsl_paper/onecounter has its 5 subjects
+onecounterguia1,tlsf,examples/syntcomp-unreal/onecounterguia1/spec.tlsf,syntcomp26v2,OneCounterGuiA1.tlsf,tsl_paper/onecounter,unrealizable,,,2,48.27,538.61,,,,,excluded,tsl_paper/onecounter has its 5 subjects
+onecounterguia2,tlsf,examples/syntcomp-unreal/onecounterguia2/spec.tlsf,syntcomp26v2,OneCounterGuiA2.tlsf,tsl_paper/onecounter,unrealizable,,,2,92.21,842.20,,,,,excluded,tsl_paper/onecounter has its 5 subjects
 onecounterguia3,tlsf,examples/syntcomp-unreal/onecounterguia3/spec.tlsf,syntcomp26v2,OneCounterGuiA3.tlsf,tsl_paper/onecounter,unrealizable,,,2,309.57,742.71,,,,,subject,
 onecounterguia4,tlsf,examples/syntcomp-unreal/onecounterguia4/spec.tlsf,syntcomp26v2,OneCounterGuiA4.tlsf,tsl_paper/onecounter,unrealizable,,,2,324.20,1190.42,,,,,subject,
 onecounterguia5,tlsf,examples/syntcomp-unreal/onecounterguia5/spec.tlsf,syntcomp26v2,OneCounterGuiA5.tlsf,tsl_paper/onecounter,unrealizable,,,2,558.64,1282.23,,,,,subject,
@@ -1161,7 +1161,7 @@ onecounterguia6,tlsf,examples/syntcomp-unreal/onecounterguia6/spec.tlsf,syntcomp
 onecounterguia7,tlsf,examples/syntcomp-unreal/onecounterguia7/spec.tlsf,syntcomp26v2,OneCounterGuiA7.tlsf,tsl_paper/onecounter,unrealizable,,,2,2277.36,7201.48,,,,,excluded,over the cap
 onecounterguia8,tlsf,examples/syntcomp-unreal/onecounterguia8/spec.tlsf,syntcomp26v2,OneCounterGuiA8.tlsf,tsl_paper/onecounter,unrealizable,,,2,5161.55,7201.64,,,,,excluded,over the cap
 onecounterinrange,tlsf,examples/syntcomp-unreal/onecounterinrange/spec.tlsf,syntcomp26v2,OneCounterInRange.tlsf,tsl_paper/onecounter,unrealizable,,,2,3.62,21.37,,,,,subject,
-onecounterinrangea1,tlsf,examples/syntcomp-unreal/onecounterinrangea1/spec.tlsf,syntcomp26v2,OneCounterInRangeA1.tlsf,tsl_paper/onecounter,unrealizable,,,2,5.15,45.03,,,,,subject,
+onecounterinrangea1,tlsf,examples/syntcomp-unreal/onecounterinrangea1/spec.tlsf,syntcomp26v2,OneCounterInRangeA1.tlsf,tsl_paper/onecounter,unrealizable,,,2,5.15,45.03,,,,,excluded,tsl_paper/onecounter has its 5 subjects
 onecounterinrangea2,tlsf,examples/syntcomp-unreal/onecounterinrangea2/spec.tlsf,syntcomp26v2,OneCounterInRangeA2.tlsf,tsl_paper/onecounter,unrealizable,,,2,5.73,59.31,,,,,subject,
 onecounterinrangea3,tlsf,examples/syntcomp26/lowered/onecounterinrangea3.tlsf,syntcomp26v2,OneCounterInRangeA3.tlsf,tsl_paper/onecounter,realizable,realizable,0.01,2,,,,,,yes,seeded-base,
 ordered-visits-choice-real,tlsf,,syntcomp26v2,ordered-visits-choice-real.tlsf,sweap,,realizable,0.04,3,,,,,,,excluded,untagged
@@ -1675,12 +1675,12 @@ twocountersdisbuta8,tlsf,examples/syntcomp-unreal/twocountersdisbuta8/spec.tlsf,
 twocountersdisbuta9,tlsf,examples/syntcomp-unreal/twocountersdisbuta9/spec.tlsf,syntcomp26v2,TwoCountersDisButA9.tlsf,tsl_paper/twocounters,unrealizable,,,2,6439.32,7201.64,,,,,excluded,over the cap
 twocountersdisbutac,tlsf,examples/syntcomp-unreal/twocountersdisbutac/spec.tlsf,syntcomp26v2,TwoCountersDisButAC.tlsf,tsl_paper/twocounters,unrealizable,,,2,7201.22,7201.35,,,,,excluded,over the cap
 twocountersgui,tlsf,examples/syntcomp-unreal/twocountersgui/spec.tlsf,syntcomp26v2,TwoCountersGui.tlsf,tsl_paper/twocounters,unrealizable,,,2,82.30,2128.92,,,,,subject,
-twocountersinrange,tlsf,examples/syntcomp-unreal/twocountersinrange/spec.tlsf,syntcomp26v2,TwoCountersInRange.tlsf,tsl_paper/twocounters,unrealizable,,,2,15.70,296.89,,,,,subject,
-twocountersinrangea1,tlsf,examples/syntcomp-unreal/twocountersinrangea1/spec.tlsf,syntcomp26v2,TwoCountersInRangeA1.tlsf,tsl_paper/twocounters,unrealizable,,,2,21.83,572.32,,,,,subject,
+twocountersinrange,tlsf,examples/syntcomp-unreal/twocountersinrange/spec.tlsf,syntcomp26v2,TwoCountersInRange.tlsf,tsl_paper/twocounters,unrealizable,,,2,15.70,296.89,,,,,excluded,tsl_paper/twocounters has its 5 subjects
+twocountersinrangea1,tlsf,examples/syntcomp-unreal/twocountersinrangea1/spec.tlsf,syntcomp26v2,TwoCountersInRangeA1.tlsf,tsl_paper/twocounters,unrealizable,,,2,21.83,572.32,,,,,excluded,tsl_paper/twocounters has its 5 subjects
 twocountersinrangea2,tlsf,examples/syntcomp-unreal/twocountersinrangea2/spec.tlsf,syntcomp26v2,TwoCountersInRangeA2.tlsf,tsl_paper/twocounters,unrealizable,,,2,20.87,382.55,,,,,subject,
 twocountersinrangea3,tlsf,examples/syntcomp-unreal/twocountersinrangea3/spec.tlsf,syntcomp26v2,TwoCountersInRangeA3.tlsf,tsl_paper/twocounters,unrealizable,,,2,55.32,1398.14,,,,,subject,
-twocountersinrangea4,tlsf,examples/syntcomp-unreal/twocountersinrangea4/spec.tlsf,syntcomp26v2,TwoCountersInRangeA4.tlsf,tsl_paper/twocounters,unrealizable,,,2,104.28,1412.96,,,,,subject,
-twocountersinrangea5,tlsf,examples/syntcomp-unreal/twocountersinrangea5/spec.tlsf,syntcomp26v2,TwoCountersInRangeA5.tlsf,tsl_paper/twocounters,unrealizable,,,2,430.78,5258.68,,,,,subject,
+twocountersinrangea4,tlsf,examples/syntcomp-unreal/twocountersinrangea4/spec.tlsf,syntcomp26v2,TwoCountersInRangeA4.tlsf,tsl_paper/twocounters,unrealizable,,,2,104.28,1412.96,,,,,excluded,tsl_paper/twocounters has its 5 subjects
+twocountersinrangea5,tlsf,examples/syntcomp-unreal/twocountersinrangea5/spec.tlsf,syntcomp26v2,TwoCountersInRangeA5.tlsf,tsl_paper/twocounters,unrealizable,,,2,430.78,5258.68,,,,,excluded,tsl_paper/twocounters has its 5 subjects
 twocountersinrangem0,tlsf,examples/syntcomp-unreal/twocountersinrangem0/spec.tlsf,syntcomp26v2,TwoCountersInRangeM0.tlsf,tsl_paper/twocounters,unrealizable,,,2,566.61,7200.68,,,,,excluded,over the cap
 twocountersrefined,tlsf,examples/syntcomp-unreal/twocountersrefined/spec.tlsf,syntcomp26v2,TwoCountersRefined.tlsf,tsl_paper/twocounters,unrealizable,,,2,9.09,185.66,,,,,subject,
 twocountersrefinedrefined,tlsf,examples/syntcomp26/lowered/twocountersrefinedrefined.tlsf,syntcomp26v2,TwoCountersRefinedRefined.tlsf,tsl_paper/twocounters,realizable,realizable,0.01,2,,,,,,yes,seeded-base,
