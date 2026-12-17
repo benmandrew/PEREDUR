@@ -43,10 +43,10 @@ Roles (EVALUATION.md, "Roles"):
 
 - `subject`: an unrealisable entry with at least two weakenable guarantee
   slots whose `base` and `full` runs at seed 0 both finish under the 7,200 s
-  cap. Until the probe has timed an entry it is a `candidate`. On TLSF the
-  AuRUS entries are subjects whatever the probe says.
-- `reach`: an unrealisable entry that is not a subject or a candidate. The
-  reach corpus is every unrealisable entry: subjects, candidates and reach.
+  cap. Until the probe has timed an entry it is a `candidate`. An
+  unrealisable entry with fewer than two slots, or one the probe times at the
+  cap or over, is excluded. On TLSF the AuRUS entries are subjects whatever
+  the probe says.
 - `seeded-base`: a realisable entry that `realize` decides within 10 s, with
   2 to 20 live guarantee-side conjuncts; a checked translation of one is a
   seeded base in its own language when it too has 2 to 20 guarantees that are
@@ -61,7 +61,7 @@ Roles (EVALUATION.md, "Roles"):
   (`<family>-pb-<n>-...-pe`) are subjects in a language: its AuRUS subjects
   first, then the smallest instances the probe passes. Every larger
   instance, and every instance larger than one the probe finds over the
-  cap, is reach without a probe. A candidate past the smallest ones that
+  cap, is excluded without a probe. A candidate past the smallest ones that
   could still fill its family waits, with the reason
   "waits for its family's smaller instances", and the probe leaves it out.
 - `excluded`, with the reason in `reason`. A TLSF, FRETISH or PSP file that
@@ -95,8 +95,7 @@ FIELDS = [
 ]
 LANGUAGE_OF = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp",
                ".spectra": "spectra"}
-ROLES = ("subject", "candidate", "reach", "seeded-base", "seeded-mutant",
-         "excluded")
+ROLES = ("subject", "candidate", "seeded-base", "seeded-mutant", "excluded")
 
 SUBJECT_CAP_S = 7200
 BASE_REALISE_S = 10
@@ -105,6 +104,12 @@ CHECKED = {"equivalent", "equivalent-after-lift", "equivalent-by-parts"}
 
 RULE1 = "written for this project (rule 1)"
 UNLISTED = "not in a listed source"
+FEW_SLOTS = "fewer than 2 guarantee slots"
+OVER_CAP = "over the cap"
+# The reasons that exclude an unrealisable entry by its slots or its probe
+# times. Such an entry still holds back the larger instances of its family,
+# and gives way to a file with no output or to a duplicate, as a live one does.
+UNFIT = (FEW_SLOTS, OVER_CAP)
 
 # --- SYNTCOMP clusters ------------------------------------------------------
 
@@ -390,15 +395,15 @@ def cap_families(rows):
     """At most FAMILY_SUBJECTS subjects per parameterised family and
     language. An AuRUS subject keeps its role and counts first; the others
     are taken in order of their parameters, smallest first, and every
-    instance after the last one taken is reach, whatever the probe says or
-    has yet to say. A larger instance is taken to be no quicker than a
+    instance after the last one taken is excluded, whatever the probe says
+    or has yet to say. A larger instance is taken to be no quicker than a
     smaller one, so every instance after one the probe finds over the cap is
-    reach too. So the probe need not time the larger instances of a family
+    excluded too. So the probe need not time the larger instances of a family
     whose smaller ones already fill it or already fail."""
     groups = defaultdict(list)
     for r in rows:
         f = family_of(r["id"])
-        if f and r["role"] in ("subject", "candidate", "reach"):
+        if f and in_play(r):
             groups[(r["language"], f[0])].append((f[1], r))
     for (_, family), members in groups.items():
         members.sort(key=lambda m: m[0])
@@ -411,12 +416,12 @@ def cap_families(rows):
                 continue
             if over is not None:
                 if r["role"] in ("subject", "candidate"):
-                    r["role"] = "reach"
+                    r["role"] = "excluded"
                     r["reason"] = f"over the cap, as {over} is"
                 continue
             if taken >= FAMILY_SUBJECTS:
                 if r["role"] in ("subject", "candidate"):
-                    r["role"] = "reach"
+                    r["role"] = "excluded"
                     r["reason"] = (f"{family} has its {FAMILY_SUBJECTS} "
                                    "subjects")
             elif r["role"] == "subject":
@@ -433,6 +438,12 @@ def cap_families(rows):
                 continue
             elif over_cap(r):
                 over = r["id"]
+
+
+def in_play(r):
+    """Whether a row still takes part in the duplicate and family rules: it
+    has a role, or only its slots or probe times exclude it."""
+    return r["role"] != "excluded" or r["reason"] in UNFIT
 
 
 def over_cap(r):
@@ -714,12 +725,12 @@ def unrealisable_role(r):
     slots = number(r["guarantee_slots"])
     base, full = number(r["base_seconds"]), number(r["full_seconds"])
     if slots is not None and slots < 2:
-        return "reach", ""
+        return "excluded", FEW_SLOTS
     if base is None or full is None or slots is None:
         return "candidate", ""
     if base < SUBJECT_CAP_S and full < SUBJECT_CAP_S:
         return "subject", ""
-    return "reach", ""
+    return "excluded", OVER_CAP
 
 
 def base_role(r, conjuncts):
@@ -824,14 +835,14 @@ def assign_roles(rows):
     # An entry whose file declares no output has no repair, whatever its
     # other sources say.
     for r in rows:
-        if r["role"] != "excluded" and r.get("_outputs") is False:
+        if in_play(r) and r.get("_outputs") is False:
             r["role"], r["reason"] = "excluded", NO_OUTPUTS
 
     # One primary row per (id, language): an AuRUS file over a copy.
     # (The family cap runs after this, on the primary rows.)
     groups = defaultdict(list)
     for r in rows:
-        if r["role"] != "excluded":
+        if in_play(r):
             groups[(r["id"], r["language"])].append(r)
     for live in groups.values():
         if len(live) < 2:
@@ -841,7 +852,7 @@ def assign_roles(rows):
             if r is not keep:
                 r["role"], r["reason"] = "excluded", f"same id as {keep['path']}"
 
-    cap_families([r for r in rows if r["role"] != "excluded"])
+    cap_families([r for r in rows if in_play(r)])
 
 
 def build(root):

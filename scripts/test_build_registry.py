@@ -128,8 +128,8 @@ def test_syntcomp_roles():
     rows = built()
     un_a = get(rows, "tlsf", "examples/syntcomp-unreal/un-a/spec.tlsf")
     assert (un_a["role"], un_a["cluster"]) == ("candidate", "fam")
-    assert get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")[
-        "role"] == "reach"
+    un_b = get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")
+    assert (un_b["role"], un_b["reason"]) == ("excluded", B.FEW_SLOTS)
     base = get(rows, "tlsf", "examples/syntcomp26/lowered/base-a.tlsf")
     assert base["role"] == "seeded-base" and base["translate"] == "yes"
     for path, reason in (("base-b", "fewer than 2"), ("slow", "more than 10"),
@@ -365,8 +365,9 @@ def test_probe_settles_candidates():
     rows = built(probe)
     assert get(rows, "tlsf", "examples/syntcomp-unreal/un-a/spec.tlsf")[
         "role"] == "subject"
-    assert get(rows, "fretish", "examples/syntcomp-unreal-fret/un-a/"
-               "spec.json")["role"] == "reach"
+    over = get(rows, "fretish", "examples/syntcomp-unreal-fret/un-a/"
+               "spec.json")
+    assert (over["role"], over["reason"]) == ("excluded", B.OVER_CAP)
     r = get(rows, "fretish", "examples/fsm-lmcps/spec.json")
     assert r["role"] == "excluded" and "contradicts" in r["reason"]
 
@@ -391,7 +392,7 @@ def test_no_outputs_is_excluded():
         r = get(rows, lang, path)
         assert (r["role"], r["reason"]) == ("excluded", B.NO_OUTPUTS), r
     assert get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")[
-        "role"] == "reach"
+        "reason"] == B.FEW_SLOTS
     assert get(rows, "tlsf", "examples/syntcomp26/lowered/base-a.tlsf")[
         "role"] == "seeded-base"
     assert B.has_outputs(Path("/nonexistent.tlsf")) is None
@@ -400,7 +401,7 @@ def test_no_outputs_is_excluded():
 def test_family_cap():
     """Two subjects per family and language, smallest first, an AuRUS
     subject counted first; instances after the cap, or after one over the
-    cap, are reach unprobed; an unprobed candidate holds the larger ones."""
+    cap, are excluded unprobed; an unprobed candidate holds the larger ones."""
     def fam(rid, aurus=False, base="", full="", role="candidate"):
         return {"id": rid, "language": "tlsf", "role": role, "reason": "",
                 "_aurus": aurus, "base_seconds": base, "full_seconds": full}
@@ -412,10 +413,10 @@ def test_family_cap():
             fam("other-1")]
     B.cap_families(rows)
     roles = {r["id"]: (r["role"], r["reason"]) for r in rows}
-    # The AuRUS subject fills one place, 2-2 the other; the rest is reach.
+    # The AuRUS subject fills one place, 2-2 the other; the rest is excluded.
     assert roles[f(12)] == ("subject", "")
     assert roles[f(2)] == ("subject", "")
-    assert roles[f(3)][0] == roles[f(4)][0] == roles[f(10)][0] == "reach"
+    assert roles[f(3)][0] == roles[f(4)][0] == roles[f(10)][0] == "excluded"
     assert "has its 2 subjects" in roles[f(4)][1]
     assert roles["other-1"] == ("candidate", "")
     # An unprobed instance holds the larger ones; one over the cap ends it.
@@ -428,10 +429,11 @@ def test_family_cap():
     rows = [fam(g(2)), fam(g(3)), fam(g(4))]
     B.cap_families(rows)
     assert [r["reason"] for r in rows] == ["", "", B.WAITS]
-    rows = [fam(g(2), base="1", full="7300", role="reach"), fam(g(3)),
+    rows = [fam(g(2), base="1", full="7300", role="excluded"), fam(g(3)),
             fam(g(4), base="1", full="1", role="subject")]
+    rows[0]["reason"] = B.OVER_CAP
     B.cap_families(rows)
-    assert [r["role"] for r in rows] == ["reach", "reach", "reach"]
+    assert [r["role"] for r in rows] == ["excluded"] * 3
     assert rows[1]["reason"] == f"over the cap, as {g(2)} is"
     assert B.family_of(f(12)) == ("arb-unreal1", (2, 12))
     assert B.family_of("ltl2dba-r-3") is None
