@@ -69,7 +69,7 @@ def tree(root):
             write(root / (p if p.startswith("examples/")
                           else "examples/syntcomp26/" + p), "spec\n")
     # The AuRUS copy of lilydemo02, a FRET case study, a project spec, and a
-    # directory no table names.
+    # directory no table names. The AuRUS corpus is not a source.
     write(ex / "lily02" / "spec.tlsf", "spec\n")
     write(ex / "fsm-lmcps" / "spec.json", "{}\n")
     write(ex / "fsm" / "spec.json", "{}\n")
@@ -148,13 +148,14 @@ def test_tsl_cluster_is_the_device():
         "tsl_paper/twocounters"
 
 
-def test_aurus_copy_wins_and_shares_the_id():
+def test_aurus_corpus_is_not_a_source():
     rows = built()
     aurus = get(rows, "tlsf", "examples/lily02/spec.tlsf")
-    copy = get(rows, "tlsf", "examples/syntcomp-unreal/lilydemo02/spec.tlsf")
-    assert aurus["id"] == copy["id"] == "lilydemo02"
-    assert aurus["role"] == "subject" and aurus["cluster"] == "lily"
-    assert copy["role"] == "excluded" and "lily02" in copy["reason"]
+    sc = get(rows, "tlsf", "examples/syntcomp-unreal/lilydemo02/spec.tlsf")
+    assert aurus["id"] == "lily02" and aurus["role"] == "excluded"
+    assert aurus["reason"] == f"{B.UNLISTED} (AuRUS corpus)"
+    assert (sc["id"], sc["role"], sc["cluster"]) == ("lilydemo02",
+                                                     "candidate", "lily")
 
 
 def test_example_tables():
@@ -170,8 +171,7 @@ def test_example_tables():
                                               "candidate")
     assert held["source_file"].startswith("SYNTECH15/unrealizable/")
     aurus = get(rows, "tlsf", "examples/humanoid-458/spec.tlsf")
-    assert (aurus["source"], aurus["role"]) == ("aurus", "subject")
-    assert aurus["source_file"].startswith("SYNTECH15/unrealizable/")
+    assert (aurus["source"], aurus["role"]) == ("other", "excluded")
 
 
 def test_translations():
@@ -399,24 +399,22 @@ def test_no_outputs_is_excluded():
 
 
 def test_family_cap():
-    """Two subjects per family and language, smallest first, an AuRUS
-    subject counted first; instances after the cap, or after one over the
-    cap, are excluded unprobed; an unprobed candidate holds the larger ones."""
-    def fam(rid, aurus=False, base="", full="", role="candidate"):
+    """Two subjects per family and language, smallest first; instances
+    after the cap, or after one over the cap, are excluded unprobed; an unprobed candidate holds the larger ones."""
+    def fam(rid, base="", full="", role="candidate"):
         return {"id": rid, "language": "tlsf", "role": role, "reason": "",
-                "_aurus": aurus, "base_seconds": base, "full_seconds": full}
+                "base_seconds": base, "full_seconds": full}
     f = "arb-unreal1-pb-2-{}-pe".format
     rows = [fam(f(10), base="9", full="9", role="subject"),
             fam(f(2), base="1", full="1", role="subject"),
             fam(f(3), base="1", full="2", role="subject"),
-            fam(f(4)), fam(f(12), aurus=True, role="subject"),
+            fam(f(4)), fam(f(12), role="subject"),
             fam("other-1")]
     B.cap_families(rows)
     roles = {r["id"]: (r["role"], r["reason"]) for r in rows}
-    # The AuRUS subject fills one place, 2-2 the other; the rest is excluded.
-    assert roles[f(12)] == ("subject", "")
-    assert roles[f(2)] == ("subject", "")
-    assert roles[f(3)][0] == roles[f(4)][0] == roles[f(10)][0] == "excluded"
+    # 2-2 and 2-3 fill the family; the rest is excluded.
+    assert roles[f(2)] == roles[f(3)] == ("subject", "")
+    assert all(roles[f(n)][0] == "excluded" for n in (4, 10, 12))
     assert "has its 2 subjects" in roles[f(4)][1]
     assert roles["other-1"] == ("candidate", "")
     # An unprobed instance holds the larger ones; one over the cap ends it.
