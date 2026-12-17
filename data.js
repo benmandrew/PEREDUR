@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797430200172,
+  "lastUpdate": 1797500335326,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8308,6 +8308,100 @@ window.BENCHMARK_DATA = {
             "value": 1697.053422664642,
             "unit": "ns/iter",
             "extra": "iterations: 414487\ncpu: 1696.6018017452925 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "45c7c4a9fa45b5fb17b740ca5e4908596be04066",
+          "message": "feat(genetic): end a run by its deadline under deadline_mode = \"finish\" (#391)\n\n* feat(genetic): end a run by its deadline under deadline_mode = \"finish\"\n\nUnder the default \"generation\" mode, max_wall_s stops the search at the\nnext generation boundary and nothing after it is bounded, so runs\noverrun their deadline by the generation in flight and the end of the\nrun (implication backlog, climb).\n\n\"finish\" makes max_wall_s the time by which the run has written its\noutput. At max_wall_s - end_reserve_s a RunDeadline thread sets a run\ncancel flag that reaches every exec the search makes (pool tasks and the\nunrolled counter thread included); the unfinished generation is\ndiscarded and the run keeps the last completed one. Near max_wall_s,\npending implication checks read as not implied and climb steps as\nrefused, so every written repair has passed the output gate and only\nmaximality can be incomplete. run.json (schema 98) reports a deadline\nblock. Runs that end before the stop time are unchanged.\n\n* docs(algorithm): record the measured overrun under both deadline modes\n\n* fix(fitness): let the run deadline stop in-process trace counting\n\nCounting the guards of a large automaton in process can run for minutes\nwithout an exec, so the run cancel flag did not stop it and a generation\nran up to 140 s past the stop time. throw_if_run_cancelled polls the run\nflag alone, never an ExecCancelScope's own, so runs that do not reach\nthe stop time are unchanged.\n\n* docs(algorithm): measure the deadline again with in-process counting cancelled",
+          "timestamp": "2026-12-17T06:39:51Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/45c7c4a9fa45b5fb17b740ca5e4908596be04066"
+        },
+        "date": 1797500333227,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 7.196132569372437,
+            "unit": "ns/iter",
+            "extra": "iterations: 92947291\ncpu: 7.193877882896017 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 156.39545311666075,
+            "unit": "ns/iter",
+            "extra": "iterations: 4476121\ncpu: 156.3453664456345 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 110.86445590999097,
+            "unit": "ns/iter",
+            "extra": "iterations: 6273870\ncpu: 110.83830745616346 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 78.58902684460669,
+            "unit": "ns/iter",
+            "extra": "iterations: 8809590\ncpu: 78.58588617631467 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 538.2982467082587,
+            "unit": "ns/iter",
+            "extra": "iterations: 1298757\ncpu: 538.1892848315737 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 2221.364978407873,
+            "unit": "ns/iter",
+            "extra": "iterations: 319797\ncpu: 2220.928485883234 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 2356.098866420155,
+            "unit": "ns/iter",
+            "extra": "iterations: 295965\ncpu: 2355.681246093288 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 76.48555567248643,
+            "unit": "ns/iter",
+            "extra": "iterations: 9160828\ncpu: 76.47736700219679 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 120.62616391718352,
+            "unit": "ns/iter",
+            "extra": "iterations: 5813021\ncpu: 120.61567591102808 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 207.41458047175945,
+            "unit": "ns/iter",
+            "extra": "iterations: 3438517\ncpu: 207.4066142467816 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 464.3220800093699,
+            "unit": "ns/iter",
+            "extra": "iterations: 1504474\ncpu: 464.2842335593706 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 2095.399807962542,
+            "unit": "ns/iter",
+            "extra": "iterations: 335351\ncpu: 2095.1355326210455 ns\nthreads: 1"
           }
         ]
       }
