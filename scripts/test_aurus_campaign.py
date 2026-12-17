@@ -36,6 +36,7 @@ STUB = """#!/bin/sh
 for a in "$@"; do last="$a"; case "$a" in -out=*) out="${a#-out=}";; esac; done
 echo "$@" >> "$(dirname "$0")/calls.txt"
 if grep -q FAIL "$last"; then exit 1; fi
+if grep -q SOLVERR "$last"; then echo 'ERR: lib/new_strix/strix: 2: Syntax error: "(" unexpected'; fi
 n=$(sed -n 's/.*SOLUTIONS \\([0-9]*\\).*/\\1/p' "$last" | head -1)
 mkdir -p "$out"
 printf 'Settings{stub}\\nNum. of Solutions: %s\\nTime: 3\\n' "${n:-0}" > "$out/out.txt"
@@ -53,6 +54,10 @@ try:
     stub.write_text(STUB)
     stub.chmod(0o755)
     (aurus / "COMMIT.txt").write_text("e1cfadf output-on-timeout\n")
+    strix = aurus / A.STRIX
+    strix.parent.mkdir(parents=True)
+    strix.write_text("#!/bin/sh\necho strix\n")
+    strix.chmod(0o755)
 
     # A corpus in the seeded layout, with aurus_rewrite.py's verdicts.
     corpus = work / "corpus"
@@ -104,6 +109,16 @@ try:
     check((code, "reports commit e1cfadf" in text), (2, True),
           f"a checkout reporting another commit is refused: {text}")
     check_true(not out.exists(), "and nothing is written before it starts")
+
+    strix.write_bytes(b"\xcf\xfa\xed\xfe\x07\x00\x00\x01")
+    code, text = run("--aurus-root", str(aurus))
+    check((code, "Strix does not run on this host" in text), (2, True),
+          f"a Strix that cannot run here (a Mach-O file) is refused: {text}")
+    strix.write_text("#!/bin/sh\nexit 3\n")
+    code, text = run("--aurus-root", str(aurus))
+    check((code, "--help exits 3" in text), (2, True),
+          f"a Strix whose --help fails is refused: {text}")
+    strix.write_text("#!/bin/sh\necho strix\n")
 
     code, text = run("--dry-run", env_root=str(aurus))
     check((code, "10 to run" in text, out.exists()), (0, True, False),
@@ -173,6 +188,19 @@ try:
     code, text = run("--aurus-root", str(aurus))
     check((code, "aurus.tlsf is missing" in text), (2, True),
           f"an exact verdict without its aurus.tlsf is refused: {text}")
+
+    bad = work / "solverr"
+    bad.mkdir()
+    (bad / "spec.tlsf").write_text(SPEC.format(n=2) + "SOLVERR\n")
+    (work / "solverr.txt").write_text(f"{bad}/spec.tlsf\n")
+    code, text = run("--aurus-root", str(aurus), "--subjects",
+                     str(work / "solverr.txt"), "--out", str(work / "out2"))
+    with (work / "out2" / A.RESULTS_CSV).open(newline="") as handle:
+        got = [r["outcome"] for r in csv.DictReader(handle)]
+    check((code, got, "solver fail to run" in text),
+          (1, ["solver-error", "solver-error"], True),
+          f"a run whose log shows a solver failing is solver-error, even with "
+          f"solutions, and fails the phase: {text}")
 finally:
     if saved_env is not None:
         os.environ[A.ROOT_ENV] = saved_env
