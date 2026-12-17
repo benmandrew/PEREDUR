@@ -107,6 +107,7 @@ Six paths are compiled in, and each takes an environment variable that wins over
 | `PEREDUR_SYMGAME_PATH` | the `symgame` binary, read only when `runtime.realizability_backend` is `symbolic`, `shadow` or `escalate` |
 | `PEREDUR_GANAK_PATH` | the `ganak` binary |
 | `PEREDUR_BLACK_PATH` | the `black` binary |
+| `PEREDUR_BLACK_SERVER_PATH` | the `black-server` binary, read only when `runtime.black_server` is on, its default (Linux builds with libblack's headers only) |
 | `PEREDUR_FORMALISER_SCRIPT` | the vendored FRET formaliser script |
 
 Each is read once, on first use. An unset or empty variable falls back to the compiled-in default, since a shell or container runtime that carries an unset variable around exports it as empty.

@@ -29,6 +29,11 @@ RULES = [
         "start_solvers / start_offline_solvers (src/driver_support.hpp)",
     ),
     (
+        "configure_black_server(",
+        {"src/config_io.cpp", "src/runner/black.cpp"},
+        "start_solvers / start_offline_solvers (src/driver_support.hpp)",
+    ),
+    (
         "set_thread_pool_size(",
         {"src/thread_pool.cpp", "src/driver_support.cpp"},
         "start_solvers / start_offline_solvers (src/driver_support.hpp)",
