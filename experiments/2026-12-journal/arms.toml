@@ -59,6 +59,11 @@ sweep = "J"
 # measure. min_guarantees = 0 turns it off whatever the screen
 # (src/runner/spot.cpp).
 "runtime.controller_reuse_min_guarantees" = 0
+# Trace counting picks its engine by formula shape: ltlf2dfa, or the CNF
+# unrolling counted by ganak at an X depth of 12 or more ("Trace counter" in
+# docs/dev/performance.md). The counts are the same; on the probe's TLSF runs
+# ltlf2dfa's 60 s timeouts were most of the semantic objective's cost.
+"runtime.trace_counter" = "shape"
 # Mechanisms the evaluation does not use, stated off.
 "mutation.direction_gated" = false
 "mutation.bisect_steps" = false
