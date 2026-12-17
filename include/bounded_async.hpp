@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "profile.hpp"
+#include "runner/process.hpp"
 #include "thread_pool.hpp"
 
 namespace bounded_async_detail {
@@ -174,7 +175,11 @@ void run_bounded_async(std::size_t n_items, std::size_t max_in_flight,
 
     // Whatever CpuCharge the caller holds, each task charges too.
     std::atomic<std::uint64_t>* const cpu_sink = CpuCharge::current();
-    auto launch = [&queue, &make_task, priority, cpu_sink](std::size_t idx) {
+    // Each task is cancelled with the thread that waits on it (see
+    // RunCancelScope): null, and so a no-op, outside any run scope.
+    const std::atomic<bool>* const run_cancel = RunCancelScope::current();
+    auto launch = [&queue, &make_task, priority, cpu_sink,
+                   run_cancel](std::size_t idx) {
         // Built before the counter moves, and the submit guarded after it.
         // Only a task that is actually queued will ever push a result, so a
         // throw from either step with the counter already raised would leave
@@ -187,13 +192,15 @@ void run_bounded_async(std::size_t n_items, std::size_t max_in_flight,
         }
         try {
             global_thread_pool().submit(
-                [queue, task = std::move(task), idx, cpu_sink]() mutable {
+                [queue, task = std::move(task), idx, cpu_sink,
+                 run_cancel]() mutable {
                     typename Queue::Entry entry;
                     entry.m_index = idx;
                     {
                         // Ended before the push, so the region never
                         // returns ahead of a task's charge.
                         const CpuCharge charge(cpu_sink);
+                        const RunCancelScope inherit(run_cancel);
                         try {
                             if constexpr (is_void) {
                                 task();

@@ -42,6 +42,7 @@
 #include "filter/antichain.hpp"
 #include "filter/implication.hpp"
 #include "fingerprint/lasso.hpp"
+#include "genetic/deadline.hpp"
 #include "runner/black.hpp"
 #include "solver_calls.hpp"
 #include "thread_pool.hpp"
@@ -294,15 +295,28 @@ class StreamingMaximalFilter {
         // over, so a member's old fingerprint lacks the batch's. The models
         // and each formula's bit on each word are memoised, so a member costs
         // black one call in all and is evaluated only on the new words.
+        // Past the run's end time no check asks the solver, so neither do
+        // the fingerprints that would spare one.
         std::vector<fingerprint::PackedFingerprint> prints;
-        if (m_rules.fingerprints) {
+        if (m_rules.fingerprints && !RunDeadline::past_end()) {
             prints = m_rules.fingerprints(specs);
         }
 
         const std::vector<std::uint8_t> subsumed = antichain::merge_subsumed(
             specs, keys, prints, n_settled,
             [this](const Spec& lhs, const Spec& rhs) {
-                return !abandoned() && m_rules.implies(lhs, rhs, m_checker);
+                if (abandoned()) {
+                    return false;
+                }
+                // Past the run's end time a check reads as not implied, as a
+                // timed-out one does: the output keeps a repair it could not
+                // prove subsumed rather than wait for the solver.
+                if (RunDeadline::past_end()) {
+                    DeadlineStats::unchecked_implications.fetch_add(
+                        1, std::memory_order_relaxed);
+                    return false;
+                }
+                return m_rules.implies(lhs, rhs, m_checker);
             },
             TaskPriority::Background, {});
 

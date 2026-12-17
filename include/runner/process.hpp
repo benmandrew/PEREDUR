@@ -61,6 +61,9 @@ class ExecCancelScope {
         const std::atomic<bool>* m_now = nullptr;
         const std::atomic<bool>* m_after_grace = nullptr;
         std::int64_t m_grace_ms = 0;
+        /// The RunCancelScope flag in force, which a nested ExecCancelScope
+        /// keeps: cancelling the run cancels every exec under it.
+        const std::atomic<bool>* m_run = nullptr;
     };
 
     explicit ExecCancelScope(
@@ -75,6 +78,33 @@ class ExecCancelScope {
 
    private:
     Signal m_previous;
+};
+
+/// Installs `flag` as the calling thread's run cancellation for as long as the
+/// scope lives, restoring the previous one on exit. While the flag is set,
+/// every exec on this thread is cancelled as under ExecCancelScope, raising
+/// ExecCancelled, and an ExecCancelScope opened inside this scope keeps the
+/// flag beside its own.
+///
+/// Unlike ExecCancelScope, the flag follows work handed to the thread pool:
+/// run_bounded_async gives each task it launches the flag of the thread that
+/// launched it (see current()), so a whole parallel region is cancelled with
+/// the thread that waits on it. A null `flag` installs nothing, so a task
+/// launched outside any scope runs as before.
+class RunCancelScope {
+   public:
+    explicit RunCancelScope(const std::atomic<bool>* flag);
+    ~RunCancelScope();
+    RunCancelScope(const RunCancelScope&) = delete;
+    RunCancelScope& operator=(const RunCancelScope&) = delete;
+    RunCancelScope(RunCancelScope&&) = delete;
+    RunCancelScope& operator=(RunCancelScope&&) = delete;
+
+    /// The calling thread's run cancellation flag, or null with none.
+    [[nodiscard]] static const std::atomic<bool>* current();
+
+   private:
+    const std::atomic<bool>* m_previous;
 };
 
 /// How to resolve arguments[0] to a binary.

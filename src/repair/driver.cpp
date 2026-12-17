@@ -21,6 +21,7 @@
 #include "fitness/function.hpp"
 #include "genetic/accumulator.hpp"
 #include "genetic/climb.hpp"
+#include "genetic/deadline.hpp"
 #include "genetic/demotion.hpp"
 #include "genetic/filter_report.hpp"
 #include "genetic/generation.hpp"
@@ -142,6 +143,8 @@ int run_tlsf_repair(const Config& cfg, const std::string& input_path,
     // wall_s: a deadline the manifest's own clock disagrees with would put a
     // run over its cap and record it under.
     SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
+    // Under deadline_mode = "finish", from the same origin.
+    const RunDeadline deadline(cfg.genetic, std::chrono::steady_clock::now());
     const std::size_t effective_seed =
         begin_run(cfg, input_path, output_dir, seed, RepairInput::Tlsf);
     const termination::SearchScope search_scope(budget);
@@ -166,6 +169,10 @@ int run_tlsf_repair(const Config& cfg, const std::string& input_path,
 int run_fretish_repair(const Config& cfg, const std::string& input_path,
                        const std::string& output_dir,
                        const std::optional<std::size_t>& seed) {
+    // Under deadline_mode = "finish", measured from here rather than from the
+    // search budget's origin below: the run is what must end by max_wall_s,
+    // loading and scoring the seed population included.
+    const RunDeadline deadline(cfg.genetic, std::chrono::steady_clock::now());
     const std::size_t effective_seed =
         begin_run(cfg, input_path, output_dir, seed, RepairInput::Fretish);
     const RandomSource random_source =
@@ -281,6 +288,8 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
 int run_psp_repair(const Config& cfg, const std::string& input_path,
                    const std::string& output_dir,
                    const std::optional<std::size_t>& seed) {
+    // As on FRETISH.
+    const RunDeadline deadline(cfg.genetic, std::chrono::steady_clock::now());
     const std::size_t effective_seed =
         begin_run(cfg, input_path, output_dir, seed, RepairInput::Psp);
     const RandomSource random_source =

@@ -7,6 +7,7 @@
 // determinism_tests.cpp; what is pinned here is that an inactive budget in the
 // call chain does not move it.
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -18,10 +19,14 @@
 
 #include "config.hpp"
 #include "fixtures.hpp"
+#include "genetic/accumulator.hpp"
+#include "genetic/deadline.hpp"
 #include "genetic/generation.hpp"
+#include "genetic/generation_loop.hpp"
 #include "genetic/pipeline.hpp"
 #include "prop_formula.hpp"
 #include "requirement.hpp"
+#include "runner/process.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 
@@ -225,6 +230,88 @@ TEST(test_generations_counted_without_a_budget) {
            "termination: an unbudgeted run should still count its generations, "
            "counted " +
                std::to_string(budget.generations()));
+}
+
+// An inactive deadline starts nothing and sets nothing: every configuration
+// but deadline_mode = "finish" with a max_wall_s is the run it was before.
+TEST(test_generation_mode_deadline_is_inactive) {
+    Config cfg;
+    cfg.genetic.max_wall_s = 1;
+    const RunDeadline deadline(cfg.genetic, RunDeadline::Clock::now());
+    expect(!deadline.active() && RunDeadline::current() == nullptr &&
+               !RunDeadline::past_end(),
+           "termination: deadline_mode = \"generation\" should leave the run "
+           "deadline inactive");
+}
+
+// The reserve is the key where given and a twentieth of max_wall_s held
+// between 30 and 600 seconds otherwise, never more than half of max_wall_s.
+TEST(test_end_reserve_sizes) {
+    expect(RunDeadline::reserve_s(7000, 0) == 350 &&
+               RunDeadline::reserve_s(1800, 0) == 90 &&
+               RunDeadline::reserve_s(100, 0) == 30 &&
+               RunDeadline::reserve_s(40, 0) == 20 &&
+               RunDeadline::reserve_s(100'000, 0) == 600 &&
+               RunDeadline::reserve_s(7000, 120) == 120,
+           "termination: end_reserve_s should size the reserve as documented");
+    expect(RunDeadline::tail_s(350) == 35.0 && RunDeadline::tail_s(30) == 5.0 &&
+               RunDeadline::tail_s(4) == 2.0,
+           "termination: the tail should be a tenth of the reserve, between 5 "
+           "and 60 seconds and at most half");
+}
+
+// Under deadline_mode = "finish" the stop time cancels the search: a
+// generation blocked in an exec is killed and discarded, and the run keeps
+// the population of the last generation it completed, here the seed.
+TEST(test_finish_deadline_discards_the_generation_in_flight) {
+    Config cfg;
+    cfg.genetic.generations = 5;
+    cfg.genetic.population_size = 4;
+    cfg.genetic.max_wall_s = 2;
+    cfg.genetic.end_reserve_s = 1;
+    cfg.genetic.deadline_mode = DeadlineMode::Finish;
+    DeadlineStats::stopped_search = false;
+    DeadlineStats::discarded_generation = 0;
+    std::atomic<bool> block{false};
+    const AggregateWeightedFitnessFunction fns(
+        {{[&block](const Specification&) {
+              if (block.load()) {
+                  (void)execute_and_capture({"/bin/sh", "-c", "sleep 30"},
+                                            std::chrono::seconds{60});
+              }
+              return 0.5;
+          },
+          1.0, "blocking"}});
+    std::vector<ScoredSpecification> seed =
+        score_population(cfg.runtime, distinct_specs(), fns);
+    block.store(true);
+    const auto started = RunDeadline::Clock::now();
+    SearchBudget budget(cfg.genetic, started);
+    const RunDeadline deadline(cfg.genetic, started);
+    RepairAccumulator<Specification> accumulator;
+    const auto counter = std::make_shared<std::size_t>(0);
+    const SearchResult<Specification> result = run_generations(
+        cfg, seed, fns, {}, counting_source(5, counter), accumulator, budget,
+        static_cast<const Specification*>(nullptr));
+    const double took =
+        std::chrono::duration<double>(RunDeadline::Clock::now() - started)
+            .count();
+    expect(deadline.active() && deadline.stop_reached(),
+           "termination: the stop time should have passed");
+    expect(
+        took < 10.0,
+        "termination: the cancelled generation should unwind promptly, took " +
+            std::to_string(took) + "s");
+    expect(DeadlineStats::stopped_search &&
+               DeadlineStats::discarded_generation == 1 &&
+               budget.generations() == 0,
+           "termination: the first generation should be discarded uncounted");
+    expect(result.population.size() == seed.size() &&
+               result.population.front().specification ==
+                   seed.front().specification,
+           "termination: the run should keep the seed population");
+    expect(accumulator.specifications().empty(),
+           "termination: a discarded generation should accumulate nothing");
 }
 
 }  // namespace

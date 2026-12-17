@@ -76,6 +76,7 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    api/genetic/accumulator
    api/genetic/climb
    api/genetic/crossover
+   api/genetic/deadline
    api/genetic/demotion
    api/genetic/diversity
    api/genetic/formula_sites

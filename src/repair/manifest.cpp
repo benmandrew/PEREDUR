@@ -29,6 +29,7 @@
 #include "fitness/trace_counter.hpp"
 #include "genetic/accumulator.hpp"
 #include "genetic/climb.hpp"
+#include "genetic/deadline.hpp"
 #include "genetic/demotion.hpp"
 #include "genetic/diversity.hpp"
 #include "genetic/generation.hpp"
@@ -60,7 +61,45 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 97;
+constexpr int k_schema_version = 98;
+
+// The budget's reason, except that a search the run deadline ended reads as
+// stopped by it: under deadline_mode = "finish" the search stops before
+// max_wall_s, which SearchBudget alone never sees pass.
+StopReason stop_reason(const SearchBudget& budget) {
+    const StopReason reason = budget.reason(StopReason::Generations);
+    if (reason != StopReason::Individuals && DeadlineStats::stopped_search) {
+        return StopReason::Deadline;
+    }
+    return reason;
+}
+
+nlohmann::json deadline_json(const Config& cfg) {
+    if (cfg.genetic.deadline_mode != DeadlineMode::Finish) {
+        return nullptr;
+    }
+    return {
+        // Seconds from the start of the run to the cancellation of the search
+        // and to the end time, after which pending checks answer unasked.
+        {"stop_s", DeadlineStats::stop_s},
+        {"end_s", DeadlineStats::end_s},
+        {"stopped_search", DeadlineStats::stopped_search},
+        // The generation discarded unfinished, null where none was, and how
+        // long it had run.
+        {"discarded_generation",
+         DeadlineStats::discarded_generation == 0
+             ? nlohmann::json(nullptr)
+             : nlohmann::json(DeadlineStats::discarded_generation)},
+        {"discarded_s", DeadlineStats::discarded_s},
+        // From the cancellation to the search returning.
+        {"cancel_latency_s", DeadlineStats::cancel_latency_s},
+        // Checks the end time answered without a solver call: implication
+        // checks read as not implied, climb steps as refused.
+        {"unchecked_implications",
+         DeadlineStats::unchecked_implications.load()},
+        {"refused_climb_steps", DeadlineStats::refused_climb_steps.load()},
+    };
+}
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -525,7 +564,7 @@ nlohmann::json manifest_json(const std::filesystem::path& dir,
     const nlohmann::json null_json(nullptr);
     nlohmann::json stopped_by = "killed";
     if (!killed) {
-        stopped_by = enum_name(budget->reason(StopReason::Generations));
+        stopped_by = enum_name(stop_reason(*budget));
     }
     nlohmann::json individuals_bred = null_json;
     if (budget != nullptr && budget->active()) {
@@ -570,6 +609,9 @@ nlohmann::json manifest_json(const std::filesystem::path& dir,
         {"stopped_by", std::move(stopped_by)},
         {"generations_run", budget != nullptr ? budget->generations() : 0},
         {"individuals_bred", std::move(individuals_bred)},
+        // What deadline_mode = "finish" did; null under "generation" and
+        // in a killed run's manifest.
+        {"deadline", killed ? null_json : deadline_json(cfg)},
         {"input", input_path},
         {"seed", seed},
         {"n_repairs", killed ? null_json : nlohmann::json(count_repairs(dir))},

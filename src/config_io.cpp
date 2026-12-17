@@ -292,6 +292,17 @@ void require_termination_budget(const Config& cfg) {
     }
 }
 
+// A run told to finish by its deadline needs one: without it, "finish" would
+// silently mean no deadline at all.
+void require_finish_deadline(const Config& cfg) {
+    if (cfg.genetic.deadline_mode == DeadlineMode::Finish &&
+        cfg.genetic.max_wall_s == 0) {
+        throw std::runtime_error(
+            "config: genetic.deadline_mode = \"finish\" requires "
+            "genetic.max_wall_s > 0");
+    }
+}
+
 // Elites are a subset of the selected parents, so elitism must be strictly
 // smaller than selection. Checked against the final values (either may come
 // from the TOML or fall back to its default).
@@ -338,6 +349,11 @@ Config apply_toml(const toml::table& tbl) {
             ConfigMember{config_field<&Config::genetic,
                                       &GeneticConfig::termination>()}) {
             require_termination_budget(cfg);
+        } else if (entry.member ==
+                   ConfigMember{
+                       config_field<&Config::genetic,
+                                    &GeneticConfig::deadline_mode>()}) {
+            require_finish_deadline(cfg);
         } else if (entry.member ==
                    ConfigMember{
                        config_field<&Config::genetic,
