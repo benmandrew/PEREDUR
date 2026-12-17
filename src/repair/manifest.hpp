@@ -78,9 +78,36 @@ std::string key_reader_name(const std::string& key);
 /// whatever it was set to, so an archived run does not claim a setting its
 /// search could not have used.
 ///
+/// The manifest is written under a temporary name and renamed into place, so
+/// a reader never sees half of one.
+///
 /// Best-effort. A directory that cannot be written warns on stderr and the run
 /// still reports its repairs, which are the thing the user asked for.
 void write_run_manifest(const std::string& output_dir,
                         const std::string& input_path, std::size_t seed,
-                        const Config& cfg, double wall_s,
-                        const SearchBudget& budget, RepairInput input);
+                        const Config& cfg, const SearchBudget& budget,
+                        RepairInput input);
+
+/// How a run ended, as its manifest reports it.
+enum class RunEnd : std::uint8_t {
+    /// The search and its output tail completed.
+    Finished,
+    /// SIGTERM stopped the run (src/repair/termination.hpp).
+    Killed,
+};
+
+/// Writes the stats-only `run.json` of a run SIGTERM stopped: `stopped_by`
+/// reads `killed`, and every counter is as the run's threads last left it,
+/// read while they may still be running, so a count can be slightly stale.
+///
+/// What the end of the search would have written is null: `n_repairs`,
+/// `n_accumulated_repairs`, `final_front`, `finish_wall_s`,
+/// `finish_wait_pre_climb_s` and `finish_wait_post_climb_s`. So are
+/// `input_screen` and `input_screen_error`, which are strings the screen may
+/// still be writing. @p budget is null for a run stopped before its search
+/// began; `wall_s` is then null, `generations_run` 0 and `individuals_bred`
+/// null.
+void write_killed_manifest(const std::string& output_dir,
+                           const std::string& input_path, std::size_t seed,
+                           const Config& cfg, const SearchBudget* budget,
+                           RepairInput input);

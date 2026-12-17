@@ -40,7 +40,7 @@ With `--out-root`, each argument is a results tree, and every run in it that
 climbed is rebuilt into `<dir>/<tree name>/<run name>`, the layout a campaign
 phase reads the rebuilds in. A run already rebuilt there and a run that did
 not climb are skipped. A run of a climbing arm that the harness killed at the
-cap (no `run.json`, `harness.json` outcome `timeout`) never reached the climb,
+cap (no finished `run.json`, `harness.json` outcome `timeout`) never reached the climb,
 so it is its own climb-free run and is copied whole, for the pooled
 `-preclimb` arms and the climb-free closeness to count it as the climbed
 reading does. A run of a climbing arm that accumulated no repair
@@ -63,6 +63,8 @@ import json
 import shutil
 import sys
 from pathlib import Path
+
+from common import finished, finished_manifest
 
 # tomllib arrived in Python 3.11, which the lab hosts have; tomli is the same
 # parser for a workstation on 3.10.
@@ -268,21 +270,23 @@ def cost_line(rebuilt: Path, real: Path) -> str:
 
 
 def climbed(run: Path) -> bool:
-    """Whether a finished run directory ran with the output climb on."""
+    """Whether a finished run directory ran with the output climb on. A run
+    killed at the cap, whose run.json is stats-only, never reached the climb."""
     try:
         manifest = json.loads((run / MANIFEST).read_text())
     except (OSError, ValueError):
         return False
-    return bool(manifest.get("config", {}).get("filters", {})
+    return finished(manifest) and bool(manifest.get("config", {}).get("filters", {})
                 .get("climb_output", False))
 
 
 def capped_climber(run: Path) -> bool:
     """Whether a run with the climb on was killed at the cap before it.
 
-    Such a run has no run.json, so its climb is read from the config.toml the
+    Such a run has no finished run.json (none, or a stats-only one whose
+    stopped_by is `killed`), so its climb is read from the config.toml the
     harness wrote beside it, and its end from harness.json."""
-    if (run / MANIFEST).exists():
+    if finished_manifest(run) is not None:
         return False
     try:
         harness = json.loads((run / "harness.json").read_text())
@@ -304,7 +308,7 @@ def empty_climber(run: Path) -> bool:
         manifest = json.loads((run / MANIFEST).read_text())
     except (OSError, ValueError):
         return False
-    return (manifest.get("n_accumulated_repairs") == 0
+    return (finished(manifest) and manifest.get("n_accumulated_repairs") == 0
             and bool(manifest.get("config", {}).get("filters", {})
                      .get("climb_output", False)))
 
