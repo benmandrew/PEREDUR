@@ -42,6 +42,7 @@
 #include "runner/spot.hpp"
 #include "serialisation.hpp"
 #include "structured_slots.hpp"
+#include "termination.hpp"
 #include "tlsf/pipeline.hpp"
 
 namespace {
@@ -87,6 +88,7 @@ void warn_ignored_keys(const Config& cfg, RepairInput input) {
 // crash metadata: what both runs do before reading their input. Returns the
 // seed the run uses, drawn from the random device when @p seed is absent.
 std::size_t begin_run(const Config& cfg, const std::string& input_path,
+                      const std::string& output_dir,
                       const std::optional<std::size_t>& seed,
                       RepairInput input) {
     warn_ignored_keys(cfg, input);
@@ -99,6 +101,7 @@ std::size_t begin_run(const Config& cfg, const std::string& input_path,
     }
     register_crash_metadata(
         format_crash_metadata(effective_seed, input_path, cfg));
+    termination::watch(cfg, input_path, output_dir, effective_seed, input);
     return effective_seed;
 }
 
@@ -108,6 +111,8 @@ std::size_t begin_run(const Config& cfg, const std::string& input_path,
 void end_run(const Config& cfg, const std::vector<FilterRunStats>& filter_stats,
              const std::string& input_path, const std::string& output_dir,
              std::size_t seed, const SearchBudget& budget, RepairInput input) {
+    // From here SIGTERM no longer stops the run: it writes its own manifest.
+    termination::finish();
     print_scoring_report();
     if (cfg.report.diagnostics) {
         print_filter_report(filter_stats);
@@ -122,8 +127,7 @@ void end_run(const Config& cfg, const std::vector<FilterRunStats>& filter_stats,
     profile::report_if_enabled();
     // After the reports, so the per-tool counts it records are the run's
     // totals.
-    write_run_manifest(output_dir, input_path, seed, cfg, budget.elapsed_s(),
-                       budget, input);
+    write_run_manifest(output_dir, input_path, seed, cfg, budget, input);
     // Last, so the figure covers the same work on both paths.
     std::cout << "Done in " << std::fixed << std::setprecision(2)
               << budget.elapsed_s() << "s\n";
@@ -139,7 +143,8 @@ int run_tlsf_repair(const Config& cfg, const std::string& input_path,
     // run over its cap and record it under.
     SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
     const std::size_t effective_seed =
-        begin_run(cfg, input_path, seed, RepairInput::Tlsf);
+        begin_run(cfg, input_path, output_dir, seed, RepairInput::Tlsf);
+    const termination::SearchScope search_scope(budget);
     const RandomSource random_source =
         make_random_source_from_seed(effective_seed);
     try {
@@ -162,7 +167,7 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
                        const std::string& output_dir,
                        const std::optional<std::size_t>& seed) {
     const std::size_t effective_seed =
-        begin_run(cfg, input_path, seed, RepairInput::Fretish);
+        begin_run(cfg, input_path, output_dir, seed, RepairInput::Fretish);
     const RandomSource random_source =
         make_random_source_from_seed(effective_seed);
     Specification original_spec;
@@ -200,6 +205,7 @@ int run_fretish_repair(const Config& cfg, const std::string& input_path,
     // population has been built and scored, so neither tool's deadline is
     // charged for loading its input.
     SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
+    const termination::SearchScope search_scope(budget);
     try {
         // Null unless the implication filter is on, and then the final screens
         // run while the search does; destroyed unfinished if anything below
@@ -276,7 +282,7 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
                    const std::string& output_dir,
                    const std::optional<std::size_t>& seed) {
     const std::size_t effective_seed =
-        begin_run(cfg, input_path, seed, RepairInput::Psp);
+        begin_run(cfg, input_path, output_dir, seed, RepairInput::Psp);
     const RandomSource random_source =
         make_random_source_from_seed(effective_seed);
     psp::Specification original_spec;
@@ -309,6 +315,7 @@ int run_psp_repair(const Config& cfg, const std::string& input_path,
 
     // Started after the seed population is scored, as on FRETISH.
     SearchBudget budget(cfg.genetic, std::chrono::steady_clock::now());
+    const termination::SearchScope search_scope(budget);
     try {
         const std::unique_ptr<StreamingMaximalFilter<psp::Specification>>
             stream = make_maximal_stream(original_spec, cfg, output_dir);

@@ -10,7 +10,7 @@ Detail lives in `docs/dev/`. Read the file covering an area before changing it. 
 
 | File | Sections |
 |---|---|
-| `docs/dev/algorithm.md` | Algorithm flow, Elitism, Maximality demotion, Diversity mechanisms, Termination modes, Run output, Generation pipeline, Parent-verdict stage, TLSF repair modes, Key types |
+| `docs/dev/algorithm.md` | Algorithm flow, Elitism, Maximality demotion, Diversity mechanisms, Termination modes, Run output, Killed runs, Generation pipeline, Parent-verdict stage, TLSF repair modes, Key types |
 | `docs/dev/operators.md` | Crossover, Order crossover, Grammar fixes, Implication in the TLSF grammar, Monotone rewrites, Cloned assumptions, Assumption construction, Timing donation, Scope-aware timing moves, Removable guarantees (Locked TLSF conjuncts), Order moves, Blame-targeted slot choice, Output climb, Formula-site steps, Output climb replay, Ordered-language traits (Operators per language), Status-gated mutation direction, Distance-dependent step size, Measured feature interactions |
 | `docs/dev/fretish-scopes.md` | FRETISH scopes |
 | `docs/dev/spectra.md` | Mapping, Variables and bit-blasting, Locked entries, PREV and the past operators, Patterns, Refused constructs, Valid conjuncts, Seeded faults, Testing |
