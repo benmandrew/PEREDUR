@@ -60,7 +60,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 96;
+constexpr int k_schema_version = 97;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -416,24 +416,38 @@ nlohmann::json external_tools_json() {
                                   ? nlohmann::json(nullptr)
                                   : nlohmann::json(version.m_error)}};
     };
-    // The server answers with the code of the Spot it was linked from, which
-    // the build ties to the `spot` row's version; `active` says whether the
-    // run's Spot calls went through it, which decides whether its controllers
-    // can be compared byte for byte with an exec run's.
-    const ToolPath& server = spot_server_path_source();
+    // A server answers with the code of the solver it was linked from, which
+    // the build ties to the `spot` or `black` row's version; `active` says
+    // whether the run's calls went through it. For Spot that decides whether
+    // its controllers can be compared byte for byte with an exec run's.
+    auto server_row = [](const ToolPath& server, ToolServerSlot slot) {
+        return nlohmann::json{
+            {"path", server.m_path.empty() ? nlohmann::json(nullptr)
+                                           : nlohmann::json(server.m_path)},
+            {"from_env", server.m_from_env},
+            {"active", tool_server_active(slot)}};
+    };
     return {{"spot", row(spot_bin_dir_source(), spot_version())},
             {"spot_server",
-             {{"path", server.m_path.empty() ? nlohmann::json(nullptr)
-                                             : nlohmann::json(server.m_path)},
-              {"from_env", server.m_from_env},
-              {"active", tool_server_active()}}},
+             server_row(spot_server_path_source(), ToolServerSlot::Spot)},
             // No version probe: symgame is built from this tree against the
             // Spot the `spot` row names.
             {"symgame",
              {{"path", symgame_path_source().m_path},
               {"from_env", symgame_path_source().m_from_env}}},
             {"ganak", row(ganak_path_source(), ganak_version())},
-            {"black", row(black_path_source(), black_version())}};
+            {"black", row(black_path_source(), black_version())},
+            {"black_server",
+             server_row(black_server_path_source(), ToolServerSlot::Black)}};
+}
+
+nlohmann::json tool_server_stats_json(ToolServerSlot slot) {
+    const ToolServerStats& stats = tool_server_stats(slot);
+    return {{"started", stats.n_started.load()},
+            {"requests", stats.n_requests.load()},
+            {"killed", stats.n_killed.load()},
+            {"discarded", stats.n_discarded.load()},
+            {"failures", stats.n_failures.load()}};
 }
 
 nlohmann::json fitness_cache_json() {
@@ -591,16 +605,13 @@ nlohmann::json manifest_json(const std::filesystem::path& dir,
         // to its kill. `abandoned` counts left unknown, `unparsed` formulae
         // the unrolling could not read and the DFA counted.
         {"trace_counter", trace_counter_json()},
-        // All zero unless runtime.spot_server is on. A failure is a call that
-        // fell back to an exec. At a timeout or cancellation, `killed` counts
-        // tools killed by a server that was kept, and `discarded` servers
-        // killed with their tool.
-        {"spot_server",
-         {{"started", ToolServerStats::n_started.load()},
-          {"requests", ToolServerStats::n_requests.load()},
-          {"killed", ToolServerStats::n_killed.load()},
-          {"discarded", ToolServerStats::n_discarded.load()},
-          {"failures", ToolServerStats::n_failures.load()}}},
+        // All zero unless runtime.spot_server, or runtime.black_server, is
+        // on. A failure is a call that fell back to an exec. At a timeout or
+        // cancellation, `killed` counts tools killed (or solves interrupted)
+        // by a server that was kept, and `discarded` servers killed with
+        // their tool.
+        {"spot_server", tool_server_stats_json(ToolServerSlot::Spot)},
+        {"black_server", tool_server_stats_json(ToolServerSlot::Black)},
         {"n_constant_folded", SatisfiabilityChecker::n_constant_folded.load()},
         {"n_spot_decided", SatisfiabilityChecker::n_spot_decided.load()},
         {"n_escalations_declined",

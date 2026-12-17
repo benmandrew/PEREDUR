@@ -401,7 +401,7 @@ def test_killed_manifest(tmp):
     shutil.copy(FIXTURE / f"{TREE}.csv", work / "results-journal-subject.csv")
     capped = tree / "sweep_J_base_nsga2-apportion_wkoff_log_fsm_seed01"
     (capped / "run.json").write_text(json.dumps({
-        "schema_version": 96, "stopped_by": "killed", "wall_s": 7190.2,
+        "schema_version": 97, "stopped_by": "killed", "wall_s": 7190.2,
         "generations_run": 3, "n_repairs": None, "final_front": None,
         "n_accumulated_repairs": None, "finish_wall_s": None,
         "input": "examples/fsm/fsm.json", "config": {}}))

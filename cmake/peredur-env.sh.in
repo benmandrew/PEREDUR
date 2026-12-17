@@ -16,9 +16,11 @@ PEREDUR_SPOT_SERVER_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/spot/spot-forkserv
 PEREDUR_SYMGAME_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/spot/symgame"
 PEREDUR_GANAK_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/ganak"
 PEREDUR_BLACK_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/black/bin/black"
+# Read only under runtime.black_server, and absent where the build makes none.
+PEREDUR_BLACK_SERVER_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/black/black-server"
 PEREDUR_FORMALISER_SCRIPT="$_peredur_prefix/@PEREDUR_DATA_DIR@/fretCLI.main.js"
 
 export PEREDUR_SPOT_BIN_DIR PEREDUR_SPOT_SERVER_PATH PEREDUR_GANAK_PATH
-export PEREDUR_BLACK_PATH PEREDUR_SYMGAME_PATH
+export PEREDUR_BLACK_PATH PEREDUR_BLACK_SERVER_PATH PEREDUR_SYMGAME_PATH
 export PEREDUR_FORMALISER_SCRIPT
 unset _peredur_prefix

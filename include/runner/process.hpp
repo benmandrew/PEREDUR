@@ -210,54 +210,74 @@ void harden_child_after_fork(ParentDeathPolicy policy, pid_t parent_pid);
 /// to shut down cleanly first, such as the formaliser on stdin EOF.
 double reap_with_grace(pid_t pid, std::chrono::milliseconds grace);
 
-/// A long-lived server that answers some tools' calls by running the tool's
-/// own code in a forked child, in place of an exec. `spot-forkserver`
-/// (`tools/spot-forkserver/`) is the one there is; see "Tool subprocesses" in
-/// `docs/dev/performance.md`.
+/// A long-lived server that answers some tools' calls in place of an exec
+/// each. There are two, each in a slot of its own: `spot-forkserver`
+/// (`tools/spot-forkserver/`) runs a Spot tool's own code in a forked child,
+/// and `black-server` (`tools/black-server/`) runs black's solver in its own
+/// process. See "Tool subprocesses" in `docs/dev/performance.md`.
 struct ToolServer {
     /// The server binary. Empty turns the server off.
     std::string m_path;
     /// The `arguments[0]` values the server answers for, compared whole, so a
     /// tool of the same name from another directory still runs as an exec.
     std::vector<std::string> m_served;
+    /// Whether the CPU the server's replies report is the server's own, as
+    /// for black-server, which solves in its own process. That CPU reaches
+    /// peredur's RUSAGE_CHILDREN once a discarded server is reaped, so it is
+    /// then taken back out of ToolServerStats::n_cpu_ns. spot-forkserver's
+    /// tools are children of its zygote, which no one reaps.
+    bool m_cpu_is_servers = false;
 };
 
+/// Which server a ToolServer is.
+enum class ToolServerSlot : std::uint8_t { Spot, Black };
+inline constexpr std::size_t k_tool_server_slots = 2;
+
 /// Routes every later execute_and_capture_with_input whose `arguments[0]` is
-/// in `server.m_served` through a server, with the same arguments, input,
-/// timeout and cancellation, and a ProcessResult of the same meaning. A call
-/// without an input, or with a newline in an argument, still runs as an exec.
+/// in `server.m_served` through a server of @p slot, with the same arguments,
+/// input, timeout and cancellation, and a ProcessResult of the same meaning.
+/// A call without an input, or with a newline in an argument, still runs as an
+/// exec. The other slot is left as it is.
 ///
-/// Servers are pooled, one per concurrent caller. On a timeout or
-/// cancellation the server kills its running tool and is kept; one that does
-/// not answer that kill within two seconds is killed with its tool. A server
-/// that dies or breaks the protocol is dropped and the call runs as an exec
-/// instead; after three such failures in a row the server is turned off for the
-/// rest of the run, with a warning on stderr. Idle servers of an earlier
-/// setting are killed.
-void set_tool_server(ToolServer server);
+/// Servers are pooled, one per concurrent caller and slot. On a timeout or
+/// cancellation the server kills or interrupts its running tool and is kept;
+/// one that does not answer that kill within two seconds is killed with its
+/// tool. A server that dies or breaks the protocol is dropped and the call runs
+/// as an exec instead; after three such failures in a row the slot is turned
+/// off for the rest of the run, with a warning on stderr. Idle servers of an
+/// earlier setting of the slot are killed.
+void set_tool_server(ToolServerSlot slot, ToolServer server);
 
-/// Whether a server is set and has not been turned off by failures.
-bool tool_server_active();
+/// Whether @p slot has a server set that has not been turned off by failures.
+bool tool_server_active(ToolServerSlot slot);
 
-/// What the tool server did over the run, for the run manifest.
+/// What one slot's server did over the run, for the run manifest.
 struct ToolServerStats {
     /// Servers spawned, one per concurrent caller plus one per replacement.
-    static inline std::atomic<std::size_t> n_started{0};
+    std::atomic<std::size_t> n_started{0};
     /// Calls the server answered, timeouts included.
-    static inline std::atomic<std::size_t> n_requests{0};
+    std::atomic<std::size_t> n_requests{0};
     /// Tools killed at a timeout or a cancellation whose server was kept.
-    static inline std::atomic<std::size_t> n_killed{0};
+    std::atomic<std::size_t> n_killed{0};
     /// Servers killed with their tool at a timeout or a cancellation, because
     /// the server did not answer the kill in time or the call stopped part-way
     /// through a request or a reply.
-    static inline std::atomic<std::size_t> n_discarded{0};
+    std::atomic<std::size_t> n_discarded{0};
     /// Calls that fell back to an exec because a server died or broke the
     /// protocol.
-    static inline std::atomic<std::size_t> n_failures{0};
+    std::atomic<std::size_t> n_failures{0};
     /// Tool CPU the server's replies reported, in nanoseconds: an integer, so
-    /// that concurrent calls add to it without a lock. The tool children are
-    /// the zygote's, never reaped by peredur, so this CPU reaches no
-    /// getrusage(RUSAGE_CHILDREN) of peredur's. A timed-out tool's CPU is
-    /// counted here when its server was kept, and nowhere when it was not.
-    static inline std::atomic<std::uint64_t> n_cpu_ns{0};
+    /// that concurrent calls add to it without a lock. It reaches no
+    /// getrusage(RUSAGE_CHILDREN) of peredur's: spot-forkserver's tool
+    /// children are its zygote's, never reaped by peredur, and a black-server
+    /// is reaped only when discarded, when the CPU it had reported is taken
+    /// back out of here. A timed-out tool's CPU is counted here when its
+    /// server was kept, and nowhere when it was not.
+    std::atomic<std::uint64_t> n_cpu_ns{0};
 };
+
+/// @p slot's counters.
+ToolServerStats& tool_server_stats(ToolServerSlot slot);
+
+/// Tool CPU every slot's replies reported, in seconds.
+double tool_server_cpu_s();

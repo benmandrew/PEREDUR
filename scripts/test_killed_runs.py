@@ -22,7 +22,7 @@ import common  # noqa: E402
 import run_experiments as rx  # noqa: E402
 import score_curves  # noqa: E402
 
-KILLED_MANIFEST = {"schema_version": 96, "stopped_by": "killed",
+KILLED_MANIFEST = {"schema_version": 97, "stopped_by": "killed",
                    "wall_s": 12.5, "generations_run": 3, "n_repairs": None,
                    "n_accumulated_repairs": None, "final_front": None,
                    "config": {"filters": {"climb_output": True}}}

@@ -36,6 +36,10 @@ using std::chrono::milliseconds;
 
 constexpr milliseconds k_budget{60'000};
 
+ToolServerStats& spot_stats() {
+    return tool_server_stats(ToolServerSlot::Spot);
+}
+
 // A build without a server (macOS, for now) has nothing here to test.
 bool have_server() { return !spot_server_path_source().m_path.empty(); }
 
@@ -176,8 +180,8 @@ TEST(test_server_answers_each_tool_as_its_exec) {
         {{tool("autfilt"), "--product=" + product_file, "-"},
          execed({tool("ltl2tgba"), "-H", "-F", "-"}, "F b\n").m_output},
     };
-    const std::size_t requests_before = ToolServerStats::n_requests.load();
-    const std::uint64_t cpu_ns_before = ToolServerStats::n_cpu_ns.load();
+    const std::size_t requests_before = spot_stats().n_requests.load();
+    const std::uint64_t cpu_ns_before = spot_stats().n_cpu_ns.load();
     double served_cpu_s = 0.0;
     for (const Query& call : calls) {
         const ProcessResult expected = execed(call.m_arguments, call.m_input);
@@ -197,13 +201,12 @@ TEST(test_server_answers_each_tool_as_its_exec) {
                    "output through the server");
         }
     }
-    expect(ToolServerStats::n_requests.load() == requests_before + calls.size(),
+    expect(spot_stats().n_requests.load() == requests_before + calls.size(),
            "spot server: every call went through the server");
     expect(served_cpu_s > 0.0,
            "spot server: the tool child's CPU time reaches ProcessResult");
     const double counted_s =
-        static_cast<double>(ToolServerStats::n_cpu_ns.load() - cpu_ns_before) /
-        1e9;
+        static_cast<double>(spot_stats().n_cpu_ns.load() - cpu_ns_before) / 1e9;
     expect(std::abs(counted_s - served_cpu_s) < 1e-6,
            "spot server: the run's server CPU total is the sum of the replies' "
            "CPU, for the CPU report");
@@ -214,9 +217,9 @@ TEST(test_server_timeout_kills_the_tool_and_keeps_the_server) {
         return;
     }
     const ServerOn server;
-    const std::size_t started_before = ToolServerStats::n_started.load();
-    const std::size_t killed_before = ToolServerStats::n_killed.load();
-    const std::size_t discarded_before = ToolServerStats::n_discarded.load();
+    const std::size_t started_before = spot_stats().n_started.load();
+    const std::size_t killed_before = spot_stats().n_killed.load();
+    const std::size_t discarded_before = spot_stats().n_discarded.load();
     const auto start = Clock::now();
     const ProcessResult result =
         served(slow_arguments(), slow_formula() + "\n", milliseconds{300});
@@ -228,15 +231,15 @@ TEST(test_server_timeout_kills_the_tool_and_keeps_the_server) {
     expect(result.m_cpu_s > 0.0,
            "spot server: a killed tool's CPU reaches ProcessResult, as an "
            "exec's reap gives it");
-    expect(ToolServerStats::n_killed.load() == killed_before + 1 &&
-               ToolServerStats::n_discarded.load() == discarded_before,
+    expect(spot_stats().n_killed.load() == killed_before + 1 &&
+               spot_stats().n_discarded.load() == discarded_before,
            "spot server: the server kills its tool and is kept");
 
     const ProcessResult after =
         served({tool("ltlfilt"), "-F", "-"}, "a\n", k_budget);
     expect(after.m_exit_code == 0 && after.m_output == "a\n",
            "spot server: the call after a timeout is answered");
-    expect(ToolServerStats::n_started.load() == started_before + 1,
+    expect(spot_stats().n_started.load() == started_before + 1,
            "spot server: the server that killed its tool answers the next "
            "call");
 }
@@ -254,8 +257,8 @@ TEST(test_server_unanswered_kill_discards_the_server) {
         write_text(dir.path() / "deaf-server",
                    "#!/bin/sh\nprintf 'ready\\n'\nexec sleep 60\n");
     std::filesystem::permissions(script, std::filesystem::perms::owner_all);
-    set_tool_server({script.string(), {tool("ltlfilt")}});
-    const std::size_t discarded_before = ToolServerStats::n_discarded.load();
+    set_tool_server(ToolServerSlot::Spot, {script.string(), {tool("ltlfilt")}});
+    const std::size_t discarded_before = spot_stats().n_discarded.load();
     const auto start = Clock::now();
     const ProcessResult result =
         served({tool("ltlfilt"), "-F", "-"}, "a\n", milliseconds{200});
@@ -263,7 +266,7 @@ TEST(test_server_unanswered_kill_discards_the_server) {
            "spot server: a call to a server that never replies times out");
     expect(elapsed_ms(start) < 5'000.0,
            "spot server: an unanswered kill costs at most its grace");
-    expect(ToolServerStats::n_discarded.load() == discarded_before + 1,
+    expect(spot_stats().n_discarded.load() == discarded_before + 1,
            "spot server: a server that does not answer its kill is "
            "discarded");
 }
@@ -282,7 +285,7 @@ TEST(test_server_start_up_is_not_charged_to_the_call) {
                    "#!/bin/sh\nsleep 0.5\nexec '" +
                        spot_server_path_source().m_path + "'\n");
     std::filesystem::permissions(script, std::filesystem::perms::owner_all);
-    set_tool_server({script.string(), {tool("ltlfilt")}});
+    set_tool_server(ToolServerSlot::Spot, {script.string(), {tool("ltlfilt")}});
     const ProcessResult result =
         served({tool("ltlfilt"), "-F", "-"}, "a\n", milliseconds{300});
     expect(!result.m_timed_out && result.m_exit_code == 0 &&
@@ -298,7 +301,7 @@ TEST(test_server_cancel_kills_the_tool_and_raises) {
         return;
     }
     const ServerOn server;
-    const std::size_t killed_before = ToolServerStats::n_killed.load();
+    const std::size_t killed_before = spot_stats().n_killed.load();
     std::atomic<bool> cancel{false};
     bool raised = false;
     const auto start = Clock::now();
@@ -324,7 +327,7 @@ TEST(test_server_cancel_kills_the_tool_and_raises) {
                "spot server: a flag set before the call starts nothing");
     }
     expect(raised, "spot server: a cancelled call raises ExecCancelled");
-    expect(ToolServerStats::n_killed.load() == killed_before + 1,
+    expect(spot_stats().n_killed.load() == killed_before + 1,
            "spot server: a cancellation kills the tool and keeps the server");
     expect(elapsed_ms(start) < 5'000.0,
            "spot server: cancellation kills the tool promptly");

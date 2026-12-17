@@ -31,6 +31,7 @@ const std::vector<Suite>& suites() {
     static const std::vector<Suite> table = {
         suite_named("transfer_matrix"),
         suite_named("black_runner"),
+        suite_named("black_server_runner"),
         suite_named("formaliser_runner"),
         suite_named("ganak_runner"),
         suite_named("ltlfilt_runner"),

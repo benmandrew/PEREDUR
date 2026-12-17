@@ -35,6 +35,9 @@ endif()
 # ours to install.
 set(BLACK_BIN "")
 set(BLACK_LIB_DIR "")
+set(BLACK_INCLUDE_DIR "")
+# The directories libblack's own libraries load from, for tools/black-server.
+set(BLACK_RUNTIME_LIB_DIRS "")
 set(_black_flavour "")
 
 # --- path ---------------------------------------------------------------------
@@ -128,6 +131,7 @@ if(_black_flavour STREQUAL "deb")
     set(_black_extract_dir "${BLACK_ROOT_DIR}/extracted")
     set(BLACK_BIN "${_black_extract_dir}/usr/bin/black")
     set(BLACK_LIB_DIR "${_black_extract_dir}/usr/lib")
+    set(BLACK_INCLUDE_DIR "${_black_extract_dir}/usr/include")
     set(BLACK_EXECUTABLE "${BLACK_ROOT_DIR}/black")
 
     # The deb links libfmt.so.9 and does not bundle it. The dev shell provides
@@ -137,6 +141,7 @@ if(_black_flavour STREQUAL "deb")
     if(_black_fmt9_lib_dir)
         list(APPEND _black_lib_dirs "${_black_fmt9_lib_dir}")
     endif()
+    set(BLACK_RUNTIME_LIB_DIRS "${_black_lib_dirs}")
     set(_black_stamp "black ${BLACK_VERSION} deb fmt9=${_black_fmt9_lib_dir}")
     set(_black_check "${BLACK_EXECUTABLE}" --version)
 
@@ -171,6 +176,8 @@ if(_black_flavour STREQUAL "source")
     set(_black_install_dir "${BLACK_ROOT_DIR}/install")
     set(BLACK_BIN "${_black_install_dir}/bin/black")
     set(BLACK_LIB_DIR "${_black_install_dir}/lib")
+    set(BLACK_INCLUDE_DIR "${_black_install_dir}/include")
+    set(BLACK_RUNTIME_LIB_DIRS "${BLACK_LIB_DIR}")
 
     # Inside the Nix dev shell the solver and fmt come from the flake. Before
     # 2026-11-05 macOS added Homebrew's prefix ahead of them, so black linked
@@ -356,4 +363,16 @@ if(_black_flavour STREQUAL "source")
 endif()
 
 peredur_publish_tool_path(BLACK_EXECUTABLE FILEPATH "Path to the black executable")
+
+# The black server (tools/black-server) links libblack and its headers, which
+# the deb and source flavours install and a black from PATH need not have. It
+# uses memfd_create, so Linux only.
+set(BLACK_FLAVOUR "${_black_flavour}")
+set(PEREDUR_BLACK_SERVER OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND BLACK_INCLUDE_DIR
+   AND EXISTS "${BLACK_INCLUDE_DIR}/black/solver/solver.hpp"
+   AND EXISTS "${BLACK_LIB_DIR}/libblack.so")
+    set(PEREDUR_BLACK_SERVER ON)
+endif()
 message(STATUS "Using black (${_black_flavour}): ${BLACK_EXECUTABLE}")

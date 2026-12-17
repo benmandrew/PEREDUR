@@ -1051,6 +1051,23 @@ TEST_IN("driver_maximal", test_maximal_reports_both_formats) {
                contains(tlsf_run.m_output, "original.tlsf"),
            "maximal: the survivor is named by its file");
 
+    // A model file written by one call is read by the next, which reports the
+    // same survivors.
+    const std::string models = (dir.path() / "models.json").string();
+    const DriverRun first =
+        run_driver("maximal", {tlsf.string(), "--model-cache", models});
+    expect(first.m_exit_code == 0 && contains(first.m_output, "loaded 0 ") &&
+               std::filesystem::exists(models),
+           "maximal: the first call writes the model file");
+    const DriverRun second =
+        run_driver("maximal", {tlsf.string(), "--model-cache", models});
+    expect(second.m_exit_code == 0 && !contains(second.m_output, "loaded 0 ") &&
+               contains(second.m_output, "model_cache loaded "),
+           "maximal: the second call reads the first call's models");
+    expect(contains(second.m_output, "maximal    1") &&
+               contains(second.m_output, "original.tlsf"),
+           "maximal: the model file changes no survivor");
+
     // The FRETISH half, over a directory shaped like a run's output: the
     // repairs carry a fitness block and the manifest sits beside them. Reading
     // the manifest as a specification would land in the report as an unparsed

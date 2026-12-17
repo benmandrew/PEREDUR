@@ -1,11 +1,16 @@
 #include "fingerprint/prefilter.hpp"
 
+#include <unistd.h>
+
 #include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -14,6 +19,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "bounded_async.hpp"
 #include "filter/implication.hpp"
@@ -47,6 +54,13 @@ class ModelMemo {
                                      const std::optional<LassoModel>& model) {
         const std::scoped_lock lock(m_mutex);
         return m_models.try_emplace(key, model).first->second;
+    }
+
+    // Every entry, ordered by key, so a saved file does not depend on the
+    // order the calls finished in.
+    std::map<std::string, std::optional<LassoModel>> snapshot() {
+        const std::scoped_lock lock(m_mutex);
+        return {m_models.begin(), m_models.end()};
     }
 
    private:
@@ -526,11 +540,20 @@ void CounterexamplePool::satisfiable(const std::string& counterexample,
     if (m_signals.empty() || elapsed < m_min_query) {
         return;
     }
+    // Keyed on the exact query: canonicalising a whole implication query
+    // costs a parse, and the queries that recur, between the cuts of one
+    // `maximal-curves` run through `load_models`, recur spelled the same.
     std::optional<LassoModel> model;
-    try {
-        model = black_model(counterexample, k_model_budget);
-    } catch (const std::exception&) {
-        return;
+    if (std::optional<std::optional<LassoModel>> known =
+            model_memo().find(counterexample)) {
+        model = std::move(*known);
+    } else {
+        try {
+            model = model_memo().insert(
+                counterexample, black_model(counterexample, k_model_budget));
+        } catch (const std::exception&) {
+            return;
+        }
     }
     if (!model.has_value()) {
         return;
@@ -614,6 +637,119 @@ bool CounterexamplePool::refutes(std::size_t lhs, std::size_t rhs) {
         }
     }
     return false;
+}
+
+namespace {
+
+constexpr int k_model_file_format = 1;
+
+nlohmann::json model_to_json(const LassoModel& model) {
+    nlohmann::json states = nlohmann::json::array();
+    for (const auto& state : model.m_states) {
+        nlohmann::json values = nlohmann::json::object();
+        for (const auto& [atom, holds] : state) {
+            values[atom] = holds;
+        }
+        states.push_back(std::move(values));
+    }
+    return {{"loop", model.m_loop}, {"states", std::move(states)}};
+}
+
+// Nullopt where @p entry is not a model `model_to_json` writes.
+std::optional<LassoModel> model_from_json(const nlohmann::json& entry) {
+    const auto loop = entry.find("loop");
+    const auto states = entry.find("states");
+    if (loop == entry.end() || !loop->is_number_unsigned() ||
+        states == entry.end() || !states->is_array() || states->empty()) {
+        return std::nullopt;
+    }
+    LassoModel model;
+    model.m_loop = loop->get<std::size_t>();
+    for (const nlohmann::json& state : *states) {
+        if (!state.is_object()) {
+            return std::nullopt;
+        }
+        std::unordered_map<std::string, bool> values;
+        for (const auto& [atom, holds] : state.items()) {
+            if (!holds.is_boolean()) {
+                return std::nullopt;
+            }
+            values.emplace(atom, holds.get<bool>());
+        }
+        model.m_states.push_back(std::move(values));
+    }
+    if (model.m_loop >= model.m_states.size()) {
+        return std::nullopt;
+    }
+    return model;
+}
+
+}  // namespace
+
+std::size_t load_models(const std::filesystem::path& path) {
+    std::ifstream file(path);
+    if (!file) {
+        return 0;
+    }
+    const nlohmann::json parsed =
+        nlohmann::json::parse(file, nullptr, /*allow_exceptions=*/false);
+    if (parsed.is_discarded() || !parsed.is_object() ||
+        parsed.value("format", 0) != k_model_file_format ||
+        parsed.value("budget_ms", std::int64_t{0}) != k_model_budget.count()) {
+        return 0;
+    }
+    const auto models = parsed.find("models");
+    if (models == parsed.end() || !models->is_array()) {
+        return 0;
+    }
+    std::size_t loaded = 0;
+    for (const nlohmann::json& entry : *models) {
+        if (!entry.is_array() || entry.size() != 2 || !entry[0].is_string()) {
+            continue;
+        }
+        std::optional<LassoModel> model;
+        if (!entry[1].is_null()) {
+            model = model_from_json(entry[1]);
+            if (!model.has_value()) {
+                continue;
+            }
+        }
+        model_memo().insert(entry[0].get<std::string>(), model);
+        ++loaded;
+    }
+    return loaded;
+}
+
+std::optional<std::size_t> save_models(const std::filesystem::path& path) {
+    nlohmann::json models = nlohmann::json::array();
+    for (const auto& [key, model] : model_memo().snapshot()) {
+        models.push_back(nlohmann::json::array(
+            {key, model.has_value() ? model_to_json(*model) : nullptr}));
+    }
+    const std::size_t n_models = models.size();
+    const nlohmann::json document = {{"format", k_model_file_format},
+                                     {"budget_ms", k_model_budget.count()},
+                                     {"models", std::move(models)}};
+    // A name of this process's own, so that a reader, or a second writer,
+    // only ever sees a whole file.
+    std::filesystem::path temp = path;
+    temp += ".tmp." + std::to_string(getpid());
+    {
+        std::ofstream file(temp, std::ios::trunc);
+        file << document.dump() << "\n";
+        if (!file.flush()) {
+            std::error_code ignored;
+            std::filesystem::remove(temp, ignored);
+            return std::nullopt;
+        }
+    }
+    std::error_code error;
+    std::filesystem::rename(temp, path, error);
+    if (error) {
+        std::filesystem::remove(temp, error);
+        return std::nullopt;
+    }
+    return n_models;
 }
 
 bool refuted_by_model_alone(const PackedFingerprint& lhs,
