@@ -60,7 +60,8 @@ namespace process_internal {
 thread_local ExecCancelScope::Signal t_exec_cancel;
 
 bool watched(const ExecCancelScope::Signal& signal) {
-    return signal.m_now != nullptr || signal.m_after_grace != nullptr;
+    return signal.m_now != nullptr || signal.m_after_grace != nullptr ||
+           signal.m_run != nullptr;
 }
 
 // Whether an exec started at `start` is to be killed now.
@@ -68,6 +69,10 @@ bool exec_cancelled(const ExecCancelScope::Signal& signal,
                     Clock::time_point start) {
     if (signal.m_now != nullptr &&
         signal.m_now->load(std::memory_order_acquire)) {
+        return true;
+    }
+    if (signal.m_run != nullptr &&
+        signal.m_run->load(std::memory_order_acquire)) {
         return true;
     }
     return signal.m_after_grace != nullptr &&
@@ -995,10 +1000,30 @@ ExecCancelScope::ExecCancelScope(const std::atomic<bool>& flag,
                                  const std::atomic<bool>* after_grace,
                                  std::chrono::milliseconds grace)
     : m_previous(t_exec_cancel) {
-    t_exec_cancel = Signal{&flag, after_grace, grace.count()};
+    t_exec_cancel = Signal{&flag, after_grace, grace.count(), m_previous.m_run};
 }
 
 ExecCancelScope::~ExecCancelScope() { t_exec_cancel = m_previous; }
+
+RunCancelScope::RunCancelScope(const std::atomic<bool>* flag)
+    : m_previous(t_exec_cancel.m_run) {
+    if (flag != nullptr) {
+        t_exec_cancel.m_run = flag;
+    }
+}
+
+RunCancelScope::~RunCancelScope() { t_exec_cancel.m_run = m_previous; }
+
+const std::atomic<bool>* RunCancelScope::current() {
+    return t_exec_cancel.m_run;
+}
+
+void throw_if_run_cancelled() {
+    const std::atomic<bool>* const run = t_exec_cancel.m_run;
+    if (run != nullptr && run->load(std::memory_order_acquire)) {
+        throw ExecCancelled{};
+    }
+}
 
 ProcessResult execute_and_capture(const std::vector<std::string>& arguments,
                                   std::chrono::milliseconds timeout,

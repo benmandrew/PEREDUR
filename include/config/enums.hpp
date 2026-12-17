@@ -38,6 +38,17 @@ enum class SelectionScheme : std::uint8_t {
 /// choice.
 enum class TerminationMode : std::uint8_t { Generations, Individuals };
 
+/// What @ref GeneticConfig::max_wall_s bounds (@ref
+/// GeneticConfig::deadline_mode).
+///
+/// Generation stops the search at the first generation boundary past the
+/// deadline and interrupts nothing, so a run overruns by what its generation
+/// and the end of the run had left. Finish ends the run by the deadline: the
+/// search is cancelled `end_reserve_s` before it, discarding the generation
+/// in flight, and the checks the end of the run still has pending answer
+/// without a solver call shortly before it (see genetic/deadline.hpp).
+enum class DeadlineMode : std::uint8_t { Generation, Finish };
+
 /// How NSGA-II spreads the members of one front (@ref GeneticConfig::crowding).
 /// Objective is Deb's crowding distance in objective space. Specification
 /// orders each front by greedy farthest-point selection under the slot

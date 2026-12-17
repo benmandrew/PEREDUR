@@ -238,8 +238,13 @@ class WalkLookahead {
         MrsSpeculationStats::n_issued++;
         // Background as well as gated on idle workers: a scoring part queued
         // after this one still runs first.
+        // The task keeps the walk's run cancel flag (RunCancelScope): the walk
+        // can wait on this node, so a query the run deadline must stop has to
+        // be killed here as well as in the walk.
         global_thread_pool().submit(
-            [shared = m_shared, node, oracle = &m_oracle] {
+            [shared = m_shared, node, oracle = &m_oracle,
+             run_cancel = RunCancelScope::current()] {
+                const RunCancelScope inherit(run_cancel);
                 State expected = State::Pending;
                 if (!node->m_state.compare_exchange_strong(expected,
                                                            State::Running)) {

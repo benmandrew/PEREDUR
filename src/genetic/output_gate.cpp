@@ -139,15 +139,8 @@ std::size_t accumulate_gate_passing(const std::vector<Scored<Spec>>& population,
                                     const Config& cfg, std::size_t generation,
                                     RepairAccumulator<Spec>& accumulator,
                                     const FitnessFunctionT<Spec>& status) {
-    const std::vector<char> keep = gate_verdicts(population, cfg, status);
-    std::size_t n_gate_passing = 0;
-    for (std::size_t idx = 0; idx < population.size(); ++idx) {
-        if (keep[idx] != 0) {
-            ++n_gate_passing;
-            accumulator.insert(population[idx].specification, generation);
-        }
-    }
-    return n_gate_passing;
+    return accumulate_kept(population, gate_verdicts(population, cfg, status),
+                           generation, accumulator);
 }
 
 namespace {
