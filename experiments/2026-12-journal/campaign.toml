@@ -28,13 +28,6 @@ profile = "journal-seeded"
 seeds = "0-4"
 jobs = 8
 
-# `full` on the reach entries (RQ4), 3 seeds.
-[[phases]]
-name = "reach"
-profile = "journal-reach"
-seeds = "0-2"
-jobs = 8
-
 # `base` and `full` on the SYNTECH files (RQ1 against the GR(1) tools).
 [[phases]]
 name = "spectra"
@@ -72,16 +65,6 @@ name = "aurus-seeded"
 subjects = "experiments/2026-12-journal/lists/aurus-seeded.txt"
 out = "experiments/journal-aurus-seeded"
 seeds = "0-4"
-only_inputs_a = true
-aurus_commit = "d06f654"
-
-# AuRUS on the TLSF reach entries, at the 3 seeds `full` runs.
-[[phases]]
-kind = "aurus"
-name = "aurus-reach"
-subjects = "experiments/2026-12-journal/lists/aurus-reach.txt"
-out = "experiments/journal-aurus-reach"
-seeds = "0-2"
 only_inputs_a = true
 aurus_commit = "d06f654"
 
@@ -123,9 +106,8 @@ args = ["--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/sp
         "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-analysis/screen",
         "--jobs", "8",
         "experiments/journal-aurus-subject/aurus_results.csv",
-        "experiments/journal-aurus-seeded/aurus_results.csv",
-        "experiments/journal-aurus-reach/aurus_results.csv"]
-after = ["aurus-subject", "aurus-seeded", "aurus-reach"]
+        "experiments/journal-aurus-seeded/aurus_results.csv"]
+after = ["aurus-subject", "aurus-seeded"]
 
 # AuRUS's runs reduced, on the host that ran them: the launch clock reads
 # run.log's birth time, which a copy loses.
@@ -151,16 +133,6 @@ args = ["aurus-runs", "--corpus", "seeded", "--out", "experiments/journal-analys
         "experiments/journal-aurus-seeded/aurus_results.csv"]
 after = ["aurus-screen"]
 
-[[phases]]
-kind = "analysis"
-name = "aurus-runs-reach"
-scope = "host"
-script = "scripts/journal_rq1.py"
-args = ["aurus-runs", "--corpus", "reach", "--out", "experiments/journal-analysis/aurus-runs-reach",
-        "--screen", "experiments/journal-analysis/screen/screen.tsv",
-        "experiments/journal-aurus-reach/aurus_results.csv"]
-after = ["aurus-screen"]
-
 # The climb-free rebuild of every run made with the output climb on: the
 # -preclimb arms of the pooled designs and the climb-free closeness.
 [[phases]]
@@ -171,10 +143,9 @@ script = "scripts/climb_free.py"
 args = ["--out-root", "experiments/journal-climb-free",
         "experiments/results-journal-subject",
         "experiments/results-journal-seeded",
-        "experiments/results-journal-reach",
         "experiments/results-journal-spectra",
         "experiments/results-journal-spectra-seeded"]
-after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+after = ["subject", "seeded", "spectra", "spectra-seeded"]
 
 # Closeness of each returned repair to its original: PEREDUR's runs, their
 # climb-free rebuilds, and AuRUS's well-separated solutions.
@@ -187,10 +158,9 @@ script = "scripts/closeness.py"
 args = ["--jobs", "8", "experiments/journal-analysis/closeness/runs.csv",
         "@experiments/results-journal-subject/sweep_*",
         "@experiments/results-journal-seeded/sweep_*",
-        "@experiments/results-journal-reach/sweep_*",
         "@experiments/results-journal-spectra/sweep_*",
         "@experiments/results-journal-spectra-seeded/sweep_*"]
-after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+after = ["subject", "seeded", "spectra", "spectra-seeded"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
 [[phases]]
@@ -201,7 +171,6 @@ script = "scripts/closeness.py"
 args = ["--jobs", "8", "experiments/journal-analysis/closeness/climb-free.csv",
         "@experiments/journal-climb-free/results-journal-subject/sweep_*",
         "@experiments/journal-climb-free/results-journal-seeded/sweep_*",
-        "@experiments/journal-climb-free/results-journal-reach/sweep_*",
         "@experiments/journal-climb-free/results-journal-spectra/sweep_*",
         "@experiments/journal-climb-free/results-journal-spectra-seeded/sweep_*"]
 after = ["climb-free"]
@@ -215,8 +184,7 @@ script = "scripts/closeness.py"
 args = ["--keep", "experiments/journal-analysis/screen/wellsep.txt",
         "--jobs", "8", "experiments/journal-analysis/closeness/aurus.csv",
         "@experiments/journal-aurus-subject/*/seed-*",
-        "@experiments/journal-aurus-seeded/*/seed-*",
-        "@experiments/journal-aurus-reach/*/seed-*"]
+        "@experiments/journal-aurus-seeded/*/seed-*"]
 after = ["aurus-screen"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -268,12 +236,10 @@ after = ["maximal-curves-climb-free"]
 gather = [
     "experiments/results-journal-subject",
     "experiments/results-journal-seeded",
-    "experiments/results-journal-reach",
     "experiments/results-journal-spectra",
     "experiments/results-journal-spectra-seeded",
     "experiments/results-journal-subject.csv",
     "experiments/results-journal-seeded.csv",
-    "experiments/results-journal-reach.csv",
     "experiments/results-journal-spectra.csv",
     "experiments/results-journal-spectra-seeded.csv",
     "experiments/journal-aurus-subject",
@@ -396,7 +362,7 @@ args = ["--tools", "experiments/2026-12-journal/gr1/tools", "--specs", "examples
 after = []
 
 # One row per run and the per-subject measures (journal_reduce.py), the
-# pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
+# pre-registered contrasts (journal_tables.py), the RQ1 tables
 # (journal_rq1.py) and the closeness numbers (closeness_tables.py).
 [[phases]]
 kind = "analysis"
@@ -433,8 +399,6 @@ args = ["--out", "experiments/journal-tables",
         "experiments/journal-gathered/*/experiments/results-journal-subject",
         "experiments/results-journal-seeded",
         "experiments/journal-gathered/*/experiments/results-journal-seeded",
-        "experiments/results-journal-reach",
-        "experiments/journal-gathered/*/experiments/results-journal-reach",
         "experiments/results-journal-spectra",
         "experiments/journal-gathered/*/experiments/results-journal-spectra",
         "experiments/results-journal-spectra-seeded",
@@ -461,8 +425,6 @@ args = ["tables", "--runs", "experiments/journal-tables/runs.csv", "--out", "exp
         "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-subject",
         "experiments/journal-analysis/aurus-runs-seeded",
         "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-seeded",
-        "experiments/journal-analysis/aurus-runs-reach",
-        "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-reach",
         "--recovery",
         "experiments/journal-analysis/recovery-curves.csv",
         "experiments/journal-gathered/*/experiments/journal-analysis/recovery-curves.csv",
@@ -576,14 +538,14 @@ after = ["gr1-screen"]
 
 [measures.found-repair-rate]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"
 
 [measures.output-size]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"
@@ -622,7 +584,7 @@ output = "experiments/journal-tables/diversity.csv"
 
 [measures.closeness]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "closeness-tables"
 script = "closeness_tables.py"
 output = "experiments/journal-tables/numbers-closeness.tex"
@@ -645,7 +607,7 @@ output = "experiments/journal-tables/runs.csv"
 # Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
 [measures.cost]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RQ1 and reach: AuRUS's runs reduced, and the descriptive tables and figure
+"""RQ1: AuRUS's runs reduced, and the descriptive tables and figure
 data of the journal campaign.
 
 usage: journal_rq1.py aurus-runs --corpus TAG --out DIR [options] RESULTS...
@@ -47,7 +47,7 @@ under --peredur; a solution implies the target when compare says
 equivalent or strictly stronger. A compare that fails leaves the run's
 recovery empty and the script exits 1.
 
-tables writes the descriptive tables of RQ1 and reach into DIR, from
+tables writes the descriptive tables of RQ1 and RQ2 into DIR, from
 journal_reduce.py's runs.csv (--runs), aurus-runs.csv and
 aurus-solutions.csv (--aurus DIR, repeatable), journal_recovery.py's CSV
 (--recovery, for each seeded mutant's seed.json through its input column),
@@ -68,15 +68,11 @@ mutants of the share of a mutant's runs.
                         positive is stronger, when strength.csv has an aurus
                         arm), synsim and semsim (the arm's subject median
                         less AuRUS's)
-  reach.csv             tab:reach: per language and tool, entries, found
-                        rates, median repairs, synsim, semsim and wall time,
-                        and the share of runs with no repair that finished,
-                        timed out or failed. The reach runs are the reach
-                        corpus and the first 3 seeds of full (and AuRUS) on
-                        the subject and Spectra corpora.
-  reach-notations.csv   tab:reach-notations: TLSF entries with a FRETish
-                        translation (registry translation_of), by the
-                        languages full finds a repair in on some run
+  notations.csv         tab:notations: the TLSF subjects with a FRETish
+                        subject translated from them (registry
+                        translation_of), counted by the languages full
+                        finds a repair in on at least one run (both, tlsf,
+                        fretish, neither)
   rq1-sections.csv      tab:rq1-sections: TLSF seeded mutants by whether
                         every fault is in ASSUME or GUARANTEE (seed.json
                         slots), with full, base and AuRUS's recovery
@@ -87,7 +83,6 @@ mutants of the share of a mutant's runs.
                         incomparable; gar: a fault on a guarantee)
   corpora.csv           per language and corpus: subjects, clusters, runs
   anytime-tlsf.csv      fig:anytime's top row (paper/anytime.tex)
-  anytime-reach.csv     its reach panel
   walltime-tlsf-specs.csv, walltime-tlsf-full.csv, walltime-tlsf-aurus.csv
                         fig:walltime (paper/walltime.tex), the specs in
                         --spec-order's order (one spec or id a line), else
@@ -121,7 +116,6 @@ BUDGETS = red.BUDGETS
 # solution on a small subject lands near 0.35 s and PEREDUR's near 0.6 s.
 CUTS = (0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 20, 50, 100, 200, 500, 1000,
         2000, 5000, 7200)
-REACH_SEEDS = 3
 TIMES_NAME = "solution-times.csv"
 SOLUTION = re.compile(r"^spec(\d+)\.tlsf$")
 IMPLYING = {"equivalent", "strictly stronger"}
@@ -135,8 +129,6 @@ READING = {
              "first_search_s"),
 }
 EXCLUDED = {"unknown"}
-ERRORS = {"tooling-error", "crash"}
-LANG_ORDER = ("tlsf", "fretish", "psp", "spectra")
 
 
 def num(text):
@@ -645,76 +637,16 @@ def rq1(data):
     return rows
 
 
-def reach_runs(data):
-    """full's reach runs by language, and AuRUS's."""
-    mine = defaultdict(list)
-    for r in data.runs:
-        if r["arm"] == "full" and (
-                r["corpus"] == "reach" or
-                (r["corpus"] in ("subject", "spectra")
-                 and int(r["seed"]) < REACH_SEEDS)):
-            mine[r["language"]].append(r)
-    theirs = [r for r in data.aurus if r["corpus"] == "reach" or
-              (r["corpus"] == "subject" and int(r["seed"]) < REACH_SEEDS)]
-    return mine, theirs
-
-
-REACH_FIELDS = ["language", "tool", "entries", "runs", "found_10s",
-                "found_100s", "found_end", "rep_median", "syn_median",
-                "sem_median", "wall_median", "none_finished", "none_timeout",
-                "none_error"]
-
-
-def reach(data):
-    mine, theirs = reach_runs(data)
-    rows = []
-    for lang in sorted(mine, key=lambda x: (LANG_ORDER + (x,)).index(x)):
-        rs = mine[lang]
-        row = {"language": lang, "tool": "full",
-               "entries": len({data.key(r) for r in rs}),
-               **{k: v for k, v in peredur_row(data, rs, "full", False).items()
-                  if k != "subjects"},
-               "syn_median": median(num(r["syn_median"]) for r in rs),
-               "sem_median": median(num(r["sem_median"]) for r in rs)}
-        none = [r for r in rs if r["found_end"] != "1"]
-        n = len(rs)
-        row["none_finished"] = sum(r["status"] == "done" for r in none) / n
-        row["none_timeout"] = sum(r["status"] == "cap" for r in none) / n
-        row["none_error"] = sum(r["status"] in ERRORS for r in none) / n
-        rows.append(row)
-        if lang == "tlsf" and theirs:
-            row = {"language": "tlsf", "tool": "aurus",
-                   "entries": len({r["id"] for r in theirs}),
-                   **{k: v for k, v in aurus_row(data, theirs, False).items()
-                      if k not in ("subjects", "valid")}}
-            subjects = {r["subject"] for r in theirs}
-            row["syn_median"] = median(
-                v for s in subjects for v in data.aurus_scores[s]["syn"]) \
-                if data.aurus_scores else None
-            row["sem_median"] = median(
-                v for s in subjects for v in data.aurus_scores[s]["sem"]) \
-                if data.aurus_scores else None
-            none = [r for r in theirs if r["found_end"] != "1"]
-            n = len(theirs)
-            row["none_finished"] = sum(
-                r["outcome"] == "none" and r["capped"] == "0"
-                for r in none) / n
-            row["none_timeout"] = sum(r["capped"] == "1" for r in none) / n
-            row["none_error"] = sum(
-                r["outcome"] in ("failed", "no-output") and r["capped"] == "0"
-                for r in none) / n
-            rows.append(row)
-    return rows
-
-
 def notations(data):
-    """TLSF entries with a FRETish translation, by where full finds one."""
-    mine, _ = reach_runs(data)
+    """The TLSF subjects with a FRETish subject translated from them, by
+    the languages full finds a repair in on at least one run."""
     found = defaultdict(dict)
-    for lang in ("tlsf", "fretish"):
-        for r in mine.get(lang, []):
-            got = found[lang].get(data.key(r), 0)
-            found[lang][data.key(r)] = max(got, int(r["found_end"] == "1"))
+    for r in data.runs:
+        if r["arm"] == "full" and r["corpus"] == "subject" \
+                and r["language"] in ("tlsf", "fretish"):
+            got = found[r["language"]].get(data.key(r), 0)
+            found[r["language"]][data.key(r)] = max(
+                got, int(r["found_end"] == "1"))
     tlsf_id = {row["path"]: row["id"] for row in data.registry.rows
                if row["language"] == "tlsf"}
     pairs = {}
@@ -838,26 +770,11 @@ def anytime(data):
                                                   by.values())
                                  if by else None)
         rows.append(row)
-    mine, theirs = reach_runs(data)
-    reach_rows = []
-    for cut in CUTS:
-        row = {"cut": cut}
-        for lang in ("tlsf", "fretish", "spectra"):
-            rs = mine.get(lang, [])
-            row[f"{lang}_found"] = share([
-                int(num(r["first_repair_s"]) is not None and
-                    num(r["first_repair_s"]) <= cut) for r in rs])
-        row["aurus_found"] = share([int(num(r["first_s"]) is not None and
-                                        num(r["first_s"]) <= cut)
-                                    for r in theirs])
-        reach_rows.append(row)
-    return rows, reach_rows
+    return rows
 
 
 ANYTIME_FIELDS = ["cut"] + [f"{a}_{m}" for a in ("full", "base", "aurus")
                             for m in ("found", "size", "recovery")]
-REACH_ANYTIME_FIELDS = ["cut", "tlsf_found", "fretish_found",
-                        "spectra_found", "aurus_found"]
 
 
 def walltime(data):
@@ -921,8 +838,7 @@ KINDS = {"found_10s": "pct", "found_100s": "pct", "found_end": "pct",
          "wall_median": "s", "runs": "count", "subjects": "count",
          "entries": "count", "mutants": "count", "full": "pct",
          "base": "pct", "aurus": "pct", "syn_median": "shift",
-         "sem_median": "shift", "none_finished": "pct",
-         "none_timeout": "pct", "none_error": "pct", "str_shift": "shift",
+         "sem_median": "shift", "str_shift": "shift",
          "syn_shift": "shift", "sem_shift": "shift", "clusters": "count"}
 
 
@@ -945,10 +861,8 @@ def tables(args):
     args.out.mkdir(parents=True, exist_ok=True)
     rq1_rows = rq1(data)
     write(args.out / "rq1.csv", RQ1_FIELDS, rq1_rows)
-    reach_rows = reach(data)
-    write(args.out / "reach.csv", REACH_FIELDS, reach_rows)
     nota = notations(data)
-    write(args.out / "reach-notations.csv", ["found_in", "entries"], nota)
+    write(args.out / "notations.csv", ["found_in", "entries"], nota)
     sections = with_all(by_group(data, "tlsf", "seeded", tlsf_group,
                                  ("aurus",)), data, "tlsf", "seeded",
                         ("aurus",))
@@ -960,9 +874,7 @@ def tables(args):
     corp = corpora(data)
     write(args.out / "corpora.csv",
           ["language", "corpus", "subjects", "clusters", "runs"], corp)
-    top, bottom = anytime(data)
-    write(args.out / "anytime-tlsf.csv", ANYTIME_FIELDS, top)
-    write(args.out / "anytime-reach.csv", REACH_ANYTIME_FIELDS, bottom)
+    write(args.out / "anytime-tlsf.csv", ANYTIME_FIELDS, anytime(data))
     specs, mine, other = walltime(data)
     write(args.out / "walltime-tlsf-specs.csv",
           ["index", "family", "full_capped", "aurus_capped"], specs)
@@ -972,8 +884,8 @@ def tables(args):
           other)
     (args.out / "numbers-rq1.tex").write_text(macros([
         ("JnlRqOne", rq1_rows, ("corpus", "tool")),
-        ("JnlReach", reach_rows, ("language", "tool")),
-        ("JnlNotations", nota, ("found_in",)),
+        ("JnlNotations", nota + [{"found_in": "shared", "entries": sum(
+            r["entries"] for r in nota)}], ("found_in",)),
         ("JnlSections", sections, ("group",)),
         ("JnlGrOneSeeded", gr1, ("group",)),
         ("JnlCorpus", corp, ("language", "corpus"))]))
@@ -984,7 +896,7 @@ def tables(args):
         ("strength (--strength)", data.strength),
         ("maximal curves (--maximal-curves)", args.maximal_curves))
         if not have]
-    print(f"wrote the RQ1 and reach tables into {args.out}"
+    print(f"wrote the RQ1 and RQ2 tables into {args.out}"
           + (f"; missing: {', '.join(missing)}" if missing else ""))
     return 0
 

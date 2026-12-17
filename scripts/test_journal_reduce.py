@@ -279,11 +279,7 @@ def test_fixture(tmp):
     # containment (0.8 - 0.7) - (0.6 - 0.65) at K = 3, ladder as a.
     ok(close(pooled["strength"]["est"], 0.30 - 0.45)
        and close(pooled["diversity"]["est"], 0.15), f"pooled {pooled}")
-    rq4 = {r["language"]: r for r in read(gen / "journal-rq4.csv")}
-    ok(rq4["tlsf"]["entries"] == "1" and close(rq4["tlsf"]["found_end"], 1),
-       f"RQ4 {rq4}")
     tex = (gen / "numbers-journal.tex").read_text()
-    ok("\\newcommand{\\JnlFourTlsfEntries}{1}" in tex, "RQ4 macro")
     names = [line.split("}")[0][len("\\newcommand{\\"):]
              for line in tex.splitlines() if not line.startswith("%")]
     ok(all(n.startswith("Jnl") and n.isalpha() for n in names),
