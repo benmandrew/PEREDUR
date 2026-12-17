@@ -60,7 +60,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 96;
+constexpr int k_schema_version = 97;
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -508,18 +508,36 @@ std::string key_reader_name(const std::string& key) {
     return "";
 }
 
-void write_run_manifest(const std::string& output_dir,
-                        const std::string& input_path, std::size_t seed,
-                        const Config& cfg, double wall_s,
-                        const SearchBudget& budget, RepairInput input) {
-    const std::filesystem::path dir(output_dir);
+namespace {
+
+// The manifest of a run that ended as @p end says, @p budget null where a
+// killed run was stopped before its search began. A killed run's manifest is
+// built on the watchdog thread while the search's threads still run, so it
+// reads nothing that the end of the search writes (the repairs, the final
+// front, the output tail's timings) and nothing that is not a plain counter or
+// guarded by its own lock (the input screen's strings), and reports each of
+// those as null.
+nlohmann::json manifest_json(const std::filesystem::path& dir,
+                             const std::string& input_path, std::size_t seed,
+                             const Config& cfg, const SearchBudget* budget,
+                             RepairInput input, RunEnd end) {
+    const bool killed = end == RunEnd::Killed;
+    const nlohmann::json null_json(nullptr);
+    nlohmann::json stopped_by = "killed";
+    if (!killed) {
+        stopped_by = enum_name(budget->reason(StopReason::Generations));
+    }
+    nlohmann::json individuals_bred = null_json;
+    if (budget != nullptr && budget->active()) {
+        individuals_bred = budget->bred();
+    }
     nlohmann::json config = config_json(cfg);
     for (const ConfigKey& entry : k_config_keys) {
         if (unread_on(entry, input)) {
             config[config_pointer(entry)] = nullptr;
         }
     }
-    const nlohmann::json manifest{
+    nlohmann::json manifest{
         {"schema_version", k_schema_version},
         {"tool", "peredur"},
         {"commit", version::commit()},
@@ -527,40 +545,46 @@ void write_run_manifest(const std::string& output_dir,
         {"dirty", version::dirty()},
         {"external_tools", external_tools_json()},
         {"finished_utc", utc_timestamp()},
-        {"wall_s", wall_s},
+        {"wall_s",
+         budget != nullptr ? nlohmann::json(budget->elapsed_s()) : null_json},
         // Of wall_s, the seconds the post-search tail took: the output gate on
         // the final population, the climb, the final filters and the rescore.
         // Machine-dependent, as wall_s is.
-        {"finish_wall_s", OutputTailStats::wall_s},
+        {"finish_wall_s",
+         killed ? null_json : nlohmann::json(OutputTailStats::wall_s)},
         // finish_wall_s's waits for the implication filter, before the
         // climb and after it ("Output climb" in docs/dev/operators.md).
-        {"finish_wait_pre_climb_s", OutputTailStats::wait_pre_climb_s},
-        {"finish_wait_post_climb_s", OutputTailStats::wait_post_climb_s},
+        {"finish_wait_pre_climb_s",
+         killed ? null_json
+                : nlohmann::json(OutputTailStats::wait_pre_climb_s)},
+        {"finish_wait_post_climb_s",
+         killed ? null_json
+                : nlohmann::json(OutputTailStats::wait_post_climb_s)},
         // Which budget ended the run, the generations it completed, and the
         // offspring it bred getting there. individuals_bred is null under the
         // default configuration: counting an offspring means comparing it
         // against the parent it was bred from, which an unbudgeted run does not
         // pay for, so a zero here would read as a fact rather than as an
         // absence.
-        {"stopped_by", enum_name(budget.reason(StopReason::Generations))},
-        {"generations_run", budget.generations()},
-        {"individuals_bred", budget.active() ? nlohmann::json(budget.bred())
-                                             : nlohmann::json(nullptr)},
+        // A run SIGTERM stopped reads "killed" (src/repair/termination.hpp).
+        {"stopped_by", std::move(stopped_by)},
+        {"generations_run", budget != nullptr ? budget->generations() : 0},
+        {"individuals_bred", std::move(individuals_bred)},
         {"input", input_path},
         {"seed", seed},
-        {"n_repairs", count_repairs(dir)},
+        {"n_repairs", killed ? null_json : nlohmann::json(count_repairs(dir))},
         // Null when the input passed every check, which is the ordinary case;
         // the name of the check it failed otherwise.
-        {"input_screen", InputScreen::failed_check.empty()
-                             ? nlohmann::json(nullptr)
+        {"input_screen", killed || InputScreen::failed_check.empty()
+                             ? null_json
                              : nlohmann::json(InputScreen::failed_check)},
         // Null unless a tool raised while screening, in which case
         // `input_screen` above is null for want of a verdict rather than
         // because the input passed. A campaign partitioning on `input_screen`
         // must read this key too, or it counts an unscreened run as a clean
         // one.
-        {"input_screen_error", InputScreen::error.empty()
-                                   ? nlohmann::json(nullptr)
+        {"input_screen_error", killed || InputScreen::error.empty()
+                                   ? null_json
                                    : nlohmann::json(InputScreen::error)},
         // Null when no screen ran, which is the case under an unlimited
         // budget. `decided` false means the budget could not settle the input
@@ -611,7 +635,8 @@ void write_run_manifest(const std::string& output_dir,
         // Distinct accumulated repairs the final population's gated collection
         // did not hold. They are candidates for the output, which keeps the
         // maximal ones.
-        {"n_accumulated_repairs", AccumulatorStats::n_contributed},
+        {"n_accumulated_repairs",
+         killed ? null_json : nlohmann::json(AccumulatorStats::n_contributed)},
         // Rewrites whose slot blame_targeted_slots drew from a narrowed list.
         // Zero whenever the key is off.
         {"n_targeted_mutations", SlotTargetingStats::n_targeted.load()},
@@ -644,7 +669,7 @@ void write_run_manifest(const std::string& output_dir,
         // stronger than. Measured whether or not demotion is on; null without
         // a status objective and on the TLSF path.
         {"final_front",
-         DemotionStats::final_front.has_value()
+         !killed && DemotionStats::final_front.has_value()
              ? nlohmann::json(
                    {{"members", DemotionStats::final_front->n_members},
                     {"realizable", DemotionStats::final_front->n_realizable},
@@ -776,13 +801,49 @@ void write_run_manifest(const std::string& output_dir,
         {"fitness_cache", fitness_cache_json()},
         {"caches", caches_json()},
         {"implication", implication_json()}};
+    return manifest;
+}
 
+// Writes @p manifest beside a temporary name and renames it into place, so a
+// reader never sees half a manifest, whichever thread is writing it.
+void write_manifest_file(const std::filesystem::path& dir,
+                         const nlohmann::json& manifest) {
     const std::filesystem::path path = dir / k_run_manifest_name;
-    std::ofstream out(path);
-    if (!out) {
-        std::cerr << "warning: could not write " << path.string()
-                  << "; the run's repairs are unaffected\n";
-        return;
+    std::filesystem::path partial = path;
+    partial += ".partial";
+    {
+        std::ofstream out(partial);
+        if (!out) {
+            std::cerr << "warning: could not write " << path.string()
+                      << "; the run's repairs are unaffected\n";
+            return;
+        }
+        out << manifest.dump(2) << "\n";
     }
-    out << manifest.dump(2) << "\n";
+    std::error_code error;
+    std::filesystem::rename(partial, path, error);
+    if (error) {
+        std::cerr << "warning: could not write " << path.string() << " ("
+                  << error.message() << "); the run's repairs are unaffected\n";
+    }
+}
+
+}  // namespace
+
+void write_run_manifest(const std::string& output_dir,
+                        const std::string& input_path, std::size_t seed,
+                        const Config& cfg, const SearchBudget& budget,
+                        RepairInput input) {
+    const std::filesystem::path dir(output_dir);
+    write_manifest_file(dir, manifest_json(dir, input_path, seed, cfg, &budget,
+                                           input, RunEnd::Finished));
+}
+
+void write_killed_manifest(const std::string& output_dir,
+                           const std::string& input_path, std::size_t seed,
+                           const Config& cfg, const SearchBudget* budget,
+                           RepairInput input) {
+    const std::filesystem::path dir(output_dir);
+    write_manifest_file(dir, manifest_json(dir, input_path, seed, cfg, budget,
+                                           input, RunEnd::Killed));
 }

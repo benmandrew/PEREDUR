@@ -30,6 +30,7 @@ import json
 import math
 import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -1012,17 +1013,54 @@ def derive_config(config_path: Path, output_dir: Path, parallel_k: int) -> Path:
     return derived
 
 
+# Seconds a run is given, after SIGTERM at the harness cap, to write its
+# stats-only run.json (stopped_by "killed") and exit before it is sent SIGKILL.
+TERM_GRACE_S = 30
+
+
 def write_harness_record(output_dir: Path, outcome: str, wall: float,
-                         timeout: int, returncode: int | None = None) -> None:
+                         timeout: int, returncode: int | None = None,
+                         exited_on_term: bool | None = None) -> None:
     """How the harness saw a run end, in the run's own directory.
 
-    A crash returns no CSV row and a capped run writes no run.json, so without
-    this a reduction over run directories alone cannot tell the two apart, nor
-    name the host a run's wall time was measured on.
+    A crash returns no CSV row and a capped run writes no finished run.json, so
+    without this a reduction over run directories alone cannot tell the two
+    apart, nor name the host a run's wall time was measured on. For a capped
+    run (outcome `timeout`), `exited_on_term` says whether it exited within
+    `term_grace_s` of SIGTERM, having written its stats-only run.json, or was
+    sent SIGKILL; it is null for every other outcome.
     """
     record = {"outcome": outcome, "host": socket.gethostname(),
-              "wall_s": wall, "timeout_s": timeout, "returncode": returncode}
+              "wall_s": wall, "timeout_s": timeout, "returncode": returncode,
+              "term_grace_s": TERM_GRACE_S, "exited_on_term": exited_on_term}
     (output_dir / "harness.json").write_text(json.dumps(record, indent=1) + "\n")
+
+
+def run_capped(cmd: list[str], timeout: float, log_file,
+               grace: float = TERM_GRACE_S) -> tuple[int, bool | None]:
+    """Run `cmd` under a wall-clock cap; return (returncode, exited_on_term).
+
+    At the cap the run is sent SIGTERM and given `grace` seconds to exit,
+    then SIGKILL. exited_on_term is None for a run that ended before the cap,
+    and otherwise says whether SIGTERM alone ended it. PEREDUR's tool children
+    die with it either way (PR_SET_PDEATHSIG, and end of file on a tool
+    server's stdin), as they did when the cap sent SIGKILL at once.
+    """
+    proc = subprocess.Popen(cmd, stdout=log_file, stderr=subprocess.STDOUT)
+    try:
+        try:
+            return proc.wait(timeout=timeout), None
+        except subprocess.TimeoutExpired:
+            proc.send_signal(signal.SIGTERM)
+        try:
+            return proc.wait(timeout=grace), True
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            return proc.wait(), False
+    except BaseException:
+        proc.kill()
+        proc.wait()
+        raise
 
 
 def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
@@ -1065,35 +1103,32 @@ def run_one(config_path: Path, sweep: str, level_name: str, spec_name: str,
     log_path = output_dir / "run.log"
 
     t_start = time.monotonic()
-    timed_out = False
     with open(log_path, "wb") as log_file:
-        try:
-            subprocess.run(
-                cmd, check=True, timeout=timeout,
-                stdout=log_file, stderr=subprocess.STDOUT,
-            )
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            write_harness_record(output_dir, "timeout",
-                                 round(time.monotonic() - t_start, 2), timeout)
-            print(f"    [{run_id}] TIMEOUT after {timeout}s  (see {log_path})")
-        except subprocess.CalledProcessError as e:
-            log_file.flush()
-            wall = round(time.monotonic() - t_start, 2)
-            if e.returncode == 1 and is_tooling_error(log_path):
-                write_harness_record(output_dir, "tooling-error", wall,
-                                     timeout, e.returncode)
-                print(f"    [{run_id}] TOOLING ERROR: scoring tooling failed"
-                      f" — recorded, not scored  (see {log_path})")
-                return tooling_error_row(spec_name, seed, wall, log_path)
-            write_harness_record(output_dir, "crash", wall, timeout,
-                                 e.returncode)
-            ctx = tail_line(log_path)
-            print(f"    [{run_id}] ERROR: PEREDUR exited {e.returncode}"
-                  f"  (see {log_path})" + (f"\n           {ctx}" if ctx else ""))
-            return None
+        returncode, exited_on_term = run_capped(cmd, timeout, log_file)
     wall = round(time.monotonic() - t_start, 2)
-    if not timed_out:
+    # A run past the cap counts as capped whatever it wrote in the grace: a
+    # stats-only run.json, or (signalled as it finished) a finished one.
+    timed_out = exited_on_term is not None
+    if timed_out:
+        write_harness_record(output_dir, "timeout", wall, timeout, returncode,
+                             exited_on_term)
+        how = ("exited on SIGTERM" if exited_on_term
+               else f"SIGKILL after {TERM_GRACE_S}s grace")
+        print(f"    [{run_id}] TIMEOUT after {timeout}s, {how}"
+              f"  (see {log_path})")
+    elif returncode != 0:
+        if returncode == 1 and is_tooling_error(log_path):
+            write_harness_record(output_dir, "tooling-error", wall,
+                                 timeout, returncode)
+            print(f"    [{run_id}] TOOLING ERROR: scoring tooling failed"
+                  f" — recorded, not scored  (see {log_path})")
+            return tooling_error_row(spec_name, seed, wall, log_path)
+        write_harness_record(output_dir, "crash", wall, timeout, returncode)
+        ctx = tail_line(log_path)
+        print(f"    [{run_id}] ERROR: PEREDUR exited {returncode}"
+              f"  (see {log_path})" + (f"\n           {ctx}" if ctx else ""))
+        return None
+    else:
         write_harness_record(output_dir, "exited", wall, timeout, 0)
 
     n_repairs, best_fitness = parse_repair_files(output_dir)

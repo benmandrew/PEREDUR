@@ -299,6 +299,7 @@ add_executable(peredur
     src/repair/evolution.cpp
     src/repair/manifest.cpp
     src/repair/reports.cpp
+    src/repair/termination.cpp
 )
 target_link_libraries(peredur PRIVATE peredur_fitness cpptrace::cpptrace)
 # The FRETISH driver reaches src/filter/streaming_maximal.hpp and the

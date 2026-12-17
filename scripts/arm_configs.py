@@ -39,8 +39,11 @@ every declared key at the declared value: null only where the key is unread on
 that repair path and the arm leaves it at its default. It also refuses a run
 that stopped on a budget other than `stopped_by_expected` (the declaration's
 top-level key, default `individuals`), and runs from more than one commit or
-from a dirty build. Runs without `run.json` (killed at the harness cap, or
-failed) are listed and do not fail the check. It exits 1 on any mismatch.
+from a dirty build. Runs without `run.json` (failed, or killed at the
+harness cap before it could write one) are listed and do not fail the check.
+A run killed at the cap that wrote its stats-only `run.json` (`stopped_by`
+`killed`) has its config and commit checked like any other, is exempt from
+the `stopped_by` check, and is listed too. It exits 1 on any mismatch.
 """
 
 from __future__ import annotations
@@ -51,6 +54,8 @@ import math
 import re
 import sys
 from pathlib import Path
+
+from common import KILLED, finished
 
 try:
     import tomllib
@@ -550,7 +555,7 @@ def check_run(run_dir: Path, by_text: dict[str, str], arms: dict,
                         f"declaration does not state (example-config.toml "
                         f"is stale)")
     got = manifest.get("stopped_by")
-    if got != stopped_by:
+    if got != stopped_by and got != KILLED:
         problems.append(f"{run_dir}: stopped_by {got!r}, expected "
                         f"{stopped_by!r}")
     return arm, problems, manifest
@@ -571,6 +576,7 @@ def cmd_verify(campaign: Path, results: list[Path],
                if rel.parts[0] == "configs"}
     problems: list[str] = []
     no_manifest: list[Path] = []
+    killed: list[Path] = []
     per_arm: dict[str, int] = {}
     commits: dict[str, int] = {}
     n = 0
@@ -588,6 +594,8 @@ def cmd_verify(campaign: Path, results: list[Path],
                 per_arm[arm] = per_arm.get(arm, 0) + 1
             if manifest is None and arm is not None:
                 no_manifest.append(run_dir)
+            if manifest is not None and not finished(manifest):
+                killed.append(run_dir)
             if manifest is not None:
                 commit = str(manifest.get("commit"))
                 commits[commit] = commits.get(commit, 0) + 1
@@ -605,6 +613,11 @@ def cmd_verify(campaign: Path, results: list[Path],
         print(f"arm_configs: {len(no_manifest)} run(s) without run.json "
               f"(killed at the cap, failed, or still running):")
         for d in no_manifest:
+            print(f"  {d}")
+    if killed:
+        print(f"arm_configs: {len(killed)} run(s) killed at the cap, with a "
+              f"stats-only run.json:")
+        for d in killed:
             print(f"  {d}")
     for p in problems:
         print(f"arm_configs: {p}", file=sys.stderr)

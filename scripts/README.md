@@ -13,7 +13,7 @@ The sections below cover the harness in depth. This table is the index, so that 
 | `run_experiments.py` | Runs one phase of a sweep on one host and appends rows to the results CSV. Vendored into every campaign archive. |
 | `score_curves.py` | Scores one finished run's accumulated repairs as curves over time (solutions, ideal, maximal and maximal-ideal, plus time to first repair). `--out-dir DIR` writes one CSV per run, `DIR/<run>.csv`, skipping runs already written, and `--parallel-runs N` scores N runs at once there. `--maximality` calls `maximal` once per time cut, passing the previous cut's survivors as `--settled` so that no pair of them is asked again, and with `--no-quotient`, since the curves count survivors and not classes. |
 | `climb_free.py` | Rebuilds the run a run with `[filters] climb_output` on would have been with the climb off: its output from `accumulated/maximal-preclimb.tsv`, its index without the climb's rows, and its wall time and `ltlsynt` execs from `run.json` (schema 88 and later), so `score_curves.py` reads the climb-free curves. `--against` compares the rebuild with a real climb-free run. `--out-root DIR TREE...` rebuilds every climbed run of each tree into `DIR/<tree>/<run>`, skipping runs already rebuilt, and copies a climbing run killed at the cap as it is, since it never reached the climb. |
-| `pool_members.py` | Pools each subject's repairs over its seeds and arms into distinct nodes: FRETISH and PSP JSON, TLSF and Spectra runs' `.tlsf` text, and AuRUS runs as the arm `aurus` (`members = "aurus"`). Run locally after `collect`, or on a host by a `kind = "pool"` phase. `--root` may name several directories, searched in order, so the checkout and other hosts' gathered trees pool as one. A run killed at the cap (`harness.json` outcome `timeout`, no `run.json`) is pooled from its `accumulated/maximal.tsv` and counted in `index.csv`'s `runs_capped`. |
+| `pool_members.py` | Pools each subject's repairs over its seeds and arms into distinct nodes: FRETISH and PSP JSON, TLSF and Spectra runs' `.tlsf` text, and AuRUS runs as the arm `aurus` (`members = "aurus"`). Run locally after `collect`, or on a host by a `kind = "pool"` phase. `--root` may name several directories, searched in order, so the checkout and other hosts' gathered trees pool as one. A run killed at the cap (`harness.json` outcome `timeout`, no finished `run.json`) is pooled from its `accumulated/maximal.tsv` and counted in `index.csv`'s `runs_capped`. |
 | `aurus_maximal.py` | Reduces each finished AuRUS run (a row of `aurus_results.csv`) to its maximal set with the built `maximal` under the pair order, writing `maximal.tsv` into the run directory for `pool_members.py`. Resumes by run. |
 | `fingerprint_members.py` | Fingerprints pooled nodes on drawn lasso words, FRETISH, PSP and TLSF (Spectra lowered by the native importer). What a `kind = "fingerprint"` phase runs. |
 | `draw_black.py` | Draws lasso words that satisfy random repairs through `black`. `fingerprint_members.py` calls it. |
@@ -291,8 +291,14 @@ killed leaves no row in the results CSV; the plan is what shows it missing.
 
 Each run's directory gets `harness.json`: how the harness saw the run end
 (`exited`, `timeout`, `tooling-error` or `crash`, with the exit code), the
-host, the wall time and the cap. A crash writes no results row and a capped
-run no `run.json`, so this is the run directory's only record of either.
+host, the wall time and the cap. At the cap the harness sends SIGTERM, waits
+`TERM_GRACE_S` (30 s, `term_grace_s`) and then sends SIGKILL; `exited_on_term`
+says whether the run exited within the grace, which it does after writing a
+stats-only `run.json` whose `stopped_by` is `killed` (null for every other
+outcome). A crash writes no results row and a capped run no finished
+`run.json`, so this is the run directory's only record of either. Readers
+count a run with a stats-only `run.json` as capped, as they do one with none
+(`finished_manifest` in `common.py`).
 
 Before any run starts, the runner compares the binaries' embedded commits
 against the working tree's HEAD and refuses to launch when they differ, when a
@@ -477,7 +483,7 @@ python3 scripts/pooled_reduce.py experiments/x/design.toml experiments/x/members
 design declares, from `<root>/<results>/<run_dir>`. A member is a file named in
 `accumulated/maximal.tsv` (`members = "maximal"`) or a `repair_N.json` with its
 fitness dropped (`members = "output"`). Identical sorted JSON is one node. A
-missing run directory, or one without `run.json`, fails the subject unless
+missing run directory, or one without a finished `run.json`, fails the subject unless
 `--allow-missing` is given; a run with no members is counted in `index.csv` as
 empty. The gzip output is byte-stable. With `--copy-from DIR`, a subject whose
 `DIR/<subject>.jsonl.gz` exists is copied byte for byte and its `DIR/index.csv`

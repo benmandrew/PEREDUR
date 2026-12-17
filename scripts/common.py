@@ -16,6 +16,28 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+# run.json's `stopped_by` for a run SIGTERM stopped at the harness cap
+# (src/repair/termination.hpp). Its manifest holds the counters only: no
+# repairs, final front or final-gate fields. Readers count such a run as
+# capped, as they do one with no run.json.
+KILLED = "killed"
+
+
+def finished(manifest) -> bool:
+    """Whether `manifest`, a parsed run.json or None, is a finished run's:
+    present, and not the stats-only manifest of a run killed at the cap."""
+    return isinstance(manifest, dict) and manifest.get("stopped_by") != KILLED
+
+
+def finished_manifest(run_dir: str | Path) -> dict | None:
+    """A run directory's run.json when the run finished; None when it has
+    none, or only the stats-only one of a run killed at the harness cap."""
+    path = Path(run_dir) / "run.json"
+    if not path.exists():
+        return None
+    manifest = json.loads(path.read_text())
+    return manifest if finished(manifest) else None
+
 
 def write_manifest(path: str | Path, manifest: dict, *,
                    make_parents: bool = True) -> None:

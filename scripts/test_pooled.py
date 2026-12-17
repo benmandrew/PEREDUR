@@ -434,6 +434,17 @@ contrasts = [
            capped_rows["x/only"]["runs_missing"],
            capped_rows["x/full"]["runs_capped"]), ("2", "1", "0", "0"),
           "and the index counts it as a run and as capped")
+    # The stats-only run.json a run writes on SIGTERM at the cap leaves it
+    # capped, not done.
+    (capped_run / "run.json").write_text(json.dumps(
+        {"stopped_by": "killed", "n_repairs": None, "final_front": None}))
+    proc = run_host_pool()
+    capped_rows = {r["arm"]: r for r in csv.DictReader(
+        open(host_out / "index.csv", newline="")) if r["subject"] == "big"}
+    check((proc.returncode, capped_rows["x/only"]["runs_capped"]), (0, "1"),
+          f"a run with a stats-only run.json is pooled as capped: "
+          f"{proc.stderr}")
+    (capped_run / "run.json").unlink()
     (capped_run / "harness.json").unlink()
     (capped_run / "accumulated" / "gen02_0000.json").unlink()
     (capped_run / "accumulated" / "maximal.tsv").unlink()

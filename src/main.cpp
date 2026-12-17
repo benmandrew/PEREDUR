@@ -11,6 +11,7 @@
 #include "driver_support.hpp"
 #include "repair/cli.hpp"
 #include "repair/driver.hpp"
+#include "repair/termination.hpp"
 #include "thread_pool.hpp"
 
 // Only libc++'s allocation failures (length_error, bad_array_new_length) can
@@ -100,13 +101,20 @@ int main(int argc, const char* const argv[]) {
             return 1;
         }
     }
+    int status = 0;
     switch (*format) {
         case RepairInput::Tlsf:
-            return run_tlsf_repair(cfg, *input_path, *output_dir, seed);
+            status = run_tlsf_repair(cfg, *input_path, *output_dir, seed);
+            break;
         case RepairInput::Psp:
-            return run_psp_repair(cfg, *input_path, *output_dir, seed);
+            status = run_psp_repair(cfg, *input_path, *output_dir, seed);
+            break;
         case RepairInput::Fretish:
+            status = run_fretish_repair(cfg, *input_path, *output_dir, seed);
             break;
     }
-    return run_fretish_repair(cfg, *input_path, *output_dir, seed);
+    // A run that stopped early, on an error, has not claimed run.json; this
+    // keeps the SIGTERM watchdog from writing one while the process exits.
+    termination::finish();
+    return status;
 }

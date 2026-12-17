@@ -1,4 +1,5 @@
 #include <poll.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #ifdef __linux__
@@ -1854,6 +1855,119 @@ TEST_IN("driver_peredur", test_peredur_writes_a_crash_report) {
                "peredur: the report carries the seed that reproduces it");
         expect(contains(report, "Stack trace:"),
                "peredur: the report carries a stack trace");
+    }
+}
+
+// Waits up to `limit` for `pid` to exit and returns its wait status, or kills
+// and reaps it and returns -1.
+int wait_for_exit(pid_t pid, milliseconds limit) {
+    const auto give_up = std::chrono::steady_clock::now() + limit;
+    while (std::chrono::steady_clock::now() < give_up) {
+        int status = 0;
+        const pid_t reaped = waitpid(pid, &status, WNOHANG);
+        if (reaped == pid) {
+            return status;
+        }
+        if (reaped < 0) {
+            return -1;
+        }
+        struct pollfd none{};
+        none.fd = -1;
+        poll(&none, 0, 20);
+    }
+    kill(pid, SIGKILL);
+    waitpid(pid, nullptr, 0);
+    return -1;
+}
+
+// SIGTERM mid-search, as run_experiments.py sends at its cap: the run writes a
+// stats-only run.json and exits 143, on each front end.
+TEST_IN("driver_peredur", test_peredur_writes_a_killed_manifest) {
+    struct FrontEnd {
+        const char* m_name;
+        const char* m_file;
+        const char* m_text;
+    };
+    for (const FrontEnd& front :
+         {FrontEnd{"tlsf", "spec.tlsf", k_unrealizable},
+          FrontEnd{"fretish", "spec.json", k_fretish_unrealizable},
+          FrontEnd{"psp", "spec.psp", k_psp_arbiter}}) {
+        const std::string label = std::string("peredur/") + front.m_name;
+        const TempDir dir(std::string("e2e_peredur_killed_") + front.m_name);
+        const std::string input =
+            write_text(dir.path() / front.m_file, front.m_text).string();
+        const std::string config =
+            write_text(dir.path() / "config.toml", k_config_endless).string();
+        const std::filesystem::path out = dir.path() / "out";
+        std::filesystem::create_directories(out);
+
+        const PipedChild child = spawn_piped_child(
+            {std::string(PEREDUR_DRIVER_DIR) + "/peredur", "--input", input,
+             "--output-dir", out.string(), "--config", config, "--seed", "5"},
+            ParentDeathPolicy::KillWithParentThread,
+            ExecutableLookup::AbsolutePath);
+        close(child.m_write_fd);
+        const std::string announced =
+            read_until_marker(child.m_read_fd, "Seed: 5\n");
+        expect(contains(announced, "Seed: 5\n"),
+               label + ": the endless run reached its search");
+        // Into the search: the first gate-passing candidate is accumulated.
+        const std::filesystem::path index = out / "accumulated" / "index.tsv";
+        const auto give_up = std::chrono::steady_clock::now() + k_deadline;
+        while (std::chrono::steady_clock::now() < give_up &&
+               (!std::filesystem::exists(index) ||
+                std::filesystem::file_size(index) == 0)) {
+            struct pollfd none{};
+            none.fd = -1;
+            poll(&none, 0, 20);
+        }
+        // To the main thread, as test_peredur_writes_a_crash_report explains.
+#ifdef __linux__
+        syscall(SYS_tgkill, child.m_pid, child.m_pid, SIGTERM);
+#else
+        kill(child.m_pid, SIGTERM);
+#endif
+        const std::pair<std::string, bool> read =
+            read_until_eof(child.m_read_fd, k_deadline);
+        close(child.m_read_fd);
+        // Not const: macOS's WIFEXITED and WEXITSTATUS cast away const.
+        // NOLINTNEXTLINE(misc-const-correctness)
+        int status = wait_for_exit(child.m_pid, milliseconds{30'000});
+        expect(status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 143,
+               label + ": SIGTERM ends the run with status 143");
+        expect(!read.second, label + ": the killed run closed its output");
+
+        const std::filesystem::path manifest_path = out / "run.json";
+        expect(std::filesystem::exists(manifest_path),
+               label + ": a killed run writes run.json");
+        if (!std::filesystem::exists(manifest_path)) {
+            continue;
+        }
+        const nlohmann::json manifest =
+            nlohmann::json::parse(read_text(manifest_path));
+        expect(manifest.at("stopped_by") == "killed",
+               label + ": the manifest says the run was killed");
+        expect(manifest.at("seed").get<int>() == 5 &&
+                   manifest.at("input").get<std::string>() == input,
+               label + ": the manifest names its seed and input");
+        expect(manifest.at("wall_s").is_number() &&
+                   manifest.at("generations_run").is_number(),
+               label + ": the manifest reports how far the search got");
+        for (const char* name :
+             {"n_repairs", "n_accumulated_repairs", "final_front",
+              "finish_wall_s", "finish_wait_pre_climb_s",
+              "finish_wait_post_climb_s", "input_screen",
+              "input_screen_error"}) {
+            expect(manifest.at(name).is_null(),
+                   label + ": a killed manifest has a null " + name);
+        }
+        expect(
+            manifest.at("tool_calls").at("ltlsynt").at("calls").get<int>() > 0,
+            label + ": the manifest keeps the run's counters");
+        expect(manifest.at("config").at("runtime").at("parallel") == 1,
+               label + ": the manifest records the config");
+        expect(repair_files(out).empty(),
+               label + ": a killed run writes no repairs");
     }
 }
 

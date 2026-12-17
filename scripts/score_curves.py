@@ -86,6 +86,7 @@ from run_experiments import (  # noqa: E402
     EXAMPLES_DIR,
     REPO_ROOT,
 )
+from common import finished  # noqa: E402
 
 # Overridable as run_experiments' own binaries are, so a worktree with no
 # release build can point at another checkout's.
@@ -129,15 +130,18 @@ def read_manifest(run_dir: Path) -> dict:
     """Return the run manifest, or {} when the directory has none.
 
     A directory without a manifest is not fatal: the index alone still yields
-    every count, and only the arm-identifying columns go unknown.
+    every count, and only the arm-identifying columns go unknown. The
+    stats-only manifest of a run killed at the harness cap (stopped_by
+    `killed`) reads as none, so the run stays censored as before.
     """
     try:
         with open(run_dir / MANIFEST_NAME) as handle:
-            return json.load(handle)
+            manifest = json.load(handle)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"WARN: {run_dir}/{MANIFEST_NAME} unreadable — {exc}",
               file=sys.stderr)
         return {}
+    return manifest if finished(manifest) else {}
 
 
 def read_index(run_dir: Path) -> list[tuple[str, int, float]]:
