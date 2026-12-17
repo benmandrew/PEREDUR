@@ -1301,6 +1301,37 @@ contrasts = [
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "aurus" = { results = "experiments/journal-aurus-subject", run_dir = "lilydemo01/seed-{seed:02d}", members = "aurus" }
 
+# journal-subject: AuRUS names sc-lilydemo02 lilydemo02.
+[[groups]]
+results = "experiments/results-journal-subject"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-9"
+subjects = ["sc-lilydemo02"]
+contrasts = [
+  { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-random", a = "random/random", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "novelty-base", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/base", family = "novelty" },
+  { name = "novelty-base-preclimb", a = "nsga2-apportion/plus-novelty-preclimb", b = "nsga2-apportion/base-preclimb", family = "novelty" },
+  { name = "novelty-plus-remove", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-remove", family = "novelty" },
+  { name = "novelty-plus-remove-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-remove-preclimb", family = "novelty" },
+  { name = "removal-base", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/base", family = "removal" },
+  { name = "removal-base-preclimb", a = "nsga2-apportion/plus-remove-preclimb", b = "nsga2-apportion/base-preclimb", family = "removal" },
+  { name = "removal-plus-novelty", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-novelty", family = "removal" },
+  { name = "removal-plus-novelty-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-novelty-preclimb", family = "removal" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-plus-novelty", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/plus-novelty-preclimb", family = "climb" },
+  { name = "climb-plus-remove", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/plus-remove-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+  { name = "aurus", a = "aurus", b = "nsga2-apportion/full", family = "aurus" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "lilydemo02/seed-{seed:02d}", members = "aurus" }
+
 # journal-subject: AuRUS names sc-lilydemo04-modified lilydemo04-modified.
 [[groups]]
 results = "experiments/results-journal-subject"
@@ -1363,12 +1394,12 @@ contrasts = [
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "aurus" = { results = "experiments/journal-aurus-subject", run_dir = "load-balancer-unreal1-pb-2-1-pe/seed-{seed:02d}", members = "aurus" }
 
-# journal-subject: AuRUS names sc-load-balancer-unreal1-pb-2-4-pe load-balancer-unreal1-pb-2-4-pe.
+# journal-subject: AuRUS names sc-load-balancer-unreal1-pb-2-2-pe load-balancer-unreal1-pb-2-2-pe.
 [[groups]]
 results = "experiments/results-journal-subject"
 run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
 seeds = "0-9"
-subjects = ["sc-load-balancer-unreal1-pb-2-4-pe"]
+subjects = ["sc-load-balancer-unreal1-pb-2-2-pe"]
 contrasts = [
   { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
   { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
@@ -1392,7 +1423,7 @@ contrasts = [
 "nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
-"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "load-balancer-unreal1-pb-2-4-pe/seed-{seed:02d}", members = "aurus" }
+"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "load-balancer-unreal1-pb-2-2-pe/seed-{seed:02d}", members = "aurus" }
 
 # journal-subject: AuRUS names sc-load-balancer-unreal2-pb-3-pe load-balancer-unreal2-pb-3-pe.
 [[groups]]
@@ -1455,6 +1486,37 @@ contrasts = [
 "nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "aurus" = { results = "experiments/journal-aurus-subject", run_dir = "load-balancer-unreal2-pb-4-pe/seed-{seed:02d}", members = "aurus" }
+
+# journal-subject: AuRUS names sc-ltl2dba-c2-unreal-pb-2-pe ltl2dba-c2-unreal-pb-2-pe.
+[[groups]]
+results = "experiments/results-journal-subject"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-9"
+subjects = ["sc-ltl2dba-c2-unreal-pb-2-pe"]
+contrasts = [
+  { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-random", a = "random/random", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "novelty-base", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/base", family = "novelty" },
+  { name = "novelty-base-preclimb", a = "nsga2-apportion/plus-novelty-preclimb", b = "nsga2-apportion/base-preclimb", family = "novelty" },
+  { name = "novelty-plus-remove", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-remove", family = "novelty" },
+  { name = "novelty-plus-remove-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-remove-preclimb", family = "novelty" },
+  { name = "removal-base", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/base", family = "removal" },
+  { name = "removal-base-preclimb", a = "nsga2-apportion/plus-remove-preclimb", b = "nsga2-apportion/base-preclimb", family = "removal" },
+  { name = "removal-plus-novelty", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-novelty", family = "removal" },
+  { name = "removal-plus-novelty-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-novelty-preclimb", family = "removal" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-plus-novelty", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/plus-novelty-preclimb", family = "climb" },
+  { name = "climb-plus-remove", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/plus-remove-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+  { name = "aurus", a = "aurus", b = "nsga2-apportion/full", family = "aurus" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "ltl2dba-c2-unreal-pb-2-pe/seed-{seed:02d}", members = "aurus" }
 
 # journal-subject: AuRUS names sc-ltl2dba-c2-unreal-pb-3-pe ltl2dba-c2-unreal-pb-3-pe.
 [[groups]]
@@ -1983,6 +2045,37 @@ contrasts = [
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "aurus" = { results = "experiments/journal-aurus-subject", run_dir = "prioritized-arbiter-unreal1-pb-2-2-pe/seed-{seed:02d}", members = "aurus" }
 
+# journal-subject: AuRUS names sc-prioritized-arbiter-unreal1-pb-2-3-pe prioritized-arbiter-unreal1-pb-2-3-pe.
+[[groups]]
+results = "experiments/results-journal-subject"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-9"
+subjects = ["sc-prioritized-arbiter-unreal1-pb-2-3-pe"]
+contrasts = [
+  { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-random", a = "random/random", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "novelty-base", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/base", family = "novelty" },
+  { name = "novelty-base-preclimb", a = "nsga2-apportion/plus-novelty-preclimb", b = "nsga2-apportion/base-preclimb", family = "novelty" },
+  { name = "novelty-plus-remove", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-remove", family = "novelty" },
+  { name = "novelty-plus-remove-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-remove-preclimb", family = "novelty" },
+  { name = "removal-base", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/base", family = "removal" },
+  { name = "removal-base-preclimb", a = "nsga2-apportion/plus-remove-preclimb", b = "nsga2-apportion/base-preclimb", family = "removal" },
+  { name = "removal-plus-novelty", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-novelty", family = "removal" },
+  { name = "removal-plus-novelty-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-novelty-preclimb", family = "removal" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-plus-novelty", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/plus-novelty-preclimb", family = "climb" },
+  { name = "climb-plus-remove", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/plus-remove-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+  { name = "aurus", a = "aurus", b = "nsga2-apportion/full", family = "aurus" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "prioritized-arbiter-unreal1-pb-2-3-pe/seed-{seed:02d}", members = "aurus" }
+
 # journal-subject: AuRUS names sc-prioritized-arbiter-unreal2-pb-2-pe prioritized-arbiter-unreal2-pb-2-pe.
 [[groups]]
 results = "experiments/results-journal-subject"
@@ -2076,6 +2169,37 @@ contrasts = [
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "aurus" = { results = "experiments/journal-aurus-subject", run_dir = "round-robin-arbiter-unreal1-pb-2-1-pe/seed-{seed:02d}", members = "aurus" }
 
+# journal-subject: AuRUS names sc-round-robin-arbiter-unreal1-pb-2-2-pe round-robin-arbiter-unreal1-pb-2-2-pe.
+[[groups]]
+results = "experiments/results-journal-subject"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-9"
+subjects = ["sc-round-robin-arbiter-unreal1-pb-2-2-pe"]
+contrasts = [
+  { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-random", a = "random/random", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "novelty-base", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/base", family = "novelty" },
+  { name = "novelty-base-preclimb", a = "nsga2-apportion/plus-novelty-preclimb", b = "nsga2-apportion/base-preclimb", family = "novelty" },
+  { name = "novelty-plus-remove", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-remove", family = "novelty" },
+  { name = "novelty-plus-remove-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-remove-preclimb", family = "novelty" },
+  { name = "removal-base", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/base", family = "removal" },
+  { name = "removal-base-preclimb", a = "nsga2-apportion/plus-remove-preclimb", b = "nsga2-apportion/base-preclimb", family = "removal" },
+  { name = "removal-plus-novelty", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-novelty", family = "removal" },
+  { name = "removal-plus-novelty-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-novelty-preclimb", family = "removal" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-plus-novelty", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/plus-novelty-preclimb", family = "climb" },
+  { name = "climb-plus-remove", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/plus-remove-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+  { name = "aurus", a = "aurus", b = "nsga2-apportion/full", family = "aurus" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "round-robin-arbiter-unreal1-pb-2-2-pe/seed-{seed:02d}", members = "aurus" }
+
 # journal-subject: AuRUS names sc-round-robin-arbiter-unreal2-pb-2-pe round-robin-arbiter-unreal2-pb-2-pe.
 [[groups]]
 results = "experiments/results-journal-subject"
@@ -2168,6 +2292,37 @@ contrasts = [
 "nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "aurus" = { results = "experiments/journal-aurus-subject", run_dir = "simple-arbiter-unreal1-pb-2-1-pe/seed-{seed:02d}", members = "aurus" }
+
+# journal-subject: AuRUS names sc-simple-arbiter-unreal1-pb-2-2-pe simple-arbiter-unreal1-pb-2-2-pe.
+[[groups]]
+results = "experiments/results-journal-subject"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-9"
+subjects = ["sc-simple-arbiter-unreal1-pb-2-2-pe"]
+contrasts = [
+  { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "rq2-random", a = "random/random", b = "nsga2-apportion/base-preclimb", family = "rq2" },
+  { name = "novelty-base", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/base", family = "novelty" },
+  { name = "novelty-base-preclimb", a = "nsga2-apportion/plus-novelty-preclimb", b = "nsga2-apportion/base-preclimb", family = "novelty" },
+  { name = "novelty-plus-remove", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-remove", family = "novelty" },
+  { name = "novelty-plus-remove-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-remove-preclimb", family = "novelty" },
+  { name = "removal-base", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/base", family = "removal" },
+  { name = "removal-base-preclimb", a = "nsga2-apportion/plus-remove-preclimb", b = "nsga2-apportion/base-preclimb", family = "removal" },
+  { name = "removal-plus-novelty", a = "nsga2-apportion/full", b = "nsga2-apportion/plus-novelty", family = "removal" },
+  { name = "removal-plus-novelty-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/plus-novelty-preclimb", family = "removal" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-plus-novelty", a = "nsga2-apportion/plus-novelty", b = "nsga2-apportion/plus-novelty-preclimb", family = "climb" },
+  { name = "climb-plus-remove", a = "nsga2-apportion/plus-remove", b = "nsga2-apportion/plus-remove-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+  { name = "aurus", a = "aurus", b = "nsga2-apportion/full", family = "aurus" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-climb-free/results-journal-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"aurus" = { results = "experiments/journal-aurus-subject", run_dir = "simple-arbiter-unreal1-pb-2-2-pe/seed-{seed:02d}", members = "aurus" }
 
 # journal-subject: AuRUS names sc-simple-arbiter-unreal2-pb-2-pe simple-arbiter-unreal2-pb-2-pe.
 [[groups]]
