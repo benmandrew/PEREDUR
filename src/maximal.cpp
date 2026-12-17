@@ -8,13 +8,16 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "config/filters.hpp"
 #include "driver_support.hpp"
+#include "filter/antichain.hpp"
 #include "filter/implication.hpp"
 #include "filter/implication_relation.hpp"
+#include "fingerprint/prefilter.hpp"
 #include "psp/specification.hpp"
 #include "repair/manifest.hpp"
 #include "requirement.hpp"
@@ -50,6 +53,16 @@ namespace {
 
 struct Args {
     std::vector<std::string> paths;
+    // Files already known to be an antichain, such as an earlier call's
+    // survivors: no pair among them is asked again.
+    std::vector<std::string> settled;
+    bool quotient = true;
+    // Whether the sweep keeps models of its satisfiable queries as words
+    // (CounterexamplePool). Off only to measure what the pool saves.
+    bool counterexamples = true;
+    // Where black's models are kept between calls, such as the cuts of one
+    // `score_curves.py --maximality` run. Empty for none.
+    std::string model_cache;
     ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
@@ -59,8 +72,9 @@ constexpr SolverFlags k_flags{SolverFlags::Timeout::Black, true};
 void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
-        << " <dir-or-file>... [--jobs N] [--timeout S] [--order O]\n"
-        << "       [--no-spot-server]\n"
+        << " <dir-or-file>... [--settled FILE]... [--no-quotient]\n"
+        << "       [--no-counterexample-words] [--model-cache FILE]\n"
+        << "       [--jobs N] [--timeout S] [--order O] [--no-spot-server]\n"
         << "\n"
         << "Reports the maximal subset of a set of specifications under an\n"
         << "implication order (A dominates B when A implies B and B does not\n"
@@ -72,6 +86,24 @@ void print_usage(const char* prog) {
         << "Directory arguments contribute every file of the chosen\n"
         << "extension in them, non-recursively.\n"
         << "\n"
+        << "  --settled FILE  A file of a known antichain, such as an earlier\n"
+        << "               call's survivor. No pair of settled files is "
+           "asked,\n"
+        << "               so growing a set costs only the new files' pairs.\n"
+        << "               Repeatable.\n"
+        << "  --no-quotient  Skip the quotient by mutual implication, and "
+           "list\n"
+        << "               each survivor as `member  FILE` with no class.\n"
+        << "  --no-counterexample-words  Do not keep models of failed\n"
+        << "               implications as words to test later pairs on.\n"
+        << "               The survivors are the same; only the cost\n"
+        << "               differs.\n"
+        << "  --model-cache FILE  Read black's models from FILE, if it\n"
+        << "               exists, and write every model asked, old and new,\n"
+        << "               back to it at the end, so a later call over the\n"
+        << "               same specifications does not ask black again.\n"
+        << "               The survivors are the same; only the cost\n"
+        << "               differs.\n"
         << solver_flags_usage(k_flags) << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
 }
@@ -81,6 +113,35 @@ void print_usage(const char* prog) {
 // reports every positional as unknown and the second collects the flags as
 // paths. This one takes a variable number of positional arguments, so it walks
 // argv once and still refuses an unrecognised flag rather than ignoring it.
+// Sets the flag @p arg names, where it names one that takes no value.
+bool read_switch(const std::string& arg, Args& args) {
+    if (arg == "--no-quotient") {
+        args.quotient = false;
+        return true;
+    }
+    if (arg == "--no-counterexample-words") {
+        args.counterexamples = false;
+        return true;
+    }
+    return false;
+}
+
+// Reads the file argv[idx] names, `--settled` or `--model-cache`, into @p args
+// and steps @p i past it. False where none follows.
+bool read_file_flag(int argc, const char* const* argv, int& idx, Args& args) {
+    const std::string flag(argv[idx]);
+    if (idx + 1 >= argc || argv[idx + 1] == nullptr) {
+        std::cerr << flag << " expects a file\n";
+        return false;
+    }
+    if (flag == "--settled") {
+        args.settled.emplace_back(argv[++idx]);
+    } else {
+        args.model_cache = argv[++idx];
+    }
+    return true;
+}
+
 std::optional<Args> parse_args(int argc, const char* const* argv) {
     Args args;
     for (int i = 1; i < argc; ++i) {
@@ -88,6 +149,15 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
             continue;
         }
         const std::string arg(argv[i]);
+        if (arg == "--settled" || arg == "--model-cache") {
+            if (!read_file_flag(argc, argv, i, args)) {
+                return std::nullopt;
+            }
+            continue;
+        }
+        if (read_switch(arg, args)) {
+            continue;
+        }
         if (arg == "--order") {
             if (!read_order_flag(argc, argv, i, args.order)) {
                 return std::nullopt;
@@ -107,7 +177,7 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
         }
         args.paths.push_back(arg);
     }
-    if (args.paths.empty()) {
+    if (args.paths.empty() && args.settled.empty()) {
         return std::nullopt;
     }
     return args;
@@ -156,9 +226,11 @@ struct Corpus {
     std::size_t m_parse_failures = 0;
 };
 
+// Appends @p files to @p corpus. A file whose specification is already there
+// joins that entry's members, so the distinct entries keep the order in which
+// they were first read.
 template <typename Spec>
-Corpus<Spec> load_corpus(const std::vector<std::string>& files) {
-    Corpus<Spec> corpus;
+void load_into(Corpus<Spec>& corpus, const std::vector<std::string>& files) {
     for (const std::string& file : files) {
         const std::optional<std::string> contents = read_file_contents(file);
         if (!contents.has_value()) {
@@ -183,7 +255,6 @@ Corpus<Spec> load_corpus(const std::vector<std::string>& files) {
             corpus.m_members[iter->second].push_back(file);
         }
     }
-    return corpus;
 }
 
 // The survivors' partition into mutual-implication classes, and how many there
@@ -230,8 +301,11 @@ Quotient quotient_by_equivalence(const std::vector<Spec>& maximal,
 
 // `m_members` is indexed by position in the distinct corpus, not by position in
 // `maximal`, so every lookup goes through `m_position_of`.
+// Without a quotient, the classes line is left out and each survivor is listed
+// as a member rather than given a class it was never assigned.
 template <typename Spec>
-void print_report(const std::vector<Spec>& maximal, const Quotient& quotient,
+void print_report(const std::vector<Spec>& maximal,
+                  const std::optional<Quotient>& quotient,
                   const Corpus<Spec>& corpus) {
     std::size_t n_files = 0;
     for (const std::vector<std::string>& group : corpus.m_members) {
@@ -239,16 +313,22 @@ void print_report(const std::vector<Spec>& maximal, const Quotient& quotient,
     }
     std::cout << "files      " << n_files << "\n"
               << "distinct   " << corpus.m_distinct.size() << "\n"
-              << "maximal    " << maximal.size() << "\n"
-              << "classes    " << quotient.m_n_classes << "\n";
+              << "maximal    " << maximal.size() << "\n";
+    if (quotient.has_value()) {
+        std::cout << "classes    " << quotient->m_n_classes << "\n";
+    }
     if (corpus.m_parse_failures > 0) {
         std::cout << "unparsed   " << corpus.m_parse_failures << "\n";
     }
     std::cout << "\n";
     for (std::size_t i = 0; i < maximal.size(); ++i) {
         const std::size_t position = corpus.m_position_of.at(maximal[i]);
-        std::cout << "class " << quotient.m_class_of[i] << "  "
-                  << corpus.m_members[position].front();
+        if (quotient.has_value()) {
+            std::cout << "class " << quotient->m_class_of[i] << "  ";
+        } else {
+            std::cout << "member  ";
+        }
+        std::cout << corpus.m_members[position].front();
         if (corpus.m_members[position].size() > 1) {
             std::cout << "  (+" << corpus.m_members[position].size() - 1
                       << " identical)";
@@ -259,12 +339,25 @@ void print_report(const std::vector<Spec>& maximal, const Quotient& quotient,
 
 template <typename Spec>
 int run(const Args& args, SatisfiabilityChecker& checker) {
-    const std::vector<std::string> files = expand_paths<Spec>(args.paths);
-    if (files.empty()) {
+    const std::vector<std::string> settled = expand_paths<Spec>(args.settled);
+    const std::unordered_set<std::string> settled_set(settled.begin(),
+                                                      settled.end());
+    std::vector<std::string> files;
+    for (std::string& file : expand_paths<Spec>(args.paths)) {
+        if (settled_set.count(file) == 0) {
+            files.push_back(std::move(file));
+        }
+    }
+    if (settled.empty() && files.empty()) {
         std::cerr << "no " << SpecFormat<Spec>::k_files << " files found\n";
         return 1;
     }
-    const Corpus<Spec> corpus = load_corpus<Spec>(files);
+    // The settled files are read first, so their specifications are a prefix
+    // of the distinct corpus, which is what merge_subsumed's n_settled means.
+    Corpus<Spec> corpus;
+    load_into(corpus, settled);
+    const std::size_t n_settled = corpus.m_distinct.size();
+    load_into(corpus, files);
     if (corpus.m_distinct.empty()) {
         std::cerr << "no specifications parsed\n";
         return 1;
@@ -281,17 +374,40 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
     }
 
     std::size_t reported = 0;
-    // No original specification here -- `maximal` takes a bare directory of
-    // repairs -- so an equivalence class collapses on operator< with no
-    // similarity to rank it.
-    const std::vector<Spec> maximal = make_implication_filter<Spec>(
-        checker, args.order, nullptr,
+    // The implication filter's sweep, called directly so that the settled
+    // prefix can be passed: the filter itself always starts from nothing. The
+    // corpus is already free of duplicates, which is all the filter adds. No
+    // original specification here -- `maximal` takes a bare directory of
+    // repairs -- so every key is equal and an equivalence class collapses on
+    // operator< with no similarity to rank it.
+    antichain::reset_stats();
+    const ImplicationOrder order = args.order;
+    std::optional<fingerprint::prefilter::CounterexamplePool> counterexamples;
+    if (args.counterexamples) {
+        counterexamples.emplace(corpus.m_distinct, order);
+    }
+    const std::vector<std::uint8_t> subsumed = antichain::merge_subsumed(
+        corpus.m_distinct, std::vector<double>(corpus.m_distinct.size(), 0.0),
+        fingerprint::prefilter::fingerprints_of(corpus.m_distinct, order),
+        n_settled,
+        [&checker, order](const Spec& lhs, const Spec& rhs) {
+            return implication_verdict(lhs, rhs, checker, order)
+                .value_or(false);
+        },
+        TaskPriority::Foreground,
         [&reported](std::size_t done, std::size_t total) {
             reported = done;
             if (stderr_is_tty() && (done % 500 == 0 || done == total)) {
                 std::cerr << "\r  pairs " << done << "/" << total << std::flush;
             }
-        })(corpus.m_distinct);
+        },
+        counterexamples.has_value() ? &*counterexamples : nullptr);
+    std::vector<Spec> maximal;
+    for (std::size_t i = 0; i < corpus.m_distinct.size(); ++i) {
+        if (subsumed[i] == 0U) {
+            maximal.push_back(corpus.m_distinct[i]);
+        }
+    }
     if (reported > 0 && stderr_is_tty()) {
         std::cerr << "\n";
     }
@@ -306,14 +422,31 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
               << ImplicationFilterStats::n_fingerprint_refuted
               << " model_words " << ImplicationFilterStats::n_model_words
               << " model_refuted " << ImplicationFilterStats::n_model_refuted
+              << " counterexample_words "
+              << ImplicationFilterStats::n_counterexample_words
+              << " counterexample_refuted "
+              << ImplicationFilterStats::n_counterexample_refuted
               << " residual_queries "
               << ImplicationFilterStats::n_residual_queries << " rule_covered "
               << ImplicationFilterStats::n_rule_covered << "\n";
 
-    const Quotient quotient =
-        quotient_by_equivalence<Spec>(maximal, checker, args.order);
+    const std::optional<Quotient> quotient =
+        args.quotient ? std::optional<Quotient>(quotient_by_equivalence<Spec>(
+                            maximal, checker, args.order))
+                      : std::nullopt;
     print_report(maximal, quotient, corpus);
     return 0;
+}
+
+// The format is chosen over every input, settled or not: a call may settle
+// all of its files.
+int run_format(const Args& args, SatisfiabilityChecker& checker,
+               const std::vector<std::string>& inputs) {
+    if (selects_psp(inputs)) {
+        return run<psp::Specification>(args, checker);
+    }
+    return selects_tlsf(inputs) ? run<tlsf::Specification>(args, checker)
+                                : run<Specification>(args, checker);
 }
 
 }  // namespace
@@ -339,9 +472,23 @@ int main(int argc, const char* const argv[]) {
     solvers.whole_spec_queries = true;
     SatisfiabilityChecker& checker = start_offline_solvers(solvers);
 
-    if (selects_psp(args.paths)) {
-        return run<psp::Specification>(args, checker);
+    std::vector<std::string> inputs = args.paths;
+    inputs.insert(inputs.end(), args.settled.begin(), args.settled.end());
+    const std::size_t n_loaded =
+        args.model_cache.empty()
+            ? 0
+            : fingerprint::prefilter::load_models(args.model_cache);
+    const int status = run_format(args, checker, inputs);
+    if (!args.model_cache.empty()) {
+        const std::optional<std::size_t> n_saved =
+            fingerprint::prefilter::save_models(args.model_cache);
+        if (n_saved.has_value()) {
+            std::cerr << "model_cache loaded " << n_loaded << " saved "
+                      << *n_saved << "\n";
+        } else {
+            std::cerr << "warning: could not write the model cache "
+                      << args.model_cache << "\n";
+        }
     }
-    return selects_tlsf(args.paths) ? run<tlsf::Specification>(args, checker)
-                                    : run<Specification>(args, checker);
+    return status;
 }

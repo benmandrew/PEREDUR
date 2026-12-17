@@ -234,8 +234,8 @@ DEFAULTS: dict = {
     # make_toml), so the standard grids stay byte-identical. A run past the
     # deadline stops itself at the next generation boundary and writes its
     # output normally, which is what separates it from the harness's external
-    # timeout_caps kill: a killed run leaves no run.json and is censored with
-    # nothing recorded. A campaign setting this must still leave the profile's
+    # timeout_caps kill: a killed run leaves only a stats-only run.json
+    # (stopped_by "killed"), no repairs, and is censored. A campaign setting this must still leave the profile's
     # cap well above it, the deadline interrupting neither the filters, the
     # scoring, nor the final realizability gate.
     "max_wall_s": 0,
@@ -750,8 +750,9 @@ def parse_args() -> argparse.Namespace:
                              "omitted from the emitted TOML when 0, keeping the "
                              "standard grids byte-identical. Unlike the "
                              "harness's own timeout_caps this stops the search "
-                             "from inside, so the run still writes run.json and "
-                             "its repairs instead of being censored -- set the "
+                             "from inside, so the run still writes a finished "
+                             "run.json and its repairs instead of being "
+                             "censored -- set the "
                              "profile's cap well above it, since the deadline "
                              "does not interrupt filters, scoring or the final "
                              "realizability gate")

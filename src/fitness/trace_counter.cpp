@@ -436,27 +436,31 @@ Count race(const Formula& formula, const std::string& ltl,
     };
     auto shared = std::make_shared<Shared>();
     const SolverMechanism mechanism = SolverCallScope::current();
-    std::thread unrolled(
-        [&shared, &formula, &ltl, n_total_atoms, step_count, mechanism] {
-            const SolverCallScope tag(mechanism);
-            try {
-                const ExecCancelScope scope(shared->m_kill_unrolled);
-                shared->m_unrolled = timed(TraceCounter::Unrolled, [&] {
-                    return count_parsed_unrolled(formula, ltl, n_total_atoms,
-                                                 step_count);
-                });
-                int expected = k_no_winner;
-                if (shared->m_winner.compare_exchange_strong(expected,
-                                                             k_unrolled_won)) {
-                    shared->m_kill_dfa.store(true);
-                }
-            } catch (const ExecCancelled&) {
-                // The DFA answered first, and m_winner says so.
-                shared->m_unrolled.reset();
-            } catch (...) {
-                shared->m_unrolled_error = std::current_exception();
+    // The caller's run cancellation reaches the unrolling's thread too, so a
+    // cancelled run never waits on it here.
+    const std::atomic<bool>* const run_cancel = RunCancelScope::current();
+    std::thread unrolled([&shared, &formula, &ltl, n_total_atoms, step_count,
+                          mechanism, run_cancel] {
+        const SolverCallScope tag(mechanism);
+        const RunCancelScope inherit(run_cancel);
+        try {
+            const ExecCancelScope scope(shared->m_kill_unrolled);
+            shared->m_unrolled = timed(TraceCounter::Unrolled, [&] {
+                return count_parsed_unrolled(formula, ltl, n_total_atoms,
+                                             step_count);
+            });
+            int expected = k_no_winner;
+            if (shared->m_winner.compare_exchange_strong(expected,
+                                                         k_unrolled_won)) {
+                shared->m_kill_dfa.store(true);
             }
-        });
+        } catch (const ExecCancelled&) {
+            // The DFA answered first, and m_winner says so.
+            shared->m_unrolled.reset();
+        } catch (...) {
+            shared->m_unrolled_error = std::current_exception();
+        }
+    });
     std::optional<Count> dfa;
     std::exception_ptr dfa_error;
     try {

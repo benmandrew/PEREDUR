@@ -6,7 +6,8 @@
 //
 // With `--server <server> <tool>`, the child is a tool server spawned as the
 // client spawns one, holding a request that runs for minutes, so a test can
-// kill this process mid-tool and see what survives it.
+// kill this process mid-tool and see what survives it. The request is an
+// ltl2tgba one, or a black one when <tool> is black.
 
 #include <sys/wait.h>
 #include <unistd.h>
@@ -20,8 +21,23 @@
 
 namespace {
 
+// G a & F(X^100 !a), unsatisfiable, which black proves only by unrolling
+// a hundred steps: minutes.
+std::string slow_black_request(const std::string& tool) {
+    std::string formula = "G a & F(";
+    for (int step = 0; step < 100; ++step) {
+        formula += "X ";
+    }
+    formula += "!a)";
+    return "5\n" + tool + "\nsolve\n-t\n600\n-\n" +
+           std::to_string(formula.size()) + "\n" + formula;
+}
+
 // F(a & X^24 b) as a deterministic automaton: about 2^24 states.
 std::string slow_request(const std::string& tool) {
+    if (tool.size() >= 6 && tool.compare(tool.size() - 6, 6, "/black") == 0) {
+        return slow_black_request(tool);
+    }
     std::string formula = "F(a & ";
     for (int step = 0; step < 24; ++step) {
         formula += "X ";

@@ -34,6 +34,13 @@ max_individuals = 0
 # both termination modes. A run that stops on its own deadline still writes
 # run.json and its repairs, where one killed by the harness writes neither.
 max_wall_s = 0
+# What max_wall_s bounds: "generation" stops the search at a generation
+# boundary past it; "finish" cancels the search end_reserve_s before it and
+# ends the run by it.
+deadline_mode = "generation"
+# Seconds before max_wall_s at which deadline_mode = "finish" cancels the
+# search; 0 is a twentieth of max_wall_s, between 30 and 600.
+end_reserve_s = 0
 # What ends the search. "generations" is PEREDUR's own budget: the rounds above,
 # whatever they cost. "individuals" is AuRUS's, for a head-to-head where both
 # tools get the same number of offspring rather than the same wall clock; it
@@ -199,6 +206,9 @@ mrs_lookahead_kill_grace_ms = 2000
 # Spot tool calls through spot-forkserver instead of an exec each.
 # Same answers, 4-5 ms less start-up a call.
 spot_server = true
+# black calls through black-server instead of an exec each.
+# Same answers, 10-11 ms less start-up a call.
+black_server = true
 # 'ltlsynt', 'symbolic' (a symbolic game first, ltlsynt for what it
 # declines), 'shadow' (both, ending the run if they disagree) or
 # 'escalate' (ltlsynt first, the symbolic game for its slow queries).

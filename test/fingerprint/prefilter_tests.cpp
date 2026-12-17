@@ -2,10 +2,13 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "filter/implication_check.hpp"
 #include "fingerprint/lasso.hpp"
@@ -381,6 +384,161 @@ TEST(test_tlsf_model_words_refute_only_non_implications) {
     }
     // G p and G !p against each other, and G p & G q into G !p and back.
     expect(refuted >= 4, "tlsf prefilter: the model words refuted too few");
+}
+
+// Under Pair a TLSF word gives a bit per section. `p` in ASSERT and `G p` in
+// GUARANTEE lower to the same guarantee side, so no word separates the
+// sides, but the sections separate on words where p fails, and the Pair
+// order, which asks each section on its own, holds in neither direction.
+TEST(test_tlsf_pair_bits_separate_sections) {
+    const std::string header = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const std::vector<tlsf::Specification> specs{
+        parse_main(header + "  ASSERT { p; }\n  GUARANTEE { q; }\n", "Mealy"),
+        parse_main(header + "  GUARANTEE { q; G p; }\n", "Mealy"),
+    };
+    const std::vector<PackedFingerprint> prints =
+        prefilter::fingerprints_of(specs, ImplicationOrder::Pair);
+    expect(prints.size() == specs.size(), "tlsf pair bits: no table");
+    expect(prints.front().size() >= prefilter::k_sampled_elements,
+           "tlsf pair bits: the sampled region shrank");
+    SatisfiabilityChecker checker;
+    checker.set_timeout(k_budget);
+    checker.set_spot_budget(k_budget);
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        const std::size_t other = 1 - i;
+        expect(sampled_refutes(prints[i], prints[other]),
+               "tlsf pair bits: no sampled word separated the sections");
+        const std::optional<bool> implies = tlsf_spec_implies(
+            specs[i], specs[other], checker, ImplicationOrder::Pair);
+        expect(implies.has_value() && !*implies,
+               "tlsf pair bits: the pair should hold in neither direction");
+    }
+}
+
+// Every failed implication's own counterexample word refutes that pair once
+// the pool holds it, and no word refutes an implication that holds.
+TEST(test_counterexample_words_refute_only_non_implications) {
+    const std::string header = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const auto spec_with = [&header](const std::string& guarantees) {
+        return parse_main(header + "  GUARANTEE {\n" + guarantees + "  }\n",
+                          "Mealy");
+    };
+    const std::vector<tlsf::Specification> specs{
+        spec_with("    G p;\n"),           spec_with("    G q;\n"),
+        spec_with("    G p;\n    G q;\n"), spec_with("    G !p;\n"),
+        spec_with("    F p;\n"),
+    };
+    // Every query of so small a family is quicker than the default bar.
+    prefilter::CounterexamplePool pool(specs, ImplicationOrder::Pair,
+                                       std::chrono::nanoseconds{0});
+    SatisfiabilityChecker checker;
+    checker.set_timeout(k_budget);
+    checker.set_spot_budget(k_budget);
+    const std::size_t n_specs = specs.size();
+    std::vector<std::vector<bool>> holds(n_specs,
+                                         std::vector<bool>(n_specs, true));
+    std::size_t failed = 0;
+    for (std::size_t i = 0; i < n_specs; ++i) {
+        for (std::size_t j = 0; j < n_specs; ++j) {
+            if (i == j) {
+                continue;
+            }
+            const CounterexampleScope scope(&pool);
+            const std::optional<bool> implies = tlsf_spec_implies(
+                specs[i], specs[j], checker, ImplicationOrder::Pair);
+            if (!implies.has_value()) {
+                fail("counterexample words: SPOT left a pair open");
+            }
+            holds[i][j] = *implies;
+            if (!*implies) {
+                ++failed;
+            }
+        }
+    }
+    std::size_t refuted = 0;
+    for (std::size_t i = 0; i < n_specs; ++i) {
+        for (std::size_t j = 0; j < n_specs; ++j) {
+            if (i == j || !pool.refutes(i, j)) {
+                continue;
+            }
+            ++refuted;
+            expect(!holds[i][j],
+                   "counterexample words: refuted an implication that holds");
+        }
+    }
+    expect(failed >= 10, "counterexample words: the family lost its pairs");
+    expect(refuted == failed,
+           "counterexample words: a failed pair's own word did not refute it");
+}
+
+// A model file stands in for black: a loaded model is read where black would
+// be asked, a loaded no-model gives no word and asks nothing, and a save
+// writes both back. Each query below is spelled so no other test asks it.
+TEST(test_model_file_answers_for_black) {
+    const TempDir dir("prefilter_model_file");
+    const std::string header = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const std::vector<tlsf::Specification> specs{
+        parse_main(header + "  GUARANTEE {\n    G p;\n  }\n", "Mealy"),
+        parse_main(header + "  GUARANTEE {\n    G q;\n  }\n", "Mealy"),
+    };
+    const std::string modelled = "(G(q)) & (F(!(p))) & (X(X(i)))";
+    const std::string unmodelled = "(G(q)) & (F(p)) & (G(!(p))) & (X(i))";
+    const nlohmann::json model = {
+        {"loop", 0},
+        {"states",
+         nlohmann::json::array({{{"i", true}, {"p", false}, {"q", true}}})}};
+    const auto write_file = [&](const std::filesystem::path& path,
+                                std::int64_t budget_ms) {
+        const nlohmann::json document = {
+            {"format", 1},
+            {"budget_ms", budget_ms},
+            {"models", nlohmann::json::array(
+                           {nlohmann::json::array({modelled, model}),
+                            nlohmann::json::array({unmodelled, nullptr})})}};
+        return write_text(path, document.dump());
+    };
+    expect(prefilter::load_models(dir.path() / "missing.json") == 0,
+           "model file: a missing file loads nothing");
+    expect(prefilter::load_models(
+               write_file(dir.path() / "other.json",
+                          prefilter::k_model_budget.count() + 1)) == 0,
+           "model file: a file written under another budget loads nothing");
+    expect(prefilter::load_models(
+               write_file(dir.path() / "models.json",
+                          prefilter::k_model_budget.count())) == 2,
+           "model file: both entries load");
+
+    prefilter::CounterexamplePool pool(specs, ImplicationOrder::Pair,
+                                       std::chrono::nanoseconds{0});
+    const std::size_t calls = SatisfiabilityChecker::n_black_calls;
+    pool.satisfiable(unmodelled, std::chrono::seconds{1});
+    expect(!pool.refutes(1, 0), "model file: a no-model entry gave a word");
+    pool.satisfiable(modelled, std::chrono::seconds{1});
+    expect(pool.refutes(1, 0),
+           "model file: the loaded model's word does not refute G q -> G p");
+    expect(!pool.refutes(0, 1), "model file: the word refutes G p -> G q");
+    expect(SatisfiabilityChecker::n_black_calls == calls,
+           "model file: black was asked a query the file answers");
+
+    const std::filesystem::path saved = dir.path() / "saved.json";
+    const std::optional<std::size_t> n_saved = prefilter::save_models(saved);
+    expect(n_saved.has_value() && *n_saved >= 2,
+           "model file: the save wrote too few entries");
+    const nlohmann::json document = nlohmann::json::parse(read_text(saved));
+    std::size_t found = 0;
+    for (const nlohmann::json& entry : document.at("models")) {
+        if (entry.at(0) == modelled) {
+            expect(entry.at(1) == model, "model file: the model changed");
+            ++found;
+        } else if (entry.at(0) == unmodelled) {
+            expect(entry.at(1).is_null(), "model file: no-model became one");
+            ++found;
+        }
+    }
+    expect(found == 2, "model file: the save lost a loaded entry");
+    expect(!std::filesystem::exists(saved.string() + ".tmp." +
+                                    std::to_string(getpid())),
+           "model file: the temporary file was left behind");
 }
 
 }  // namespace

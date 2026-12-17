@@ -128,6 +128,13 @@ if(PEREDUR_INSTALL_TOOLS)
                 PATTERN "*.so*"
                 PATTERN "*.dylib"
                 PATTERN "cmake" EXCLUDE)
+        # Finds libblack in the lib directory above through its install
+        # rpath, so it needs no wrapper.
+        if(PEREDUR_BLACK_SERVER)
+            install(TARGETS black-server
+                RUNTIME DESTINATION "${PEREDUR_TOOL_DIR}/black"
+                COMPONENT peredur)
+        endif()
     else()
         message(STATUS
             "black came from PATH; the install tree will not carry a copy")

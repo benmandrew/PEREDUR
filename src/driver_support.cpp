@@ -164,6 +164,7 @@ Config offline_config(const OfflineSolvers& solvers) {
     // be inside a run.
     cfg.runtime.ltlfilt_timeout = std::chrono::milliseconds{300'000};
     cfg.runtime.spot_server = solvers.spot_server;
+    cfg.runtime.black_server = solvers.black_server;
     cfg.runtime.controller_reuse_min_guarantees =
         solvers.controller_reuse_min_guarantees;
     cfg.runtime.parallel = solvers.parallel;
@@ -176,6 +177,10 @@ std::optional<bool> read_solver_flag(int argc, const char* const* argv,
     const std::string flag(argv[idx]);
     if (flag == "--no-spot-server") {
         solvers.spot_server = false;
+        return true;
+    }
+    if (flag == "--no-black-server") {
+        solvers.black_server = false;
         return true;
     }
     const bool is_timeout = flag == "--timeout";
@@ -221,7 +226,9 @@ std::string solver_flags_usage(SolverFlags flags) {
     }
     return text +
            "  --no-spot-server  Exec each Spot call instead of forking it\n"
-           "               from the fork server (runtime.spot_server).\n";
+           "               from the fork server (runtime.spot_server).\n"
+           "  --no-black-server  Exec each black call instead of asking\n"
+           "               the black server (runtime.black_server).\n";
 }
 
 SatisfiabilityChecker& start_offline_solvers(const OfflineSolvers& solvers) {

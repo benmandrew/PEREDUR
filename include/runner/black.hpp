@@ -21,6 +21,21 @@
 /// environment is read once, on first use.
 std::string black_executable_path();
 
+/// Turns the black server (`runtime.black_server`) on or off for every later
+/// black call; see set_tool_server. The server is `PEREDUR_BLACK_SERVER_PATH`
+/// when that is set and non-empty, and otherwise the `black-server` this build
+/// made.
+///
+/// Turning it on is refused where there is no server: in a build that took
+/// black from PATH, when the binary cannot be run, and when
+/// `PEREDUR_BLACK_PATH` points black elsewhere without a
+/// `PEREDUR_BLACK_SERVER_PATH` beside it, since a server answers with the
+/// libblack it was linked against, whatever version the binary is. A refusal
+/// warns on stderr only when `warn` is set, as for a config that asked for the
+/// server; the default falls back to execs quietly. Returns whether the server
+/// is on.
+bool configure_black_server(bool enabled, bool warn = true);
+
 /// Which answer the caller expects, which is what decides whether a query SPOT
 /// could not settle is worth escalating to black.
 ///

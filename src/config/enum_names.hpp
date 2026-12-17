@@ -45,6 +45,13 @@ struct EnumNames<TerminationMode> {
 };
 
 template <>
+struct EnumNames<DeadlineMode> {
+    static constexpr std::array<std::pair<DeadlineMode, const char*>, 2>
+        k_names{{{DeadlineMode::Generation, "generation"},
+                 {DeadlineMode::Finish, "finish"}}};
+};
+
+template <>
 struct EnumNames<GateRealizable> {
     static constexpr std::array<std::pair<GateRealizable, const char*>, 3>
         k_names{{{GateRealizable::Towards, "towards"},

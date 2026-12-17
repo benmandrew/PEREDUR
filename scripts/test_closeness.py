@@ -236,6 +236,43 @@ def test_mtcount(tmp):
         check(False, "mtcount accepted a formula that does not parse")
     except sim.subprocess.CalledProcessError:
         pass
+    # The product of two cached automata counts their conjunction as its
+    # translation does, once both are scaled to one alphabet.
+    for phi in FORMULAS:
+        for psi in FORMULAS:
+            sigma = sim.atoms(phi) | sim.atoms(psi)
+            for k in (1, 2, 7):
+                sim.MTCOUNT = None
+                want = sim.count(f"({phi}) & ({psi})", sigma, k)
+                sim.MTCOUNT = tool
+                sim._mtcount(phi, k)
+                sim._mtcount(psi, k)
+                got = sim._scaled(sim._mtcount_and(phi, psi, k), sigma, k)
+                check(want == got, f"product ({phi}) & ({psi}), k={k}: "
+                      f"{got} against {want}")
+    # An operand missing from the cache is counted again; one that does not
+    # fit beside the other falls back to translating the conjunction.
+    sim._stop_server()
+    got = sim._mtcount_and("G a", "F b", 3)
+    check(got == (frozenset("ab"), 7), f"product of operands not cached {got}")
+    with sim.subprocess.Popen([tool, "-k", "3", "--serve", "--cache-nodes",
+                               "1"], stdin=sim.subprocess.PIPE,
+                              stdout=sim.subprocess.PIPE, text=True) as srv:
+        out, _ = srv.communicate('["count", "G a"]\n["count", "F b"]\n'
+                                 '["and", "G a", "F b"]\n')
+    check(out.splitlines()[2] == '{"missing": ["G a"]}',
+          f"a cache of one node keeps only the newest automaton: {out}")
+    # A product that runs out is a timeout of the conjunction, remembered.
+    sim.TIMEOUT = 1e-9
+    for attempt in ("first", "second"):
+        try:
+            sim._mtcount_and("G a", "F b", 4)
+            check(False, f"{attempt} product under a 1 ns limit returned")
+        except sim.subprocess.TimeoutExpired:
+            pass
+    check("(G a) & (F b)" in sim._TIMED_OUT, "the timed-out product is "
+          "remembered")
+    sim.TIMEOUT = None
     # closeness.py writes the same scores with either counter.
     rows = []
     for name, extra in (("dot", []), ("mtcount", ["--mtcount", tool])):

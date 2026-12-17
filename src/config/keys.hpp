@@ -75,9 +75,9 @@ using ConfigMember =
     std::variant<ConfigField<double>, ConfigField<std::size_t>,
                  ConfigField<bool>, ConfigField<std::chrono::milliseconds>,
                  ConfigField<SelectionScheme>, ConfigField<TerminationMode>,
-                 ConfigField<StatusGrading>, ConfigField<MrsAdmissionOrder>,
-                 ConfigField<GateRealizable>, ConfigField<Crowding>,
-                 ConfigField<RealizabilityBackend>,
+                 ConfigField<DeadlineMode>, ConfigField<StatusGrading>,
+                 ConfigField<MrsAdmissionOrder>, ConfigField<GateRealizable>,
+                 ConfigField<Crowding>, ConfigField<RealizabilityBackend>,
                  ConfigField<ImplicationOrder>, ConfigField<TraceCounter>>;
 
 struct ConfigKey {
@@ -96,7 +96,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 78> k_config_keys{{
+inline constexpr std::array<ConfigKey, 81> k_config_keys{{
     {"genetic", "generations",
      config_field<&Config::genetic, &GeneticConfig::generations>(),
      KeyCheck::Positive, KeyReader::Both, "Number of evolution rounds.", ""},
@@ -171,6 +171,34 @@ inline constexpr std::array<ConfigKey, 78> k_config_keys{{
      "writes\n"
      "run.json and its repairs, where one killed by the harness writes "
      "neither.\n"},
+    {"genetic", "deadline_mode",
+     config_field<&Config::genetic, &GeneticConfig::deadline_mode>(),
+     KeyCheck::None, KeyReader::Both,
+     "What max_wall_s bounds. 'generation' (default) stops the search at the "
+     "first generation boundary past it and interrupts nothing, so a run "
+     "overruns by what its generation and the end of the run had left. "
+     "'finish' ends the run by max_wall_s: the search is cancelled "
+     "end_reserve_s before it, killing the solver calls in flight and "
+     "discarding the unfinished generation, and the implication checks and "
+     "climb steps still pending shortly before max_wall_s answer without a "
+     "solver call (not implied, refused), so every repair written passed the "
+     "output gate. A run that ends before the cancellation is the run "
+     "'generation' gives. Requires max_wall_s > 0.",
+     "What max_wall_s bounds: \"generation\" stops the search at a generation\n"
+     "boundary past it; \"finish\" cancels the search end_reserve_s before it "
+     "and\n"
+     "ends the run by it.\n"},
+    {"genetic", "end_reserve_s",
+     config_field<&Config::genetic, &GeneticConfig::end_reserve_s>(),
+     KeyCheck::NonNegative, KeyReader::Both,
+     "Under deadline_mode = 'finish', the seconds before max_wall_s at which "
+     "the search is cancelled, left for the end of the run: the output gate, "
+     "the implication filter's pending checks and the climb. 0 sizes it as a "
+     "twentieth of max_wall_s, held between 30 and 600 seconds; it is never "
+     "more than half of max_wall_s. Ignored under 'generation'.",
+     "Seconds before max_wall_s at which deadline_mode = \"finish\" cancels "
+     "the\n"
+     "search; 0 is a twentieth of max_wall_s, between 30 and 600.\n"},
     {"genetic", "termination",
      config_field<&Config::genetic, &GeneticConfig::termination>(),
      KeyCheck::None, KeyReader::Both,
@@ -769,6 +797,18 @@ inline constexpr std::array<ConfigKey, 78> k_config_keys{{
      "explicitly.",
      "Spot tool calls through spot-forkserver instead of an exec each.\n"
      "Same answers, 4-5 ms less start-up a call.\n"},
+    {"runtime", "black_server",
+     config_field<&Config::runtime, &RuntimeConfig::black_server>(),
+     KeyCheck::None, KeyReader::Both,
+     "Answer black's satisfiability and model queries through black-server, "
+     "a long-lived process per concurrent caller that runs black's own "
+     "solver, in place of an exec each. Answers are black's own; each call "
+     "skips 10-11 ms of start-up. Faster calls decide some queries an exec "
+     "would time out on, so set it to false to reproduce an earlier archive "
+     "where many black calls time out. Where the build has no server, runs "
+     "black as an exec, with a warning only when the key is set explicitly.",
+     "black calls through black-server instead of an exec each.\n"
+     "Same answers, 10-11 ms less start-up a call.\n"},
     {"runtime", "realizability_backend",
      config_field<&Config::runtime, &RuntimeConfig::realizability_backend>(),
      KeyCheck::None, KeyReader::Both,

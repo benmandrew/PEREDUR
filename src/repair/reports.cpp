@@ -364,12 +364,14 @@ void print_cpu_report(double wall_s) {
     getrusage(RUSAGE_CHILDREN, &child_ru);
     const double self_cpu = secs(self_ru.ru_utime) + secs(self_ru.ru_stime);
     // Under runtime.spot_server the tools are children of the server's
-    // zygote, which peredur never reaps, so their CPU is missing from
-    // RUSAGE_CHILDREN and is added from what the replies reported. The
-    // server never reaps its zygote either, so nothing is counted twice.
+    // zygote, which peredur never reaps, and under runtime.black_server the
+    // solves run in a server peredur reaps only when it discards one, so
+    // their CPU is missing from RUSAGE_CHILDREN and is added from what the
+    // replies reported. The Spot server never reaps its zygote, and a reaped
+    // black server's reported CPU is taken back out (ToolServerStats), so
+    // nothing is counted twice.
     const double child_cpu =
-        secs(child_ru.ru_utime) + secs(child_ru.ru_stime) +
-        (static_cast<double>(ToolServerStats::n_cpu_ns.load()) / 1e9);
+        secs(child_ru.ru_utime) + secs(child_ru.ru_stime) + tool_server_cpu_s();
     const double total_cpu = self_cpu + child_cpu;
 
     auto pct = [total_cpu](double part) {

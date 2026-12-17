@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <random>
 #include <stdexcept>
@@ -225,6 +226,33 @@ std::vector<bool> fingerprint_of(const std::string& ltl,
     bits.reserve(words.size());
     for (const LassoWord& word : words) {
         const std::vector<std::uint64_t> value = evaluate_arena(*nodes, word);
+        bits.push_back((value.back() & std::uint64_t{1}) != 0);
+    }
+    return bits;
+}
+
+ParsedFormula::ParsedFormula(const std::string& ltl) {
+    std::optional<std::vector<Node>> nodes =
+        prop_formula_internal::try_parse_formula(ltl);
+    if (!nodes.has_value()) {
+        throw std::invalid_argument("cannot parse formula: " + ltl);
+    }
+    m_nodes = std::make_shared<const std::vector<Node>>(std::move(*nodes));
+}
+
+std::vector<bool> ParsedFormula::evaluate(
+    const std::vector<const LassoWord*>& words) const {
+    std::vector<bool> bits;
+    bits.reserve(words.size());
+    for (const LassoWord* word : words) {
+        // No such word is built here, and a bit both formulas of a pair read
+        // as false refutes nothing.
+        if (word->m_n_positions == 0 || word->m_n_positions > k_max_positions) {
+            bits.push_back(false);
+            continue;
+        }
+        const std::vector<std::uint64_t> value =
+            evaluate_arena(*m_nodes, *word);
         bits.push_back((value.back() & std::uint64_t{1}) != 0);
     }
     return bits;

@@ -41,8 +41,8 @@ using process_internal::watched;
 
 namespace {
 
-// The tool server (see ToolServer in the header, and spot_forkserver.cpp for
-// the protocol).
+// The tool servers (see ToolServer in the header, and spot_forkserver.cpp for
+// the protocol, which black_server.cpp speaks too).
 //
 // A server is spawned through spawn_piped_child like any other child, so
 // process.cpp still holds every fork peredur makes; the per-query forks happen
@@ -52,14 +52,31 @@ namespace {
 // whose write end lives here, the kernel closes it when this process dies,
 // and the server watches for that hang-up while a tool runs.
 struct ToolServerConfig {
+    ToolServerSlot m_slot = ToolServerSlot::Spot;
     std::string m_path;
     std::vector<std::string> m_served;
+    bool m_cpu_is_servers = false;
 };
 
-// Swapped whole by set_tool_server. A config is never freed, so a call that
-// loaded the previous one finishes against it; all_server_configs keeps every
-// one reachable.
-std::atomic<const ToolServerConfig*> g_tool_server{nullptr};
+std::size_t slot_index(ToolServerSlot slot) {
+    return static_cast<std::size_t>(slot);
+}
+
+// Each slot's setting, swapped whole by set_tool_server. A config is never
+// freed, so a call that loaded the previous one finishes against it;
+// all_server_configs keeps every one reachable.
+std::array<std::atomic<const ToolServerConfig*>, k_tool_server_slots>
+    g_tool_servers{};
+
+std::atomic<const ToolServerConfig*>& setting_of(ToolServerSlot slot) {
+    return g_tool_servers.at(slot_index(slot));
+}
+
+std::array<ToolServerStats, k_tool_server_slots>& all_stats() {
+    static auto& stats =
+        *new std::array<ToolServerStats, k_tool_server_slots>();
+    return stats;
+}
 
 std::mutex& server_mutex() {
     static auto& mutex = *new std::mutex();
@@ -75,17 +92,36 @@ std::vector<std::unique_ptr<ToolServerConfig>>& all_server_configs() {
 struct ServerHandle {
     PipedChild m_child;
     const ToolServerConfig* m_config = nullptr;
+    // The CPU this server's replies have reported, for discard_server.
+    std::uint64_t m_reported_cpu_ns = 0;
 };
 
-std::vector<ServerHandle*>& idle_servers() {
-    static auto& pool = *new std::vector<ServerHandle*>();
-    return pool;
+// Each slot's idle servers.
+std::vector<ServerHandle*>& idle_servers(ToolServerSlot slot) {
+    static auto& pools =
+        *new std::array<std::vector<ServerHandle*>, k_tool_server_slots>();
+    return pools.at(slot_index(slot));
 }
 
-// Transport failures in a row after which the server is turned off, so a
-// server binary that cannot start costs three wasted spawns, not one per call.
+// Transport failures in a row after which a slot is turned off, so a server
+// binary that cannot start costs three wasted spawns, not one per call.
 constexpr std::size_t k_max_consecutive_server_failures = 3;
-std::atomic<std::size_t> g_consecutive_server_failures{0};
+std::array<std::atomic<std::size_t>, k_tool_server_slots>
+    g_consecutive_server_failures{};
+
+std::atomic<std::size_t>& failures_of(ToolServerSlot slot) {
+    return g_consecutive_server_failures.at(slot_index(slot));
+}
+
+// Adds what a reply reported to the slot's CPU and the server's own count.
+void count_reply_cpu(ServerHandle& server, std::int64_t cpu_us) {
+    if (cpu_us <= 0) {
+        return;
+    }
+    const std::uint64_t cpu_ns = static_cast<std::uint64_t>(cpu_us) * 1000U;
+    tool_server_stats(server.m_config->m_slot).n_cpu_ns += cpu_ns;
+    server.m_reported_cpu_ns += cpu_ns;
+}
 
 void discard_server(ServerHandle* server) {
     kill_process_tree(server->m_child.m_pid);
@@ -93,6 +129,11 @@ void discard_server(ServerHandle* server) {
     close(server->m_child.m_read_fd);
     int status = 0;
     while (waitpid(server->m_child.m_pid, &status, 0) < 0 && errno == EINTR) {
+    }
+    // The reap has put the server's own CPU into RUSAGE_CHILDREN.
+    if (server->m_config->m_cpu_is_servers) {
+        tool_server_stats(server->m_config->m_slot).n_cpu_ns -=
+            server->m_reported_cpu_ns;
     }
     delete server;
 }
@@ -102,11 +143,18 @@ const ToolServerConfig* server_for(const std::vector<std::string>& arguments,
     if (lookup != ExecutableLookup::AbsolutePath) {
         return nullptr;
     }
-    const ToolServerConfig* config =
-        g_tool_server.load(std::memory_order_acquire);
-    if (config == nullptr ||
-        std::find(config->m_served.begin(), config->m_served.end(),
-                  arguments[0]) == config->m_served.end()) {
+    const ToolServerConfig* config = nullptr;
+    for (const std::atomic<const ToolServerConfig*>& setting : g_tool_servers) {
+        const ToolServerConfig* candidate =
+            setting.load(std::memory_order_acquire);
+        if (candidate != nullptr &&
+            std::find(candidate->m_served.begin(), candidate->m_served.end(),
+                      arguments[0]) != candidate->m_served.end()) {
+            config = candidate;
+            break;
+        }
+    }
+    if (config == nullptr) {
         return nullptr;
     }
     // The protocol is line-framed.
@@ -118,8 +166,9 @@ const ToolServerConfig* server_for(const std::vector<std::string>& arguments,
     return config;
 }
 
-// How long a new server may take to build its BuDDy table and fork its zygote
-// before it counts as failed. Not charged to the call: see take_server.
+// How long a new server may take to start, such as building its BuDDy table
+// and forking its zygote, before it counts as failed. Not charged to the call:
+// see take_server.
 constexpr std::chrono::milliseconds k_server_ready_timeout{30'000};
 
 // Owns a server for one call. One still held when the lease ends, by a
@@ -156,9 +205,11 @@ class ServerLease {
         if (server == nullptr) {
             return;
         }
-        if (g_tool_server.load(std::memory_order_acquire) == server->m_config) {
+        const ToolServerSlot slot = server->m_config->m_slot;
+        if (setting_of(slot).load(std::memory_order_acquire) ==
+            server->m_config) {
             const std::scoped_lock lock(server_mutex());
-            idle_servers().push_back(server);
+            idle_servers(slot).push_back(server);
             return;
         }
         discard_server(server);
@@ -206,7 +257,7 @@ ServerLease take_server(const ToolServerConfig* config) {
     ServerHandle* pooled = nullptr;
     {
         const std::scoped_lock lock(server_mutex());
-        std::vector<ServerHandle*>& pool = idle_servers();
+        std::vector<ServerHandle*>& pool = idle_servers(config->m_slot);
         while (pooled == nullptr && !pool.empty()) {
             ServerHandle* candidate = pool.back();
             pool.pop_back();
@@ -233,7 +284,7 @@ ServerLease take_server(const ToolServerConfig* config) {
         return {};
     }
     ServerLease lease(fresh.release());
-    ++ToolServerStats::n_started;
+    ++tool_server_stats(config->m_slot).n_started;
     // Non-blocking, so a server that stops reading cannot hold a caller past
     // its deadline inside write.
     const int write_fd = lease.get()->m_child.m_write_fd;
@@ -324,18 +375,19 @@ WriteOutcome write_request(int write_fd, const std::string& request,
     return WriteOutcome::Written;
 }
 
-// Counts a failure of a server of `config`, and turns `config` off at the
+// Counts a failure of a server of `config`, and turns its slot off at the
 // third in a row. Under the lock set_tool_server holds, and only if `config`
 // is still the setting, so a failure of the old setting cannot turn off a new
 // one installed meanwhile.
 void record_server_failure(const ToolServerConfig* config) {
-    ++ToolServerStats::n_failures;
+    const ToolServerSlot slot = config->m_slot;
+    ++tool_server_stats(slot).n_failures;
     const std::scoped_lock lock(server_mutex());
-    if (g_tool_server.load(std::memory_order_acquire) != config) {
+    if (setting_of(slot).load(std::memory_order_acquire) != config) {
         return;
     }
-    if (++g_consecutive_server_failures == k_max_consecutive_server_failures) {
-        g_tool_server.store(nullptr, std::memory_order_release);
+    if (++failures_of(slot) == k_max_consecutive_server_failures) {
+        setting_of(slot).store(nullptr, std::memory_order_release);
         {
             // One line, once: it is the only sign in a run's log that its
             // tools went back to execs part-way through.
@@ -501,7 +553,8 @@ std::optional<ProcessResult> run_on_server(
         record_server_failure(config);
         return std::nullopt;
     }
-    ++ToolServerStats::n_requests;
+    ToolServerStats& stats = tool_server_stats(config->m_slot);
+    ++stats.n_requests;
     ProcessResult result;
     if (reply.m_outcome == ReplyOutcome::Stopped) {
         const bool cancelled =
@@ -517,14 +570,11 @@ std::optional<ProcessResult> run_on_server(
             // As an exec's kill and reap would give: what the tool printed
             // before it was killed, its exit status and its CPU. A tool that
             // finished just as the kill was sent keeps its own status.
-            ++ToolServerStats::n_killed;
+            ++stats.n_killed;
             result.m_exit_code = killed->m_exit_code;
             result.m_output = std::move(killed->m_output);
             result.m_cpu_s = static_cast<double>(killed->m_cpu_us) / 1e6;
-            if (killed->m_cpu_us > 0) {
-                ToolServerStats::n_cpu_ns +=
-                    static_cast<std::uint64_t>(killed->m_cpu_us) * 1000U;
-            }
+            count_reply_cpu(*server.get(), killed->m_cpu_us);
             server.give_back();
         } else {
             // The server's group holds the server, its zygote and the tool,
@@ -533,21 +583,18 @@ std::optional<ProcessResult> run_on_server(
             // so the call returns none, and the CPU of the tool is not
             // counted.
             server.discard();
-            ++ToolServerStats::n_discarded;
+            ++stats.n_discarded;
             result.m_exit_code = 128 + SIGKILL;
         }
         if (cancelled) {
             throw ExecCancelled{};
         }
     } else {
-        g_consecutive_server_failures.store(0, std::memory_order_relaxed);
+        failures_of(config->m_slot).store(0, std::memory_order_relaxed);
         result.m_exit_code = reply.m_exit_code;
         result.m_output = std::move(reply.m_output);
         result.m_cpu_s = static_cast<double>(reply.m_cpu_us) / 1e6;
-        if (reply.m_cpu_us > 0) {
-            ToolServerStats::n_cpu_ns +=
-                static_cast<std::uint64_t>(reply.m_cpu_us) * 1000U;
-        }
+        count_reply_cpu(*server.get(), reply.m_cpu_us);
         server.give_back();
     }
     result.m_wall_s =
@@ -582,7 +629,7 @@ std::optional<ProcessResult> try_tool_server(
 
 }  // namespace process_internal
 
-void set_tool_server(ToolServer server) {
+void set_tool_server(ToolServerSlot slot, ToolServer server) {
     std::vector<ServerHandle*> idle;
     {
         const std::scoped_lock lock(server_mutex());
@@ -590,18 +637,31 @@ void set_tool_server(ToolServer server) {
         if (!server.m_path.empty()) {
             all_server_configs().push_back(
                 std::make_unique<ToolServerConfig>(ToolServerConfig{
-                    std::move(server.m_path), std::move(server.m_served)}));
+                    slot, std::move(server.m_path), std::move(server.m_served),
+                    server.m_cpu_is_servers}));
             next = all_server_configs().back().get();
         }
-        g_tool_server.store(next, std::memory_order_release);
-        g_consecutive_server_failures.store(0, std::memory_order_relaxed);
-        idle.swap(idle_servers());
+        setting_of(slot).store(next, std::memory_order_release);
+        failures_of(slot).store(0, std::memory_order_relaxed);
+        idle.swap(idle_servers(slot));
     }
     for (ServerHandle* old : idle) {
         discard_server(old);
     }
 }
 
-bool tool_server_active() {
-    return g_tool_server.load(std::memory_order_acquire) != nullptr;
+bool tool_server_active(ToolServerSlot slot) {
+    return setting_of(slot).load(std::memory_order_acquire) != nullptr;
+}
+
+ToolServerStats& tool_server_stats(ToolServerSlot slot) {
+    return all_stats().at(slot_index(slot));
+}
+
+double tool_server_cpu_s() {
+    std::uint64_t cpu_ns = 0;
+    for (const ToolServerStats& stats : all_stats()) {
+        cpu_ns += stats.n_cpu_ns.load();
+    }
+    return static_cast<double>(cpu_ns) / 1e9;
 }

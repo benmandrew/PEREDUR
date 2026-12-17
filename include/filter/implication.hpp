@@ -51,6 +51,12 @@ struct ImplicationFilterStats {
     /// The part of n_fingerprint_refuted that only a model word refuted, no
     /// sampled word separating the pair.
     inline static std::atomic<std::size_t> n_model_refuted{0};
+    /// Words a CounterexamplePool took from models of satisfiable implication
+    /// queries during the sweep, duplicates not counted.
+    inline static std::atomic<std::size_t> n_counterexample_words{0};
+    /// Ordered implication checks a CounterexamplePool word refuted when the
+    /// pair's task started, each saving the solver call it would have made.
+    inline static std::atomic<std::size_t> n_counterexample_refuted{0};
     /// Pairs found mutually equivalent, each of which dropped one side. This
     /// is the width of the population's equivalence classes, which nothing
     /// else records: a class of k members contributes k-1 here.

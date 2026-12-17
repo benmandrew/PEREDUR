@@ -56,6 +56,23 @@ std::vector<char> gate_verdicts(const std::vector<Scored<Spec>>& population,
                                 const Config& cfg,
                                 const FitnessFunctionT<Spec>& status = nullptr);
 
+// Offers every entry of @p population whose byte in @p keep (gate_verdicts)
+// is set to @p accumulator, in population order, and returns how many were.
+template <typename Spec>
+std::size_t accumulate_kept(const std::vector<Scored<Spec>>& population,
+                            const std::vector<char>& keep,
+                            std::size_t generation,
+                            RepairAccumulator<Spec>& accumulator) {
+    std::size_t n_gate_passing = 0;
+    for (std::size_t idx = 0; idx < population.size(); ++idx) {
+        if (keep[idx] != 0) {
+            ++n_gate_passing;
+            accumulator.insert(population[idx].specification, generation);
+        }
+    }
+    return n_gate_passing;
+}
+
 // Offers every gate-passing entry of @p population to @p accumulator, in
 // population order, and returns how many passed.
 template <typename Spec>
