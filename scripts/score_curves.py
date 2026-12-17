@@ -74,6 +74,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -317,7 +318,8 @@ def compare_relations(repairs_dir: Path, ideals_dir: Path,
 
 
 def maximal_over(settled: list[Path], files: list[Path], jobs: int | None,
-                 timeout_s: int) -> set[str] | None:
+                 timeout_s: int,
+                 model_cache: Path | None = None) -> set[str] | None:
     """Return the file names surviving the implication filter over
     `settled` and `files` together.
 
@@ -335,6 +337,9 @@ def maximal_over(settled: list[Path], files: list[Path], jobs: int | None,
     cut alone: the caller keeps the survivors and the consumed index from the
     last cut that succeeded, so the run goes on and yields the cuts it can
     decide.
+
+    `model_cache`, where given, is the file `maximal --model-cache` reads
+    black's models from and writes them back to.
     """
     if not files:
         return {path.name for path in settled}
@@ -344,6 +349,8 @@ def maximal_over(settled: list[Path], files: list[Path], jobs: int | None,
     command += [str(path) for path in files]
     if jobs:
         command += ["--jobs", str(jobs)]
+    if model_cache is not None:
+        command += ["--model-cache", str(model_cache)]
     try:
         result = subprocess.run(command, check=True, timeout=timeout_s,
                                 capture_output=True, text=True)
@@ -429,7 +436,8 @@ def scalar_row(base: dict, metric: str, moment: float | None,
 def maximality_rows(base: dict, index: list[tuple[str, int, float]],
                     paths: dict[str, Path], implying: set[str] | None,
                     n_cuts: int, jobs: int | None,
-                    timeout_s: int, deadline: float | None) -> list[dict]:
+                    timeout_s: int, deadline: float | None,
+                    model_cache: bool = True) -> list[dict]:
     """Run `maximal` over prefixes of the accumulated set at bounded cuts.
 
     Each cut is given the previous cut's survivors plus the candidates that
@@ -454,8 +462,24 @@ def maximality_rows(base: dict, index: list[tuple[str, int, float]],
     Settling the survivors makes each cut cost new arrivals x (survivors +
     new arrivals) pairs, close to walking the set in timestamp order against
     a running antichain. What a cut still repeats is the solver work behind
-    the verdicts, since each `maximal` call starts with an empty cache.
+    the verdicts, since each `maximal` call starts with an empty cache, apart
+    from black's models: every cut of the run reads and writes one model
+    file, so a survivor's model, or a recurring query's, is asked once per
+    run. The cuts run one after another, so the file has one writer at a
+    time; it lives in a directory of this run's own and goes with it.
+    `model_cache` False passes no file, for a `maximal` without the flag.
     """
+    with tempfile.TemporaryDirectory(prefix="score-curves-models-") as tmp:
+        cache = Path(tmp) / "models.json" if model_cache else None
+        return _maximality_rows(base, index, paths, implying, n_cuts, jobs,
+                                timeout_s, deadline, cache)
+
+
+def _maximality_rows(base: dict, index: list[tuple[str, int, float]],
+                     paths: dict[str, Path], implying: set[str] | None,
+                     n_cuts: int, jobs: int | None, timeout_s: int,
+                     deadline: float | None,
+                     model_cache: Path | None) -> list[dict]:
     rows: list[dict] = []
     by_time = sorted(index, key=lambda row: row[2])
     survivors: set[str] = set()
@@ -476,7 +500,7 @@ def maximality_rows(base: dict, index: list[tuple[str, int, float]],
         seen_prefix = len(prefix)
         found = maximal_over([paths[name] for name in sorted(survivors)],
                              [paths[row[0]] for row in prefix[consumed:]],
-                             jobs, timeout_s)
+                             jobs, timeout_s, model_cache)
         if found is None:
             # Stop, rather than try the next cut: nothing was consumed, so
             # the next batch is this one plus more and cannot do better in
@@ -553,7 +577,8 @@ def score_run(run_dir: Path, args, deadline: float | None = None) -> list[dict]:
     if args.maximality and index:
         rows += maximality_rows(base, index, paths, implying,
                                 args.cuts, args.jobs, args.maximal_timeout,
-                                deadline)
+                                deadline,
+                                not args.no_model_cache)
     return rows
 
 
@@ -643,6 +668,9 @@ def main() -> int:
                         help="stop adding maximality cuts after this many "
                              "seconds and write what was computed (0: no "
                              "deadline)")
+    parser.add_argument("--no-model-cache", action="store_true",
+                        help="give the cuts of a run no shared model file, "
+                             "for a `maximal` built without --model-cache")
     parser.add_argument("--maximal-timeout", type=int, default=900,
                         help="wall budget for one `maximal` call, per cut "
                              "(default: 900)")

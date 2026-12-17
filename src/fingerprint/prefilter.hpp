@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <shared_mutex>
@@ -66,6 +67,23 @@ constexpr std::chrono::milliseconds k_model_budget{1000};
 /// a word can be (`k_max_positions`).
 std::optional<LassoWord> word_of_model(const LassoModel& model,
                                        const std::vector<std::string>& signals);
+
+/// Reads into the process-wide model memo the models a `save_models` call
+/// wrote to @p path, so a process that asks black what an earlier one asked
+/// reads the earlier answer. A no-model entry (UNSAT, UNKNOWN or a timeout)
+/// is read as no model, as the memo already reads one within a process.
+/// Returns the entries read: 0 where the file is missing, does not parse, or
+/// was written under another `k_model_budget`. An entry is a formula's model,
+/// whatever signals a caller later reads it over, so the key is the formula
+/// alone. A model word only refutes non-implications, so a loaded model
+/// changes no verdict.
+std::size_t load_models(const std::filesystem::path& path);
+
+/// Writes every entry of the model memo to @p path: to a temporary file
+/// beside it first, then renamed over it, so a reader never sees half a
+/// file. Returns the entries written, or nullopt where the file could not be
+/// written.
+std::optional<std::size_t> save_models(const std::filesystem::path& path);
 
 /// One fingerprint per entry of @p specs, in order, for the implication test
 /// under @p order. Under Pair each word gives a bit for the negated assumption
