@@ -44,3 +44,7 @@ The full documentation is published at [benmandrew.com/docs/peredur](https://ben
 | [Configuration](https://benmandrew.com/docs/peredur/configuration.html) | tuning via TOML, objectives, selection schemes |
 | [API reference](https://benmandrew.com/docs/peredur/) | the `include/` headers |
 | [Experiment scripts](scripts/README.md) | parameter sweeps and result analysis |
+
+## Licence
+
+PEREDUR's source code is under the MIT licence ([`LICENCE`](LICENCE)). The binaries link [Spot](https://spot.lre.epita.fr/), which is under GPLv3, so the built binaries and the container image are distributed under GPLv3. [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists every bundled dependency, its licence, and where to get its source.
