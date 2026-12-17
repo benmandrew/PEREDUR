@@ -32,7 +32,11 @@ a Spot failure is, and closeness_tables.py counts it in \\CloseErrors.
 which counts on Spot's automaton in process; the default reads ltlf2dfa's
 --mtdfa-dot output in Python. The counts are the same; mtcount skips an
 output that reaches gigabytes on the smart-home specifications. The MTCOUNT
-environment variable sets the same path.
+environment variable sets the same path. Each worker keeps one mtcount
+server, which caches the automata it has translated and counts semsim's
+conjunction (phi) & (psi) on the product of phi's and psi's automata. A
+worker scores one run's repairs together, so the run's original is
+translated once. --timeout then bounds each translation and each product.
 """
 from __future__ import annotations
 
@@ -103,6 +107,12 @@ def score(job):
         return [tool, run, name, len(ps), "", "", type(exc).__name__]
 
 
+def score_run(jobs):
+    """score each of one run's jobs in turn, so that one worker, and its
+    mtcount server's cache, sees the run's original throughout."""
+    return [score(job) for job in jobs]
+
+
 def setup(seconds, mtcount):
     sim.TIMEOUT = seconds
     if mtcount:
@@ -143,14 +153,14 @@ def main(argv=None):
                     "(default: $MTCOUNT, else ltlf2dfa's DOT output)")
     a = ap.parse_args(argv)
     keep = set(a.keep.read_text().split()) if a.keep else None
-    jobs = [j for run in a.runs for j in jobs_for(run, keep)]
+    runs = [list(jobs_for(run, keep)) for run in a.runs]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w", newline="") as f, ProcessPoolExecutor(
             a.jobs, initializer=setup, initargs=(a.timeout, a.mtcount)) as pool:
         w = csv.writer(f)
         w.writerow(["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"])
-        for row in pool.map(score, jobs, chunksize=8):
-            w.writerow(row)
+        for rows in pool.map(score_run, runs):
+            w.writerows(rows)
     return 0
 
 
