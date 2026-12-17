@@ -74,8 +74,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 for path in repairs_dir.glob("*.json")
                 if path.name != "run.json"}
 
-    def fake_maximal(settled, files, jobs, timeout_s):
+    def fake_maximal(settled, files, jobs, timeout_s, model_cache=None):
         calls["maximal"].append((list(settled), list(files)))
+        calls.setdefault("cache", []).append(model_cache)
         return {path.name for path in settled + files}
 
     S.compare_relations = fake_compare
@@ -83,7 +84,8 @@ with tempfile.TemporaryDirectory() as tmp:
     ideals = root / "ideals"
     ideals.mkdir()
     args = Namespace(spec="fsm", ideals=str(ideals), compare_timeout=1,
-                     maximality=True, cuts=20, jobs=0, maximal_timeout=1)
+                     maximality=True, cuts=20, jobs=0, maximal_timeout=1,
+                     no_model_cache=False)
     rows = S.score_run(climb_run, args)
 
     def final(metric):
@@ -104,6 +106,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check([p.name for p in calls["maximal"][-1][0]],
           sorted({p.name for s, f in calls["maximal"][:-1] for p in s + f}),
           "the last cut settles every earlier survivor, by name")
+    check(len(set(calls["cache"])), 1,
+          "every cut of a run shares one model file")
+    check(calls["cache"][0] is not None, True, "and the cuts are given one")
+    check(calls["cache"][0].parent.exists(), False,
+          "the run's model file goes with the run")
     check(bool(S.MAXIMAL_SURVIVOR_LINE.match("member  a/repair_3.json")) and
           bool(S.MAXIMAL_SURVIVOR_LINE.match(
               "class 2  a/repair_3.json  (+1 identical)")), True,

@@ -60,6 +60,9 @@ struct Args {
     // Whether the sweep keeps models of its satisfiable queries as words
     // (CounterexamplePool). Off only to measure what the pool saves.
     bool counterexamples = true;
+    // Where black's models are kept between calls, such as the cuts of one
+    // `score_curves.py --maximality` run. Empty for none.
+    std::string model_cache;
     ImplicationOrder order{FilterConfig{}.implication_order};
     OfflineSolvers solvers;
 };
@@ -70,7 +73,7 @@ void print_usage(const char* prog) {
     std::cerr
         << "Usage: " << prog
         << " <dir-or-file>... [--settled FILE]... [--no-quotient]\n"
-        << "       [--no-counterexample-words]\n"
+        << "       [--no-counterexample-words] [--model-cache FILE]\n"
         << "       [--jobs N] [--timeout S] [--order O] [--no-spot-server]\n"
         << "\n"
         << "Reports the maximal subset of a set of specifications under an\n"
@@ -95,6 +98,12 @@ void print_usage(const char* prog) {
         << "               implications as words to test later pairs on.\n"
         << "               The survivors are the same; only the cost\n"
         << "               differs.\n"
+        << "  --model-cache FILE  Read black's models from FILE, if it\n"
+        << "               exists, and write every model asked, old and new,\n"
+        << "               back to it at the end, so a later call over the\n"
+        << "               same specifications does not ask black again.\n"
+        << "               The survivors are the same; only the cost\n"
+        << "               differs.\n"
         << solver_flags_usage(k_flags) << k_order_usage
         << "  --version    Print the git commit this binary was built from.\n";
 }
@@ -117,6 +126,22 @@ bool read_switch(const std::string& arg, Args& args) {
     return false;
 }
 
+// Reads the file argv[idx] names, `--settled` or `--model-cache`, into @p args
+// and steps @p i past it. False where none follows.
+bool read_file_flag(int argc, const char* const* argv, int& idx, Args& args) {
+    const std::string flag(argv[idx]);
+    if (idx + 1 >= argc || argv[idx + 1] == nullptr) {
+        std::cerr << flag << " expects a file\n";
+        return false;
+    }
+    if (flag == "--settled") {
+        args.settled.emplace_back(argv[++idx]);
+    } else {
+        args.model_cache = argv[++idx];
+    }
+    return true;
+}
+
 std::optional<Args> parse_args(int argc, const char* const* argv) {
     Args args;
     for (int i = 1; i < argc; ++i) {
@@ -124,12 +149,10 @@ std::optional<Args> parse_args(int argc, const char* const* argv) {
             continue;
         }
         const std::string arg(argv[i]);
-        if (arg == "--settled") {
-            if (i + 1 >= argc || argv[i + 1] == nullptr) {
-                std::cerr << "--settled expects a file\n";
+        if (arg == "--settled" || arg == "--model-cache") {
+            if (!read_file_flag(argc, argv, i, args)) {
                 return std::nullopt;
             }
-            args.settled.emplace_back(argv[++i]);
             continue;
         }
         if (read_switch(arg, args)) {
@@ -415,6 +438,17 @@ int run(const Args& args, SatisfiabilityChecker& checker) {
     return 0;
 }
 
+// The format is chosen over every input, settled or not: a call may settle
+// all of its files.
+int run_format(const Args& args, SatisfiabilityChecker& checker,
+               const std::vector<std::string>& inputs) {
+    if (selects_psp(inputs)) {
+        return run<psp::Specification>(args, checker);
+    }
+    return selects_tlsf(inputs) ? run<tlsf::Specification>(args, checker)
+                                : run<Specification>(args, checker);
+}
+
 }  // namespace
 
 // Only libc++'s allocation failures (length_error, bad_array_new_length) can
@@ -438,13 +472,23 @@ int main(int argc, const char* const argv[]) {
     solvers.whole_spec_queries = true;
     SatisfiabilityChecker& checker = start_offline_solvers(solvers);
 
-    // The format is chosen over every input, settled or not: a call may
-    // settle all of its files.
     std::vector<std::string> inputs = args.paths;
     inputs.insert(inputs.end(), args.settled.begin(), args.settled.end());
-    if (selects_psp(inputs)) {
-        return run<psp::Specification>(args, checker);
+    const std::size_t n_loaded =
+        args.model_cache.empty()
+            ? 0
+            : fingerprint::prefilter::load_models(args.model_cache);
+    const int status = run_format(args, checker, inputs);
+    if (!args.model_cache.empty()) {
+        const std::optional<std::size_t> n_saved =
+            fingerprint::prefilter::save_models(args.model_cache);
+        if (n_saved.has_value()) {
+            std::cerr << "model_cache loaded " << n_loaded << " saved "
+                      << *n_saved << "\n";
+        } else {
+            std::cerr << "warning: could not write the model cache "
+                      << args.model_cache << "\n";
+        }
     }
-    return selects_tlsf(inputs) ? run<tlsf::Specification>(args, checker)
-                                : run<Specification>(args, checker);
+    return status;
 }

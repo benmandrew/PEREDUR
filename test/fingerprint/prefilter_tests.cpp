@@ -2,10 +2,13 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "filter/implication_check.hpp"
 #include "fingerprint/lasso.hpp"
@@ -466,6 +469,76 @@ TEST(test_counterexample_words_refute_only_non_implications) {
     expect(failed >= 10, "counterexample words: the family lost its pairs");
     expect(refuted == failed,
            "counterexample words: a failed pair's own word did not refute it");
+}
+
+// A model file stands in for black: a loaded model is read where black would
+// be asked, a loaded no-model gives no word and asks nothing, and a save
+// writes both back. Each query below is spelled so no other test asks it.
+TEST(test_model_file_answers_for_black) {
+    const TempDir dir("prefilter_model_file");
+    const std::string header = "  INPUTS { i; }\n  OUTPUTS { p; q; }\n";
+    const std::vector<tlsf::Specification> specs{
+        parse_main(header + "  GUARANTEE {\n    G p;\n  }\n", "Mealy"),
+        parse_main(header + "  GUARANTEE {\n    G q;\n  }\n", "Mealy"),
+    };
+    const std::string modelled = "(G(q)) & (F(!(p))) & (X(X(i)))";
+    const std::string unmodelled = "(G(q)) & (F(p)) & (G(!(p))) & (X(i))";
+    const nlohmann::json model = {
+        {"loop", 0},
+        {"states",
+         nlohmann::json::array({{{"i", true}, {"p", false}, {"q", true}}})}};
+    const auto write_file = [&](const std::filesystem::path& path,
+                                std::int64_t budget_ms) {
+        const nlohmann::json document = {
+            {"format", 1},
+            {"budget_ms", budget_ms},
+            {"models", nlohmann::json::array(
+                           {nlohmann::json::array({modelled, model}),
+                            nlohmann::json::array({unmodelled, nullptr})})}};
+        return write_text(path, document.dump());
+    };
+    expect(prefilter::load_models(dir.path() / "missing.json") == 0,
+           "model file: a missing file loads nothing");
+    expect(prefilter::load_models(
+               write_file(dir.path() / "other.json",
+                          prefilter::k_model_budget.count() + 1)) == 0,
+           "model file: a file written under another budget loads nothing");
+    expect(prefilter::load_models(
+               write_file(dir.path() / "models.json",
+                          prefilter::k_model_budget.count())) == 2,
+           "model file: both entries load");
+
+    prefilter::CounterexamplePool pool(specs, ImplicationOrder::Pair,
+                                       std::chrono::nanoseconds{0});
+    const std::size_t calls = SatisfiabilityChecker::n_black_calls;
+    pool.satisfiable(unmodelled, std::chrono::seconds{1});
+    expect(!pool.refutes(1, 0), "model file: a no-model entry gave a word");
+    pool.satisfiable(modelled, std::chrono::seconds{1});
+    expect(pool.refutes(1, 0),
+           "model file: the loaded model's word does not refute G q -> G p");
+    expect(!pool.refutes(0, 1), "model file: the word refutes G p -> G q");
+    expect(SatisfiabilityChecker::n_black_calls == calls,
+           "model file: black was asked a query the file answers");
+
+    const std::filesystem::path saved = dir.path() / "saved.json";
+    const std::optional<std::size_t> n_saved = prefilter::save_models(saved);
+    expect(n_saved.has_value() && *n_saved >= 2,
+           "model file: the save wrote too few entries");
+    const nlohmann::json document = nlohmann::json::parse(read_text(saved));
+    std::size_t found = 0;
+    for (const nlohmann::json& entry : document.at("models")) {
+        if (entry.at(0) == modelled) {
+            expect(entry.at(1) == model, "model file: the model changed");
+            ++found;
+        } else if (entry.at(0) == unmodelled) {
+            expect(entry.at(1).is_null(), "model file: no-model became one");
+            ++found;
+        }
+    }
+    expect(found == 2, "model file: the save lost a loaded entry");
+    expect(!std::filesystem::exists(saved.string() + ".tmp." +
+                                    std::to_string(getpid())),
+           "model file: the temporary file was left behind");
 }
 
 }  // namespace
