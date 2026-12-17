@@ -1930,7 +1930,9 @@ TEST_IN("driver_peredur", test_peredur_writes_a_killed_manifest) {
         const std::pair<std::string, bool> read =
             read_until_eof(child.m_read_fd, k_deadline);
         close(child.m_read_fd);
-        const int status = wait_for_exit(child.m_pid, milliseconds{30'000});
+        // Not const: macOS's WIFEXITED and WEXITSTATUS cast away const.
+        // NOLINTNEXTLINE(misc-const-correctness)
+        int status = wait_for_exit(child.m_pid, milliseconds{30'000});
         expect(status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 143,
                label + ": SIGTERM ends the run with status 143");
         expect(!read.second, label + ": the killed run closed its output");
