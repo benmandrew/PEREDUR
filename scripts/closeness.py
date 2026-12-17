@@ -35,8 +35,8 @@ output that reaches gigabytes on the smart-home specifications. The MTCOUNT
 environment variable sets the same path. Each worker keeps one mtcount
 server, which caches the automata it has translated and counts semsim's
 conjunction (phi) & (psi) on the product of phi's and psi's automata. A
-worker scores one run's repairs together, so the run's original is
-translated once. --timeout then bounds each translation and each product.
+worker scores up to eight of one run's repairs together, so the run's
+original is translated once for them. --timeout then bounds each translation and each product.
 """
 from __future__ import annotations
 
@@ -107,10 +107,22 @@ def score(job):
         return [tool, run, name, len(ps), "", "", type(exc).__name__]
 
 
-def score_run(jobs):
-    """score each of one run's jobs in turn, so that one worker, and its
-    mtcount server's cache, sees the run's original throughout."""
+def score_chunk(jobs):
+    """score each of a few of one run's jobs in turn, so that one worker, and
+    its mtcount server's cache, sees the run's original throughout."""
     return [score(job) for job in jobs]
+
+
+# Jobs per task. A run's repairs are split so that its slow ones, which can
+# each run out at the timeout, spread over the workers.
+CHUNK = 8
+
+
+def chunks(runs):
+    """Each run's jobs in order, CHUNK at a time, no chunk spanning two runs."""
+    for jobs in runs:
+        for i in range(0, len(jobs), CHUNK):
+            yield jobs[i:i + CHUNK]
 
 
 def setup(seconds, mtcount):
@@ -159,7 +171,7 @@ def main(argv=None):
             a.jobs, initializer=setup, initargs=(a.timeout, a.mtcount)) as pool:
         w = csv.writer(f)
         w.writerow(["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"])
-        for rows in pool.map(score_run, runs):
+        for rows in pool.map(score_chunk, chunks(runs)):
             w.writerows(rows)
     return 0
 
