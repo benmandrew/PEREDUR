@@ -6,6 +6,7 @@ ignores:
   - src/runner/process.cpp
   - src/crash/crash_handler.cpp
   - tools/spot-forkserver/**
+  - tools/black-server/**
   # Tests the parent-death guard, which has to run in a real child.
   - test/runner/process_tests.cpp
 rule:

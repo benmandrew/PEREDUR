@@ -1,5 +1,6 @@
 add_executable(peredur_tests
     runner/black_tests.cpp
+    runner/black_server_tests.cpp
     runner/formaliser_tests.cpp
     runner/ganak_tests.cpp
     runner/ltlfilt_tests.cpp
@@ -133,6 +134,7 @@ set(peredur_test_suites
     solver_calls
     transfer_matrix
     black_runner
+    black_server_runner
     formaliser_runner
     ganak_runner
     ltlfilt_runner
@@ -252,6 +254,7 @@ foreach(_peredur_test IN LISTS _peredur_registered_tests)
         "PEREDUR_SPOT_SERVER_PATH="
         "PEREDUR_GANAK_PATH="
         "PEREDUR_BLACK_PATH="
+        "PEREDUR_BLACK_SERVER_PATH="
         "PEREDUR_FORMALISER_SCRIPT=")
 endforeach()
 

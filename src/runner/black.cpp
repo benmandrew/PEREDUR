@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
@@ -188,6 +189,46 @@ const ToolPath& black_path_source() {
 }
 
 std::string black_executable_path() { return black_path_source().m_path; }
+
+const ToolPath& black_server_path_source() {
+#ifdef BLACK_SERVER_PATH
+    static const ToolPath k_path =
+        tool_path_from_env("PEREDUR_BLACK_SERVER_PATH", BLACK_SERVER_PATH);
+#else
+    static const ToolPath k_path =
+        tool_path_from_env("PEREDUR_BLACK_SERVER_PATH", "");
+#endif
+    return k_path;
+}
+
+bool configure_black_server(bool enabled, bool warn) {
+    if (!enabled) {
+        set_tool_server(ToolServerSlot::Black, {});
+        return false;
+    }
+    const ToolPath& server = black_server_path_source();
+    std::string refusal;
+    if (server.m_path.empty()) {
+        refusal = "this build has no black-server";
+    } else if (black_path_source().m_from_env && !server.m_from_env) {
+        refusal =
+            "PEREDUR_BLACK_PATH is set and PEREDUR_BLACK_SERVER_PATH is not, "
+            "and the built server may be another black than that one";
+    } else if (access(server.m_path.c_str(), X_OK) != 0) {
+        refusal = server.m_path + " cannot be run";
+    }
+    if (!refusal.empty()) {
+        if (warn) {
+            std::cerr << "peredur: runtime.black_server is on, but " << refusal
+                      << "; running black as an exec\n";
+        }
+        set_tool_server(ToolServerSlot::Black, {});
+        return false;
+    }
+    set_tool_server(ToolServerSlot::Black,
+                    {server.m_path, {black_executable_path()}, true});
+    return true;
+}
 
 const ToolVersion& black_version() {
     // `--version` prints a banner and the licence text; the version is the
