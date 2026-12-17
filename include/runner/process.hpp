@@ -107,6 +107,14 @@ class RunCancelScope {
     const std::atomic<bool>* m_previous;
 };
 
+/// Raises ExecCancelled when the calling thread's run cancellation flag
+/// (RunCancelScope) is set, and does nothing otherwise. In-process work that
+/// can run for minutes calls it between steps, so the run's cancellation is not
+/// held up by work that is not an exec. It reads only the run flag, never an
+/// ExecCancelScope's own, so work under a scope that is not the run's goes on
+/// as before.
+void throw_if_run_cancelled();
+
 /// How to resolve arguments[0] to a binary.
 enum class ExecutableLookup : std::uint8_t {
     /// execv, for the full paths CMake resolves for the tools it fetches or

@@ -338,6 +338,37 @@ TEST(test_run_cancel_reaches_nested_scopes_and_pool_tasks) {
     }
 }
 
+// In-process work polls the run flag alone, never an ExecCancelScope's own.
+TEST(test_throw_if_run_cancelled_reads_only_the_run_flag) {
+    const std::atomic<bool> set{true};
+    const std::atomic<bool> unset{false};
+    const auto raises = [] {
+        try {
+            throw_if_run_cancelled();
+        } catch (const ExecCancelled&) {
+            return true;
+        }
+        return false;
+    };
+    expect(!raises(), "process: no run scope should not raise");
+    {
+        const ExecCancelScope own(set);
+        expect(!raises(),
+               "process: a set ExecCancelScope flag alone should not raise");
+    }
+    {
+        const RunCancelScope run(&unset);
+        expect(!raises(), "process: an unset run flag should not raise");
+    }
+    {
+        const RunCancelScope run(&set);
+        const ExecCancelScope inner(unset);
+        expect(raises(),
+               "process: a set run flag should raise, also under a nested "
+               "ExecCancelScope");
+    }
+}
+
 // A scope whose flag is never set changes nothing but the read's wake-ups.
 TEST(test_cancel_flag_unset_leaves_the_exec_alone) {
     const std::atomic<bool> cancel{false};

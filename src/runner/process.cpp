@@ -1018,6 +1018,13 @@ const std::atomic<bool>* RunCancelScope::current() {
     return t_exec_cancel.m_run;
 }
 
+void throw_if_run_cancelled() {
+    const std::atomic<bool>* const run = t_exec_cancel.m_run;
+    if (run != nullptr && run->load(std::memory_order_acquire)) {
+        throw ExecCancelled{};
+    }
+}
+
 ProcessResult execute_and_capture(const std::vector<std::string>& arguments,
                                   std::chrono::milliseconds timeout,
                                   ExecutableLookup lookup) {
