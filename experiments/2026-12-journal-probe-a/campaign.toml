@@ -1,0 +1,16 @@
+# Half a of the registry probe (2026-12-journal/PLAN.md, "Before the final
+# campaign is enqueued"): the journal's base and full arms at seed 0 on
+# alternate registry candidates, under the journal's configs and 7,200 s cap.
+# scripts/registry_probe.py writes examples/registry-probe.csv from the
+# collected runs of both halves. Each half is one seed, so each goes to one
+# host; the other half is 2026-12-journal-probe-b.
+name = "2026-12-journal-probe-a"
+branch = "campaign/journal"
+profile = "registry-probe-a"
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
+seeds = "0"
+
+[[phases]]
+name = "probe-a"
+profile = "registry-probe-a"
+jobs = 8

@@ -1,0 +1,18 @@
+# Written by scripts/arm_configs.py from experiments/2026-12-journal/arms.toml, design pooled-pilot-spectra-seeded.toml.
+# Do not edit: change arms.toml and run `arm_configs.py write`.
+
+# journal-pilot-spectra-seeded: every arm.
+[[groups]]
+results = "experiments/results-journal-pilot-spectra-seeded"
+run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
+seeds = "0-1"
+subjects = ["ss-st-AirportShuttle_AirportShuttle_49__m1", "sa-st-SimpleVehicle_VehicleSpec_6__m7"]
+contrasts = [
+  { name = "full-base", a = "nsga2-apportion/full", b = "nsga2-apportion/base", family = "full" },
+  { name = "full-base-preclimb", a = "nsga2-apportion/full-preclimb", b = "nsga2-apportion/base-preclimb", family = "full" },
+  { name = "climb-base", a = "nsga2-apportion/base", b = "nsga2-apportion/base-preclimb", family = "climb" },
+  { name = "climb-full", a = "nsga2-apportion/full", b = "nsga2-apportion/full-preclimb", family = "climb" },
+]
+[groups.sources]
+"nsga2-apportion/base-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-spectra-seeded", run_dir = "sweep_J_base_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
+"nsga2-apportion/full-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-spectra-seeded", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }

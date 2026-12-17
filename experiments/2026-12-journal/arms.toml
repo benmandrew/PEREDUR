@@ -1,0 +1,174 @@
+# The configurations of PEREDUR in the journal evaluation (tab:arms in the
+# paper, "Arms" in its EVALUATION.md). This file is the declaration: every
+# config the campaign runs is written from it by
+#
+#     python3 scripts/arm_configs.py write experiments/2026-12-journal
+#
+# into configs/ beside it, with every key the binary reads stated, not only the
+# keys below, so no run inherits a default a later commit may move. Both the
+# file and configs/ are tracked; `arm_configs.py check` (the campaign's
+# `configs` line, run by `stage` and by each tick) refuses a configs/ tree that
+# differs from what this file and example-config.toml give, and
+# `arm_configs.py verify` holds each run's run.json to its arm's config.
+#
+# Keys are TOML paths. [shared] applies to every arm; an arm's own keys apply
+# over it. A key the binary does not know is refused.
+
+# The sweep letter in each config's file name (sweep_J_<arm>.toml), which
+# run_experiments.py reads back as the `sweep` column.
+sweep = "J"
+
+[shared]
+# Budget: 1,000 bred individuals at population 100 (AuRUS's
+# GA_MAX_NUM_INDIVIDUALS, counted as AuRUS counts them; "Termination modes" in
+# docs/dev/algorithm.md). `generations` is set far above what the cap needs,
+# so a run that reports stopped_by = "generations" measured another budget and
+# `verify` refuses it. The 7,200 s wall cap is the harness's (`timeout_caps`
+# in the journal profiles), not max_wall_s, because the arms are paired by
+# seed and a deadline makes output machine-dependent.
+"genetic.population_size" = 100
+"genetic.termination" = "individuals"
+"genetic.max_individuals" = 1000
+"genetic.generations" = 100
+# The paper's scalarised weights (AuRUS's). Only the weighted scheme reads
+# them, but every arm states them so the scalar is the same everywhere.
+"fitness.weight_syntactic" = 0.1
+"fitness.weight_semantic" = 0.2
+"fitness.weight_status" = 0.7
+# The reference: MRS grading and Pareto selection over three objectives.
+"fitness.status_grading" = "mrs"
+"genetic.selection_scheme" = "nsga2-apportion"
+# Blame-targeted mutation is on in every arm and every language.
+"mutation.blame_targeted_slots" = true
+# The mechanisms of the paper's section 4.5, off in the reference.
+"genetic.novelty" = false
+"genetic.maximality_demotion" = false
+"genetic.maximality_removal" = false
+# The climb runs after the search and draws nothing, so an arm that climbs
+# is read both with it and without it (accumulated/maximal-preclimb.tsv).
+"filters.climb_output" = true
+# Site steps on every formula field, TLSF section formulae included: a round
+# in which no whole-field step passes tries a move part of the way
+# ("Formula-site steps" in docs/dev/operators.md). Read only where the
+# climb runs.
+"filters.climb_formula_sites" = true
+# The controller store off in every arm. It runs only on FRETish queries,
+# changes no repair, and is gated on the startup screen's ltlsynt time,
+# which spread up to 83x over seeds and hosts in earlier campaigns, so any
+# screen threshold lets host load switch it per run, and wall time is a
+# measure. min_guarantees = 0 turns it off whatever the screen
+# (src/runner/spot.cpp).
+"runtime.controller_reuse_min_guarantees" = 0
+# Trace counting picks its engine by formula shape: ltlf2dfa, or the CNF
+# unrolling counted by ganak at an X depth of 12 or more ("Trace counter" in
+# docs/dev/performance.md). The counts are the same; on the probe's TLSF runs
+# ltlf2dfa's 60 s timeouts were most of the semantic objective's cost.
+"runtime.trace_counter" = "shape"
+# Mechanisms the evaluation does not use, stated off.
+"mutation.direction_gated" = false
+"mutation.bisect_steps" = false
+"mutation.step_scaling" = 0.0
+"genetic.p_order_crossover" = 0.0
+"genetic.novelty_tiebreak" = false
+"genetic.spread_init" = false
+"mutation.slot_coverage" = false
+"mutation.flip_tabu" = 0
+
+[arms.base]
+
+[arms.ladder]
+"fitness.status_grading" = "aurus"
+"filters.climb_output" = false
+
+[arms.scalarised]
+"genetic.selection_scheme" = "weighted"
+"filters.climb_output" = false
+
+[arms.random]
+"genetic.selection_scheme" = "random"
+"filters.climb_output" = false
+
+[arms.plus-novelty]
+"genetic.novelty" = true
+
+[arms.plus-remove]
+# Removal acts under demotion, and the binary refuses it without.
+"genetic.maximality_demotion" = true
+"genetic.maximality_removal" = true
+
+[arms.full]
+"genetic.novelty" = true
+"genetic.maximality_demotion" = true
+"genetic.maximality_removal" = true
+
+# The AuRUS phases' subjects: AuRUS reads TLSF only. Subjects run 10 repeats,
+# seeded mutants 5 and reach entries 3, as the arms do (journal-subject,
+# journal-seeded, journal-reach).
+[lists."aurus-subjects.txt"]
+role = "subject"
+languages = ["tlsf"]
+
+[lists."aurus-seeded.txt"]
+role = "seeded-mutant"
+languages = ["tlsf"]
+
+[lists."aurus-reach.txt"]
+role = "reach"
+languages = ["tlsf"]
+
+# The pooled designs (scripts/pooled_design.py) of strength and diversity,
+# one per corpus, which `write` puts in designs/ with each one's subject list.
+# Each pools every arm of its profile, the climb-free reading of each arm that
+# climbs (the -preclimb arms, read from climb_free.py's rebuilds under
+# `rebuilds`), and on the TLSF subjects AuRUS ran, the arm aurus. The
+# contrasts are the pre-registered ones (arm_configs.design_contrasts).
+[designs."pooled-subject.toml"]
+profile = "journal-subject"
+seeds = "0-9"
+rebuilds = "experiments/journal-climb-free"
+aurus_out = "experiments/journal-aurus-subject"
+aurus_list = "experiments/2026-12-journal/lists/aurus-subjects.txt"
+
+[designs."pooled-seeded.toml"]
+profile = "journal-seeded"
+seeds = "0-4"
+rebuilds = "experiments/journal-climb-free"
+aurus_out = "experiments/journal-aurus-seeded"
+aurus_list = "experiments/2026-12-journal/lists/aurus-seeded.txt"
+
+[designs."pooled-spectra.toml"]
+profile = "journal-spectra"
+seeds = "0-9"
+rebuilds = "experiments/journal-climb-free"
+
+[designs."pooled-spectra-seeded.toml"]
+profile = "journal-spectra-seeded"
+seeds = "0-4"
+rebuilds = "experiments/journal-climb-free"
+
+# The pilot's (experiments/2026-12-journal-pilot): the four above on the
+# journal-pilot-* profiles, at the pilot's two seeds, with its own rebuilds
+# and AuRUS runs.
+[designs."pooled-pilot-subject.toml"]
+profile = "journal-pilot-subject"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"
+aurus_out = "experiments/journal-pilot/aurus-subject"
+aurus_list = "experiments/2026-12-journal-pilot/lists/aurus-subjects.txt"
+
+[designs."pooled-pilot-seeded.toml"]
+profile = "journal-pilot-seeded"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"
+aurus_out = "experiments/journal-pilot/aurus-seeded"
+aurus_list = "experiments/2026-12-journal-pilot/lists/aurus-seeded.txt"
+
+[designs."pooled-pilot-spectra.toml"]
+profile = "journal-pilot-spectra"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"
+
+[designs."pooled-pilot-spectra-seeded.toml"]
+profile = "journal-pilot-spectra-seeded"
+seeds = "0-1"
+rebuilds = "experiments/journal-pilot/climb-free"

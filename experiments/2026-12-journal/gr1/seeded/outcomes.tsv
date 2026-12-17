@@ -1,0 +1,64 @@
+tool	id	file	outcome	distinct	raw	wall_s	note
+AMT13	st-AirportShuttle_AirportShuttle_49__m1	seeded/st-AirportShuttle_AirportShuttle_49__m1.spectra	out-of-memory	0		1053.3	
+AMT13	st-AirportShuttle_AirportShuttle_49__m12	seeded/st-AirportShuttle_AirportShuttle_49__m12.spectra	timeout	23		7200.4	
+AMT13	st-ConvoyCar_ConvoyCarSpec_121__m13	seeded/st-ConvoyCar_ConvoyCarSpec_121__m13.spectra	out-of-memory	0		1037.0	
+AMT13	st-ConvoyCar_ConvoyCarSpec_85__m4	seeded/st-ConvoyCar_ConvoyCarSpec_85__m4.spectra	out-of-memory	0		1277.1	
+AMT13	st-ConvoyCar_ConvoyCarSpec_86__m4	seeded/st-ConvoyCar_ConvoyCarSpec_86__m4.spectra	out-of-memory	0		581.9	
+AMT13	st-ParkingModule_ParkingSpec_168__m14	seeded/st-ParkingModule_ParkingSpec_168__m14.spectra	no-repair	0	0	5.5	
+AMT13	st-ParkingModule_ParkingSpec_168__m4	seeded/st-ParkingModule_ParkingSpec_168__m4.spectra	timeout	0		7200.2	
+AMT13	st-ParkingModule_ParkingSpec_168__m5	seeded/st-ParkingModule_ParkingSpec_168__m5.spectra	timeout	0		7201.4	
+AMT13	st-ParkingModule_ParkingSpec_173__m2	seeded/st-ParkingModule_ParkingSpec_173__m2.spectra	out-of-memory	0		3621.8	
+AMT13	st-ParkingModule_ParkingSpec_173__m9	seeded/st-ParkingModule_ParkingSpec_173__m9.spectra	timeout	0		7200.6	
+AMT13	st-SimpleVehicle_VehicleSpec_22__m0	seeded/st-SimpleVehicle_VehicleSpec_22__m0.spectra	out-of-memory	0		528.9	
+AMT13	st-SimpleVehicle_VehicleSpec_33__m11	seeded/st-SimpleVehicle_VehicleSpec_33__m11.spectra	out-of-memory	0		570.5	
+AMT13	st-SimpleVehicle_VehicleSpec_39__m9	seeded/st-SimpleVehicle_VehicleSpec_39__m9.spectra	out-of-memory	0		588.5	
+AMT13	st-SimpleVehicle_VehicleSpec_52__m6	seeded/st-SimpleVehicle_VehicleSpec_52__m6.spectra	out-of-memory	0		714.2	
+AMT13	st-SimpleVehicle_VehicleSpec_56__m7	seeded/st-SimpleVehicle_VehicleSpec_56__m7.spectra	out-of-memory	0		1173.6	
+AMT13	st-V0_ConvoyCar_ConvoyCarSpec_293__m13	seeded/st-V0_ConvoyCar_ConvoyCarSpec_293__m13.spectra	out-of-memory	0		1044.6	
+AMT13	st-roboticarm_Robot_234__m10	seeded/st-roboticarm_Robot_234__m10.spectra	out-of-memory	0		5133.5	
+AMT13	st-roboticarm_Robot_234__m14	seeded/st-roboticarm_Robot_234__m14.spectra	repair	1	1	2.2	
+AMT13	st-roboticarm_Robot_234__m2	seeded/st-roboticarm_Robot_234__m2.spectra	out-of-memory	0		2415.6	
+AMT13	st-roboticarm_Robot_234__m7	seeded/st-roboticarm_Robot_234__m7.spectra	out-of-memory	0		6723.8	
+AMT13	st-v1_ConvoyCar_ConvoyCarSpec_294__m5	seeded/st-v1_ConvoyCar_ConvoyCarSpec_294__m5.spectra	out-of-memory	0		940.8	
+GLASS	st-AirportShuttle_AirportShuttle_49__m1	seeded/st-AirportShuttle_AirportShuttle_49__m1.spectra	repair	1	1	2.6	
+GLASS	st-AirportShuttle_AirportShuttle_49__m12	seeded/st-AirportShuttle_AirportShuttle_49__m12.spectra	repair	1	1	2.4	
+GLASS	st-ConvoyCar_ConvoyCarSpec_121__m13	seeded/st-ConvoyCar_ConvoyCarSpec_121__m13.spectra	no-repair	0	0	2.7	
+GLASS	st-ConvoyCar_ConvoyCarSpec_85__m4	seeded/st-ConvoyCar_ConvoyCarSpec_85__m4.spectra	no-repair	0	0	2.6	
+GLASS	st-ConvoyCar_ConvoyCarSpec_86__m4	seeded/st-ConvoyCar_ConvoyCarSpec_86__m4.spectra	no-repair	0	0	2.1	
+GLASS	st-ParkingModule_ParkingSpec_168__m14	seeded/st-ParkingModule_ParkingSpec_168__m14.spectra	repair	1	1	2.4	
+GLASS	st-ParkingModule_ParkingSpec_168__m4	seeded/st-ParkingModule_ParkingSpec_168__m4.spectra	repair	1	1	2.3	
+GLASS	st-ParkingModule_ParkingSpec_168__m5	seeded/st-ParkingModule_ParkingSpec_168__m5.spectra	repair	1	1	2.5	
+GLASS	st-ParkingModule_ParkingSpec_173__m2	seeded/st-ParkingModule_ParkingSpec_173__m2.spectra	repair	1	1	2.5	
+GLASS	st-ParkingModule_ParkingSpec_173__m9	seeded/st-ParkingModule_ParkingSpec_173__m9.spectra	repair	1	1	2.5	
+GLASS	st-SimpleVehicle_VehicleSpec_22__m0	seeded/st-SimpleVehicle_VehicleSpec_22__m0.spectra	repair	1	1	3.0	
+GLASS	st-SimpleVehicle_VehicleSpec_33__m11	seeded/st-SimpleVehicle_VehicleSpec_33__m11.spectra	repair	1	1	10.1	
+GLASS	st-SimpleVehicle_VehicleSpec_39__m9	seeded/st-SimpleVehicle_VehicleSpec_39__m9.spectra	repair	1	1	4.7	
+GLASS	st-SimpleVehicle_VehicleSpec_52__m6	seeded/st-SimpleVehicle_VehicleSpec_52__m6.spectra	repair	1	1	13.0	
+GLASS	st-SimpleVehicle_VehicleSpec_56__m7	seeded/st-SimpleVehicle_VehicleSpec_56__m7.spectra	repair	1	1	3.1	
+GLASS	st-V0_ConvoyCar_ConvoyCarSpec_293__m13	seeded/st-V0_ConvoyCar_ConvoyCarSpec_293__m13.spectra	no-repair	0	0	3.6	
+GLASS	st-roboticarm_Robot_234__m10	seeded/st-roboticarm_Robot_234__m10.spectra	repair	1	1	3.4	
+GLASS	st-roboticarm_Robot_234__m14	seeded/st-roboticarm_Robot_234__m14.spectra	repair	1	1	3.3	
+GLASS	st-roboticarm_Robot_234__m2	seeded/st-roboticarm_Robot_234__m2.spectra	repair	1	1	3.3	
+GLASS	st-roboticarm_Robot_234__m7	seeded/st-roboticarm_Robot_234__m7.spectra	repair	1	1	3.8	
+GLASS	st-v1_ConvoyCar_ConvoyCarSpec_294__m5	seeded/st-v1_ConvoyCar_ConvoyCarSpec_294__m5.spectra	no-repair	0	0	3.3	
+JVTS-Repair	st-AirportShuttle_AirportShuttle_49__m1	seeded/st-AirportShuttle_AirportShuttle_49__m1.spectra	repair	1	1	3.1	
+JVTS-Repair	st-AirportShuttle_AirportShuttle_49__m12	seeded/st-AirportShuttle_AirportShuttle_49__m12.spectra	cap	1000	2868	55.4	
+JVTS-Repair	st-ConvoyCar_ConvoyCarSpec_121__m13	seeded/st-ConvoyCar_ConvoyCarSpec_121__m13.spectra	timeout	0		7200.5	
+JVTS-Repair	st-ConvoyCar_ConvoyCarSpec_85__m4	seeded/st-ConvoyCar_ConvoyCarSpec_85__m4.spectra	timeout	0		7200.9	
+JVTS-Repair	st-ConvoyCar_ConvoyCarSpec_86__m4	seeded/st-ConvoyCar_ConvoyCarSpec_86__m4.spectra	timeout	0		7202.2	
+JVTS-Repair	st-ParkingModule_ParkingSpec_168__m14	seeded/st-ParkingModule_ParkingSpec_168__m14.spectra	repair	1	1	5.3	
+JVTS-Repair	st-ParkingModule_ParkingSpec_168__m4	seeded/st-ParkingModule_ParkingSpec_168__m4.spectra	timeout	0		7202.2	
+JVTS-Repair	st-ParkingModule_ParkingSpec_168__m5	seeded/st-ParkingModule_ParkingSpec_168__m5.spectra	timeout	0		7201.7	
+JVTS-Repair	st-ParkingModule_ParkingSpec_173__m2	seeded/st-ParkingModule_ParkingSpec_173__m2.spectra	timeout	0		7201.3	
+JVTS-Repair	st-ParkingModule_ParkingSpec_173__m9	seeded/st-ParkingModule_ParkingSpec_173__m9.spectra	timeout	0		7201.1	
+JVTS-Repair	st-SimpleVehicle_VehicleSpec_22__m0	seeded/st-SimpleVehicle_VehicleSpec_22__m0.spectra	timeout	0		7200.7	
+JVTS-Repair	st-SimpleVehicle_VehicleSpec_33__m11	seeded/st-SimpleVehicle_VehicleSpec_33__m11.spectra	timeout	0		7200.5	
+JVTS-Repair	st-SimpleVehicle_VehicleSpec_39__m9	seeded/st-SimpleVehicle_VehicleSpec_39__m9.spectra	crash	0		2.4	Exception in thread "main" net.sf.javabdd.BDDException: ERROR: Cannot prime primed variables: 
+JVTS-Repair	st-SimpleVehicle_VehicleSpec_52__m6	seeded/st-SimpleVehicle_VehicleSpec_52__m6.spectra	no-repair	0	0	55.9	
+JVTS-Repair	st-SimpleVehicle_VehicleSpec_56__m7	seeded/st-SimpleVehicle_VehicleSpec_56__m7.spectra	repair	1	1	2.2	
+JVTS-Repair	st-V0_ConvoyCar_ConvoyCarSpec_293__m13	seeded/st-V0_ConvoyCar_ConvoyCarSpec_293__m13.spectra	timeout	0		7200.1	
+JVTS-Repair	st-roboticarm_Robot_234__m10	seeded/st-roboticarm_Robot_234__m10.spectra	repair	3	3	5.8	
+JVTS-Repair	st-roboticarm_Robot_234__m14	seeded/st-roboticarm_Robot_234__m14.spectra	repair	1	1	4.2	
+JVTS-Repair	st-roboticarm_Robot_234__m2	seeded/st-roboticarm_Robot_234__m2.spectra	repair	2	2	3.7	
+JVTS-Repair	st-roboticarm_Robot_234__m7	seeded/st-roboticarm_Robot_234__m7.spectra	repair	3	3	4.5	
+JVTS-Repair	st-v1_ConvoyCar_ConvoyCarSpec_294__m5	seeded/st-v1_ConvoyCar_ConvoyCarSpec_294__m5.spectra	timeout	0		7200.4	
