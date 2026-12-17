@@ -8,9 +8,11 @@ accepting transitions. Nothing here calls the PEREDUR engine.
 """
 from __future__ import annotations
 
+import atexit
 import functools
 import json
 import math
+import multiprocessing.util
 import os
 import re
 import subprocess
@@ -316,19 +318,126 @@ def _accepted(roots, kind, a, b, n: int, k: int) -> int:
     raise AssertionError("unreachable")
 
 
-def _mtcount(phi: str, k: int) -> tuple[frozenset, int]:
-    """_own_count by mtcount, under the same timeout as ltlf2dfa."""
-    if phi in _TIMED_OUT:
-        raise subprocess.TimeoutExpired(MTCOUNT, TIMEOUT)
+# Each process's mtcount --serve, as [k, Popen], started at its first count.
+# Its cache keeps the automata of the formulae counted, so a run's original
+# is translated once and a conjunction is a product of cached automata.
+_SERVER: list = []
+# A server whose memory passes this many bytes is restarted before its next
+# request: Spot's BDD table never shrinks, so one large automaton would
+# otherwise hold its memory for the rest of the worker's jobs.
+SERVER_RSS = 4 << 30
+
+
+def _stop_server() -> None:
+    if _SERVER:
+        _, proc = _SERVER.pop()
+        proc.stdin.close()
+        proc.kill()
+        proc.wait()
+
+
+def _rss(pid: int) -> int:
     try:
-        out = subprocess.run([MTCOUNT, "-k", str(k), phi], check=True,
-                             capture_output=True, text=True,
-                             timeout=TIMEOUT).stdout
-    except subprocess.TimeoutExpired:
-        _TIMED_OUT.add(phi)
-        raise
-    result = json.loads(out)
+        with open(f"/proc/{pid}/statm") as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+    except OSError:
+        return 0
+
+
+def _server(k: int):
+    if _SERVER and (_SERVER[0][0] != k or _SERVER[0][1].poll() is not None
+                    or _rss(_SERVER[0][1].pid) > SERVER_RSS):
+        _stop_server()
+    if not _SERVER:
+        _SERVER.append([k, subprocess.Popen(
+            [MTCOUNT, "-k", str(k), "--serve"], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, text=True, encoding="utf-8")])
+    return _SERVER[0][1]
+
+
+# A pool worker leaves by os._exit, which skips atexit but runs
+# multiprocessing's finalizers.
+atexit.register(_stop_server)
+multiprocessing.util.Finalize(None, _stop_server, exitpriority=0)
+
+
+def _request(request: list[str], key: str, k: int) -> dict:
+    """mtcount's answer to one request, under the same timeout as ltlf2dfa.
+
+    A request that runs out kills the server, its cache with it, and key
+    is remembered as timed out, as _mtdfa does.
+    """
+    if key in _TIMED_OUT:
+        raise subprocess.TimeoutExpired(MTCOUNT, TIMEOUT)
+    proc = _server(k)
+    expired = threading.Event()
+
+    def expire():
+        expired.set()
+        proc.kill()
+
+    timer = threading.Timer(TIMEOUT, expire) if TIMEOUT else None
+    if timer:
+        timer.start()
+    try:
+        proc.stdin.write(json.dumps(request, ensure_ascii=False) + "\n")
+        proc.stdin.flush()
+        line = proc.stdout.readline()
+    except BrokenPipeError:
+        line = ""
+    finally:
+        if timer:
+            timer.cancel()
+    if not line:
+        _stop_server()
+        if expired.is_set():
+            _TIMED_OUT.add(key)
+            raise subprocess.TimeoutExpired(MTCOUNT, TIMEOUT)
+        raise subprocess.CalledProcessError(1, [MTCOUNT, "--serve"],
+                                            stderr="mtcount stopped")
+    result = json.loads(line)
+    if "error" in result:
+        raise subprocess.CalledProcessError(1, [MTCOUNT, key],
+                                            stderr=result["error"])
+    return result
+
+
+def _mtcount(phi: str, k: int) -> tuple[frozenset, int]:
+    """_own_count by mtcount."""
+    result = _request(["count", phi], phi, k)
     return frozenset(result["atoms"]), int(result["count"])
+
+
+def _conjunction(phi: str, psi: str) -> str:
+    return f"({phi}) & ({psi})"
+
+
+def _mtcount_and(phi: str, psi: str, k: int) -> tuple[frozenset, int]:
+    """_own_count_and by mtcount: the product of phi's and psi's automata.
+
+    An operand the server's cache has dropped is counted again first, each
+    under its own timeout; if the two still do not fit together, the
+    conjunction is translated whole, as without a server.
+    """
+    key = _conjunction(phi, psi)
+    for _ in range(2):
+        result = _request(["and", phi, psi], key, k)
+        if "missing" not in result:
+            return frozenset(result["atoms"]), int(result["count"])
+        for operand in result["missing"]:
+            _request(["count", operand], operand, k)
+    return _mtcount(key, k)
+
+
+@functools.lru_cache(maxsize=None)
+def _own_count_and(phi: str, psi: str, k: int) -> tuple[frozenset, int]:
+    """_own_count of the conjunction of phi and psi, with the atoms its
+    automaton tests: by product under mtcount, else translated whole. The
+    product's atoms can be more than the minimal automaton's, its count
+    larger by the same factor, so count() scales both to one alphabet."""
+    if MTCOUNT:
+        return _mtcount_and(phi, psi, k)
+    return _own_count(_conjunction(phi, psi), k)
 
 
 @functools.lru_cache(maxsize=None)
@@ -349,9 +458,20 @@ def count(phi: str, alphabet: frozenset[str], k: int = K) -> int:
     atom of alphabet that the automaton does not test doubles the count at
     each step, so the automaton and its count depend on phi alone.
     """
-    aps, n = _own_count(phi, k)
-    assert aps <= alphabet, (phi, aps, alphabet)
+    return _scaled(_own_count(phi, k), alphabet, k)
+
+
+def _scaled(own: tuple[frozenset, int], alphabet: frozenset[str],
+            k: int) -> int:
+    aps, n = own
+    assert aps <= alphabet, (aps, alphabet)
     return n << (k * (len(alphabet) - len(aps)))
+
+
+@functools.lru_cache(maxsize=None)
+def count_and(phi: str, psi: str, alphabet: frozenset[str], k: int = K) -> int:
+    """count of the conjunction (phi) & (psi)."""
+    return _scaled(_own_count_and(phi, psi, k), alphabet, k)
 
 
 @functools.lru_cache(maxsize=None)
@@ -363,7 +483,7 @@ def semsim(phi: str, psi: str, k: int = K) -> float:
     a, b = count(phi, sigma, k), count(psi, sigma, k)
     if a == 0 or b == 0:
         return 1.0 if a == b else 0.0
-    both = count(f"({phi}) & ({psi})", sigma, k)
+    both = count_and(phi, psi, sigma, k)
     assert both <= min(a, b), (phi, psi, both, a, b)
     if both == 0:
         return 0.0
