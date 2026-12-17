@@ -492,7 +492,7 @@ def probe_candidates(half: int) -> list[str]:
 # original's time in results-syntcomp-unreal.csv.
 JOURNAL_PILOT = {
     "subject": [
-        "simple-arbiter-aurus",              # TLSF subject, 3-8 s
+        "sc-underapproxdemo2",               # TLSF subject, 2-10 s
         "liquid-mixer",                      # FRETish native, 5-20 s
         "scf-underapproxdemo2",              # FRETish translated
         "reg-psp-underapproxdemo2",          # PSP translated
