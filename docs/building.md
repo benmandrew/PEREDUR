@@ -86,7 +86,7 @@ cmake --install build-release --prefix <prefix> --component peredur
 
 `--component peredur` is what keeps the install to this project. FetchContent brings its dependencies in with `add_subdirectory`, which brings their install rules along with them, so an unqualified install writes Eigen's headers and cpptrace's CMake config beside the binaries, a large amount of material belonging to neither.
 
-The tree has three parts: `bin/` for the eight binaries, `libexec/peredur/` for the solvers, and `share/peredur/` for the vendored formaliser script, the bundled examples and `peredur-env.sh`. The solvers sit under `libexec/` because they are private to PEREDUR, so a host with its own `ltlsynt` or `ganak` on `PATH` keeps getting that one for its own use.
+The tree has four parts: `bin/` for the eight binaries, `libexec/peredur/` for the solvers, `share/peredur/` for the vendored formaliser script, the bundled examples and `peredur-env.sh`, and `share/doc/peredur/` for the licence, the third-party notices and their licence texts. The solvers sit under `libexec/` because they are private to PEREDUR, so a host with its own `ltlsynt` or `ganak` on `PATH` keeps getting that one for its own use.
 
 ```sh
 . <prefix>/share/peredur/peredur-env.sh
@@ -107,6 +107,7 @@ Six paths are compiled in, and each takes an environment variable that wins over
 | `PEREDUR_SYMGAME_PATH` | the `symgame` binary, read only when `runtime.realizability_backend` is `symbolic`, `shadow` or `escalate` |
 | `PEREDUR_GANAK_PATH` | the `ganak` binary |
 | `PEREDUR_BLACK_PATH` | the `black` binary |
+| `PEREDUR_BLACK_SERVER_PATH` | the `black-server` binary, read only when `runtime.black_server` is on, its default (Linux builds with libblack's headers only) |
 | `PEREDUR_FORMALISER_SCRIPT` | the vendored FRET formaliser script |
 
 Each is read once, on first use. An unset or empty variable falls back to the compiled-in default, since a shell or container runtime that carries an unset variable around exports it as empty.

@@ -63,6 +63,13 @@ Roles (EVALUATION.md, "Roles"):
   probe. A candidate past the smallest ones that
   could still fill its family waits, with the reason
   "waits for its family's smaller instances", and the probe leaves it out.
+- At most 5 subjects per cluster in each of TLSF, FRETISH and PSP, so that no
+  one system supplies more than 5 of a language's per-subject tests. Within a
+  cluster, the subjects of more of the three languages come first, so that
+  the cap keeps the specifications the notation comparison reads, and ties go
+  by the SHA-256 of the id, as the seeded bases are drawn. The rest are
+  excluded with the reason "<cluster> has its 5 subjects". The cap reads only
+  roles and ids, never times or results.
 - `excluded`, with the reason in `reason`. A TLSF, FRETISH or PSP file that
   declares no output is excluded whatever its other role: the system
   controls nothing, so no repair exists.
@@ -385,6 +392,32 @@ def cap_families(rows):
                 continue
             elif over_cap(r):
                 over = r["id"]
+
+
+CLUSTER_SUBJECTS = 5
+CLUSTER_LANGUAGES = ("tlsf", "fretish", "psp")
+
+
+def cap_clusters(rows):
+    """At most CLUSTER_SUBJECTS subjects per cluster and language, for the
+    languages of CLUSTER_LANGUAGES. A cluster's subjects are ranked by the
+    number of those languages in which their id is a subject, most first,
+    then by the SHA-256 of the id; the ones past the cap are excluded."""
+    langs = defaultdict(set)
+    for r in rows:
+        if r["role"] == "subject" and r["language"] in CLUSTER_LANGUAGES:
+            langs[r["id"]].add(r["language"])
+    groups = defaultdict(list)
+    for r in rows:
+        if r["role"] == "subject" and r["language"] in CLUSTER_LANGUAGES:
+            groups[(r["language"], r["cluster"])].append(r)
+    for (_, cluster), members in groups.items():
+        members.sort(key=lambda r: (
+            -len(langs[r["id"]]),
+            hashlib.sha256(r["id"].encode()).hexdigest()))
+        for r in members[CLUSTER_SUBJECTS:]:
+            r["role"] = "excluded"
+            r["reason"] = f"{cluster} has its {CLUSTER_SUBJECTS} subjects"
 
 
 def in_play(r):
@@ -798,6 +831,7 @@ def assign_roles(rows):
                 r["role"], r["reason"] = "excluded", f"same id as {keep['path']}"
 
     cap_families([r for r in rows if in_play(r)])
+    cap_clusters(rows)
 
 
 def build(root):

@@ -234,8 +234,8 @@ DEFAULTS: dict = {
     # make_toml), so the standard grids stay byte-identical. A run past the
     # deadline stops itself at the next generation boundary and writes its
     # output normally, which is what separates it from the harness's external
-    # timeout_caps kill: a killed run leaves no run.json and is censored with
-    # nothing recorded. A campaign setting this must still leave the profile's
+    # timeout_caps kill: a killed run leaves only a stats-only run.json
+    # (stopped_by "killed"), no repairs, and is censored. A campaign setting this must still leave the profile's
     # cap well above it, the deadline interrupting neither the filters, the
     # scoring, nor the final realizability gate.
     "max_wall_s": 0,
@@ -265,6 +265,10 @@ DEFAULTS: dict = {
     # Emitted into [runtime] only when a sweep overrides it or --pin-vintage
     # writes it (see make_toml); it is in VINTAGE_KEYS.
     "realizability_backend": "escalate",
+    # The engine that counts traces for semantic similarity, mirroring
+    # config.hpp. Emitted into [runtime] only when a sweep overrides it (see
+    # make_toml).
+    "trace_counter": "dfa",
     # Scoring thread pool size. 0 is make_toml's "emit nothing" sentinel rather
     # than a mirror of config.hpp, whose default is available_parallelism() and
     # so has no literal to track. Emitted into [runtime] only when positive, so
@@ -392,6 +396,8 @@ def make_toml(overrides: dict, defaults: dict = DEFAULTS) -> str:
         if "controller_reuse_min_screen_ms" in overrides else []) + (
         [f'realizability_backend = "{d["realizability_backend"]}"']
         if "realizability_backend" in overrides else []) + (
+        [f'trace_counter = "{d["trace_counter"]}"']
+        if "trace_counter" in overrides else []) + (
         [f"ltlsynt_timeout_ms = {d['ltlsynt_timeout_ms']}"]
         if d.get("ltlsynt_timeout_ms") else []) + (
         [f"ltl2tgba_timeout_ms = {d['ltl2tgba_timeout_ms']}"]
@@ -744,8 +750,9 @@ def parse_args() -> argparse.Namespace:
                              "omitted from the emitted TOML when 0, keeping the "
                              "standard grids byte-identical. Unlike the "
                              "harness's own timeout_caps this stops the search "
-                             "from inside, so the run still writes run.json and "
-                             "its repairs instead of being censored -- set the "
+                             "from inside, so the run still writes a finished "
+                             "run.json and its repairs instead of being "
+                             "censored -- set the "
                              "profile's cap well above it, since the deadline "
                              "does not interrupt filters, scoring or the final "
                              "realizability gate")

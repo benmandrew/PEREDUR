@@ -31,6 +31,7 @@ const std::vector<Suite>& suites() {
     static const std::vector<Suite> table = {
         suite_named("transfer_matrix"),
         suite_named("black_runner"),
+        suite_named("black_server_runner"),
         suite_named("formaliser_runner"),
         suite_named("ganak_runner"),
         suite_named("ltlfilt_runner"),
@@ -65,6 +66,7 @@ const std::vector<Suite>& suites() {
         suite_named("fingerprint_lasso"),
         suite_named("fingerprint_prefilter"),
         suite_named("semantic_similarity"),
+        suite_named("trace_counter"),
         suite_named("syntactic_similarity"),
         suite_named("fitness_function"),
         suite_named("status"),

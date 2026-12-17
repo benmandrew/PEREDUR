@@ -26,6 +26,13 @@ struct GeneticConfig {
     /// outside leaves no `run.json`. Filters, scoring and the final gate are
     /// not interrupted, so a run overruns by what its generation had left.
     std::size_t max_wall_s = 0;
+    /// What max_wall_s bounds (see DeadlineMode): the search alone, at a
+    /// generation boundary, by default; the whole run under Finish.
+    DeadlineMode deadline_mode = DeadlineMode::Generation;
+    /// Under `deadline_mode = "finish"`, the seconds before max_wall_s at
+    /// which the search is cancelled, left for the end of the run. Zero sizes
+    /// it from max_wall_s (RunDeadline::reserve_s).
+    std::size_t end_reserve_s = 0;
     std::size_t population_size = 200;
     /// Which budget ends the search (see TerminationMode).
     TerminationMode termination = TerminationMode::Generations;

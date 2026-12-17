@@ -81,6 +81,7 @@ struct OfflineSolvers {
     // 2026-12-05.
     std::chrono::milliseconds ltlsynt_timeout{60'000};
     bool spot_server = RuntimeConfig{}.spot_server;
+    bool black_server = RuntimeConfig{}.black_server;
     // 0 turns the controller store off. It pays only across many queries on
     // one family, so a driver asking one query turns it off.
     std::size_t controller_reuse_min_guarantees =
@@ -103,9 +104,10 @@ struct SolverFlags {
 };
 
 // Reads the solver flag at `argv[idx]` into @p solvers: `--no-spot-server`,
-// `--timeout S` and, where @p flags allows it, `--jobs N`. Nullopt when
-// `argv[idx]` is none of them. Otherwise moves `idx` past any value and
-// returns whether it read one, having printed the error when it did not.
+// `--no-black-server`, `--timeout S` and, where @p flags allows it, `--jobs N`.
+// Nullopt when `argv[idx]` is none of them. Otherwise moves `idx` past any
+// value and returns whether it read one, having printed the error when it did
+// not.
 std::optional<bool> read_solver_flag(int argc, const char* const* argv,
                                      int& idx, OfflineSolvers& solvers,
                                      SolverFlags flags);

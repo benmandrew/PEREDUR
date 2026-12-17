@@ -45,6 +45,13 @@ struct EnumNames<TerminationMode> {
 };
 
 template <>
+struct EnumNames<DeadlineMode> {
+    static constexpr std::array<std::pair<DeadlineMode, const char*>, 2>
+        k_names{{{DeadlineMode::Generation, "generation"},
+                 {DeadlineMode::Finish, "finish"}}};
+};
+
+template <>
 struct EnumNames<GateRealizable> {
     static constexpr std::array<std::pair<GateRealizable, const char*>, 3>
         k_names{{{GateRealizable::Towards, "towards"},
@@ -73,6 +80,15 @@ struct EnumNames<RealizabilityBackend> {
                  {RealizabilityBackend::Symbolic, "symbolic"},
                  {RealizabilityBackend::Shadow, "shadow"},
                  {RealizabilityBackend::Escalate, "escalate"}}};
+};
+
+template <>
+struct EnumNames<TraceCounter> {
+    static constexpr std::array<std::pair<TraceCounter, const char*>, 4>
+        k_names{{{TraceCounter::Dfa, "dfa"},
+                 {TraceCounter::Unrolled, "unrolled"},
+                 {TraceCounter::Race, "race"},
+                 {TraceCounter::Shape, "shape"}}};
 };
 
 template <typename Enum>

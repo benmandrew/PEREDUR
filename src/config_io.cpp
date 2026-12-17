@@ -20,6 +20,7 @@
 #include "config/enum_names.hpp"
 #include "config/keys.hpp"
 #include "fitness/status.hpp"
+#include "fitness/trace_counter.hpp"
 #include "runner/black.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/spot.hpp"
@@ -291,6 +292,17 @@ void require_termination_budget(const Config& cfg) {
     }
 }
 
+// A run told to finish by its deadline needs one: without it, "finish" would
+// silently mean no deadline at all.
+void require_finish_deadline(const Config& cfg) {
+    if (cfg.genetic.deadline_mode == DeadlineMode::Finish &&
+        cfg.genetic.max_wall_s == 0) {
+        throw std::runtime_error(
+            "config: genetic.deadline_mode = \"finish\" requires "
+            "genetic.max_wall_s > 0");
+    }
+}
+
 // Elites are a subset of the selected parents, so elitism must be strictly
 // smaller than selection. Checked against the final values (either may come
 // from the TOML or fall back to its default).
@@ -340,6 +352,11 @@ Config apply_toml(const toml::table& tbl) {
         } else if (entry.member ==
                    ConfigMember{
                        config_field<&Config::genetic,
+                                    &GeneticConfig::deadline_mode>()}) {
+            require_finish_deadline(cfg);
+        } else if (entry.member ==
+                   ConfigMember{
+                       config_field<&Config::genetic,
                                     &GeneticConfig::selection_scheme>()}) {
             require_elitism_below_selection(cfg);
         } else if (entry.member ==
@@ -357,6 +374,8 @@ Config apply_toml(const toml::table& tbl) {
     if (const toml::table* runtime = find_section(tbl, "runtime")) {
         cfg.runtime.spot_server_explicit =
             (*runtime)["spot_server"].is_boolean();
+        cfg.runtime.black_server_explicit =
+            (*runtime)["black_server"].is_boolean();
     }
     return cfg;
 }
@@ -394,6 +413,7 @@ void apply_tool_timeouts(const RuntimeConfig& cfg) {
     RealizabilityChecker::set_timeout(cfg.ltlsynt_timeout);
     RealizabilityChecker::set_decompose_budget(cfg.ltlsynt_decompose_budget);
     set_ltl2tgba_timeout(cfg.ltl2tgba_timeout);
+    set_trace_counter(cfg.trace_counter);
     set_ltlfilt_timeout(cfg.ltlfilt_timeout);
     set_mrs_lookahead_kill_grace(cfg.mrs_lookahead_kill_grace);
     global_real_checker().set_controller_reuse_min_guarantees(
@@ -409,4 +429,5 @@ void apply_tool_timeouts(const RuntimeConfig& cfg) {
         cfg.symbolic_escalate_after, cfg.symbolic_escalate_budget);
     // Here because every driver that reads a config calls this.
     configure_spot_server(cfg.spot_server, cfg.spot_server_explicit);
+    configure_black_server(cfg.black_server, cfg.black_server_explicit);
 }

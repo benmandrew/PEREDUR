@@ -168,6 +168,10 @@ RUN find /opt/peredur/libexec -type f -exec sh -c \
 # --- runtime -----------------------------------------------------------------
 FROM ${BASE_IMAGE} AS runtime
 
+# SPDX expression for the image as a whole; THIRD_PARTY_NOTICES.md, installed
+# under /opt/peredur/share/doc/peredur, says which part is under which.
+LABEL org.opencontainers.image.licenses="MIT AND GPL-3.0-or-later AND LGPL-2.1-only AND LGPL-3.0-or-later AND Apache-2.0 AND BSD-3-Clause"
+
 # libfmt9 is black's and libunwind8 is cpptrace's, and both paths need them.
 # libz3-4 is the solver a source-built black links (arm64, or any base other
 # than noble); without it black cannot load, and only the smoke test notices.
@@ -204,6 +208,7 @@ ENV PATH=/opt/peredur/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbi
     PEREDUR_SPOT_SERVER_PATH=/opt/peredur/libexec/peredur/spot/spot-forkserver \
     PEREDUR_GANAK_PATH=/opt/peredur/libexec/peredur/ganak \
     PEREDUR_BLACK_PATH=/opt/peredur/libexec/peredur/black/bin/black \
+    PEREDUR_BLACK_SERVER_PATH=/opt/peredur/libexec/peredur/black/black-server \
     PEREDUR_FORMALISER_SCRIPT=/opt/peredur/share/peredur/fretCLI.main.js \
     PEREDUR_EXAMPLES=/opt/peredur/share/peredur/examples
 

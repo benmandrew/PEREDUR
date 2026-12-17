@@ -292,6 +292,18 @@ TEST(test_config_io_enum_keys) {
           {"exchange", GateRealizable::Exchange}},
          "away",
          false});
+    // Pinned at dfa, the engine every run used before the key existed.
+    expect_enum_key<TraceCounter>(
+        {"runtime",
+         "trace_counter",
+         config_field<&Config::runtime, &RuntimeConfig::trace_counter>(),
+         TraceCounter::Dfa,
+         {{"dfa", TraceCounter::Dfa},
+          {"unrolled", TraceCounter::Unrolled},
+          {"race", TraceCounter::Race},
+          {"shape", TraceCounter::Shape}},
+         "automaton",
+         false});
 }
 
 // Re-added on 2026-11-19 after its retirement on 2026-11-18. At 1, its

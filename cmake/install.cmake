@@ -66,6 +66,16 @@ install(TARGETS
 install(FILES "${FORMALISER_SCRIPT_PATH}"
     DESTINATION "${PEREDUR_DATA_DIR}" COMPONENT peredur)
 
+# The binaries link Spot (GPLv3) and libdwarf (LGPL), and the install carries
+# Spot, Ganak and black, so every installed tree and image ships the notices
+# and licence texts those require. See THIRD_PARTY_NOTICES.md.
+install(FILES
+        "${CMAKE_SOURCE_DIR}/LICENCE"
+        "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/peredur" COMPONENT peredur)
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/licences"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/peredur" COMPONENT peredur)
+
 # Small beside the binaries, and they are what the README quickstart and the
 # TLSF guide both run. An image carrying no specification cannot demonstrate
 # anything without the user supplying one first.
@@ -128,6 +138,13 @@ if(PEREDUR_INSTALL_TOOLS)
                 PATTERN "*.so*"
                 PATTERN "*.dylib"
                 PATTERN "cmake" EXCLUDE)
+        # Finds libblack in the lib directory above through its install
+        # rpath, so it needs no wrapper.
+        if(PEREDUR_BLACK_SERVER)
+            install(TARGETS black-server
+                RUNTIME DESTINATION "${PEREDUR_TOOL_DIR}/black"
+                COMPONENT peredur)
+        endif()
     else()
         message(STATUS
             "black came from PATH; the install tree will not carry a copy")

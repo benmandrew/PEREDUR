@@ -230,3 +230,35 @@ Count run_ganak_on_dimacs_text(const std::string& dimacs, unsigned seed) {
     cache.emplace(key, count);
     return count;
 }
+
+GanakTimedCount run_ganak_on_dimacs_text_timed(
+    const std::string& dimacs, std::chrono::milliseconds timeout,
+    unsigned seed) {
+    const std::string dimacs_path = write_temporary_dimacs(dimacs);
+    const TempFileGuard dimacs_guard(dimacs_path);
+    const std::string ganak_path = ganak_executable_path();
+    assert(access(ganak_path.c_str(), F_OK) == 0);
+    const ProcessResult result = execute_and_capture(
+        {ganak_path, "--seed", std::to_string(seed), dimacs_path}, timeout);
+    GanakTimedCount out;
+    out.m_wall_s = result.m_wall_s;
+    out.m_cpu_s = result.m_cpu_s;
+    if (result.m_timed_out) {
+        out.m_timed_out = true;
+        return out;
+    }
+    if (result.m_exit_code > 128) {
+        out.m_killed = true;
+        return out;
+    }
+    if (result.m_exit_code != 0 || result.m_output_capped) {
+        out.m_failed = true;
+        return out;
+    }
+    try {
+        out.m_count = parse_ganak_exact_count(result.m_output);
+    } catch (const std::runtime_error&) {
+        out.m_failed = true;
+    }
+    return out;
+}

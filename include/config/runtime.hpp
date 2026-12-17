@@ -37,6 +37,9 @@ struct RuntimeConfig {
     /// than the ltlsynt budget because a legitimate determinisation can take
     /// tens of seconds.
     std::chrono::milliseconds ltl2tgba_timeout{60'000};
+    /// Which engine counts a formula's length-k traces for semantic
+    /// similarity; see TraceCounter. Each engine is held to ltl2tgba_timeout.
+    TraceCounter trace_counter = TraceCounter::Dfa;
     /// Per-call wall-clock budget for each ltlfilt exec. Its passes can blow up
     /// on the deep nested-X conjunctions the search builds, and an abandoned
     /// call costs one undecided query, never an individual.
@@ -90,6 +93,14 @@ struct RuntimeConfig {
     /// where the server cannot run, only an explicit request warns, and the
     /// default falls back to execs quietly.
     bool spot_server_explicit = false;
+    /// Answer black's satisfiability and model queries through black-server,
+    /// one long-lived process per concurrent caller that runs black's own
+    /// solver, in place of an exec each. Same answers, without the 10-11 ms
+    /// of start-up a call; see "black server" in docs/dev/performance.md.
+    bool black_server = true;
+    /// Whether the config file set runtime.black_server itself, as for
+    /// spot_server_explicit.
+    bool black_server_explicit = false;
     /// Which engine decides realizability queries; see RealizabilityBackend
     /// and "Symbolic realizability backend" in docs/dev/performance.md.
     RealizabilityBackend realizability_backend = RealizabilityBackend::Escalate;

@@ -148,14 +148,17 @@ args = ["--out-root", "experiments/journal-climb-free",
 after = ["subject", "seeded", "spectra", "spectra-seeded"]
 
 # Closeness of each returned repair to its original: PEREDUR's runs, their
-# climb-free rebuilds, and AuRUS's well-separated solutions.
+# climb-free rebuilds, and AuRUS's well-separated solutions. mtcount, in the
+# default target, counts traces in process; a repair with a formula whose
+# count runs past 300 s is written with error TimeoutExpired.
 
 [[phases]]
 kind = "analysis"
 name = "closeness"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-analysis/closeness/runs.csv",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--jobs", "8", "experiments/journal-analysis/closeness/runs.csv",
         "@experiments/results-journal-subject/sweep_*",
         "@experiments/results-journal-seeded/sweep_*",
         "@experiments/results-journal-spectra/sweep_*",
@@ -168,7 +171,8 @@ kind = "analysis"
 name = "closeness-climb-free"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-analysis/closeness/climb-free.csv",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--jobs", "8", "experiments/journal-analysis/closeness/climb-free.csv",
         "@experiments/journal-climb-free/results-journal-subject/sweep_*",
         "@experiments/journal-climb-free/results-journal-seeded/sweep_*",
         "@experiments/journal-climb-free/results-journal-spectra/sweep_*",
@@ -181,7 +185,8 @@ kind = "analysis"
 name = "closeness-aurus"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--keep", "experiments/journal-analysis/screen/wellsep.txt",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--keep", "experiments/journal-analysis/screen/wellsep.txt",
         "--jobs", "8", "experiments/journal-analysis/closeness/aurus.csv",
         "@experiments/journal-aurus-subject/*/seed-*",
         "@experiments/journal-aurus-seeded/*/seed-*"]

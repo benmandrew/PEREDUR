@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 #include <set>
 #include <string>
 #include <string_view>
@@ -25,8 +26,10 @@
 #include "fitness/function.hpp"
 #include "fitness/semantic_similarity.hpp"
 #include "fitness/status.hpp"
+#include "fitness/trace_counter.hpp"
 #include "genetic/accumulator.hpp"
 #include "genetic/climb.hpp"
+#include "genetic/deadline.hpp"
 #include "genetic/demotion.hpp"
 #include "genetic/diversity.hpp"
 #include "genetic/generation.hpp"
@@ -58,7 +61,45 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 94;
+constexpr int k_schema_version = 98;
+
+// The budget's reason, except that a search the run deadline ended reads as
+// stopped by it: under deadline_mode = "finish" the search stops before
+// max_wall_s, which SearchBudget alone never sees pass.
+StopReason stop_reason(const SearchBudget& budget) {
+    const StopReason reason = budget.reason(StopReason::Generations);
+    if (reason != StopReason::Individuals && DeadlineStats::stopped_search) {
+        return StopReason::Deadline;
+    }
+    return reason;
+}
+
+nlohmann::json deadline_json(const Config& cfg) {
+    if (cfg.genetic.deadline_mode != DeadlineMode::Finish) {
+        return nullptr;
+    }
+    return {
+        // Seconds from the start of the run to the cancellation of the search
+        // and to the end time, after which pending checks answer unasked.
+        {"stop_s", DeadlineStats::stop_s},
+        {"end_s", DeadlineStats::end_s},
+        {"stopped_search", DeadlineStats::stopped_search},
+        // The generation discarded unfinished, null where none was, and how
+        // long it had run.
+        {"discarded_generation",
+         DeadlineStats::discarded_generation == 0
+             ? nlohmann::json(nullptr)
+             : nlohmann::json(DeadlineStats::discarded_generation)},
+        {"discarded_s", DeadlineStats::discarded_s},
+        // From the cancellation to the search returning.
+        {"cancel_latency_s", DeadlineStats::cancel_latency_s},
+        // Checks the end time answered without a solver call: implication
+        // checks read as not implied, climb steps as refused.
+        {"unchecked_implications",
+         DeadlineStats::unchecked_implications.load()},
+        {"refused_climb_steps", DeadlineStats::refused_climb_steps.load()},
+    };
+}
 
 // True for a key the @p input path does not read.
 bool unread_on(const ConfigKey& entry, RepairInput input) {
@@ -216,6 +257,21 @@ nlohmann::json tool_calls_json() {
           {"cache_hits", GanakStats::n_cache_hits},
           {"total_s", GanakStats::total_time_s},
           {"cpu_s", GanakStats::total_cpu_s}}},
+        // The unrolled trace counter's ganak execs (runtime.trace_counter),
+        // apart from the guard counts of the `ganak` row. `cache_hits` are
+        // abandonments answered from its memo; an exec killed by a race it
+        // lost is in no field.
+        {"ganak_unrolled",
+         [&row] {
+             const std::scoped_lock lock(TraceCounterStats::mutex);
+             nlohmann::json ganak_unrolled = row(
+                 TraceCounterStats::n_ganak_calls,
+                 TraceCounterStats::n_ganak_memo_hits,
+                 TraceCounterStats::n_ganak_timeouts,
+                 TraceCounterStats::ganak_s, TraceCounterStats::ganak_cpu_s);
+             ganak_unrolled["killed"] = TraceCounterStats::n_ganak_killed;
+             return ganak_unrolled;
+         }()},
         // Every run of the symbolic backend, whatever it answered. It has no
         // memo of its own: the realizability cache sits in front of it.
         {"symgame",
@@ -223,6 +279,18 @@ nlohmann::json tool_calls_json() {
           {"timeouts", SymbolicStats::n_timeouts},
           {"total_s", SymbolicStats::total_time_s},
           {"cpu_s", SymbolicStats::total_cpu_s}}}};
+}
+
+nlohmann::json trace_counter_json() {
+    const std::scoped_lock lock(TraceCounterStats::mutex);
+    return {{"answered",
+             {{"dfa", TraceCounterStats::n_dfa_answers},
+              {"unrolled", TraceCounterStats::n_unrolled_answers}}},
+            {"seconds",
+             {{"dfa", TraceCounterStats::dfa_s},
+              {"unrolled", TraceCounterStats::unrolled_s}}},
+            {"abandoned", TraceCounterStats::n_abandoned},
+            {"unparsed", TraceCounterStats::n_unparsed}};
 }
 
 // tool_calls split by the mechanism that asked for each call: every
@@ -387,24 +455,38 @@ nlohmann::json external_tools_json() {
                                   ? nlohmann::json(nullptr)
                                   : nlohmann::json(version.m_error)}};
     };
-    // The server answers with the code of the Spot it was linked from, which
-    // the build ties to the `spot` row's version; `active` says whether the
-    // run's Spot calls went through it, which decides whether its controllers
-    // can be compared byte for byte with an exec run's.
-    const ToolPath& server = spot_server_path_source();
+    // A server answers with the code of the solver it was linked from, which
+    // the build ties to the `spot` or `black` row's version; `active` says
+    // whether the run's calls went through it. For Spot that decides whether
+    // its controllers can be compared byte for byte with an exec run's.
+    auto server_row = [](const ToolPath& server, ToolServerSlot slot) {
+        return nlohmann::json{
+            {"path", server.m_path.empty() ? nlohmann::json(nullptr)
+                                           : nlohmann::json(server.m_path)},
+            {"from_env", server.m_from_env},
+            {"active", tool_server_active(slot)}};
+    };
     return {{"spot", row(spot_bin_dir_source(), spot_version())},
             {"spot_server",
-             {{"path", server.m_path.empty() ? nlohmann::json(nullptr)
-                                             : nlohmann::json(server.m_path)},
-              {"from_env", server.m_from_env},
-              {"active", tool_server_active()}}},
+             server_row(spot_server_path_source(), ToolServerSlot::Spot)},
             // No version probe: symgame is built from this tree against the
             // Spot the `spot` row names.
             {"symgame",
              {{"path", symgame_path_source().m_path},
               {"from_env", symgame_path_source().m_from_env}}},
             {"ganak", row(ganak_path_source(), ganak_version())},
-            {"black", row(black_path_source(), black_version())}};
+            {"black", row(black_path_source(), black_version())},
+            {"black_server",
+             server_row(black_server_path_source(), ToolServerSlot::Black)}};
+}
+
+nlohmann::json tool_server_stats_json(ToolServerSlot slot) {
+    const ToolServerStats& stats = tool_server_stats(slot);
+    return {{"started", stats.n_started.load()},
+            {"requests", stats.n_requests.load()},
+            {"killed", stats.n_killed.load()},
+            {"discarded", stats.n_discarded.load()},
+            {"failures", stats.n_failures.load()}};
 }
 
 nlohmann::json fitness_cache_json() {
@@ -465,18 +547,36 @@ std::string key_reader_name(const std::string& key) {
     return "";
 }
 
-void write_run_manifest(const std::string& output_dir,
-                        const std::string& input_path, std::size_t seed,
-                        const Config& cfg, double wall_s,
-                        const SearchBudget& budget, RepairInput input) {
-    const std::filesystem::path dir(output_dir);
+namespace {
+
+// The manifest of a run that ended as @p end says, @p budget null where a
+// killed run was stopped before its search began. A killed run's manifest is
+// built on the watchdog thread while the search's threads still run, so it
+// reads nothing that the end of the search writes (the repairs, the final
+// front, the output tail's timings) and nothing that is not a plain counter or
+// guarded by its own lock (the input screen's strings), and reports each of
+// those as null.
+nlohmann::json manifest_json(const std::filesystem::path& dir,
+                             const std::string& input_path, std::size_t seed,
+                             const Config& cfg, const SearchBudget* budget,
+                             RepairInput input, RunEnd end) {
+    const bool killed = end == RunEnd::Killed;
+    const nlohmann::json null_json(nullptr);
+    nlohmann::json stopped_by = "killed";
+    if (!killed) {
+        stopped_by = enum_name(stop_reason(*budget));
+    }
+    nlohmann::json individuals_bred = null_json;
+    if (budget != nullptr && budget->active()) {
+        individuals_bred = budget->bred();
+    }
     nlohmann::json config = config_json(cfg);
     for (const ConfigKey& entry : k_config_keys) {
         if (unread_on(entry, input)) {
             config[config_pointer(entry)] = nullptr;
         }
     }
-    const nlohmann::json manifest{
+    nlohmann::json manifest{
         {"schema_version", k_schema_version},
         {"tool", "peredur"},
         {"commit", version::commit()},
@@ -484,40 +584,49 @@ void write_run_manifest(const std::string& output_dir,
         {"dirty", version::dirty()},
         {"external_tools", external_tools_json()},
         {"finished_utc", utc_timestamp()},
-        {"wall_s", wall_s},
+        {"wall_s",
+         budget != nullptr ? nlohmann::json(budget->elapsed_s()) : null_json},
         // Of wall_s, the seconds the post-search tail took: the output gate on
         // the final population, the climb, the final filters and the rescore.
         // Machine-dependent, as wall_s is.
-        {"finish_wall_s", OutputTailStats::wall_s},
+        {"finish_wall_s",
+         killed ? null_json : nlohmann::json(OutputTailStats::wall_s)},
         // finish_wall_s's waits for the implication filter, before the
         // climb and after it ("Output climb" in docs/dev/operators.md).
-        {"finish_wait_pre_climb_s", OutputTailStats::wait_pre_climb_s},
-        {"finish_wait_post_climb_s", OutputTailStats::wait_post_climb_s},
+        {"finish_wait_pre_climb_s",
+         killed ? null_json
+                : nlohmann::json(OutputTailStats::wait_pre_climb_s)},
+        {"finish_wait_post_climb_s",
+         killed ? null_json
+                : nlohmann::json(OutputTailStats::wait_post_climb_s)},
         // Which budget ended the run, the generations it completed, and the
         // offspring it bred getting there. individuals_bred is null under the
         // default configuration: counting an offspring means comparing it
         // against the parent it was bred from, which an unbudgeted run does not
         // pay for, so a zero here would read as a fact rather than as an
         // absence.
-        {"stopped_by", enum_name(budget.reason(StopReason::Generations))},
-        {"generations_run", budget.generations()},
-        {"individuals_bred", budget.active() ? nlohmann::json(budget.bred())
-                                             : nlohmann::json(nullptr)},
+        // A run SIGTERM stopped reads "killed" (src/repair/termination.hpp).
+        {"stopped_by", std::move(stopped_by)},
+        {"generations_run", budget != nullptr ? budget->generations() : 0},
+        {"individuals_bred", std::move(individuals_bred)},
+        // What deadline_mode = "finish" did; null under "generation" and
+        // in a killed run's manifest.
+        {"deadline", killed ? null_json : deadline_json(cfg)},
         {"input", input_path},
         {"seed", seed},
-        {"n_repairs", count_repairs(dir)},
+        {"n_repairs", killed ? null_json : nlohmann::json(count_repairs(dir))},
         // Null when the input passed every check, which is the ordinary case;
         // the name of the check it failed otherwise.
-        {"input_screen", InputScreen::failed_check.empty()
-                             ? nlohmann::json(nullptr)
+        {"input_screen", killed || InputScreen::failed_check.empty()
+                             ? null_json
                              : nlohmann::json(InputScreen::failed_check)},
         // Null unless a tool raised while screening, in which case
         // `input_screen` above is null for want of a verdict rather than
         // because the input passed. A campaign partitioning on `input_screen`
         // must read this key too, or it counts an unscreened run as a clean
         // one.
-        {"input_screen_error", InputScreen::error.empty()
-                                   ? nlohmann::json(nullptr)
+        {"input_screen_error", killed || InputScreen::error.empty()
+                                   ? null_json
                                    : nlohmann::json(InputScreen::error)},
         // Null when no screen ran, which is the case under an unlimited
         // budget. `decided` false means the budget could not settle the input
@@ -533,16 +642,18 @@ void write_run_manifest(const std::string& output_dir,
         {"config", std::move(config)},
         {"tool_calls", tool_calls_json()},
         {"solver_calls", solver_calls_json()},
-        // All zero unless runtime.spot_server is on. A failure is a call that
-        // fell back to an exec. At a timeout or cancellation, `killed` counts
-        // tools killed by a server that was kept, and `discarded` servers
-        // killed with their tool.
-        {"spot_server",
-         {{"started", ToolServerStats::n_started.load()},
-          {"requests", ToolServerStats::n_requests.load()},
-          {"killed", ToolServerStats::n_killed.load()},
-          {"discarded", ToolServerStats::n_discarded.load()},
-          {"failures", ToolServerStats::n_failures.load()}}},
+        // Which engine answered each trace count, and the wall seconds spent
+        // in each (runtime.trace_counter). A race's losing side is charged up
+        // to its kill. `abandoned` counts left unknown, `unparsed` formulae
+        // the unrolling could not read and the DFA counted.
+        {"trace_counter", trace_counter_json()},
+        // All zero unless runtime.spot_server, or runtime.black_server, is
+        // on. A failure is a call that fell back to an exec. At a timeout or
+        // cancellation, `killed` counts tools killed (or solves interrupted)
+        // by a server that was kept, and `discarded` servers killed with
+        // their tool.
+        {"spot_server", tool_server_stats_json(ToolServerSlot::Spot)},
+        {"black_server", tool_server_stats_json(ToolServerSlot::Black)},
         {"n_constant_folded", SatisfiabilityChecker::n_constant_folded.load()},
         {"n_spot_decided", SatisfiabilityChecker::n_spot_decided.load()},
         {"n_escalations_declined",
@@ -566,7 +677,8 @@ void write_run_manifest(const std::string& output_dir,
         // Distinct accumulated repairs the final population's gated collection
         // did not hold. They are candidates for the output, which keeps the
         // maximal ones.
-        {"n_accumulated_repairs", AccumulatorStats::n_contributed},
+        {"n_accumulated_repairs",
+         killed ? null_json : nlohmann::json(AccumulatorStats::n_contributed)},
         // Rewrites whose slot blame_targeted_slots drew from a narrowed list.
         // Zero whenever the key is off.
         {"n_targeted_mutations", SlotTargetingStats::n_targeted.load()},
@@ -599,7 +711,7 @@ void write_run_manifest(const std::string& output_dir,
         // stronger than. Measured whether or not demotion is on; null without
         // a status objective and on the TLSF path.
         {"final_front",
-         DemotionStats::final_front.has_value()
+         !killed && DemotionStats::final_front.has_value()
              ? nlohmann::json(
                    {{"members", DemotionStats::final_front->n_members},
                     {"realizable", DemotionStats::final_front->n_realizable},
@@ -731,13 +843,49 @@ void write_run_manifest(const std::string& output_dir,
         {"fitness_cache", fitness_cache_json()},
         {"caches", caches_json()},
         {"implication", implication_json()}};
+    return manifest;
+}
 
+// Writes @p manifest beside a temporary name and renames it into place, so a
+// reader never sees half a manifest, whichever thread is writing it.
+void write_manifest_file(const std::filesystem::path& dir,
+                         const nlohmann::json& manifest) {
     const std::filesystem::path path = dir / k_run_manifest_name;
-    std::ofstream out(path);
-    if (!out) {
-        std::cerr << "warning: could not write " << path.string()
-                  << "; the run's repairs are unaffected\n";
-        return;
+    std::filesystem::path partial = path;
+    partial += ".partial";
+    {
+        std::ofstream out(partial);
+        if (!out) {
+            std::cerr << "warning: could not write " << path.string()
+                      << "; the run's repairs are unaffected\n";
+            return;
+        }
+        out << manifest.dump(2) << "\n";
     }
-    out << manifest.dump(2) << "\n";
+    std::error_code error;
+    std::filesystem::rename(partial, path, error);
+    if (error) {
+        std::cerr << "warning: could not write " << path.string() << " ("
+                  << error.message() << "); the run's repairs are unaffected\n";
+    }
+}
+
+}  // namespace
+
+void write_run_manifest(const std::string& output_dir,
+                        const std::string& input_path, std::size_t seed,
+                        const Config& cfg, const SearchBudget& budget,
+                        RepairInput input) {
+    const std::filesystem::path dir(output_dir);
+    write_manifest_file(dir, manifest_json(dir, input_path, seed, cfg, &budget,
+                                           input, RunEnd::Finished));
+}
+
+void write_killed_manifest(const std::string& output_dir,
+                           const std::string& input_path, std::size_t seed,
+                           const Config& cfg, const SearchBudget* budget,
+                           RepairInput input) {
+    const std::filesystem::path dir(output_dir);
+    write_manifest_file(dir, manifest_json(dir, input_path, seed, cfg, budget,
+                                           input, RunEnd::Killed));
 }

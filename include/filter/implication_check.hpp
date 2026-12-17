@@ -4,6 +4,7 @@
 /// @brief Pairwise implication check between two whole specifications, used
 ///        by the implication filter.
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -15,6 +16,38 @@
 #include "config/enums.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
+
+/// Receives the formula of each implication query found satisfiable on a
+/// thread where it is installed through CounterexampleScope. A model of that
+/// formula is a word the stronger side accepts and the weaker side rejects.
+class CounterexampleSink {
+   public:
+    CounterexampleSink() = default;
+    CounterexampleSink(const CounterexampleSink&) = delete;
+    CounterexampleSink& operator=(const CounterexampleSink&) = delete;
+    CounterexampleSink(CounterexampleSink&&) = delete;
+    CounterexampleSink& operator=(CounterexampleSink&&) = delete;
+    virtual ~CounterexampleSink() = default;
+    /// @p elapsed is how long the query took to answer.
+    virtual void satisfiable(const std::string& counterexample,
+                             std::chrono::nanoseconds elapsed) = 0;
+};
+
+/// Installs @p sink on the calling thread for the scope's lifetime, so that
+/// implication_query hands it each satisfiable query. A null @p sink installs
+/// nothing. The previous sink comes back when the scope ends.
+class CounterexampleScope {
+   public:
+    explicit CounterexampleScope(CounterexampleSink* sink);
+    CounterexampleScope(const CounterexampleScope&) = delete;
+    CounterexampleScope& operator=(const CounterexampleScope&) = delete;
+    CounterexampleScope(CounterexampleScope&&) = delete;
+    CounterexampleScope& operator=(CounterexampleScope&&) = delete;
+    ~CounterexampleScope();
+
+   private:
+    CounterexampleSink* m_previous;
+};
 
 /// Asks whether @p counterexample, the `from & !dest` formula of an
 /// implication check, is satisfiable, expecting it not to be. A query that

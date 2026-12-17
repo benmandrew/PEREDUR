@@ -1,4 +1,5 @@
 #include <poll.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #ifdef __linux__
@@ -1050,6 +1051,23 @@ TEST_IN("driver_maximal", test_maximal_reports_both_formats) {
                contains(tlsf_run.m_output, "original.tlsf"),
            "maximal: the survivor is named by its file");
 
+    // A model file written by one call is read by the next, which reports the
+    // same survivors.
+    const std::string models = (dir.path() / "models.json").string();
+    const DriverRun first =
+        run_driver("maximal", {tlsf.string(), "--model-cache", models});
+    expect(first.m_exit_code == 0 && contains(first.m_output, "loaded 0 ") &&
+               std::filesystem::exists(models),
+           "maximal: the first call writes the model file");
+    const DriverRun second =
+        run_driver("maximal", {tlsf.string(), "--model-cache", models});
+    expect(second.m_exit_code == 0 && !contains(second.m_output, "loaded 0 ") &&
+               contains(second.m_output, "model_cache loaded "),
+           "maximal: the second call reads the first call's models");
+    expect(contains(second.m_output, "maximal    1") &&
+               contains(second.m_output, "original.tlsf"),
+           "maximal: the model file changes no survivor");
+
     // The FRETISH half, over a directory shaped like a run's output: the
     // repairs carry a fitness block and the manifest sits beside them. Reading
     // the manifest as a specification would land in the report as an unparsed
@@ -1840,6 +1858,119 @@ TEST_IN("driver_peredur", test_peredur_writes_a_crash_report) {
     }
 }
 
+// Waits up to `limit` for `pid` to exit and returns its wait status, or kills
+// and reaps it and returns -1.
+int wait_for_exit(pid_t pid, milliseconds limit) {
+    const auto give_up = std::chrono::steady_clock::now() + limit;
+    while (std::chrono::steady_clock::now() < give_up) {
+        int status = 0;
+        const pid_t reaped = waitpid(pid, &status, WNOHANG);
+        if (reaped == pid) {
+            return status;
+        }
+        if (reaped < 0) {
+            return -1;
+        }
+        struct pollfd none{};
+        none.fd = -1;
+        poll(&none, 0, 20);
+    }
+    kill(pid, SIGKILL);
+    waitpid(pid, nullptr, 0);
+    return -1;
+}
+
+// SIGTERM mid-search, as run_experiments.py sends at its cap: the run writes a
+// stats-only run.json and exits 143, on each front end.
+TEST_IN("driver_peredur", test_peredur_writes_a_killed_manifest) {
+    struct FrontEnd {
+        const char* m_name;
+        const char* m_file;
+        const char* m_text;
+    };
+    for (const FrontEnd& front :
+         {FrontEnd{"tlsf", "spec.tlsf", k_unrealizable},
+          FrontEnd{"fretish", "spec.json", k_fretish_unrealizable},
+          FrontEnd{"psp", "spec.psp", k_psp_arbiter}}) {
+        const std::string label = std::string("peredur/") + front.m_name;
+        const TempDir dir(std::string("e2e_peredur_killed_") + front.m_name);
+        const std::string input =
+            write_text(dir.path() / front.m_file, front.m_text).string();
+        const std::string config =
+            write_text(dir.path() / "config.toml", k_config_endless).string();
+        const std::filesystem::path out = dir.path() / "out";
+        std::filesystem::create_directories(out);
+
+        const PipedChild child = spawn_piped_child(
+            {std::string(PEREDUR_DRIVER_DIR) + "/peredur", "--input", input,
+             "--output-dir", out.string(), "--config", config, "--seed", "5"},
+            ParentDeathPolicy::KillWithParentThread,
+            ExecutableLookup::AbsolutePath);
+        close(child.m_write_fd);
+        const std::string announced =
+            read_until_marker(child.m_read_fd, "Seed: 5\n");
+        expect(contains(announced, "Seed: 5\n"),
+               label + ": the endless run reached its search");
+        // Into the search: the first gate-passing candidate is accumulated.
+        const std::filesystem::path index = out / "accumulated" / "index.tsv";
+        const auto give_up = std::chrono::steady_clock::now() + k_deadline;
+        while (std::chrono::steady_clock::now() < give_up &&
+               (!std::filesystem::exists(index) ||
+                std::filesystem::file_size(index) == 0)) {
+            struct pollfd none{};
+            none.fd = -1;
+            poll(&none, 0, 20);
+        }
+        // To the main thread, as test_peredur_writes_a_crash_report explains.
+#ifdef __linux__
+        syscall(SYS_tgkill, child.m_pid, child.m_pid, SIGTERM);
+#else
+        kill(child.m_pid, SIGTERM);
+#endif
+        const std::pair<std::string, bool> read =
+            read_until_eof(child.m_read_fd, k_deadline);
+        close(child.m_read_fd);
+        // Not const: macOS's WIFEXITED and WEXITSTATUS cast away const.
+        // NOLINTNEXTLINE(misc-const-correctness)
+        int status = wait_for_exit(child.m_pid, milliseconds{30'000});
+        expect(status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 143,
+               label + ": SIGTERM ends the run with status 143");
+        expect(!read.second, label + ": the killed run closed its output");
+
+        const std::filesystem::path manifest_path = out / "run.json";
+        expect(std::filesystem::exists(manifest_path),
+               label + ": a killed run writes run.json");
+        if (!std::filesystem::exists(manifest_path)) {
+            continue;
+        }
+        const nlohmann::json manifest =
+            nlohmann::json::parse(read_text(manifest_path));
+        expect(manifest.at("stopped_by") == "killed",
+               label + ": the manifest says the run was killed");
+        expect(manifest.at("seed").get<int>() == 5 &&
+                   manifest.at("input").get<std::string>() == input,
+               label + ": the manifest names its seed and input");
+        expect(manifest.at("wall_s").is_number() &&
+                   manifest.at("generations_run").is_number(),
+               label + ": the manifest reports how far the search got");
+        for (const char* name :
+             {"n_repairs", "n_accumulated_repairs", "final_front",
+              "finish_wall_s", "finish_wait_pre_climb_s",
+              "finish_wait_post_climb_s", "input_screen",
+              "input_screen_error"}) {
+            expect(manifest.at(name).is_null(),
+                   label + ": a killed manifest has a null " + name);
+        }
+        expect(
+            manifest.at("tool_calls").at("ltlsynt").at("calls").get<int>() > 0,
+            label + ": the manifest keeps the run's counters");
+        expect(manifest.at("config").at("runtime").at("parallel") == 1,
+               label + ": the manifest records the config");
+        expect(repair_files(out).empty(),
+               label + ": a killed run writes no repairs");
+    }
+}
+
 TEST_IN("driver_realize", test_realize_decides_fretish) {
     const TempDir dir("e2e_realize_fretish");
     const std::string unrealizable =
@@ -1951,7 +2082,9 @@ TEST_IN("driver_realize", test_realize_timeout_keeps_the_verdict) {
            "realize: --timeout 0 and --timeout 30 exit zero");
     expect(unbounded.m_output == plain.m_output &&
                bounded.m_output == plain.m_output,
-           "realize: --timeout prints the same verdict");
+           "realize: --timeout prints the same verdict\n--- default:\n" +
+               plain.m_output + "--- --timeout 0:\n" + unbounded.m_output +
+               "--- --timeout 30:\n" + bounded.m_output);
     const DriverRun bad = run_driver("realize", {"--timeout", "soon", spec});
     expect(bad.m_exit_code == 1 && contains(bad.m_output, "--timeout"),
            "realize: a --timeout that is not whole seconds is refused");
@@ -1961,7 +2094,11 @@ TEST_IN("driver_realize", test_realize_timeout_keeps_the_verdict) {
         run_driver("mucs", {"--timeout", "0", spec});
     expect(core_unbounded.m_exit_code == 0 &&
                core_unbounded.m_output == core.m_output,
-           "mucs: --timeout 0 extracts the same core");
+           "mucs: --timeout 0 extracts the same core\n--- default (exit " +
+               std::to_string(core.m_exit_code) + "):\n" + core.m_output +
+               "--- --timeout 0 (exit " +
+               std::to_string(core_unbounded.m_exit_code) + "):\n" +
+               core_unbounded.m_output);
     const DriverRun core_bad = run_driver("mucs", {spec, "--timeout"});
     expect(core_bad.m_exit_code == 1,
            "mucs: a --timeout with no value is refused");
@@ -2062,6 +2199,48 @@ TEST_IN("driver_compare", test_compare_rejects_bad_arguments) {
            "compare: a repairs directory with nothing in it is refused");
     expect(contains(nothing.m_output, "No .json files found in"),
            "compare: the refusal says which extension it wanted");
+}
+
+TEST_IN("driver_maximal", test_maximal_settled_and_no_quotient) {
+    const TempDir dir("e2e_maximal_settled");
+    const std::filesystem::path specs = dir.path() / "specs";
+    const std::filesystem::path original = specs / "original.tlsf";
+    const std::filesystem::path weaker = specs / "weaker.tlsf";
+    write_text(original, k_unrealizable);
+    write_text(weaker, k_realizable);
+
+    // A settled survivor still dominates a new file, and the survivor is
+    // listed as a member with no class when the quotient is skipped.
+    const DriverRun grown = run_driver(
+        "maximal",
+        {weaker.string(), "--settled", original.string(), "--no-quotient"});
+    expect(grown.m_exit_code == 0, "maximal --settled: exits zero");
+    expect(contains(grown.m_output, "files      2") &&
+               contains(grown.m_output, "maximal    1"),
+           "maximal --settled: a new file is checked against the settled one");
+    expect(contains(grown.m_output, "member  ") &&
+               contains(grown.m_output, "original.tlsf") &&
+               !contains(grown.m_output, "classes"),
+           "maximal --no-quotient: survivors are listed with no class");
+
+    // No pair of settled files is asked: told the pair is an antichain, the
+    // sweep keeps both even though one implies the other. That is the
+    // contract a caller relies on to skip the pairs it has already decided.
+    const DriverRun trusted =
+        run_driver("maximal", {"--settled", original.string(), "--settled",
+                               weaker.string(), "--no-quotient"});
+    expect(
+        trusted.m_exit_code == 0 && contains(trusted.m_output, "maximal    2"),
+        "maximal --settled: no pair of settled files is asked");
+
+    // A file passed both ways is read once, as settled.
+    const DriverRun twice =
+        run_driver("maximal", {specs.string(), "--settled", original.string()});
+    expect(contains(twice.m_output, "files      2") &&
+               contains(twice.m_output, "maximal    1") &&
+               contains(twice.m_output, "classes    1"),
+           "maximal --settled: a settled file in a directory is not read "
+           "twice");
 }
 
 TEST_IN("driver_maximal", test_maximal_reports_unparsed_and_equivalent) {

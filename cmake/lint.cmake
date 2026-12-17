@@ -39,6 +39,10 @@ if(PEREDUR_SPOT_FORKSERVER)
     list(APPEND PEREDUR_LINT_GLOBS
         ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-forkserver/*.cpp)
 endif()
+if(PEREDUR_BLACK_SERVER)
+    list(APPEND PEREDUR_LINT_GLOBS
+        ${CMAKE_CURRENT_SOURCE_DIR}/tools/black-server/*.cpp)
+endif()
 
 set(PEREDUR_LINT_CPP_GLOBS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
@@ -52,6 +56,10 @@ list(APPEND PEREDUR_LINT_CPP_GLOBS
 if(PEREDUR_SPOT_FORKSERVER)
     list(APPEND PEREDUR_LINT_CPP_GLOBS
         ${CMAKE_CURRENT_SOURCE_DIR}/tools/spot-forkserver/*.cpp)
+endif()
+if(PEREDUR_BLACK_SERVER)
+    list(APPEND PEREDUR_LINT_CPP_GLOBS
+        ${CMAKE_CURRENT_SOURCE_DIR}/tools/black-server/*.cpp)
 endif()
 
 # Optional allow-list restricting linting to an explicit set of files, passed
@@ -77,12 +85,14 @@ if(PEREDUR_LINT_FILES_OVERRIDE)
     foreach(lint_file IN LISTS PEREDUR_LINT_FILES_OVERRIDE)
         if(lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/(src|test|bench|fuzz|include)/"
            OR lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/(symgame|spot-rules|mtcount)/"
-           OR (PEREDUR_SPOT_FORKSERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/"))
+           OR (PEREDUR_SPOT_FORKSERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/")
+           OR (PEREDUR_BLACK_SERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/black-server/"))
             list(APPEND PEREDUR_LINT_FILES ${lint_file})
         endif()
         if(lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/(src|test|bench)/.*\\.cpp$"
            OR lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/(symgame|spot-rules|mtcount)/.*\\.cpp$"
-           OR (PEREDUR_SPOT_FORKSERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/.*\\.cpp$"))
+           OR (PEREDUR_SPOT_FORKSERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/.*\\.cpp$")
+           OR (PEREDUR_BLACK_SERVER AND lint_file MATCHES "^${CMAKE_CURRENT_SOURCE_DIR}/tools/black-server/.*\\.cpp$"))
             list(APPEND PEREDUR_LINT_CPP_FILES ${lint_file})
         endif()
     endforeach()
@@ -126,7 +136,7 @@ endif()
 if(PEREDUR_LINT_FILES_OVERRIDE)
     set(PEREDUR_CLANG_TIDY_FILTER ${PEREDUR_LINT_CPP_FILES})
 else()
-    if(PEREDUR_SPOT_FORKSERVER)
+    if(PEREDUR_SPOT_FORKSERVER OR PEREDUR_BLACK_SERVER)
         set(PEREDUR_CLANG_TIDY_FILTER "^${CMAKE_CURRENT_SOURCE_DIR}/(src|test|bench|tools)/.*\\.cpp$")
     else()
         set(PEREDUR_CLANG_TIDY_FILTER "^${CMAKE_CURRENT_SOURCE_DIR}/(src|test|bench)/.*\\.cpp$")

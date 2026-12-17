@@ -18,6 +18,7 @@
 #include "prop_formula.hpp"
 #include "requirement.hpp"
 #include "runner/ganak.hpp"
+#include "runner/process.hpp"
 #include "runner/spot.hpp"
 
 namespace {
@@ -390,6 +391,8 @@ TransferSystem build_transfer_system_from_hoa(const HoaAutomaton& hoa,
     for (std::size_t hoa_from = 0; hoa_from < hoa.m_n_states; ++hoa_from) {
         const std::size_t from = inv_perm[hoa_from];
         for (const HoaTransition& trans : hoa.m_transitions[hoa_from]) {
+            // A large automaton's guards take minutes to count, in process.
+            throw_if_run_cancelled();
             const Count weight = count_guard_models(trans.m_guard_label,
                                                     hoa.m_aps, n_total_atoms);
             system.m_edges.push_back(

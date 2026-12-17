@@ -6,6 +6,7 @@ note: A pipe without O_CLOEXEC leaks into every child the runner forks.
 ignores:
   - src/posix/descriptors.hpp
   - tools/spot-forkserver/**
+  - tools/black-server/**
 rule:
   kind: call_expression
   has:

@@ -1,8 +1,6 @@
 examples/syntcomp-unreal/alllights-06e9cad4/spec.tlsf
 examples/syntcomp-unreal/alllights-2c5b09da/spec.tlsf
 examples/syntcomp-unreal/alllights-63831f8c/spec.tlsf
-examples/syntcomp-unreal/alllights-aeb1d897/spec.tlsf
-examples/syntcomp-unreal/alllights-b209ff21/spec.tlsf
 examples/syntcomp-unreal/allshades-66f450a4/spec.tlsf
 examples/syntcomp-unreal/assumptions-a50cadd7/spec.tlsf
 examples/syntcomp-unreal/checkalarm-6bea956e/spec.tlsf
@@ -12,7 +10,6 @@ examples/syntcomp-unreal/checkdoor-c2b9e44d/spec.tlsf
 examples/syntcomp-unreal/checkheating-2418b67e/spec.tlsf
 examples/syntcomp-unreal/checkheating-3461125b/spec.tlsf
 examples/syntcomp-unreal/checklight-007df645/spec.tlsf
-examples/syntcomp-unreal/checklight-aeb1d897/spec.tlsf
 examples/syntcomp-unreal/checkshades-1a2942e3/spec.tlsf
 examples/syntcomp-unreal/checkshades-3461125b/spec.tlsf
 examples/syntcomp-unreal/checkshades-4d4ca5c4/spec.tlsf
@@ -37,7 +34,6 @@ examples/syntcomp-unreal/full-arbiter-unreal2-pb-2-pe/spec.tlsf
 examples/syntcomp-unreal/full-arbiter-unreal2-pb-3-pe/spec.tlsf
 examples/syntcomp-unreal/jarvis-gideon-a02758ea/spec.tlsf
 examples/syntcomp-unreal/light-a50cadd7/spec.tlsf
-examples/syntcomp-unreal/light-aeb1d897/spec.tlsf
 examples/syntcomp-unreal/lilydemo01/spec.tlsf
 examples/syntcomp-unreal/lilydemo02/spec.tlsf
 examples/syntcomp-unreal/lilydemo04-modified/spec.tlsf
@@ -53,14 +49,10 @@ examples/syntcomp-unreal/morning-4b5e6eaa/spec.tlsf
 examples/syntcomp-unreal/morning-c92eb242/spec.tlsf
 examples/syntcomp-unreal/morning-f1477cc5/spec.tlsf
 examples/syntcomp-unreal/morning-f2774e0b/spec.tlsf
-examples/syntcomp-unreal/onecountergui/spec.tlsf
-examples/syntcomp-unreal/onecounterguia1/spec.tlsf
-examples/syntcomp-unreal/onecounterguia2/spec.tlsf
 examples/syntcomp-unreal/onecounterguia3/spec.tlsf
 examples/syntcomp-unreal/onecounterguia4/spec.tlsf
 examples/syntcomp-unreal/onecounterguia5/spec.tlsf
 examples/syntcomp-unreal/onecounterinrange/spec.tlsf
-examples/syntcomp-unreal/onecounterinrangea1/spec.tlsf
 examples/syntcomp-unreal/onecounterinrangea2/spec.tlsf
 examples/syntcomp-unreal/prioritized-arbiter-unreal1-pb-2-2-pe/spec.tlsf
 examples/syntcomp-unreal/prioritized-arbiter-unreal1-pb-2-3-pe/spec.tlsf
@@ -81,12 +73,8 @@ examples/syntcomp-unreal/test8-88f351a6/spec.tlsf
 examples/syntcomp-unreal/test9-dd3a27e1/spec.tlsf
 examples/syntcomp-unreal/twocounters/spec.tlsf
 examples/syntcomp-unreal/twocountersgui/spec.tlsf
-examples/syntcomp-unreal/twocountersinrange/spec.tlsf
-examples/syntcomp-unreal/twocountersinrangea1/spec.tlsf
 examples/syntcomp-unreal/twocountersinrangea2/spec.tlsf
 examples/syntcomp-unreal/twocountersinrangea3/spec.tlsf
-examples/syntcomp-unreal/twocountersinrangea4/spec.tlsf
-examples/syntcomp-unreal/twocountersinrangea5/spec.tlsf
 examples/syntcomp-unreal/twocountersrefined/spec.tlsf
 examples/syntcomp-unreal/underapproxdemo2/spec.tlsf
 examples/syntcomp-unreal/warnlight-a50cadd7/spec.tlsf

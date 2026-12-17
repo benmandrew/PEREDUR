@@ -79,13 +79,17 @@ class SearchBudget {
     }
 
     /// Counts one offspring that differs from the parent it was bred from.
-    void count_offspring() { ++m_bred; }
+    void count_offspring() { m_bred.fetch_add(1, std::memory_order_relaxed); }
 
     /// Counts one completed generation. Called by the driver whatever the
     /// budget is, since the manifest reports the count on every run.
-    void count_generation() { ++m_generations; }
+    void count_generation() {
+        m_generations.fetch_add(1, std::memory_order_relaxed);
+    }
 
-    [[nodiscard]] std::size_t generations() const { return m_generations; }
+    [[nodiscard]] std::size_t generations() const {
+        return m_generations.load(std::memory_order_relaxed);
+    }
 
     /// Seconds since the run's search began, on the same clock the deadline is
     /// measured against and the same origin as the manifest's `wall_s`. Read by
@@ -98,7 +102,9 @@ class SearchBudget {
     /// Offspring bred, meaningful only under an active budget: an inactive one
     /// skips the parent comparison that decides whether a slot counted, so the
     /// manifest reports null rather than a figure that would read as zero.
-    [[nodiscard]] std::size_t bred() const { return m_bred; }
+    [[nodiscard]] std::size_t bred() const {
+        return m_bred.load(std::memory_order_relaxed);
+    }
 
     [[nodiscard]] bool exhausted() const {
         return individuals_spent() || past_deadline();
@@ -119,7 +125,7 @@ class SearchBudget {
 
    private:
     [[nodiscard]] bool individuals_spent() const {
-        return m_max_individuals != 0 && m_bred >= m_max_individuals;
+        return m_max_individuals != 0 && bred() >= m_max_individuals;
     }
 
     // Strictly greater, matching AuRUS's `current.toSeconds() > TIMEOUT`.
@@ -136,8 +142,11 @@ class SearchBudget {
     std::size_t m_max_individuals;
     std::size_t m_max_wall_s;
     Clock::time_point m_start;
-    std::size_t m_bred = 0;
-    std::size_t m_generations = 0;
+    // Atomic only so that the SIGTERM watchdog (src/repair/termination.hpp)
+    // can read them while the search runs; relaxed, as nothing is ordered
+    // against them.
+    std::atomic<std::size_t> m_bred{0};
+    std::atomic<std::size_t> m_generations{0};
 };
 
 /// Orders a scored population best-first according to @p cfg's selection

@@ -39,6 +39,8 @@ const ToolPath& spot_bin_dir_source();
 const ToolPath& spot_server_path_source();
 const ToolPath& ganak_path_source();
 const ToolPath& black_path_source();
+/// tools/black-server, empty where the build makes none.
+const ToolPath& black_server_path_source();
 /// tools/symgame, the symbolic realizability backend: `PEREDUR_SYMGAME_PATH`
 /// when set and non-empty, and otherwise the one this build made.
 const ToolPath& symgame_path_source();

@@ -78,6 +78,10 @@ class Ltl2tgbaAbandoned : public std::runtime_error {
 /// RuntimeConfig::ltl2tgba_timeout.
 void set_ltl2tgba_timeout(std::chrono::milliseconds timeout);
 
+/// The budget set_ltl2tgba_timeout last set, which the unrolled trace counter
+/// (fitness/trace_counter.hpp) shares.
+std::chrono::milliseconds ltl2tgba_timeout();
+
 struct Ltl2tgbaStats {
     inline static std::size_t n_cache_hits = 0;
     inline static std::size_t n_cache_misses = 0;

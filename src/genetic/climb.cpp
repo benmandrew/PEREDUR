@@ -17,6 +17,7 @@
 
 #include "bounded_async.hpp"
 #include "config.hpp"
+#include "genetic/deadline.hpp"
 #include "genetic/ordered_language.hpp"
 #include "genetic/output_gate.hpp"
 #include "psp/ordered_language.hpp"
@@ -183,6 +184,9 @@ Spec climb(const Spec& start, const Spec& original,
          &step_queries](const std::vector<typename Language::Step>& steps) {
             std::optional<Spec> next;
             for (const auto& step : steps) {
+                if (RunDeadline::past_end()) {
+                    break;
+                }
                 ++ClimbStats::n_steps_tried;
                 step_queries = 0;
                 next = furthest_accepted(current, step, unvisited);
@@ -195,6 +199,11 @@ Spec climb(const Spec& start, const Spec& original,
             return next;
         };
     for (;;) {
+        // Past the run's end time the climb stops where it stands, on a
+        // repair that has passed the gate.
+        if (RunDeadline::past_end()) {
+            return current;
+        }
         std::vector<typename Language::Step> steps =
             Language::steps_towards(current, original);
         order_steps(steps, permutation);
@@ -219,6 +228,13 @@ ClimbPredicateT<Spec> climb_gate(
     const Config& cfg,
     typename ClimbNonDeduced<FitnessFunctionT<Spec>>::type status) {
     return [&cfg, status = std::move(status)](const Spec& spec) {
+        // Past the run's end time a step is refused unasked: the climb stays
+        // on a repair that already passed the gate.
+        if (RunDeadline::past_end()) {
+            DeadlineStats::refused_climb_steps.fetch_add(
+                1, std::memory_order_relaxed);
+            return false;
+        }
         // A check that raises refuses the step. The climb then stays on the
         // repair it stood on, which has already passed the gate, so a tool
         // failure here costs one step and never writes an unchecked repair.
