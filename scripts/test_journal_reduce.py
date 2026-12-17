@@ -12,6 +12,7 @@ failed check.
 import contextlib
 import csv
 import io
+import json
 import re
 import shutil
 import sys
@@ -390,12 +391,40 @@ def test_pilot_corpus_names():
        "journal corpus")
 
 
+def test_killed_manifest(tmp):
+    """A run killed at the cap that wrote its stats-only run.json reduces as
+    the fixture's capped run without one does."""
+    work = tmp / "killed"
+    work.mkdir()
+    tree = work / "results-journal-subject"
+    shutil.copytree(FIXTURE / TREE, tree)
+    shutil.copy(FIXTURE / f"{TREE}.csv", work / "results-journal-subject.csv")
+    capped = tree / "sweep_J_base_nsga2-apportion_wkoff_log_fsm_seed01"
+    (capped / "run.json").write_text(json.dumps({
+        "schema_version": 96, "stopped_by": "killed", "wall_s": 7190.2,
+        "generations_run": 3, "n_repairs": None, "final_front": None,
+        "n_accumulated_repairs": None, "finish_wall_s": None,
+        "input": "examples/fsm/fsm.json", "config": {}}))
+    out = tmp / "killed-reduced"
+    rc, _ = quiet(red.main, [str(tree), "--registry",
+                             str(FIXTURE / "registry"), "--out", str(out)])
+    ok(rc == 0, "reduce.py with a killed run.json")
+    by = {(r["arm"], r["spec"], r["seed"]): r
+          for r in read(out / "runs.csv")}
+    cap = by["base", "fsm", "1"]
+    ok(cap["status"] == "cap" and cap["found_end"] == "1"
+       and cap["n_out"] == "2" and close(cap["wall_s"], 7200.41)
+       and cap["stopped_by"] == "" and cap["end_reason"] == "",
+       f"a killed run.json reads as none {cap}")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         test_statistics()
         test_synthetic(tmp)
         test_fixture(tmp)
+        test_killed_manifest(tmp)
         test_structured_sidecars(tmp)
         test_design_contrasts(tmp)
         test_gathered_harness(tmp)

@@ -21,8 +21,9 @@ What each column of runs.csv reads (EVALUATION.md "Arms" and "Measures"):
       climb-free reading is the same.
   found_end
       run.json n_repairs > 0. A run the harness killed at the cap has no
-      run.json, and counts by what its accumulator held when killed, the
-      rule AuRUS's killed runs are counted by too.
+      run.json, or a stats-only one (stopped_by killed) read as none, and
+      counts by what its accumulator held when killed, the rule AuRUS's
+      killed runs are counted by too.
   n_out, n_out_noclimb
       run.json n_repairs (accumulated/maximal.tsv for a killed run), and the
       rows of accumulated/maximal-preclimb.tsv, the climb-free output. An
@@ -94,6 +95,8 @@ import re
 import statistics
 import sys
 from pathlib import Path
+
+from common import finished_manifest
 
 ARMS = ("plus-novelty", "plus-remove", "scalarised", "ladder", "random",
         "base", "full")
@@ -346,9 +349,9 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
     m = RUN_DIR.match(run.name)
     arm, scheme, spec, seed = (m.group("arm"), m.group("scheme"),
                                m.group("spec"), int(m.group("seed")))
-    manifest_path = run / "run.json"
-    manifest = (json.loads(manifest_path.read_text())
-                if manifest_path.exists() else None)
+    # A run killed at the cap is read as one with no run.json, its stats-only
+    # manifest unread.
+    manifest = finished_manifest(run)
     log = (run / "run.log").read_text(errors="replace") \
         if (run / "run.log").exists() else ""
     hrow = (harness.get((corpus, arm, scheme, spec, seed))

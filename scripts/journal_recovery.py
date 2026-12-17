@@ -28,7 +28,7 @@ repairs included. first_search_s is its climb-free reading: for a run with
 the output climb on, the rebuild that the checkout's scripts/climb_free.py
 writes into a scratch directory, never into the run. A run with the climb
 off (ladder, scalarised, random) is its own climb-free reading, and so is a
-run killed at the cap, which has no run.json and never climbed. A run that
+run killed at the cap, which has no finished run.json and never climbed. A run that
 accumulated nothing recovers in neither reading.
 
 Columns (scripts/plot_recovery.py's, then provenance):
@@ -73,6 +73,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import journal_reduce as red  # noqa: E402
+from common import finished_manifest  # noqa: E402
 
 FIELDS = ["language", "arm", "spec", "seed", "search_s", "wall_s",
           "first_search_s", "first_s", "corpus", "run_dir", "target",
@@ -140,8 +141,8 @@ def plan(trees, peredur, registry, harness, scratch, mutants_only=False):
             m = red.RUN_DIR.match(run.name)
             arm, scheme, spec, seed = (m.group("arm"), m.group("scheme"),
                                        m.group("spec"), int(m.group("seed")))
-            manifest = (json.loads((run / "run.json").read_text())
-                        if (run / "run.json").exists() else None)
+            # Killed at the cap: read as no run.json.
+            manifest = finished_manifest(run)
             reg, input_path = registry.lookup(
                 spec, manifest.get("input") if manifest else None)
             language = reg["language"] if reg else (

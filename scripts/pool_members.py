@@ -42,9 +42,10 @@ in their own order.
 
 A missing run directory fails the subject unless --allow-missing is given,
 since a pool built from half the seeds reads as a complete one. A run
-directory counts when it holds run.json, which the search writes last, or
-when its harness.json says the harness killed it at the time cap (outcome
-`timeout`). A capped run is a run of the design like any other: its members
+directory counts when it holds a finished run.json, which the search writes
+last, or when its harness.json says the harness killed it at the time cap
+(outcome `timeout`); a stats-only run.json, whose stopped_by is `killed`, is
+a capped run's. A capped run is a run of the design like any other: its members
 are what its accumulator held when it was killed, the files named in
 accumulated/maximal.tsv whatever `members` says, as journal_reduce.py counts
 its output and as AuRUS's killed runs are counted. A directory with neither,
@@ -84,7 +85,7 @@ import sys
 import time
 
 import pooled_design as D
-from common import write_manifest
+from common import finished_manifest, write_manifest
 
 # A FRETISH repair is repair_N.json; a PSP one is repair_N.psp (JSON too),
 # beside a repair_N.fitness.json sidecar the pattern leaves out. A TLSF or
@@ -122,9 +123,10 @@ def listed(tsv: str) -> list:
 
 
 def capped(run: str) -> bool:
-    """Whether the harness killed the run at the time cap: no run.json, and
+    """Whether the harness killed the run at the time cap: no finished
+    run.json (none, or a stats-only one whose stopped_by is `killed`), and
     harness.json (scripts/run_experiments.py) records outcome `timeout`."""
-    if os.path.isfile(os.path.join(run, "run.json")):
+    if finished_manifest(run) is not None:
         return False
     try:
         with open(os.path.join(run, "harness.json")) as handle:
@@ -140,7 +142,7 @@ def run_state(run: str, source: str):
     if source == "aurus":
         return ("done" if os.path.isfile(os.path.join(run, AURUS_LISTING))
                 else None)
-    if os.path.isfile(os.path.join(run, "run.json")):
+    if finished_manifest(run) is not None:
         return "done"
     return "capped" if capped(run) else None
 
