@@ -252,6 +252,16 @@ if(PEREDUR_SPOT_FORKSERVER)
     add_dependencies(peredur_fitness spot-forkserver)
 endif()
 
+# The black server (tools/black-server), where it is built. Without the
+# definition, runtime.black_server reads as unavailable and every black query
+# runs as an exec.
+if(PEREDUR_BLACK_SERVER)
+    add_subdirectory(tools/black-server)
+    target_compile_definitions(peredur_fitness PRIVATE
+        BLACK_SERVER_PATH="$<TARGET_FILE:black-server>")
+    add_dependencies(peredur_fitness black-server)
+endif()
+
 # Defaults to the vendored copy (vendor/fretCLI.main.js, see vendor/README.md
 # for provenance); override with
 # `cmake -DFORMALISER_SCRIPT_PATH=/path/to/fretCLI.main.js` to point at a

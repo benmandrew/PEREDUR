@@ -358,6 +358,8 @@ Config apply_toml(const toml::table& tbl) {
     if (const toml::table* runtime = find_section(tbl, "runtime")) {
         cfg.runtime.spot_server_explicit =
             (*runtime)["spot_server"].is_boolean();
+        cfg.runtime.black_server_explicit =
+            (*runtime)["black_server"].is_boolean();
     }
     return cfg;
 }
@@ -411,4 +413,5 @@ void apply_tool_timeouts(const RuntimeConfig& cfg) {
         cfg.symbolic_escalate_after, cfg.symbolic_escalate_budget);
     // Here because every driver that reads a config calls this.
     configure_spot_server(cfg.spot_server, cfg.spot_server_explicit);
+    configure_black_server(cfg.black_server, cfg.black_server_explicit);
 }

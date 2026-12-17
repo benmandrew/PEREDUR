@@ -363,7 +363,7 @@ const ToolPath& spot_server_path_source() {
 
 bool configure_spot_server(bool enabled, bool warn) {
     if (!enabled) {
-        set_tool_server({});
+        set_tool_server(ToolServerSlot::Spot, {});
         return false;
     }
     const ToolPath& server = spot_server_path_source();
@@ -382,10 +382,11 @@ bool configure_spot_server(bool enabled, bool warn) {
             std::cerr << "peredur: runtime.spot_server is on, but " << refusal
                       << "; running the Spot tools as execs\n";
         }
-        set_tool_server({});
+        set_tool_server(ToolServerSlot::Spot, {});
         return false;
     }
-    set_tool_server({server.m_path,
+    set_tool_server(ToolServerSlot::Spot,
+                    {server.m_path,
                      {ltlsynt_path(), ltlfilt_path(), ltl2tgba_path(),
                       ltlf2dfa_path(), autfilt_path()}});
     return true;

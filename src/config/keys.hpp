@@ -96,7 +96,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 78> k_config_keys{{
+inline constexpr std::array<ConfigKey, 79> k_config_keys{{
     {"genetic", "generations",
      config_field<&Config::genetic, &GeneticConfig::generations>(),
      KeyCheck::Positive, KeyReader::Both, "Number of evolution rounds.", ""},
@@ -769,6 +769,18 @@ inline constexpr std::array<ConfigKey, 78> k_config_keys{{
      "explicitly.",
      "Spot tool calls through spot-forkserver instead of an exec each.\n"
      "Same answers, 4-5 ms less start-up a call.\n"},
+    {"runtime", "black_server",
+     config_field<&Config::runtime, &RuntimeConfig::black_server>(),
+     KeyCheck::None, KeyReader::Both,
+     "Answer black's satisfiability and model queries through black-server, "
+     "a long-lived process per concurrent caller that runs black's own "
+     "solver, in place of an exec each. Answers are black's own; each call "
+     "skips 10-11 ms of start-up. Faster calls decide some queries an exec "
+     "would time out on, so set it to false to reproduce an earlier archive "
+     "where many black calls time out. Where the build has no server, runs "
+     "black as an exec, with a warning only when the key is set explicitly.",
+     "black calls through black-server instead of an exec each.\n"
+     "Same answers, 10-11 ms less start-up a call.\n"},
     {"runtime", "realizability_backend",
      config_field<&Config::runtime, &RuntimeConfig::realizability_backend>(),
      KeyCheck::None, KeyReader::Both,
