@@ -6,20 +6,17 @@ The campaign behind every number in §5 of the journal paper. It runs once, at o
 
 - `arms.toml` holds the seven configurations of the paper's `tab:arms`. `configs/` holds the configs that `scripts/arm_configs.py write` makes from it, with every key stated.
 - The `journal-*` profiles in `scripts/run_experiments.py` name the arms and take their subjects from the registry (`examples/registry/`) by role, so no subject is chosen by hand.
-- `arms.toml` also declares the AuRUS phases' subject lists, which `arm_configs.py write` puts in `lists/` from the registry: the TLSF subjects and the TLSF reach entries.
+- `arms.toml` also declares the AuRUS phases' subject lists, which `arm_configs.py write` puts in `lists/` from the registry: the TLSF subjects and the TLSF seeded mutants.
 - `campaign.toml` names the phases and each phase's seeds, and no host. The hosts are named at `enqueue`, which freezes the split of seeds into each host's queue entry and records it in `assignment.toml`.
 
 | Profile | Arms | Specifications | Seeds |
 |---|---|---|---|
 | `journal-subject` | all seven | registry `subject`, TLSF, FRETISH and PSP | 0–9 |
 | `journal-seeded` | all seven | registry `seeded-mutant` | 0–4 |
-| `journal-reach` | `full` | registry `reach` | 0–2 |
 | `journal-spectra` | `base`, `full` | SYNTECH files that `realize` confirms unrealisable | 0–9 |
 | `journal-spectra-seeded` | `base`, `full` | both Spectra seeded strata | 0–4 |
 | aurus phase `aurus-subject` | AuRUS | `lists/aurus-subjects.txt` (TLSF subjects) | 0–9 |
-| aurus phase `aurus-reach` | AuRUS | `lists/aurus-reach.txt` (TLSF reach) | 0–2 |
-
-A subject's reach runs are its seeds 0–2 of `full` in `journal-subject`, so `journal-reach` runs only the `reach` entries.
+| aurus phase `aurus-seeded` | AuRUS | `lists/aurus-seeded.txt` (TLSF seeded mutants) | 0–4 |
 
 ## Settings decided for this campaign
 
@@ -56,11 +53,11 @@ To do, in order:
 3. [x] A generic analysis phase kind (`kind = "analysis"`: a declared script and arguments, done on exit 0, rerun on the next attempt). Host phases run on each host over its own seeds: climb-free rebuilds, closeness on runs, rebuilds and AuRUS, recovery, the AuRUS screen, `aurus_maximal.py`, `journal_rq1.py aurus-runs` and the maximal curves. Cross phases run on av2, the first host by name, after it copies av3's trees with rsync: pool, fingerprint and `pooled_reduce.py --strength --pooled-balls` per design, then `journal_reduce.py`, `journal_tables.py`, `journal_rq1.py tables` and `closeness_tables.py`. `campaign.toml` declares the chain, and the pilot's declares it on the pilot's corpus.
 4. [x] Pooling and fingerprinting for TLSF and Spectra (`pool_members.py`, `fpdraw`, `fingerprint_members.py`), and pooling of AuRUS output (`aurus_maximal.py`, then the arm `aurus` with `members = "aurus"`).
 5. [x] A journal `design.toml` for the pooled pass, with the `-preclimb` arms read from the rebuilds: `[designs.*]` in `arms.toml`, written to `designs/` by `arm_configs.py write`, one per pooled corpus and one for the pilot.
-6. [x] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery), and the AuRUS row of `tab:reach`. `journal_rq1.py aurus-runs` and `tables`.
-7. [x] Figure CSVs: `anytime-tlsf.csv`, `anytime-reach.csv`, `walltime-tlsf-*.csv`. Written by `journal_rq1.py tables`; untested on real data until the pilot.
+6. [x] An RQ1 reducer over `aurus_results.csv` and the per-solution times (found at 10 s, 100 s and the end; output size; wall time; recovery). `journal_rq1.py aurus-runs` and `tables`.
+7. [x] Figure CSVs: `anytime-tlsf.csv`, `walltime-tlsf-*.csv`. Written by `journal_rq1.py tables`; untested on real data until the pilot.
 8. [x] Recovery split by fault section (`tab:rq1-sections`) and by Spectra group (`tab:gr1-seeded`). The GR(1) tools' recovery per seeded mutant is the `gr1-recovery` phase. Done: the pilot (av2 entry 154 at a4c4d76) wrote `tables/rq1/rq1-sections.csv` and, from the `gr1-seeded-tables` phase (61d4edf5), `tables/gr1/gr1-seeded-tools.csv` and `numbers-gr1-seeded.tex`, by stratum and by weakened, sideways or guarantee faults.
 9. [x] The GR(1) tools' repairs against `full`'s maximal sets (`tab:construction`): the cross phases `gr1-screen`, `gr1-status`, `gr1-outcomes` and `gr1-compare`, over the tools' runs tracked in `gr1/`.
-10. [x] `tab:reach` closeness medians, `tab:reach-notations` counts, and the corpus and subject counts. `journal_rq1.py tables`.
+10. [x] `tab:notations` counts, and the corpus and subject counts. `journal_rq1.py tables`.
 11. [x] An AuRUS phase on the TLSF seeded corpus, with its list in `arms.toml`.
 12. [x] `journal-spectra` limited to the SYNTECH folders (done); `EVALUATION.md` states the verdict check at 3,600 s; `peredur-status.csv` written from `examples/spectra-syntech/manifest.csv` by the `gr1-status` phase (done).
 13. [x] FRETISH and PSP seeded corpora with `seed_corpus.py`, under the TLSF corpus's rules, probed with `probe_seeded.py`, selected and tracked, so the registry has `seeded-mutant` rows for both.

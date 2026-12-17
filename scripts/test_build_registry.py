@@ -470,12 +470,12 @@ def test_run_experiments_selection():
     import run_experiments as R
     saved = R.REGISTRY_ROLES
     try:
-        R.REGISTRY_ROLES = [("a", "tlsf", "subject"), ("b", "tlsf", "reach"),
+        R.REGISTRY_ROLES = [("a", "tlsf", "subject"),
                             ("c", "tlsf", "candidate"),
                             ("d", "psp", "subject"),
                             ("e", "tlsf", "seeded-base")]
         assert R.registry_selection(["tlsf/subject"]) == ["a"]
-        assert R.registry_selection(["tlsf/reach"]) == ["a", "b", "c"]
+        assert R.registry_selection(["tlsf/candidate"]) == ["c"]
         assert R.registry_selection(["tlsf/subject", "psp/subject"]) == \
             ["a", "d"]
         try:

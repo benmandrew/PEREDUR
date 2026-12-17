@@ -4226,13 +4226,12 @@ corpora = ["subject"]
     # with. One seed -> host map serves every seeded phase, whatever the order
     # of the hosts or an explicit --split.
     names = [p["name"] for p in journal["phases"]]
-    for pair in (("subject", "aurus-subject"), ("seeded", "aurus-seeded"),
-                 ("reach", "aurus-reach")):
+    for pair in (("subject", "aurus-subject"), ("seeded", "aurus-seeded")):
         check_true(all(n in names for n in pair),
                    f"the journal declares {pair[0]} and {pair[1]}: {names}")
-    # The default contiguous split leaves av3 without the seeded, reach and
-    # AuRUS phases' seeds, which its host phases read; it is refused, with
-    # an interleaved split that serves.
+    # The default contiguous split leaves av3 without the seeded and AuRUS
+    # phases' seeds, which its host phases read; it is refused, with an
+    # interleaved split that serves.
     got = ""
     try:
         C.plan_split(journal, ["av2", "av3"])
@@ -4261,8 +4260,7 @@ corpora = ["subject"]
                         clash.append((name, seed, host, owner[seed]))
         check(clash, [], f"every phase runs a seed on one host ({hosts})")
         for run, aurus in (("subject", "aurus-subject"),
-                           ("seeded", "aurus-seeded"),
-                           ("reach", "aurus-reach")):
+                           ("seeded", "aurus-seeded")):
             for host in hosts:
                 got = split[host][names.index(aurus)]
                 want = split[host][names.index(run)]

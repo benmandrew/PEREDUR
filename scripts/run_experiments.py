@@ -288,9 +288,6 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
 # a table above already gives its file, or else as "reg-<language>-<id>", so
 # --registry can select subjects by language and role.
 REGISTRY_DIR = EXAMPLES_DIR / "registry"
-# The reach corpus is every unrealisable entry, subjects and candidates
-# included.
-REGISTRY_ROLE_GROUPS = {"reach": ("subject", "candidate", "reach")}
 
 
 def _relative(path: Path) -> str:
@@ -336,14 +333,13 @@ SPECS.update(REGISTRY_SPECS)
 
 def registry_selection(selectors: list[str]) -> list[str]:
     """The SPECS names that `--registry LANGUAGE/ROLE ...` selects, in
-    registry order. ROLE `reach` takes every unrealisable entry."""
+    registry order."""
     wanted = set()
     for sel in selectors:
         language, _, role = sel.partition("/")
         if not role:
             raise ValueError(f"--registry {sel}: expected LANGUAGE/ROLE")
-        for r in REGISTRY_ROLE_GROUPS.get(role, (role,)):
-            wanted.add((language, r))
+        wanted.add((language, role))
     names = [n for n, lang, role in REGISTRY_ROLES if (lang, role) in wanted]
     return list(dict.fromkeys(names))
 
@@ -472,9 +468,7 @@ SPECS.update(SPECTRA_ASSUMPTION_SEEDED_SPECS)
 
 
 def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
-    """The SPECS names the registry gives exactly this role, in registry
-    order. Unlike `--registry`, `reach` is the reach role alone: a subject's
-    reach runs are its first seeds of `full` in the subject profile."""
+    """The SPECS names the registry gives this role, in registry order."""
     return [n for n, lang, r in REGISTRY_ROLES
             if r == role and lang in languages]
 
@@ -507,10 +501,6 @@ JOURNAL_PILOT = {
         "reg-fretish-sc26-button__m12",      # FRETish, the smallest kept
         "reg-psp-sc26-button__m3",           # PSP, the smallest kept
     ],
-    # The smallest TLSF file in the reach corpus with a checked FRETish and
-    # PSP translation (2 inputs, 2 outputs). checkwindows-54e1f7d2, the first
-    # pilot's pick, declares no output and is excluded.
-    "reach": ["sc-underapproxdemo2"],
     # The SYNTECH file of gyro-var1 (12-126 s as TLSF), which the GR(1)
     # tools repaired, so tab:construction has a row.
     "spectra": ["st-GyroUnrealizable_Var1_710_GyroAspect_unrealizable"],
@@ -564,9 +554,6 @@ def _journal_profiles() -> dict[str, dict]:
                 f"no {lang} seeded mutant in the registry"
                 for lang in JOURNAL_LANGUAGES
                 if not registry_role("seeded-mutant", (lang,)))),
-        # `full` alone on the reach entries (RQ4), 3 seeds.
-        "journal-reach": _journal_profile(
-            "reach", registry_role("reach"), ("full",), 8),
         # `base` and `full` on the registry's native Spectra subjects: the
         # files of the SYNTECH folders labelled and confirmed unrealisable
         # (RQ1 against the GR(1) tools), 10 seeds. The forklift files are
@@ -589,7 +576,6 @@ def _journal_profiles() -> dict[str, dict]:
                            for n in JOURNAL_PILOT[corpus] if n not in SPECS))
            for corpus, arms in (("subject", JOURNAL_ARMS),
                                 ("seeded", JOURNAL_ARMS),
-                                ("reach", ("full",)),
                                 ("spectra", ("base", "full")),
                                 ("spectra-seeded", ("base", "full")))},
         # `base` and `full` at seed 0 on every registry candidate, under the
@@ -1184,7 +1170,7 @@ def main() -> None:
     parser.add_argument("--registry", nargs="+", metavar="LANGUAGE/ROLE",
                         help="Specs to run, chosen from examples/registry/ "
                              "by language and role, e.g. tlsf/subject or "
-                             "fretish/reach (subjects, candidates and reach)")
+                             "fretish/candidate")
     parser.add_argument("--seeds", nargs="+", type=int, metavar="N",
                         help="Seeds to run (default: per profile)")
     parser.add_argument("--dry-run", action="store_true")
