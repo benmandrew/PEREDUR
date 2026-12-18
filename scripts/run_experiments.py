@@ -310,7 +310,9 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
     for listing in listings:
         with listing.open(newline="") as fh:
             for row in csv.DictReader(fh):
-                if row["role"] == "excluded" or not row["path"]:
+                if not row["path"]:
+                    continue
+                if row["role"] == "excluded" and row["reason"] != OVER_CAP:
                     continue
                 path = REPO_ROOT / row["path"]
                 name = by_input.get(row["path"])
@@ -319,6 +321,9 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
                     ideals = (path.parent / "fixes" if path.stem == "spec"
                               else path.parent.parent / "fixes" / path.stem)
                     specs[name] = {"input": path, "ideals_dir": ideals}
+                if row["role"] == "excluded":
+                    REGISTRY_OVER_CAP.append(name)
+                    continue
                 roles.append((name, row["language"], row["role"]))
                 if row["role"] == "candidate" and row["reason"]:
                     REGISTRY_WAITING.add(name)
@@ -328,6 +333,10 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
 # Candidates that build_registry.py holds back from the probe: the larger
 # instances of a parameterised family, which its smaller ones settle.
 REGISTRY_WAITING: set[str] = set()
+# Entries the probe timed at the cap or over (build_registry.py's reason), by
+# SPECS name: the re-probe times them again at the final engine.
+OVER_CAP = "over the cap"
+REGISTRY_OVER_CAP: list[str] = []
 REGISTRY_SPECS, REGISTRY_ROLES = _registry_specs(SPECS)
 SPECS.update(REGISTRY_SPECS)
 
@@ -474,6 +483,14 @@ def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
             if r == role and lang in languages]
 
 
+def reprobe_over_cap(half: int) -> list[str]:
+    """One half, by the same parity as probe_candidates, of the entries the
+    probe found over the cap: the probe ran before main's engine work joined
+    campaign/journal (#396), so they are timed again at the final engine."""
+    return [n for n in REGISTRY_OVER_CAP
+            if int(hashlib.sha256(n.encode()).hexdigest(), 16) % 2 == half]
+
+
 def probe_candidates(half: int) -> list[str]:
     """One half of the candidates the registry probe times, in registry
     order: every candidate but those REGISTRY_WAITING holds back, whose name's
@@ -590,6 +607,12 @@ def _journal_profiles() -> dict[str, dict]:
             "probe", probe_candidates(0), ("base", "full"), 8),
         "registry-probe-b": _journal_profile(
             "probe", probe_candidates(1), ("base", "full"), 8),
+        # The same runs on the entries the probe found over the cap, at the
+        # final engine (reprobe_over_cap).
+        "registry-reprobe-a": _journal_profile(
+            "reprobe", reprobe_over_cap(0), ("base", "full"), 8),
+        "registry-reprobe-b": _journal_profile(
+            "reprobe", reprobe_over_cap(1), ("base", "full"), 8),
     }
 
 
