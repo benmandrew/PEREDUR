@@ -222,7 +222,13 @@ def cmd_report(args) -> int:
     language = {r["spec"]: r["language"] for r in rows}
     args.out.mkdir(parents=True, exist_ok=True)
     effects, spread = [], []
+    first_gen = measures(args.cap)["first_gen"]
+    late = {(r["spec"], r["seed"], r["search"]) for r in rows
+            if first_gen(r) is not None and first_gen(r) > 1}
     subsets = {"all": lambda k: True,
+               # Either arm's first repair came after generation 1. The
+               # condition treats the arms alike, so it favours neither.
+               "late": lambda k: k in late,
                "base": lambda k: k[2] == "base",
                "full": lambda k: k[2] == "full",
                **{lang: (lambda k, lang=lang: language[k[0]] == lang)

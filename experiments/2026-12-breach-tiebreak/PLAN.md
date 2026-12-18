@@ -53,3 +53,13 @@ Its effect estimates are reported as they stand. They do not enter the campaign'
 ## Size
 
 The grid is 1, 2, 3, or all mutants per cluster, by an even number of seeds from 2 to 12, half on each host. A design is affordable when its predicted run time is at most 6.5 hours a host, which leaves 1.5 hours for scoring, the queue's five-minute gaps, and error in the prediction. Among the affordable designs, the campaign takes the one with the smallest predicted standard error on the primary measure, from the smoke test's between-mutant and between-seed variances. `breach_report.py size` computes the table. It sets the correlation between two mutants of one cluster at 0.5, the middle of its range, because the smoke test has too few such pairs to estimate it.
+
+## Size, as set by the smoke test
+
+The smoke test ran on 2026-12-18 at `4165c9fc`: 480 runs, no errors, 17 runs killed at the cap. This section was written after it and before the campaign.
+
+- **Primary measure.** Recovery was 5.0% over all four arms, below the 10% floor, so the primary measure is the generation of the first repair. A gain is a decrease. The off arms' mean was 4.04 generations, so the smallest gain worth having is a tenth of the campaign's own off mean, about 0.4 generations, and the same amount replaces the 5 points in the rule on a language's loss.
+- **Size.** The sizing rule gives 2 mutants per cluster (222 mutants) at 4 seeds, 2 to 5: 3,552 runs, a predicted 4.85 hours a host, and a predicted CI of ±0.08 generations. The overhead factor of 1.05 is the smoke test's slot time over its runs' wall time. Recovery has a predicted CI of ±0.9 points.
+- **An added secondary analysis.** In 94 of the 120 `base` runs without the tie-break the first repair came in generation 1, which leaves the tie-break little to improve. The report therefore repeats every measure on the pairs in which either arm's first repair came after generation 1 (the subset `late`). The condition treats the two arms alike. The subset is secondary, and the decision stays with all pairs.
+
+The smoke test's own estimates were no change in recovery (95% CI −2.2 to +1.7 points) or in the first repair's generation (−0.09 to +0.14). With the tie-break on, runs accumulated fewer repairs, by a factor of 0.77 on the geometric mean, and took longer, by a factor of 1.31 on the geometric mean and 1.13 on the median pair.

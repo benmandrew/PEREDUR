@@ -653,8 +653,12 @@ def _breach_profile(tag: str, specs: list[str], cap: int) -> dict:
 
 
 def _breach_profiles() -> dict[str, dict]:
-    return {"breach-smoke": _breach_profile(
-        "breach-smoke", breach_mutants(1, 20), 600)}
+    return {
+        "breach-smoke": _breach_profile(
+            "breach-smoke", breach_mutants(1, 20), 600),
+        # Sized from the smoke test ("Size" in the campaign's PLAN.md).
+        "breach-tiebreak": _breach_profile(
+            "breach-tiebreak", breach_mutants(2), 600)}
 
 
 PROFILES: dict[str, dict] = {**_journal_profiles(), **_breach_profiles()}

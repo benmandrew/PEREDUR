@@ -124,6 +124,16 @@ class Draw(unittest.TestCase):
             self.assertEqual(len(mine), 20)
             self.assertEqual(len({clusters[s] for s in mine}), 20)
 
+    def test_campaign_takes_at_most_two_mutants_of_a_cluster(self):
+        specs = rx.PROFILES["breach-tiebreak"]["specs"]
+        clusters = rx.seeded_clusters()
+        self.assertEqual((len(specs), len(set(specs))), (222, 222))
+        for lang in rx.JOURNAL_LANGUAGES:
+            pool = set(rx.registry_role("seeded-mutant", (lang,)))
+            mine = [clusters[s] for s in specs if s in pool]
+            self.assertEqual(set(mine), {clusters[s] for s in pool})
+            self.assertLessEqual(max(map(mine.count, mine)), 2)
+
     def test_run_directory_names_parse(self):
         for arm in rx.BREACH_ARMS:
             m = B.RUN_DIR.match(f"sweep_B_{arm}_nsga2-apportion_wkoff_log_"
