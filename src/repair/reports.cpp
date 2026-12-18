@@ -305,7 +305,10 @@ void print_diagnostics_report() {
               << " tied candidates over " << BreachTiebreakStats::n_queries
               << " queries (" << BreachStats::n_execs << " execs), "
               << BreachTiebreakStats::n_undecided << " undecided, "
-              << BreachTiebreakStats::n_realizable << " realizable games\n";
+              << BreachTiebreakStats::n_realizable << " realizable games, "
+              << BreachStats::n_conjunct_hits << " of "
+              << BreachStats::n_conjuncts << " conjunct automata held, "
+              << BreachStats::n_fallbacks << " fallbacks\n";
     std::cout << "Slot coverage: " << SlotCoverageStats::n_draws
               << " slot draws with coverage counts, "
               << SlotCoverageStats::n_weighted << " weighted\n";

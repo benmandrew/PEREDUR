@@ -63,7 +63,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 99;
+constexpr int k_schema_version = 100;
 
 // The budget's reason, except that a search the run deadline ended reads as
 // stopped by it: under deadline_mode = "finish" the search stops before
@@ -757,14 +757,20 @@ nlohmann::json manifest_json(const std::filesystem::path& dir,
         // What fitness.status_tiebreak = "breach" did: the sorts it was asked
         // for, the candidates tied on a status between 0 and 1 and the
         // distinct queries they made, summed over those sorts, and the tied
-        // candidates it left unseparated. Zero whenever the key is "none".
+        // candidates it left unseparated. `conjuncts` and `conjunct_hits` are
+        // the lookups of a conjunct's automaton and those that held it, and
+        // `fallbacks` the queries answered from the whole formulas. Zero
+        // whenever the key is "none".
         {"status_tiebreak",
          {{"sorts", BreachTiebreakStats::n_sorts.load()},
           {"tied", BreachTiebreakStats::n_tied.load()},
           {"queries", BreachTiebreakStats::n_queries.load()},
           {"undecided", BreachTiebreakStats::n_undecided.load()},
           {"realizable", BreachTiebreakStats::n_realizable.load()},
-          {"errors", BreachStats::n_errors}}},
+          {"errors", BreachStats::n_errors},
+          {"conjuncts", BreachStats::n_conjuncts},
+          {"conjunct_hits", BreachStats::n_conjunct_hits},
+          {"fallbacks", BreachStats::n_fallbacks}}},
         // What mutation.slot_coverage did: slot draws made with coverage
         // counts, and those whose unequal weights replaced the uniform draw.
         // Zero whenever the key is off.

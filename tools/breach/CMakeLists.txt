@@ -7,7 +7,7 @@
 set(CMAKE_CXX_FLAGS "")
 set(CMAKE_EXE_LINKER_FLAGS "")
 
-add_executable(breach main.cpp breach.cpp)
+add_executable(breach main.cpp breach.cpp parts.cpp)
 # Spot 2.16.3's headers need C++20; nothing of PEREDUR's is compiled here.
 set_target_properties(breach PROPERTIES
     CXX_STANDARD 20

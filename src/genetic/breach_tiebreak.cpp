@@ -13,6 +13,8 @@
 #include "psp/specification.hpp"
 #include "requirement.hpp"
 #include "runner/breach.hpp"
+#include "runner/spot_internal.hpp"
+#include "runner/symbolic.hpp"
 #include "thread_pool.hpp"
 #include "tlsf/specification.hpp"
 
@@ -20,17 +22,20 @@ namespace {
 
 BreachQuery query_of(const Specification& spec) {
     return {spec.to_ltl(), spec.guarantee_ltl(), environment_signals(spec),
-            spec.m_out_atoms};
+            spec.m_out_atoms,
+            symbolic::breach_conjuncts(spot_internal::fretish_sides_of(spec))};
 }
 
 BreachQuery query_of(const tlsf::Specification& spec) {
     return {spec.to_game_ltl(), spec.guarantee_game_ltl(), spec.m_inputs,
-            spec.m_outputs};
+            spec.m_outputs,
+            symbolic::breach_conjuncts(tlsf::specification_sides(spec))};
 }
 
 BreachQuery query_of(const psp::Specification& spec) {
     return {spec.to_ltl(), spec.guarantee_ltl(), spec.m_in_atoms,
-            spec.m_out_atoms};
+            spec.m_out_atoms,
+            symbolic::breach_conjuncts(psp::specification_sides(spec))};
 }
 
 // One distinct query, and the members of the population that make it.
