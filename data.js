@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797500335326,
+  "lastUpdate": 1797586036803,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8402,6 +8402,100 @@ window.BENCHMARK_DATA = {
             "value": 2095.399807962542,
             "unit": "ns/iter",
             "extra": "iterations: 335351\ncpu: 2095.1355326210455 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "6778143ed515bfcfddf32d65a05eb0ba414ea6c7",
+          "message": "fix(journal): state the status tie-break keys in the arm configs (#401)\n\n#398 added fitness.status_tiebreak and runtime.breach_timeout_ms to\nexample-config.toml. Each arm config states every key, so\ntest_committed_journal_configs_are_current has failed since. Rewritten with\narm_configs.py write; the tie-break is \"none\" in every arm.",
+          "timestamp": "2026-12-18T00:54:14Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/6778143ed515bfcfddf32d65a05eb0ba414ea6c7"
+        },
+        "date": 1797586035105,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 3.957557870498677,
+            "unit": "ns/iter",
+            "extra": "iterations: 176735689\ncpu: 3.957244458984172 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 69.36319392581298,
+            "unit": "ns/iter",
+            "extra": "iterations: 10122840\ncpu: 69.36036477905412 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 79.88496459665315,
+            "unit": "ns/iter",
+            "extra": "iterations: 8900147\ncpu: 79.84637163858083 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 40.93043965880293,
+            "unit": "ns/iter",
+            "extra": "iterations: 17542194\ncpu: 40.9126593857074 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 268.68677127049074,
+            "unit": "ns/iter",
+            "extra": "iterations: 2618770\ncpu: 268.5875559900257 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 1187.9066696061766,
+            "unit": "ns/iter",
+            "extra": "iterations: 580604\ncpu: 1187.450479156188 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 1368.0575789211862,
+            "unit": "ns/iter",
+            "extra": "iterations: 502875\ncpu: 1367.9691255282123 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 44.333111776915935,
+            "unit": "ns/iter",
+            "extra": "iterations: 15655907\ncpu: 44.33168464784571 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 78.99518151914705,
+            "unit": "ns/iter",
+            "extra": "iterations: 9114906\ncpu: 78.99143249529949 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 159.65524024706977,
+            "unit": "ns/iter",
+            "extra": "iterations: 4656956\ncpu: 159.65104995623736 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 394.93088703749885,
+            "unit": "ns/iter",
+            "extra": "iterations: 1890123\ncpu: 394.9030057832208 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 1369.196597921042,
+            "unit": "ns/iter",
+            "extra": "iterations: 463011\ncpu: 1369.1732183468635 ns\nthreads: 1"
           }
         ]
       }
