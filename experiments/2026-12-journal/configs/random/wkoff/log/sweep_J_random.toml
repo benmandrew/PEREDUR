@@ -28,6 +28,7 @@ weight_semantic = 0.2
 weight_status = 0.7
 status_grading = "mrs"
 mrs_admission_order = "degree"
+status_tiebreak = "none"
 
 [mutation]
 p_trigger = 0.5
@@ -79,6 +80,7 @@ realizability_backend = "escalate"
 symbolic_timeout_ms = 10000
 symbolic_escalate_after_ms = 250
 symbolic_escalate_budget_ms = 2000
+breach_timeout_ms = 2000
 max_scoring_failure_rate = 0.15
 
 [tlsf.mutation]
