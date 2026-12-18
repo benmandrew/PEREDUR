@@ -1,5 +1,5 @@
-# spot-forkserver: Spot's ltlsynt, ltlfilt, ltl2tgba, ltlf2dfa and autfilt linked into
-# one binary that forks a child per request. See spot_forkserver.cpp, and
+# spot-forkserver: Spot's ltlsynt, ltlfilt, ltl2tgba, ltlf2dfa and autfilt, and
+# tools/breach, linked into one binary that forks a child per request. See spot_forkserver.cpp, and
 # "Tool subprocesses" in docs/dev/performance.md.
 
 # Built without the sanitizers the debug and tsan presets put in the global
@@ -12,7 +12,9 @@ set(CMAKE_EXE_LINKER_FLAGS "")
 
 find_package(Threads REQUIRED)
 
-add_executable(spot-forkserver spot_forkserver.cpp)
+add_executable(spot-forkserver spot_forkserver.cpp ../breach/breach.cpp)
+# The flags tools/breach gives the same file.
+set_source_files_properties(../breach/breach.cpp PROPERTIES COMPILE_OPTIONS "-O2")
 # Spot 2.16.3's headers need C++20; nothing of PEREDUR's is compiled here.
 set_target_properties(spot-forkserver PROPERTIES
     CXX_STANDARD 20

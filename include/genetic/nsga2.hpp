@@ -76,6 +76,11 @@ struct TiebreakReport {
 /// Optional changes to how nsga2_sort ranks and spreads a population. The
 /// default changes nothing.
 struct Nsga2Options {
+    /// Where non-empty, one value per element that stands in for its objective
+    /// at @c refined_objective, for ranking and objective crowding. The
+    /// element keeps the objective it has.
+    std::vector<double> refined;
+    std::size_t refined_objective = 0;
     /// Where non-empty, one further objective per element (higher is better),
     /// appended to each objective vector for ranking and objective crowding.
     /// Nothing is stored on the elements.
@@ -129,9 +134,9 @@ std::vector<std::vector<double>> objectives_of(
 /// in, and a 1 / (1 + rank) apportionment reads its demoted rank. An empty
 /// @p demoted demotes nothing; otherwise it is one flag per element.
 ///
-/// @p options may add an objective, replace the crowding measure and put a key
-/// before crowding within each front (see Nsga2Options); its default leaves the
-/// sort as above.
+/// @p options may refine or add an objective, replace the crowding measure and
+/// put a key before crowding within each front (see Nsga2Options); its default
+/// leaves the sort as above.
 template <typename Spec>
 void nsga2_sort(std::vector<Scored<Spec>>& population,
                 const std::vector<bool>& demoted = {},
@@ -141,6 +146,12 @@ void nsga2_sort(std::vector<Scored<Spec>>& population,
     }
     assert(demoted.empty() || demoted.size() == population.size());
     std::vector<std::vector<double>> objectives = objectives_of(population);
+    if (!options.refined.empty()) {
+        assert(options.refined.size() == population.size());
+        for (std::size_t i = 0; i < population.size(); ++i) {
+            objectives[i].at(options.refined_objective) = options.refined[i];
+        }
+    }
     if (!options.extra_objective.empty()) {
         assert(options.extra_objective.size() == population.size());
         for (std::size_t i = 0; i < population.size(); ++i) {

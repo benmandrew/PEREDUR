@@ -44,6 +44,9 @@ Three components are combined into each candidate's score, and realisability sta
    * - ``fitness.mrs_admission_order``
      - ``"degree"``
      - Order the ``"mrs"`` greedy walk admits parts in: ``"spec"`` or ``"degree"``
+   * - ``fitness.status_tiebreak``
+     - ``"none"``
+     - What separates candidates with the same status: ``"none"`` or ``"breach"``
    * - ``fitness.status_grading``
      - ``"mrs"``
      - Scale the status component grades on: ``"mrs"`` or ``"aurus"``
@@ -61,6 +64,8 @@ The divergence to know about is that ``"aurus"`` does **not** fold well-separati
 Greedy returns a maximal subset rather than a maximum one, so the order decides the score. Index order is measurably biased by one structure, a single early part conflicting with the rest of the guarantee side. On ``detector`` index order keeps 1 part of 7, where deferring that part keeps 6. Cost turns on the order being the *same* for every candidate in a run, which is what seed reproducibility and the memoised realizability checker both need. Measured over populations of mutants across six TLSF specifications, every fixed order costs 1.02x to 1.07x index order's ``ltlsynt`` execs, against 1.48x for a fresh order per candidate.
 
 ``"degree"`` scores 0.587 against index order's 0.529 at 1.02x the execs, and scored no lower than index order on any of the six specifications. Choosing it costs ``n(n-1)/2 + n`` subset queries once, before the search starts. That is 28 on a 7-part specification and 136 on a 16-part one, against a run that scores tens of thousands of candidates. ``"degree"`` is the default from that measurement on. That is weaker evidence than the paired campaign that settled ``status_grading``, since everything measured so far scores mutants in isolation with no selection pressure, so nothing yet says what the finer gradient does to yield or ``implies_ideal``. A campaign reading both is still owed. The measurements are TLSF-path only. The FRETISH path accepts the same key, where its parts are whole guarantees.
+
+``fitness.status_tiebreak`` is read only under ``status_grading = "mrs"`` and ``nsga2-apportion``. ``"none"`` leaves candidates with equal statuses tied. ``"breach"`` orders them by how likely random inputs are to make the guarantees unmeetable within five rounds, and a candidate that holds out better ranks higher. It changes neither the reported fitness nor the order of unequal statuses. It costs one ``breach`` call per distinct tied candidate, held to ``runtime.breach_timeout_ms``; "Breach tie-break" in ``docs/dev/performance.md`` gives the measured cost.
 
 Both similarity components compare a candidate with the original slot by slot: assumptions with assumptions and guarantees with guarantees, by index. Each takes the mean of its pair score over every slot of either specification (Eq. 8 of the paper). An unchanged slot scores 1. A slot that holds a requirement on one side only, or that is tombstoned on one side only, scores 0. So each guarantee removed and each assumption added lowers both scores. On the TLSF path the semantic component counts a ``REQUIRE`` or ``ASSERT`` pair as ``G psi`` against ``G psi'``, the invariant the lowering states, while the syntactic component compares the entries as written; before 2026-12-04 the semantic component counted them unboxed. Before 2026-12-03 the semantic component averaged over the changed pairs alone and skipped added requirements, and the FRETISH syntactic component conjoined every trigger and every response before comparing them.
 

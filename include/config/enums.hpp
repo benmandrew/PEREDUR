@@ -69,6 +69,11 @@ enum class Crowding : std::uint8_t { Objective, Specification };
 /// realizability query, as AuRUS never asks that question.
 enum class StatusGrading : std::uint8_t { Mrs, Aurus };
 
+/// What separates candidates with the same MRS status when NSGA-II ranks them.
+/// None leaves them tied. Breach orders them by how soon random inputs can
+/// make their guarantees unmeetable (see @ref breach_refined_statuses).
+enum class StatusTiebreak : std::uint8_t { None, Breach };
+
 /// Which order the MRS walk admits guarantee-side parts in (see
 /// @ref status_score_mrs). Spec is the index order; Degree is
 /// @ref conflict_degree_order, computed once on the input specification and

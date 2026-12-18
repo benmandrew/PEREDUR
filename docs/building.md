@@ -98,13 +98,14 @@ On macOS the dynamic loader ignores the wrappers' `LD_LIBRARY_PATH`, so the inst
 
 ### Environment overrides
 
-Six paths are compiled in, and each takes an environment variable that wins over it. `peredur-env.sh` sets all six; setting one by hand overrides that single path and leaves the rest alone.
+Eight paths are compiled in, and each takes an environment variable that wins over it. `peredur-env.sh` sets all eight; setting one by hand overrides that single path and leaves the rest alone.
 
 | Variable | Overrides |
 |---|---|
 | `PEREDUR_SPOT_BIN_DIR` | the directory holding `ltlsynt`, `ltl2tgba`, `ltlf2dfa`, `ltlfilt` and `autfilt` |
 | `PEREDUR_SPOT_SERVER_PATH` | the `spot-forkserver` binary, read only when `runtime.spot_server` is on, its default (Linux builds only) |
 | `PEREDUR_SYMGAME_PATH` | the `symgame` binary, read only when `runtime.realizability_backend` is `symbolic`, `shadow` or `escalate` |
+| `PEREDUR_BREACH_PATH` | the `breach` binary, read only when `fitness.status_tiebreak` is `breach` |
 | `PEREDUR_GANAK_PATH` | the `ganak` binary |
 | `PEREDUR_BLACK_PATH` | the `black` binary |
 | `PEREDUR_BLACK_SERVER_PATH` | the `black-server` binary, read only when `runtime.black_server` is on, its default (Linux builds with libblack's headers only) |

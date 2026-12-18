@@ -26,6 +26,7 @@ add_executable(peredur_tests
     genetic/parent_verdict_tests.cpp
     genetic/monotone_arm_tests.cpp
     genetic/nsga2_tests.cpp
+    genetic/breach_tiebreak_tests.cpp
     genetic/diversity_tests.cpp
     genetic/order_crossover_tests.cpp
     genetic/climb_tests.cpp
@@ -150,6 +151,7 @@ set(peredur_test_suites
     pipeline
     termination
     nsga2
+    breach_tiebreak
     diversity
     mutation
     blame_targeting
@@ -255,6 +257,7 @@ foreach(_peredur_test IN LISTS _peredur_registered_tests)
         "PEREDUR_GANAK_PATH="
         "PEREDUR_BLACK_PATH="
         "PEREDUR_BLACK_SERVER_PATH="
+        "PEREDUR_BREACH_PATH="
         "PEREDUR_FORMALISER_SCRIPT=")
 endforeach()
 

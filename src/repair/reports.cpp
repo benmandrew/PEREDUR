@@ -13,6 +13,7 @@
 #include "fitness/semantic_similarity.hpp"
 #include "fitness/status.hpp"
 #include "genetic/accumulator.hpp"
+#include "genetic/breach_tiebreak.hpp"
 #include "genetic/climb.hpp"
 #include "genetic/demotion.hpp"
 #include "genetic/diversity.hpp"
@@ -21,6 +22,7 @@
 #include "genetic/order_crossover.hpp"
 #include "genetic/pipeline.hpp"
 #include "runner/black.hpp"
+#include "runner/breach.hpp"
 #include "runner/ganak.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
@@ -298,6 +300,12 @@ void print_diagnostics_report() {
               << " reordered against crowding alone, "
               << NoveltyTiebreakStats::n_survivors_changed
               << " survivor sets changed\n";
+    std::cout << "Breach tie-break: " << BreachTiebreakStats::n_sorts
+              << " sorts, " << BreachTiebreakStats::n_tied
+              << " tied candidates over " << BreachTiebreakStats::n_queries
+              << " queries (" << BreachStats::n_execs << " execs), "
+              << BreachTiebreakStats::n_undecided << " undecided, "
+              << BreachTiebreakStats::n_realizable << " realizable games\n";
     std::cout << "Slot coverage: " << SlotCoverageStats::n_draws
               << " slot draws with coverage counts, "
               << SlotCoverageStats::n_weighted << " weighted\n";

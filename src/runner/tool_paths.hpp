@@ -44,6 +44,9 @@ const ToolPath& black_server_path_source();
 /// tools/symgame, the symbolic realizability backend: `PEREDUR_SYMGAME_PATH`
 /// when set and non-empty, and otherwise the one this build made.
 const ToolPath& symgame_path_source();
+/// tools/breach, the status tie-break's tool: `PEREDUR_BREACH_PATH` when set
+/// and non-empty, and otherwise the one this build made.
+const ToolPath& breach_path_source();
 
 /// What one version probe of a tool found: the version line, or why there is
 /// none.

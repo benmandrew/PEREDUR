@@ -25,6 +25,7 @@
 #include "prop_formula/atoms.hpp"
 #include "requirement.hpp"
 #include "runner/black.hpp"
+#include "runner/breach.hpp"
 #include "runner/formula_input.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
@@ -385,10 +386,14 @@ bool configure_spot_server(bool enabled, bool warn) {
         set_tool_server(ToolServerSlot::Spot, {});
         return false;
     }
-    set_tool_server(ToolServerSlot::Spot,
-                    {server.m_path,
-                     {ltlsynt_path(), ltlfilt_path(), ltl2tgba_path(),
-                      ltlf2dfa_path(), autfilt_path()}});
+    std::vector<std::string> served = {ltlsynt_path(), ltlfilt_path(),
+                                       ltl2tgba_path(), ltlf2dfa_path(),
+                                       autfilt_path()};
+    // The server links this build's tools/breach, which an override replaces.
+    if (!breach_path_source().m_from_env || server.m_from_env) {
+        served.push_back(breach_path());
+    }
+    set_tool_server(ToolServerSlot::Spot, {server.m_path, std::move(served)});
     return true;
 }
 
