@@ -80,6 +80,17 @@ class Statistics(unittest.TestCase):
         self.assertEqual((v["seed_variance"], v["mutant_variance"]), (0, 2))
 
 
+    def test_predicted_error_falls_with_seeds_and_with_free_mutants(self):
+        v = {"mutant_variance": 1.0, "seed_variance": 1.0}
+        self.assertAlmostEqual(B.predicted_se([1] * 4, 1, v, 0.5),
+                               (1 / 4 + 1 / 4) ** 0.5)
+        self.assertLess(B.predicted_se([1] * 4, 4, v, 0.5),
+                        B.predicted_se([1] * 4, 2, v, 0.5))
+        # At correlation 1 a cluster's second mutant saves seed noise alone.
+        self.assertAlmostEqual(B.predicted_se([2] * 4, 1, v, 1.0),
+                               (1 / 4 + 1 / 8) ** 0.5)
+
+
 class Report(unittest.TestCase):
     def test_writes_every_measure_and_the_interaction(self):
         rows = [row(f"{c}{i}", s, search, t, int(t == "breach"))

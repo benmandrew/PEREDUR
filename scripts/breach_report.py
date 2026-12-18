@@ -3,6 +3,7 @@
 
     breach_report.py score  --out runs.csv [--jobs N] TREE
     breach_report.py report --out DIR RUNS.csv...
+    breach_report.py size   --measure recovered RUNS.csv...
 
 The campaign (experiments/2026-12-breach-tiebreak, and its smoke test) runs
 each seeded mutant and seed in four arms: the searches `base` and `full`, each
@@ -21,7 +22,10 @@ so the p-value flips the sign of whole clusters (20,000 draws) and the 95%
 interval resamples whole clusters (10,000 draws). A pair missing either run is
 left out and counted. It writes effects.csv, and variance.csv, which holds what
 sizes a follow-up: the spread of the paired difference between mutants and
-between seeds, and the run times. Stdlib only.
+between seeds.
+
+`size` ranks the designs of PLAN.md's grid by their predicted standard error
+on one measure, and prints each one's predicted run hours a host. Stdlib only.
 """
 from __future__ import annotations
 
@@ -267,6 +271,53 @@ def cmd_report(args) -> int:
     return 0
 
 
+def predicted_se(cluster_sizes: list[int], seeds: int, spread: dict,
+                 correlation: float) -> float:
+    """The standard error of the mean over mutants. `correlation` is that of
+    two mutants of one cluster, which the smoke test is too small to estimate:
+    at 1 a second mutant of a cluster adds nothing but seeds."""
+    n = sum(cluster_sizes)
+    shared = sum(c + correlation * c * (c - 1) for c in cluster_sizes)
+    return math.sqrt(spread["mutant_variance"] * shared / n ** 2
+                     + spread["seed_variance"] / (n * seeds))
+
+
+def cmd_size(args) -> int:
+    import run_experiments as rx  # noqa: PLC0415
+    rows = []
+    for path in args.runs:
+        with open(path, newline="") as handle:
+            rows += list(csv.DictReader(handle))
+    spread = variance(pairs(rows, measures(args.cap)[args.measure])[0])
+    print("spread", {k: round(v, 4) for k, v in spread.items()})
+    seconds = {lang: statistics.fmean(number(r["wall_s"]) for r in rows
+                                      if r["language"] == lang)
+               for lang in rx.JOURNAL_LANGUAGES}
+    print("mean wall_s", {k: round(v, 1) for k, v in seconds.items()})
+    clusters = rx.seeded_clusters()
+    language = {n: lang for n, lang, _ in rx.REGISTRY_ROLES}
+    table = []
+    for per_cluster in (1, 2, 3, 99):
+        specs = rx.breach_mutants(per_cluster)
+        sizes: dict = {}
+        for s in specs:
+            sizes[clusters[s]] = sizes.get(clusters[s], 0) + 1
+        slot_s = 4 * sum(seconds[language[s]] for s in specs)
+        for seeds in range(2, 13, 2):
+            hours = (slot_s * seeds * args.overhead
+                     / (args.hosts * args.jobs * 3600))
+            table.append((predicted_se(list(sizes.values()), seeds, spread,
+                                       args.correlation),
+                          per_cluster, len(specs), seeds, hours))
+    for se, per_cluster, n, seeds, hours in sorted(table):
+        fits = "fits" if hours <= args.budget_hours else "    "
+        name = "all" if per_cluster == 99 else per_cluster
+        print(f"{fits} per_cluster={name:<3} mutants={n:<4} seeds={seeds:<3} "
+              f"runs={4 * n * seeds:<6} hours/host={hours:5.2f} "
+              f"se={se:.4f} ci=+-{1.96 * se:.4f}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__,
@@ -283,6 +334,18 @@ def main(argv=None) -> int:
     r.add_argument("--cap", type=float, required=True,
                    help="the runs' wall cap in seconds")
     r.set_defaults(run=cmd_report)
+    z = sub.add_parser("size")
+    z.add_argument("runs", type=Path, nargs="+")
+    z.add_argument("--measure", default="recovered",
+                   choices=["recovered", "first_gen"])
+    z.add_argument("--cap", type=float, required=True)
+    z.add_argument("--correlation", type=float, default=0.5)
+    z.add_argument("--overhead", type=float, default=1.0,
+                   help="a run phase's slot time over its runs' wall time")
+    z.add_argument("--hosts", type=int, default=2)
+    z.add_argument("--jobs", type=int, default=8)
+    z.add_argument("--budget-hours", type=float, default=6.5)
+    z.set_defaults(run=cmd_size)
     args = ap.parse_args(argv)
     return args.run(args)
 
