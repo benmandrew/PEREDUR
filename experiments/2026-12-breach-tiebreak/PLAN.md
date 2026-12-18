@@ -1,0 +1,55 @@
+# Breach tie-break campaign
+
+The campaign decides whether `fitness.status_tiebreak = "breach"` improves the repairs the search finds. The tie-break separates candidates of equal maximal-realisable-subset (MRS) status by *breach*: the chance that random inputs reach, within 5 rounds and against the best system, a state in which the guarantees can no longer be met. It is off by default.
+
+The rules below were committed before the smoke test ran. The smoke test sets only the numbers in "Size".
+
+## Question and arms
+
+Four arms form a 2×2 factorial: the journal campaign's searches `base` and `full`, each with the tie-break off and on. `arms.toml` declares them, and each `-breach` arm differs from its partner in one key.
+
+- **Two searches.** `full` adds novelty and maximality removal, which also act on selection, so a gain on `base` alone could vanish there. The tie-break's main effect uses the runs of both searches, so the second search costs the main effect no power and adds a test of the interaction.
+- **Output climb off.** The climb runs after the search and the tie-break cannot act on it.
+- **No random tie-break arm.** Such an arm would show whether the gain comes from breach or from any reordering of ties. That matters only if breach wins, and the arm would take a fifth of the runs from the main comparison.
+
+## Subjects
+
+The subjects are the seeded mutants of the TLSF, FRETISH, and PSP corpora. Each was made by adding faults to a realisable base, so each has a known target, which the external subjects lack. The Spectra mutants are left out: their 41 mutants fall in 5 clusters, too few to carry a claim about the language.
+
+Mutants of one base specification are correlated, so the draw is balanced over the registry's clusters. Within a language it takes the same number from each cluster, fewer where a cluster is smaller, by smallest SHA-256 of the name. No outcome enters the draw.
+
+## Budget of a run
+
+A run has the journal campaign's budget of 1,000 individuals at population 100, so a result carries over to that campaign. Equal individuals test whether the tie-break guides the search better; its cost in time is measured apart. The wall cap is 600 s in place of 7,200 s, because 8 hours on two hosts hold 128 slot-hours and one capped run at 7,200 s would take 2 of them. A run killed at the cap is scored on the repairs it had accumulated.
+
+## Measures
+
+The primary measure is *recovery*: a run recovers when one of its accumulated repairs implies the mutant's target. It is the journal campaign's measure for seeded mutants, and it reads the quality of a repair as well as its existence.
+
+If the smoke test's recovery share, pooled over all four arms, falls outside 10% to 90%, recovery is too near its floor or ceiling to move. The primary measure is then the generation of the first repair, with a run that finds none counted at 100. The pooled share hides which arm did better, so this choice cannot favour either side.
+
+The secondary measures are the share of runs that find a repair, the generation of the first repair and of the first recovery, the seconds to the first recovery (which charge the tie-break for its own time), the number of accumulated repairs, and the wall time.
+
+## Statistics
+
+`scripts/breach_report.py` pairs each breach run with the off run of the same mutant, seed, and search. Both ran on one host, since `enqueue` splits by seed. Differences are averaged over a mutant's seeds and searches, then over mutants. The *p*-value flips the sign of whole clusters, and the 95% confidence interval (CI) resamples whole clusters, so mutants that share a base never count as independent evidence. The primary measure has one test. The secondary measures are descriptive, and their *p*-values take a Holm correction before any is quoted.
+
+## Decision
+
+The smallest gain worth having is 5 points of recovery, or a tenth of the off arms' mean for the generation of the first repair.
+
+| Result on the primary measure | Decision |
+|---|---|
+| The CI lies wholly below the smallest worthwhile gain | Leave the tie-break off. |
+| The CI lies wholly above zero, and reaches the worthwhile gain | Turn it on, unless a language's estimate is a loss of 5 points or more, or the median wall time rises by over 25%. Those cases go to the author. |
+| Anything else | Unresolved. The report states the CI and the number of mutants that would settle it. |
+
+## Smoke test
+
+`experiments/2026-12-breach-smoke` runs the four arms on one mutant from each of 20 clusters per language, at seeds 0 and 1: 480 runs. It checks the declaration from run to report. It also supplies the two quantities that fix the size, the run times and the variance of the paired difference. Two seeds are the fewest that separate seed noise from differences between mutants.
+
+Its effect estimates are reported as they stand. They do not enter the campaign's analysis, which uses seeds from 2 upwards.
+
+## Size
+
+The grid is 1, 2, 3, or all mutants per cluster, by an even number of seeds from 2 to 12, half on each host. A design is affordable when its predicted run time is at most 6.5 hours a host, which leaves 1.5 hours for scoring, the queue's five-minute gaps, and error in the prediction. Among the affordable designs, the campaign takes the one with the smallest predicted standard error on the primary measure, from the smoke test's between-mutant and between-seed variances.

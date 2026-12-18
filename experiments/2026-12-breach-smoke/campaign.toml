@@ -1,0 +1,35 @@
+# The smoke test of the breach tie-break campaign (PLAN.md of
+# experiments/2026-12-breach-tiebreak): its four arms on one mutant of each of
+# 20 clusters per language, 2 seeds, capped at 600 s. It checks the
+# declaration, and its run times and variances size the campaign. Enqueue on
+# av2 and av3; each host runs one seed.
+name = "2026-12-breach-smoke"
+branch = "campaign/breach-tiebreak"
+profile = "breach-smoke"
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-breach-tiebreak"
+seeds = "0-1"
+
+[[phases]]
+name = "runs"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "score"
+scope = "host"
+script = "scripts/breach_report.py"
+args = ["score", "--jobs", "8", "--out", "experiments/breach-smoke/runs.csv",
+        "experiments/results-breach-smoke"]
+after = ["runs"]
+
+[[phases]]
+kind = "analysis"
+name = "report"
+scope = "cross"
+script = "scripts/breach_report.py"
+args = ["report", "--cap", "600", "--out", "experiments/breach-smoke/report",
+        "experiments/breach-smoke/runs.csv",
+        "experiments/breach-smoke-gathered/*/experiments/breach-smoke/runs.csv"]
+after = ["score"]
+gather = ["experiments/breach-smoke/runs.csv"]
+collected = "experiments/breach-smoke-gathered"

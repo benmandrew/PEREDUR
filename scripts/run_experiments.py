@@ -607,7 +607,57 @@ def _journal_profiles() -> dict[str, dict]:
     }
 
 
-PROFILES: dict[str, dict] = _journal_profiles()
+# ── The breach tie-break campaign ────────────────────────────────────────────
+
+BREACH_DIR = EXPERIMENTS_DIR / "2026-12-breach-tiebreak"
+BREACH_ARMS = ("base", "base-breach", "full", "full-breach")
+
+
+def seeded_clusters() -> dict[str, str]:
+    """Each seeded mutant's registry cluster, by its SPECS name."""
+    by_path = {}
+    for lang in JOURNAL_LANGUAGES:
+        with open(EXAMPLES_DIR / "registry" / f"{lang}.csv", newline="") as fh:
+            for row in csv.DictReader(fh):
+                by_path[(REPO_ROOT / row["path"]).resolve()] = row["cluster"]
+    return {n: by_path[p] for n in registry_role("seeded-mutant")
+            if (p := SPECS[n]["input"].resolve()) in by_path}
+
+
+def breach_mutants(per_cluster: int, clusters: int | None = None) -> list[str]:
+    """Seeded mutants for the breach tie-break campaign: in each language,
+    `per_cluster` of each cluster, over `clusters` clusters (None: all).
+    Both draws take the smallest SHA-256, so no outcome can steer them."""
+    def digest(text: str) -> str:
+        return hashlib.sha256(text.encode()).hexdigest()
+    cluster_of = seeded_clusters()
+    picked = []
+    for lang in JOURNAL_LANGUAGES:
+        groups: dict[str, list[str]] = {}
+        for name in registry_role("seeded-mutant", (lang,)):
+            groups.setdefault(cluster_of[name], []).append(name)
+        for cluster in sorted(groups, key=digest)[:clusters]:
+            picked += sorted(groups[cluster], key=digest)[:per_cluster]
+    return picked
+
+
+def _breach_profile(tag: str, specs: list[str], cap: int) -> dict:
+    return {**_journal_profile("unused", specs, (), 8),
+            "schemes": ["nsga2-apportion"],
+            "sweeps": ["B"],
+            "levels": {"B": list(BREACH_ARMS)},
+            "timeout_caps": {s: cap for s in specs},
+            "configs_dir": BREACH_DIR / "configs",
+            "results_dir": EXPERIMENTS_DIR / f"results-{tag}",
+            "results_csv": EXPERIMENTS_DIR / f"results-{tag}.csv"}
+
+
+def _breach_profiles() -> dict[str, dict]:
+    return {"breach-smoke": _breach_profile(
+        "breach-smoke", breach_mutants(1, 20), 600)}
+
+
+PROFILES: dict[str, dict] = {**_journal_profiles(), **_breach_profiles()}
 
 
 def verify_aliases(configs_by_key: dict[tuple[str, str, str, str, str], Path],
