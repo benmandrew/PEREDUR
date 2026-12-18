@@ -1,0 +1,16 @@
+# Half b of the re-probe (2026-12-journal/PLAN.md): the journal's base and
+# full arms at seed 0, under the journal's configs and 7,200 s cap, on the
+# entries the registry probe found over the cap. The probe ran before main's
+# engine work joined campaign/journal (#396); these runs time them again at
+# the final engine. scripts/registry_probe.py replaces their rows of
+# examples/registry-probe.csv from the collected runs of both halves.
+name = "2026-12-journal-reprobe-b"
+branch = "campaign/journal"
+profile = "registry-reprobe-b"
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
+seeds = "0"
+
+[[phases]]
+name = "reprobe-b"
+profile = "registry-reprobe-b"
+jobs = 14
