@@ -63,3 +63,24 @@ The smoke test ran on 2026-12-18 at `4165c9fc`: 480 runs, no errors, 17 runs kil
 - **An added secondary analysis.** In 94 of the 120 `base` runs without the tie-break the first repair came in generation 1, which leaves the tie-break little to improve. The report therefore repeats every measure on the pairs in which either arm's first repair came after generation 1 (the subset `late`). The condition treats the two arms alike. The subset is secondary, and the decision stays with all pairs.
 
 The smoke test's own estimates were no change in recovery (95% CI −2.2 to +1.7 points) or in the first repair's generation (−0.09 to +0.14). With the tie-break on, runs accumulated fewer repairs, by a factor of 0.77 on the geometric mean, and took longer, by a factor of 1.31 on the geometric mean and 1.13 on the median pair.
+
+## Result
+
+The campaign ran on 2026-12-18 at `f3bb6ef1`: 3,552 runs, no errors, 223 runs killed at the cap (110 off, 113 on). The decision is to **leave the tie-break off**.
+
+| Measure, all pairs | Off | On | Difference (95% CI) |
+|---|---|---|---|
+| Generation of the first repair (primary) | 3.411 | 3.417 | +0.006 (−0.316 to +0.341), *p* = 0.92 |
+| Runs that find a repair | 98.3% | 98.3% | 0 (−0.3 to +0.3 points) |
+| Recovery | 8.8% | 8.3% | −0.6 points (−1.5 to +0.3) |
+| Accumulated repairs, geometric mean | 110 | 87 | ×0.79 (0.75 to 0.83) |
+| Wall time, geometric mean | 15.3 s | 20.7 s | ×1.35 (1.22 to 1.54) |
+
+A gain on the primary measure is a decrease, and the smallest one worth having was 0.341 generations. The CI allows a gain of at most 0.316, so it lies wholly short of that and the first row of the decision table applies. The margin is narrow, and five repeats of the bootstrap at other random seeds gave the same verdict. The last two rows keep *p* < 0.001 after the Holm correction. The median pair took 1.15 times as long with the tie-break on.
+
+Two limits apply to the result.
+
+- **Precision.** The CI is four times wider than the predicted ±0.08. Two PSP mutants at seed 3 moved by 97 generations one way and 74 the other. At one seed, `base` and `full` also reach their first repair at nearly the same generation, so the second search added little evidence on this measure. Resampling whole clusters allows for that, but the sizing rule did not.
+- **Easy subjects.** In 73% of pairs the run without the tie-break found a repair in generation 1. On the subset `late` the difference was −0.02 generations (−0.84 to +0.86), which is too wide to exclude a useful gain on specifications that are hard to repair.
+
+`breach_report.py report` wrote the full tables to `experiments/breach-tiebreak/report/` on av2.
