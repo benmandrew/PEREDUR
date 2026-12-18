@@ -132,6 +132,20 @@ std::optional<std::vector<Conjunct>> tlsf_roles(const SpecificationSides& sides,
     return roles;
 }
 
+// Whether the TLSF semantics @p scope names is a Strict one, or nullopt when it
+// names none.
+std::optional<bool> strictness_of(const std::string& scope) {
+    for (const tlsf::Semantics semantics :
+         {tlsf::Semantics::MealyStandard, tlsf::Semantics::MealyStrict,
+          tlsf::Semantics::MooreStandard, tlsf::Semantics::MooreStrict}) {
+        if (scope == "tlsf" + std::to_string(static_cast<int>(semantics))) {
+            return semantics == tlsf::Semantics::MealyStrict ||
+                   semantics == tlsf::Semantics::MooreStrict;
+        }
+    }
+    return std::nullopt;
+}
+
 bool is_nonconstant_boolean(const Formula& formula) {
     if (!formula.is_propositional()) {
         return false;
@@ -150,17 +164,39 @@ std::optional<std::vector<Conjunct>> roles_of(const SpecificationSides& sides) {
         sides.m_scope == SpecificationSides::k_psp_scope) {
         return fretish_roles(sides);
     }
-    for (const tlsf::Semantics semantics :
-         {tlsf::Semantics::MealyStandard, tlsf::Semantics::MealyStrict,
-          tlsf::Semantics::MooreStandard, tlsf::Semantics::MooreStrict}) {
-        if (sides.m_scope ==
-            "tlsf" + std::to_string(static_cast<int>(semantics))) {
-            return tlsf_roles(sides,
-                              semantics == tlsf::Semantics::MealyStrict ||
-                                  semantics == tlsf::Semantics::MooreStrict);
-        }
+    if (const std::optional<bool> strict = strictness_of(sides.m_scope)) {
+        return tlsf_roles(sides, *strict);
     }
     return std::nullopt;
+}
+
+std::vector<BreachConjunct> breach_conjuncts(const SpecificationSides& sides) {
+    const std::optional<std::vector<Conjunct>> roles = roles_of(sides);
+    if (!roles.has_value()) {
+        return {};
+    }
+    std::vector<BreachConjunct> conjuncts;
+    for (const Conjunct& conjunct : *roles) {
+        conjuncts.push_back(
+            {conjunct.m_role == 'G' ? "GD" : std::string(1, conjunct.m_role),
+             conjunct.m_ltl});
+    }
+    // The TLSF guarantees that are no G conjunct of the query.
+    const std::optional<bool> strict = strictness_of(sides.m_scope);
+    const std::optional<Sections> sections =
+        strict.has_value() ? sections_of(sides) : std::nullopt;
+    if (strict.has_value() && sections.has_value()) {
+        const auto& [preset, assert_, guarantee] = sections->m_guarantee;
+        for (const std::string& ltl : preset) {
+            conjuncts.push_back({"D", ltl});
+        }
+        if (*strict) {
+            for (const std::string& ltl : assert_) {
+                conjuncts.push_back({"D", globally(ltl)});
+            }
+        }
+    }
+    return conjuncts;
 }
 
 bool screened_out(const Conjunct& conjunct) {

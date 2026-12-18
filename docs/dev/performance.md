@@ -286,13 +286,31 @@ Ventilator's ltlsynt timeouts fell from 575 to 183, and lift's from 23 to 8 over
 
 The MRS status takes few values, so many unrealizable candidates tie on it. At `fitness.status_tiebreak = "breach"` (default `none`), NSGA-II separates them by their *play*: the chance that uniformly random inputs reach, within `k_breach_depth` (5) rounds and against the best system, a state in which the guarantees can no longer be met and the environment still wins. A lower play ranks better. `breach_refined_statuses` (`src/genetic/breach_tiebreak.cpp`) writes the refined status into the matrix `nsga2_sort` ranks on, so the stored objectives and every reported fitness keep the MRS fraction. Each play moves its status by at most half the smallest gap between two statuses, which keeps unequal statuses in order.
 
-`tools/breach` computes the play. It builds the specification's parity game in product with a monitor of the guarantees, solves the game, and plays the rounds backwards over the solved graph. The measure and the construction come from [permissa](https://github.com/benmandrew/permissa). On 16,000 random assume-guarantee pairs the tool gave permissa's play and the verdict of `ltlsynt --decompose=no` every time.
+`tools/breach` computes the play. Given the two whole formulas, it builds the specification's parity game in product with a monitor of the guarantees, solves the game, and plays the rounds backwards over the solved graph. The measure and the construction come from [permissa](https://github.com/benmandrew/permissa). On 16,000 random assume-guarantee pairs the tool gave permissa's play and the verdict of `ltlsynt --decompose=no` every time.
 
 Two answers leave a candidate last on its level. One is no answer, from a timeout (`runtime.breach_timeout_ms`, default 2000) or a failure. The other is a realizable game: the walk holds such a candidate below 1 for being ill-separated, and its play of 0 would otherwise rank it first. A timeout depends on the machine's load, so a run with timeouts may not reproduce from its seed.
 
-Three things keep the cost down. Only candidates that share a status strictly between 0 and 1 with another query are measured. `run_breach` memoises each answer on the formula and guarantees together, renamed within each side. The Spot fork server links the tool and answers its calls without the start-up.
+Four things keep the cost down. Only candidates that share a status strictly between 0 and 1 with another query are measured. `run_breach` memoises each answer on the formula and guarantees together, renamed within each side. The Spot fork server links the tool and answers its calls without the start-up. The fourth is to build each game from one automaton per conjunct, described under "Conjunct automata" below.
 
-The figures below are for 16 example specifications at two seeds each, with `population_size = 200`, `generations = 10` and `parallel = 4`, seven runs at a time on av2. The memo answered 24,642 of 32,037 queries. Of the 7,395 calls that ran, 133 timed out. The fork server cut the mean CPU time of a call from 136 ms to 128 ms. Over 14 of the specifications the tie-break took total wall time from 89.3 s to 115.2 s. The other two, `liquid-mixer` and `simple-arbiter`, went from 22.1 s to 261.0 s, because building their games is slow. Both settings found repairs in the same number of runs, 29 of 32. The sample is too small to compare the repairs.
+### Conjunct automata
+
+Mutation changes few conjuncts of a candidate, so most of a game's automata were already built for another. `symbolic::breach_conjuncts` gives each conjunct its roles: where it stands in `!(&H) | ((&O) & ((&A) -> (&G)))`, and whether it is a guarantee, `D`. `run_breach` fetches each conjunct's automaton with `breach --part` and keeps the text for the process, under the conjunct's canonical form. It then sends the automata with their roles to `breach --parts` (`tools/breach/parts.cpp`), which takes the product of each role's automata, reduces it after every step, and joins the roles by their acceptance.
+
+The automata are kept in PEREDUR and not in a server, so every thread shares them, a killed call loses none, and an answer depends only on its request. A conjunct becomes a deterministic generalised Büchi automaton where a translation or the removal of `Fin` gives one. Any other becomes a parity automaton, and the joined game then passes through `to_parity`.
+
+The two constructions agreed on the verdict and the play for 19,997 of 20,000 random queries. The other three needed more than Spot's 32 acceptance sets, and the tool failed on them. Any such failure other than a timeout sends the query to the whole formulas, and `status_tiebreak.fallbacks` in `run.json` counts it. `runtime.breach_timeout_ms` bounds each run of the tool, so a query can take several times the budget when its conjuncts are new.
+
+The figures below are for 16 example specifications at two seeds each, with `population_size = 200`, `generations = 10` and `parallel = 4`, seven runs at a time on av2.
+
+| | Key off | Whole formulas | Conjunct automata |
+|---|---|---|---|
+| Wall time, 14 specifications | 114.7 s | 141.0 s | 133.2 s |
+| Wall time, `liquid-mixer` and `simple-arbiter` | 25.2 s | 288.5 s | 80.3 s |
+| CPU time of the tool | 0 s | 1,046 s | 226 s |
+| Timeouts | 0 | 138 | 0 |
+| Runs that found repairs | 29 of 32 | 29 of 32 | 29 of 32 |
+
+The automaton of a conjunct was already held for 42,023 of 49,313 lookups, and no query fell back. The two constructions gave the same repairs in 29 of the 32 runs, and each of the other three had timeouts under the whole formulas. `liquid-mixer` still takes 3.8 times as long as with the key off, and on `fsm-lmcps` the tool's CPU time rose from 22.7 s to 26.1 s. The sample is too small to compare the repairs with the key on and off.
 
 ## Trace counter
 

@@ -1,3 +1,4 @@
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -11,6 +12,7 @@
 #include "runner/breach.hpp"
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
+#include "runner/symbolic.hpp"
 #include "test_registry.hpp"
 #include "test_support.hpp"
 #include "tlsf/parser.hpp"
@@ -21,7 +23,7 @@ namespace {
 constexpr std::string_view k_test_suite = "breach_tiebreak";
 
 BreachQuery query(const std::string& formula, const std::string& guarantees) {
-    return {formula, guarantees, {"e"}, {"v"}};
+    return {formula, guarantees, {"e"}, {"v"}, {}};
 }
 
 BreachResult answer_of(const std::optional<BreachResult>& outcome) {
@@ -75,13 +77,14 @@ TEST(test_breach_counts_only_states_the_environment_wins) {
 }
 
 TEST(test_breach_memo_is_shared_up_to_renaming) {
-    const BreachQuery first{"G(qv <-> X qe)", "G(qv <-> X qe)", {"qe"}, {"qv"}};
+    const BreachQuery first{
+        "G(qv <-> X qe)", "G(qv <-> X qe)", {"qe"}, {"qv"}, {}};
     const BreachQuery renamed{
-        "G(rv <-> X re)", "G(rv <-> X re)", {"re"}, {"rv"}};
+        "G(rv <-> X re)", "G(rv <-> X re)", {"re"}, {"rv"}, {}};
     // Names of its own: formula_key memoises a formula by the sizes of the
     // two lists, which are fixed across a run.
     const BreachQuery swapped{
-        "G(sv <-> X se)", "G(sv <-> X se)", {"sv"}, {"se"}};
+        "G(sv <-> X se)", "G(sv <-> X se)", {"sv"}, {"se"}, {}};
     expect(breach_key(first) == breach_key(renamed),
            "breach: a renaming within the sides keeps the key");
     expect(breach_key(first) != breach_key(swapped),
@@ -96,6 +99,74 @@ TEST(test_breach_memo_is_shared_up_to_renaming) {
     // Same pair of formulas, the other way round.
     expect(breach_key(query("F e", "G v")) != breach_key(query("G v", "F e")),
            "breach: the key tells the formula from the guarantees");
+}
+
+// Each section and semantics puts its conjuncts elsewhere in the query, so the
+// two constructions agree only if every role is right.
+TEST(test_breach_from_conjuncts_matches_the_whole_formula) {
+    const std::vector<std::string> bodies = {
+        R"(INITIALLY { !e; } PRESET { !v; } REQUIRE { e -> X !e; }
+           ASSERT { v -> X e; } GUARANTEE { G F v; })",
+        "ASSUME { G F e; } ASSERT { v <-> X e; }",
+        "PRESET { v; } ASSUME { F G e; } GUARANTEE { F G v; G (v -> X !v); }",
+        "REQUIRE { !e; } ASSERT { !v; X e; }",
+        "INITIALLY { e; } GUARANTEE { G (v <-> X X e); }",
+    };
+    for (const char* const semantics :
+         {"Mealy", "Mealy,Strict", "Moore", "Moore,Strict"}) {
+        for (const std::string& body : bodies) {
+            const tlsf::Specification spec = tlsf::parse(
+                R"(INFO { TITLE: "t" DESCRIPTION: "t" SEMANTICS: )" +
+                std::string(semantics) +
+                " TARGET: Mealy } MAIN { INPUTS { e; } OUTPUTS { "
+                "v; } " +
+                body + " }");
+            BreachQuery asked{spec.to_game_ltl(),
+                              spec.guarantee_game_ltl(),
+                              spec.m_inputs,
+                              spec.m_outputs,
+                              {}};
+            const BreachResult whole = answer_of(run_breach(asked));
+            asked.m_conjuncts =
+                symbolic::breach_conjuncts(tlsf::specification_sides(spec));
+            expect(!asked.m_conjuncts.empty(), "breach: the sides give roles");
+            const std::size_t fallbacks = BreachStats::n_fallbacks;
+            const BreachResult built = answer_of(run_breach(asked));
+            const std::string where = std::string(semantics) + ": " + body;
+            expect(BreachStats::n_fallbacks == fallbacks,
+                   "breach: the conjuncts give a game, " + where);
+            expect(built.m_realizable == whole.m_realizable,
+                   "breach: the constructions give one verdict, " + where);
+            expect(std::abs(built.m_play - whole.m_play) < 1e-9,
+                   "breach: the constructions give one play, " + where);
+        }
+    }
+}
+
+TEST(test_breach_keeps_each_conjuncts_automaton) {
+    BreachQuery first = query("G(kv <-> X ke)", "G(kv <-> X ke)");
+    first.m_conjuncts = {{"GD", "G(kv <-> X ke)"}};
+    run_breach(first);
+    BreachQuery second =
+        query("(G(kv <-> X ke)) & (G F kv)", "(G(kv <-> X ke)) & (G F kv)");
+    second.m_conjuncts = {{"GD", "G(kv <-> X ke)"}, {"GD", "G F kv"}};
+    const std::size_t hits = BreachStats::n_conjunct_hits;
+    const std::size_t execs = BreachStats::n_execs;
+    run_breach(second);
+    expect(BreachStats::n_conjunct_hits == hits + 1,
+           "breach: the shared conjunct is held");
+    expect(BreachStats::n_execs == execs + 2,
+           "breach: one run for the new conjunct and one for the game");
+}
+
+TEST(test_breach_falls_back_to_the_whole_formula) {
+    BreachQuery asked = query("G(v <-> X X X e)", "G(v <-> X X X e)");
+    asked.m_conjuncts = {{"GD", "G("}};
+    const std::size_t fallbacks = BreachStats::n_fallbacks;
+    expect(answer_of(run_breach(asked)).m_play > 0.0,
+           "breach: the whole formula answers for a conjunct it cannot read");
+    expect(BreachStats::n_fallbacks == fallbacks + 1,
+           "breach: it counts a fallback");
 }
 
 TEST(test_breach_failure_is_undecided) {

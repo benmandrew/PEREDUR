@@ -10,6 +10,11 @@
 //   the conjunction of its guarantees, over the same atoms
 // `--depth N` is the number of rounds played, 5 by default.
 //
+// With `--parts` the game is built from automata made beforehand, and the
+// query's last two lines give way to one line a conjunct: its roles (see
+// parts.hpp), a space, and its automaton. `breach --part` makes one: it reads
+// a conjunct on stdin and prints its automaton, in HOA on one line.
+//
 // Answer, on stdout with exit 0: "REALIZABLE <play>" or
 // "UNREALIZABLE <play>". A state is *breached* when no continuation meets the
 // guarantees and the environment wins the formula from it, so the environment
@@ -26,6 +31,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
@@ -38,9 +44,11 @@
 #include <unordered_map>
 #include <vector>
 
+#include <spot/parseaut/public.hh>
 #include <spot/tl/parse.hh>
 #include <spot/twa/bdddict.hh>
 #include <spot/twaalgos/game.hh>
+#include <spot/twaalgos/hoa.hh>
 #include <spot/twaalgos/isdet.hh>
 #include <spot/twaalgos/minimize.hh>
 #include <spot/twaalgos/parity.hh>
@@ -48,6 +56,8 @@
 #include <spot/twaalgos/sccfilter.hh>
 #include <spot/twaalgos/synthesis.hh>
 #include <spot/twaalgos/translate.hh>
+
+#include "parts.hpp"
 
 namespace {
 
@@ -95,6 +105,34 @@ unsigned add_sink(const spot::twa_graph_ptr& monitor) {
     return sink;
 }
 
+// Splits the arena's moves into the environment's and the system's.
+Game split(const Arena& arena, const std::set<std::string>& inputs) {
+    const spot::bdd_dict_ptr dict = arena.m_graph->get_dict();
+    bdd outputs = bddtrue;
+    for (const spot::formula& atom : arena.m_graph->ap()) {
+        if (!inputs.contains(atom.ap_name())) {
+            outputs &= bdd_ithvar(dict->varnum(atom));
+        }
+    }
+    const unsigned n_arena = arena.m_graph->num_states();
+    Game game{.m_graph = spot::split_2step(arena.m_graph, outputs, true),
+              .m_breached = arena.m_dead};
+    // m_breached is indexed by the arena's states, which the split keeps. It
+    // adds system states after them and, where the arena has no edge, a sink
+    // of its own. No continuation from that sink meets the formula, so none
+    // meets the guarantees, which imply it.
+    const spot::region_t players = spot::get_state_players(game.m_graph);
+    for (unsigned state = 0; state < n_arena; ++state) {
+        if (players[state]) {
+            throw std::runtime_error("the split renumbered the game");
+        }
+    }
+    for (std::size_t state = n_arena; state < players.size(); ++state) {
+        game.m_breached.push_back(!players[state]);
+    }
+    return game;
+}
+
 // The parity game of @p formula, split into input and output moves, in
 // product with the monitor of @p guarantees.
 Game build_game(const spot::formula& formula, const spot::formula& guarantees,
@@ -117,39 +155,17 @@ Game build_game(const spot::formula& formula, const spot::formula& guarantees,
     }
     const unsigned sink = add_sink(monitor);
 
-    Game game;
-    const spot::twa_graph_ptr product = spot::product(specification, monitor);
+    Arena arena;
+    arena.m_graph = spot::product(specification, monitor);
     const auto* pairs =
-        product->get_named_prop<spot::product_states>("product-states");
+        arena.m_graph->get_named_prop<spot::product_states>("product-states");
     for (const auto& pair : *pairs) {
-        game.m_breached.push_back(pair.second == sink);
+        arena.m_dead.push_back(pair.second == sink);
     }
-    spot::change_parity_here(product, spot::parity_kind_max,
+    spot::change_parity_here(arena.m_graph, spot::parity_kind_max,
                              spot::parity_style_odd);
-    spot::colorize_parity_here(product, true);
-
-    bdd outputs = bddtrue;
-    for (const spot::formula& atom : product->ap()) {
-        if (!inputs.contains(atom.ap_name())) {
-            outputs &= bdd_ithvar(dict->varnum(atom));
-        }
-    }
-    const unsigned n_product = product->num_states();
-    game.m_graph = spot::split_2step(product, outputs, true);
-    // m_breached is indexed by the product's states, which the split keeps. It
-    // adds system states after them and, where the product has no edge, a sink
-    // of its own. No continuation from that sink meets the formula, so none
-    // meets the guarantees, which imply it.
-    const spot::region_t players = spot::get_state_players(game.m_graph);
-    for (unsigned state = 0; state < n_product; ++state) {
-        if (players[state]) {
-            throw std::runtime_error("the split renumbered the game");
-        }
-    }
-    for (std::size_t state = n_product; state < players.size(); ++state) {
-        game.m_breached.push_back(!players[state]);
-    }
-    return game;
+    spot::colorize_parity_here(arena.m_graph, true);
+    return split(arena, inputs);
 }
 
 // The share of valuations satisfying @p label. An edge label keeps its nodes
@@ -255,14 +271,36 @@ spot::formula read_formula() {
     return parsed.f;
 }
 
-unsigned parse_depth(int argc, char** argv) {
-    if (argc == 1) {
-        return k_default_depth;
+// The conjuncts' automata, one a line to the end of the input.
+std::vector<Part> read_parts(const spot::bdd_dict_ptr& dict) {
+    std::vector<Part> parts;
+    for (std::string line; std::getline(std::cin, line);) {
+        const std::size_t space = line.find(' ');
+        if (space == std::string::npos || space == 0 ||
+            line.find_first_not_of("HOAGD") != space) {
+            throw MalformedQuery("a conjunct has no roles");
+        }
+        const std::string text = line.substr(space + 1);
+        spot::automaton_stream_parser parser(text.c_str(), "conjunct");
+        const spot::parsed_aut_ptr parsed = parser.parse(dict);
+        if (!parsed->errors.empty() || parsed->aborted ||
+            parsed->aut == nullptr) {
+            throw MalformedQuery("a conjunct's automaton does not parse");
+        }
+        parts.push_back(
+            {.m_roles = line.substr(0, space), .m_automaton = parsed->aut});
     }
-    if (argc != 3 || std::string(argv[1]) != "--depth") {
-        throw MalformedQuery("usage: breach [--depth N] < query");
-    }
-    const std::string text = argv[2];
+    return parts;
+}
+
+enum class Mode : std::uint8_t { Whole, FromParts, OnePart };
+
+struct Options {
+    Mode m_mode = Mode::Whole;
+    unsigned m_depth = k_default_depth;
+};
+
+unsigned parse_depth(const std::string& text) {
     if (text.empty() || text.size() > 4 ||
         text.find_first_not_of("0123456789") != std::string::npos ||
         std::stoul(text) == 0) {
@@ -271,28 +309,64 @@ unsigned parse_depth(int argc, char** argv) {
     return static_cast<unsigned>(std::stoul(text));
 }
 
+Options parse_options(int argc, char** argv) {
+    Options options;
+    for (int i = 1; i < argc; ++i) {
+        const std::string option = argv[i];
+        if (option == "--part") {
+            options.m_mode = Mode::OnePart;
+        } else if (option == "--parts") {
+            options.m_mode = Mode::FromParts;
+        } else if (option == "--depth" && i + 1 < argc) {
+            options.m_depth = parse_depth(argv[++i]);
+        } else {
+            throw MalformedQuery(
+                "usage: breach [--depth N] [--parts] < query\n"
+                "       breach --part < conjunct");
+        }
+    }
+    return options;
+}
+
+// Reads the rest of the query, after the names.
+Game read_game(Mode mode, const std::set<std::string>& inputs) {
+    if (mode == Mode::FromParts) {
+        const spot::bdd_dict_ptr dict = spot::make_bdd_dict();
+        return split(assemble(read_parts(dict), dict), inputs);
+    }
+    const spot::formula formula = read_formula();
+    const spot::formula guarantees = read_formula();
+    return build_game(formula, guarantees, inputs);
+}
+
+void answer(const Options& options) {
+    if (options.m_mode == Mode::OnePart) {
+        spot::print_hoa(std::cout, translate_part(read_formula()), "l")
+            << "\n"
+            << std::flush;
+        return;
+    }
+    const std::set<std::string> inputs = read_names();
+    const std::set<std::string> outputs = read_names();
+    for (const std::string& name : inputs) {
+        if (outputs.contains(name)) {
+            throw MalformedQuery(name + " is both an input and an output");
+        }
+    }
+    const Game game = read_game(options.m_mode, inputs);
+    const bool realizable = spot::solve_game(game.m_graph);
+    std::cout << (realizable ? "REALIZABLE " : "UNREALIZABLE ")
+              << std::setprecision(std::numeric_limits<double>::max_digits10)
+              << play_value(game, options.m_depth) << "\n"
+              << std::flush;
+}
+
 }  // namespace
 
 extern "C" int breach_main(int argc, char** argv) {
     bdd_error_hook(on_bdd_error);
     try {
-        const unsigned depth = parse_depth(argc, argv);
-        const std::set<std::string> inputs = read_names();
-        const std::set<std::string> outputs = read_names();
-        const spot::formula formula = read_formula();
-        const spot::formula guarantees = read_formula();
-        for (const std::string& name : inputs) {
-            if (outputs.contains(name)) {
-                throw MalformedQuery(name + " is both an input and an output");
-            }
-        }
-        const Game game = build_game(formula, guarantees, inputs);
-        const bool realizable = spot::solve_game(game.m_graph);
-        std::cout << (realizable ? "REALIZABLE " : "UNREALIZABLE ")
-                  << std::setprecision(
-                         std::numeric_limits<double>::max_digits10)
-                  << play_value(game, depth) << "\n"
-                  << std::flush;
+        answer(parse_options(argc, argv));
         // The work is done, and tearing Spot down costs time.
         std::_Exit(0);
     } catch (const MalformedQuery& error) {
