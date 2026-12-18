@@ -22,6 +22,10 @@ struct FitnessConfig {
     /// Which order the MRS walk admits parts in (see MrsAdmissionOrder). Read
     /// only under StatusGrading::Mrs.
     MrsAdmissionOrder mrs_admission_order = MrsAdmissionOrder::Degree;
+    /// What separates candidates tied on the status objective (see
+    /// StatusTiebreak). Read only under StatusGrading::Mrs, by the
+    /// nsga2-apportion scheme.
+    StatusTiebreak status_tiebreak = StatusTiebreak::None;
 };
 
 /// Bounded model counting (`[model_counting]`).

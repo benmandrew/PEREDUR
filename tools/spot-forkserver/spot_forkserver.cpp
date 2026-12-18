@@ -1,9 +1,9 @@
 // spot-forkserver: runs Spot's own ltlsynt, ltlfilt, ltl2tgba, ltlf2dfa and
-// autfilt in a
-// forked child per request, so a query skips the exec and the tool's start-up,
-// most of which is building BuDDy's node table. The design, its measurements
-// and the reasons for the zygote are in "Tool subprocesses" in
-// docs/dev/performance.md; src/runner/process.cpp is the only client.
+// autfilt, and PEREDUR's tools/breach, in a forked child per request, so a
+// query skips the exec and the tool's start-up, most of which is building
+// BuDDy's node table. The design, its measurements and the reasons for the
+// zygote are in "Tool subprocesses" in docs/dev/performance.md;
+// src/runner/process.cpp is the only client.
 //
 // The tools' object files are linked in with each `main` renamed to
 // <tool>_main (cmake/spot_forkserver_objects.cmake), and a child calls that
@@ -80,6 +80,8 @@
 
 #include <spot/twa/bdddict.hh>
 
+#include "../breach/breach.hpp"
+
 extern "C" int ltlsynt_main(int, char**);
 extern "C" int ltlfilt_main(int, char**);
 extern "C" int ltl2tgba_main(int, char**);
@@ -133,6 +135,9 @@ ToolMain tool_for(std::string_view path) {
     }
     if (name == "autfilt") {
         return autfilt_main;
+    }
+    if (name == "breach") {
+        return breach_main;
     }
     return nullptr;
 }

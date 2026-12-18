@@ -31,6 +31,13 @@ struct EnumNames<StatusGrading> {
 };
 
 template <>
+struct EnumNames<StatusTiebreak> {
+    static constexpr std::array<std::pair<StatusTiebreak, const char*>, 2>
+        k_names{{{StatusTiebreak::None, "none"},
+                 {StatusTiebreak::Breach, "breach"}}};
+};
+
+template <>
 struct EnumNames<MrsAdmissionOrder> {
     static constexpr std::array<std::pair<MrsAdmissionOrder, const char*>, 2>
         k_names{{{MrsAdmissionOrder::Spec, "spec"},

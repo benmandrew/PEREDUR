@@ -14,6 +14,8 @@ PEREDUR_SPOT_BIN_DIR="$_peredur_prefix/@PEREDUR_TOOL_DIR@/spot/bin"
 PEREDUR_SPOT_SERVER_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/spot/spot-forkserver"
 # Read only under runtime.realizability_backend = "symbolic" or "shadow".
 PEREDUR_SYMGAME_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/spot/symgame"
+# Read only under fitness.status_tiebreak = "breach".
+PEREDUR_BREACH_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/spot/breach"
 PEREDUR_GANAK_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/ganak"
 PEREDUR_BLACK_PATH="$_peredur_prefix/@PEREDUR_TOOL_DIR@/black/bin/black"
 # Read only under runtime.black_server, and absent where the build makes none.
@@ -22,5 +24,5 @@ PEREDUR_FORMALISER_SCRIPT="$_peredur_prefix/@PEREDUR_DATA_DIR@/fretCLI.main.js"
 
 export PEREDUR_SPOT_BIN_DIR PEREDUR_SPOT_SERVER_PATH PEREDUR_GANAK_PATH
 export PEREDUR_BLACK_PATH PEREDUR_BLACK_SERVER_PATH PEREDUR_SYMGAME_PATH
-export PEREDUR_FORMALISER_SCRIPT
+export PEREDUR_FORMALISER_SCRIPT PEREDUR_BREACH_PATH
 unset _peredur_prefix

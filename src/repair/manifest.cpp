@@ -28,6 +28,7 @@
 #include "fitness/status.hpp"
 #include "fitness/trace_counter.hpp"
 #include "genetic/accumulator.hpp"
+#include "genetic/breach_tiebreak.hpp"
 #include "genetic/climb.hpp"
 #include "genetic/deadline.hpp"
 #include "genetic/demotion.hpp"
@@ -40,6 +41,7 @@
 #include "psp/mutation.hpp"
 #include "psp/pipeline.hpp"
 #include "runner/black.hpp"
+#include "runner/breach.hpp"
 #include "runner/ganak.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/process.hpp"
@@ -61,7 +63,7 @@ namespace {
 // Bumped when a key changes meaning or leaves, so a reader can tell which
 // shape it is holding. Each version is described under "Run manifest schema
 // versions" in docs/dev/config-and-provenance.md.
-constexpr int k_schema_version = 98;
+constexpr int k_schema_version = 99;
 
 // The budget's reason, except that a search the run deadline ended reads as
 // stopped by it: under deadline_mode = "finish" the search stops before
@@ -278,7 +280,11 @@ nlohmann::json tool_calls_json() {
          {{"calls", SymbolicStats::n_runs},
           {"timeouts", SymbolicStats::n_timeouts},
           {"total_s", SymbolicStats::total_time_s},
-          {"cpu_s", SymbolicStats::total_cpu_s}}}};
+          {"cpu_s", SymbolicStats::total_cpu_s}}},
+        // The status tie-break's measure (fitness.status_tiebreak).
+        {"breach", row(BreachStats::n_execs, BreachStats::n_cache_hits,
+                       BreachStats::n_timeouts, BreachStats::total_time_s,
+                       BreachStats::total_cpu_s)}};
 }
 
 nlohmann::json trace_counter_json() {
@@ -474,6 +480,10 @@ nlohmann::json external_tools_json() {
             {"symgame",
              {{"path", symgame_path_source().m_path},
               {"from_env", symgame_path_source().m_from_env}}},
+            // Built as symgame is, so it has no version probe either.
+            {"breach",
+             {{"path", breach_path_source().m_path},
+              {"from_env", breach_path_source().m_from_env}}},
             {"ganak", row(ganak_path_source(), ganak_version())},
             {"black", row(black_path_source(), black_version())},
             {"black_server",
@@ -744,6 +754,17 @@ nlohmann::json manifest_json(const std::filesystem::path& dir,
           {"reordered", NoveltyTiebreakStats::n_reordered.load()},
           {"survivors_changed",
            NoveltyTiebreakStats::n_survivors_changed.load()}}},
+        // What fitness.status_tiebreak = "breach" did: the sorts it was asked
+        // for, the candidates tied on a status between 0 and 1 and the
+        // distinct queries they made, summed over those sorts, and the tied
+        // candidates it left unseparated. Zero whenever the key is "none".
+        {"status_tiebreak",
+         {{"sorts", BreachTiebreakStats::n_sorts.load()},
+          {"tied", BreachTiebreakStats::n_tied.load()},
+          {"queries", BreachTiebreakStats::n_queries.load()},
+          {"undecided", BreachTiebreakStats::n_undecided.load()},
+          {"realizable", BreachTiebreakStats::n_realizable.load()},
+          {"errors", BreachStats::n_errors}}},
         // What mutation.slot_coverage did: slot draws made with coverage
         // counts, and those whose unequal weights replaced the uniform draw.
         // Zero whenever the key is off.
