@@ -23,33 +23,35 @@ The campaign behind every number in §5 of the journal paper. It runs once, at o
 
 Runs that no engine change can invalidate go first, and then the cheap blocks before the expensive ones. The engine freezes as late as possible, and the slowest runs start last.
 
-| Step | Campaign and phases | Runs | Estimated time on two hosts | Engine |
+| Step | Campaign and phases | Runs | Estimated time on the busiest host | Engine |
 |---|---|---|---|---|
-| 1. AuRUS | `2026-12-journal-aurus` | 81 TLSF subjects × 10 seeds, 130 TLSF mutants × 5 | 43 h | open |
+| 1. AuRUS | `2026-12-journal-aurus` | 81 TLSF subjects × 10 seeds, 130 TLSF mutants × 5 | 30 h | open |
 | 2. Canary | `2026-12-journal-canary` | 3,354 at seeds 100 and 101 | 5 h for the subjects; samples not timed | open |
 | 3. Tag | `provenance/2026-12-journal` | | | frozen |
-| 4. Quick subjects | `2026-12-journal`, `subject-quick` | 202 subjects × 7 arms × 10 seeds | 6.6 h | bug fixes only |
+| 4. Quick subjects | `2026-12-journal`, `subject-quick` | 202 subjects × 7 arms × 10 seeds | 5.3 h | bug fixes only |
 | 5. Spectra | `spectra`, `spectra-seeded` | 480 and 410 | not timed | bug fixes only |
 | 6. Seeded mutants | `seeded` | 13,510 | not timed | bug fixes only |
-| 7. Slow subjects | `subject-slow` | 33 subjects × 7 arms × 10 seeds | 92 h | bug fixes only |
-| 8. Analysis | the analysis phases | | | scripts can change |
+| 7. Slow subjects | `subject-slow` | 33 subjects × 7 arms × 10 seeds | 74 h | bug fixes only |
+| 8. Analysis | the analysis phases | | 62–94 h on each host, then 27–36 h on av1 | scripts can change |
 
-The subject times come from the seed-0 registry probe of `base` and `full`, and assume that every arm costs the same. A *quick* subject has a mean probe time under 300 s a run; a subject with no probe time counts as slow. `journal_subjects` in `scripts/run_experiments.py` makes both lists from the registry, so they follow a role or a time that changes. The AuRUS time uses a mean of 2,113 s a run from an earlier comparison.
+The subject times come from the seed-0 registry probe of `base` and `full`, and assume that every arm costs the same. A *quick* subject has a mean probe time under 300 s a run; a subject with no probe time counts as slow. `journal_subjects` in `scripts/run_experiments.py` makes both lists from the registry, so they follow a role or a time that changes. The probe ran before the shape trace counter (#380, #385) and the black server (#389) joined this branch, so the split and both subject times can be off at the final engine; the canary times a sample at that engine. The AuRUS time uses a mean of 2,113 s a run from an earlier comparison. The analysis times scale each phase's time on the probe's 550 runs, and the pilot's for the fingerprints (at 24 workers) and the GR(1) screen.
+
+The hosts are av1, av2 and av3, with the same CPU (i9-13900F) and memory. Each takes whole seeds: av1 0, 1 and 5, av2 2, 3 and 6, and av3 4, 7, 8 and 9. av3 has 4 of the 10 seeds of a subject block but 1 of the 5 of a seeded block, so the hosts' totals even out, and each time in the table is the busiest host's. The cross phases run on av1, the first host by name.
 
 The canary times the Spectra and seeded corpora. If it shows that the seeded mutants take longer than the slow subjects, swap steps 6 and 7 in `campaign.toml` before the tag.
 
-Both hosts take the same split in step 1 and step 4:
+The three hosts take the same split in step 1 and step 4, so that each AuRUS seed runs on the host of the PEREDUR runs it is compared with. The canary has 2 seeds, so it runs on two hosts:
 
 ```sh
-python3 scripts/campaign.py enqueue 2026-12-journal-aurus --host av2 --host av3 \
-    --split av2=0,2,4,6,8,av3=1,3,5,7,9
-python3 scripts/campaign.py enqueue 2026-12-journal-canary --host av2 --host av3 \
-    --split av2=100,av3=101
-python3 scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3 \
-    --split av2=0,2,4,6,8,av3=1,3,5,7,9
+python3 scripts/campaign.py enqueue 2026-12-journal-aurus --host av1 --host av2 --host av3 \
+    --split av1=0,1,5,av2=2,3,6,av3=4,7,8,9
+python3 scripts/campaign.py enqueue 2026-12-journal-canary --host av1 --host av2 \
+    --split av1=100,av2=101
+python3 scripts/campaign.py enqueue 2026-12-journal --host av1 --host av2 --host av3 \
+    --split av1=0,1,5,av2=2,3,6,av3=4,7,8,9
 ```
 
-The AuRUS campaign writes to the output trees of this campaign's own AuRUS phases, which then run only what is missing, such as a subject added later. Each host resumes from its own rows, and nothing checks that the two splits agree. Under a different split, the moved seeds run twice.
+The AuRUS campaign writes to the output trees of this campaign's own AuRUS phases, which then run only what is missing, such as a subject added later. Each host resumes from its own rows, and nothing checks that the splits agree. Under a different split, the moved seeds run twice.
 
 A verify phase follows each block of runs. It fails when a run does not match its declared arm, when commits are mixed, or when more than 1% of the block's runs crashed or hit a tooling error. A failed phase stops the queue entry. Check each block's results while the next block runs, with no pause between them: a `dequeue` loses at most the 8 PEREDUR or 10 AuRUS runs in progress on each host.
 
@@ -80,7 +82,7 @@ Move the affected CSV rows and run trees aside before a rerun. The resume key ig
 
 ## Work to close before the final campaign
 
-Every number in §5 must come from a phase of this declaration, with every script in this repository. Hosts: av2 and av3 only, never av1. av2 is the analysis host, since it reaches av3 over ssh and av3 does not reach av2. Nothing here enqueues the final campaign; that is the author's step. Pushes go to `campaign/journal` only.
+Every number in §5 must come from a phase of this declaration, with every script in this repository. Hosts: av1, av2 and av3. av1 is the analysis host, the first by name, and reaches av2 and av3 over ssh. Nothing here enqueues the final campaign; that is the author's step. Pushes go to `campaign/journal` only.
 
 Done:
 
@@ -91,7 +93,7 @@ Done:
 In flight:
 
 - [x] Registry probe: half a on av2, half b on av3, split by SHA-256 parity of the name, so a name stays on its host when the list changes. The first round timed 313 paths; the family cap left 178 candidates (90 and 88), run at 3184e07c and finished on 2026-12-16. `registry_probe.py` over both trees timed 492 of 500 paths on both arms, 469 under 7,200 s; the 8 untimed runs are members above the family cap left from the first round, so no current candidate is short of a time. `build_registry.py` left no candidate and no waiting member, so no second round is needed: 326 subjects (TLSF 111, FRETISH 111, PSP 104), 570 reach and 386 seeded mutants.
-- [ ] Re-probe at the final engine: the probe ran before main's engine work joined `campaign/journal` (#396), so `experiments/2026-12-journal-reprobe-a/` and `-b/` time the 23 TLSF entries it found over the cap again (`registry-reprobe-a`/`-b`, the same parity split, 14 and 9 entries). `registry_probe.py` over both trees replaces their rows, and `build_registry.py` reruns; an entry that now finishes is a candidate like any other, and a family member it unblocks is probed in a further round.
+- [x] Re-probe dropped: the author keeps the subject counts of the registry probe. `experiments/2026-12-journal-reprobe-a/` and `-b/` stay declared and are not run.
 - [x] Pilot on av3 (runs, then AuRUS at `e1cfadf`; its `campaign.toml` pins `d06f654`, so av3 is re-staged before a rerun). Then `arm_configs.py verify` on its tree. Verify passed on its 70 runs: 10 per arm, one commit (6f4d207c). The full-chain rerun is item 17.
 
 To do, in order:
