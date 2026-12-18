@@ -32,11 +32,11 @@ Runs that no engine change can invalidate go first, and then the cheap blocks be
 | 5. Spectra | `spectra`, `spectra-seeded` | 480 and 410 | not timed | bug fixes only |
 | 6. Seeded mutants | `seeded` | 13,510 | not timed | bug fixes only |
 | 7. Slow subjects | `subject-slow` | 33 subjects × 7 arms × 10 seeds | 74 h | bug fixes only |
-| 8. Analysis | the analysis phases | | 62–94 h on each host, then 27–36 h on av1 | scripts can change |
+| 8. Analysis | the analysis phases | | 62–94 h on each host, then 10–13 h with the fingerprints split over the three hosts | scripts can change |
 
 The subject times come from the seed-0 registry probe of `base` and `full`, and assume that every arm costs the same. A *quick* subject has a mean probe time under 300 s a run; a subject with no probe time counts as slow. `journal_subjects` in `scripts/run_experiments.py` makes both lists from the registry, so they follow a role or a time that changes. The probe ran before the shape trace counter (#380, #385) and the black server (#389) joined this branch, so the split and both subject times can be off at the final engine; the canary times a sample at that engine. The AuRUS time uses a mean of 2,113 s a run from an earlier comparison. The analysis times scale each phase's time on the probe's 550 runs, and the pilot's for the fingerprints (at 24 workers) and the GR(1) screen.
 
-The hosts are av1, av2 and av3, with the same CPU (i9-13900F) and memory. Each takes whole seeds: av1 0, 1 and 5, av2 2, 3 and 6, and av3 4, 7, 8 and 9. av3 has 4 of the 10 seeds of a subject block but 1 of the 5 of a seeded block, so the hosts' totals even out, and each time in the table is the busiest host's. The cross phases run on av1, the first host by name.
+The hosts are av1, av2 and av3, with the same CPU (i9-13900F) and memory. Each takes whole seeds: av1 0, 1 and 5, av2 2, 3 and 6, and av3 4, 7, 8 and 9. av3 has 4 of the 10 seeds of a subject block but 1 of the 5 of a seeded block, so the hosts' totals even out, and each time in the table is the busiest host's. The cross phases run on av1, the first host by name; the fingerprints split their subjects over the three hosts, one in three each.
 
 The canary times the Spectra and seeded corpora. If it shows that the seeded mutants take longer than the slow subjects, swap steps 6 and 7 in `campaign.toml` before the tag.
 
