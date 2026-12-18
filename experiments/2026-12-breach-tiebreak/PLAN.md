@@ -32,7 +32,7 @@ The secondary measures are the share of runs that find a repair, the generation 
 
 ## Statistics
 
-`scripts/breach_report.py` pairs each breach run with the off run of the same mutant, seed, and search. Both ran on one host, since `enqueue` splits by seed. Differences are averaged over a mutant's seeds and searches, then over mutants. The *p*-value flips the sign of whole clusters, and the 95% confidence interval (CI) resamples whole clusters, so mutants that share a base never count as independent evidence. The primary measure has one test. The secondary measures are descriptive, and their *p*-values take a Holm correction before any is quoted.
+`scripts/breach_report.py` pairs each breach run with the off run of the same mutant, seed, and search. Both ran on one host, since `enqueue` splits by seed. Differences are averaged over a mutant's seeds and searches, then over mutants. The *p*-value flips the sign of whole clusters, and the 95% confidence interval (CI) resamples whole clusters, so mutants that share a base never count as independent evidence. On 600 simulated campaigns without an effect, at each of four designs, the test rejected in 3.2% to 4.8% and the CI excluded zero in 5.0% to 6.8%, so a decision to turn the tie-break on needs both. The primary measure has one test. The secondary measures are descriptive, and their *p*-values take a Holm correction before any is quoted.
 
 ## Decision
 
@@ -41,7 +41,7 @@ The smallest gain worth having is 5 points of recovery, or a tenth of the off ar
 | Result on the primary measure | Decision |
 |---|---|
 | The CI lies wholly below the smallest worthwhile gain | Leave the tie-break off. |
-| The CI lies wholly above zero, and reaches the worthwhile gain | Turn it on, unless a language's estimate is a loss of 5 points or more, or the median wall time rises by over 25%. Those cases go to the author. |
+| The CI lies wholly above zero and reaches the worthwhile gain, and *p* < 0.05 | Turn it on, unless a language's estimate is a loss of 5 points or more, or the median wall time rises by over 25%. Those cases go to the author. |
 | Anything else | Unresolved. The report states the CI and the number of mutants that would settle it. |
 
 ## Smoke test
