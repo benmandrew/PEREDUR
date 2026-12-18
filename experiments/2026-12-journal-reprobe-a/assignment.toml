@@ -1,0 +1,15 @@
+# Written by scripts/campaign.py enqueue and reassign; never edit.
+
+[[enqueue]]
+at = "2026-12-18T01:45:37"
+commit = "d462e1fe6b1a8662d265f8beedc6b044352ee082"
+hosts = ["av2"]
+entries = { av2 = "161-2026-12-journal-reprobe-a.toml" }
+phase_seeds = { av2 = ["0"] }
+
+[[enqueue]]
+at = "2026-12-18T10:33:28"
+commit = "2beaff2ef79ec54cf6a922da65d2a31c98349105"
+hosts = ["av3"]
+entries = { av3 = "152-2026-12-journal-reprobe-a.toml" }
+phase_seeds = { av3 = ["0"] }

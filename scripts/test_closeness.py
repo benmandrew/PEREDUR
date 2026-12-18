@@ -73,6 +73,28 @@ def test_sidecars(tmp):
           f"lifted synsim {closeness.lifted(sim.synsim, ps)}")
 
 
+def test_keep(tmp):
+    # aurus_screen.py writes absolute paths, the campaign passes run
+    # directories relative to the checkout: the two must still match.
+    run = tmp / "aurus-run" / "seed-00"
+    run.mkdir(parents=True)
+    for name in ("original", "spec0", "spec1"):
+        (run / f"{name}.slots.tsv").write_text(
+            "section\tslot\tremoved\tformula\nGUARANTEE\t0\t0\tG a\n")
+    keep = {str((run / "spec1.tlsf").resolve())}
+    here = os.getcwd()
+    os.chdir(tmp)
+    try:
+        got = [j[2] for j in closeness.jobs_for(Path("aurus-run/seed-00"),
+                                                keep)]
+        every = [j[2] for j in closeness.jobs_for(Path("aurus-run/seed-00"),
+                                                  None)]
+    finally:
+        os.chdir(here)
+    check(got == ["spec1"], f"--keep matches a relative run directory {got}")
+    check(every == ["spec0", "spec1"], f"no --keep scores every repair {every}")
+
+
 def test_tables(tmp):
     scores = tmp / "scores.csv"
     rows = []
@@ -293,6 +315,7 @@ def main():
         tmp = Path(tmp)
         test_synsim()
         test_sidecars(tmp)
+        test_keep(tmp)
         test_tables(tmp)
         test_semantic(tmp)
         test_mtcount(tmp)

@@ -1076,13 +1076,14 @@ TEST_IN("driver_maximal", test_maximal_reports_both_formats) {
     write_text(fretish / "repair_0.json", k_fretish);
     write_text(fretish / "repair_1.json", k_fretish_weaker);
     write_text(fretish / "run.json", "{\"schema_version\": 25}\n");
+    write_text(fretish / "harness.json", "{\"outcome\": \"exited\"}\n");
 
     const DriverRun fretish_run = run_driver("maximal", {fretish.string()});
     expect(fretish_run.m_exit_code == 0,
            "maximal: a FRETISH directory exits zero");
     expect(contains(fretish_run.m_output, "files      2") &&
                contains(fretish_run.m_output, "distinct   2"),
-           "maximal: the run manifest is not read as a repair");
+           "maximal: the run's records are not read as repairs");
     expect(!contains(fretish_run.m_output, "unparsed"),
            "maximal: nothing in a run output directory fails to parse");
     expect(contains(fretish_run.m_output, "maximal    1") &&
@@ -2145,10 +2146,12 @@ TEST_IN("driver_compare", test_compare_orders_fretish_repairs) {
     const std::filesystem::path ideals = dir.path() / "ideals";
     write_text(ideals / "assumed.json", k_fretish_assumed);
 
-    // A run's output directory, manifest included: run.json is not a repair.
+    // A run's output directory, records included: neither run.json nor
+    // harness.json is a repair.
     const std::filesystem::path same = dir.path() / "same";
     write_text(same / "repair_0.json", k_fretish_assumed);
     write_text(same / "run.json", "{\"schema_version\": 25}\n");
+    write_text(same / "harness.json", "{\"outcome\": \"exited\"}\n");
     const DriverRun equivalent = run_driver(
         "compare", {"--repairs", same.string(), "--ideals", ideals.string()});
     expect(equivalent.m_exit_code == 0,
@@ -2156,7 +2159,7 @@ TEST_IN("driver_compare", test_compare_orders_fretish_repairs) {
     expect(contains(equivalent.m_output, "equivalent to assumed.json"),
            "compare: a FRETISH repair identical to the ideal is equivalent");
     expect(contains(equivalent.m_output, "Summary: 1 equivalent"),
-           "compare: the run manifest is not compared as a repair");
+           "compare: the run's records are not compared as repairs");
 
     // The unrealizable original implies the ideal and not the reverse; the
     // ideal with a guarantee dropped is implied by it and not the reverse.

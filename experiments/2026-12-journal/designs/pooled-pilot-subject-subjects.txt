@@ -1,4 +1,4 @@
-simple-arbiter-aurus
+sc-underapproxdemo2
 liquid-mixer
 scf-underapproxdemo2
 reg-psp-underapproxdemo2

@@ -8,7 +8,7 @@ Each TREE is a collected results directory of one journal profile,
 experiments/results-journal-<tag>/ in PEREDUR, holding one directory per
 (arm, specification, seed) named as run_experiments.py names it
 (sweep_J_<arm>_<scheme>_wkoff_log_<spec>_seed<NN>). The corpus of a run is
-the tree's <tag> (subject, seeded, reach, spectra, spectra-seeded, pilot).
+the tree's <tag> (subject, seeded, spectra, spectra-seeded, pilot).
 The harness CSV of the tree, results-journal-<tag>.csv beside it, is read
 when present; --results-csv names it elsewhere, under the same file name, since
 the name gives the corpus its rows belong to.

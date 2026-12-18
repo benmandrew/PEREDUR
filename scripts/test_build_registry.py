@@ -69,7 +69,7 @@ def tree(root):
             write(root / (p if p.startswith("examples/")
                           else "examples/syntcomp26/" + p), "spec\n")
     # The AuRUS copy of lilydemo02, a FRET case study, a project spec, and a
-    # directory no table names.
+    # directory no table names. The AuRUS corpus is not a source.
     write(ex / "lily02" / "spec.tlsf", "spec\n")
     write(ex / "fsm-lmcps" / "spec.json", "{}\n")
     write(ex / "fsm" / "spec.json", "{}\n")
@@ -128,8 +128,8 @@ def test_syntcomp_roles():
     rows = built()
     un_a = get(rows, "tlsf", "examples/syntcomp-unreal/un-a/spec.tlsf")
     assert (un_a["role"], un_a["cluster"]) == ("candidate", "fam")
-    assert get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")[
-        "role"] == "reach"
+    un_b = get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")
+    assert (un_b["role"], un_b["reason"]) == ("excluded", B.FEW_SLOTS)
     base = get(rows, "tlsf", "examples/syntcomp26/lowered/base-a.tlsf")
     assert base["role"] == "seeded-base" and base["translate"] == "yes"
     for path, reason in (("base-b", "fewer than 2"), ("slow", "more than 10"),
@@ -148,13 +148,14 @@ def test_tsl_cluster_is_the_device():
         "tsl_paper/twocounters"
 
 
-def test_aurus_copy_wins_and_shares_the_id():
+def test_aurus_corpus_is_not_a_source():
     rows = built()
     aurus = get(rows, "tlsf", "examples/lily02/spec.tlsf")
-    copy = get(rows, "tlsf", "examples/syntcomp-unreal/lilydemo02/spec.tlsf")
-    assert aurus["id"] == copy["id"] == "lilydemo02"
-    assert aurus["role"] == "subject" and aurus["cluster"] == "lily"
-    assert copy["role"] == "excluded" and "lily02" in copy["reason"]
+    sc = get(rows, "tlsf", "examples/syntcomp-unreal/lilydemo02/spec.tlsf")
+    assert aurus["id"] == "lily02" and aurus["role"] == "excluded"
+    assert aurus["reason"] == f"{B.UNLISTED} (AuRUS corpus)"
+    assert (sc["id"], sc["role"], sc["cluster"]) == ("lilydemo02",
+                                                     "candidate", "lily")
 
 
 def test_example_tables():
@@ -170,8 +171,7 @@ def test_example_tables():
                                               "candidate")
     assert held["source_file"].startswith("SYNTECH15/unrealizable/")
     aurus = get(rows, "tlsf", "examples/humanoid-458/spec.tlsf")
-    assert (aurus["source"], aurus["role"]) == ("aurus", "subject")
-    assert aurus["source_file"].startswith("SYNTECH15/unrealizable/")
+    assert (aurus["source"], aurus["role"]) == ("other", "excluded")
 
 
 def test_translations():
@@ -365,8 +365,9 @@ def test_probe_settles_candidates():
     rows = built(probe)
     assert get(rows, "tlsf", "examples/syntcomp-unreal/un-a/spec.tlsf")[
         "role"] == "subject"
-    assert get(rows, "fretish", "examples/syntcomp-unreal-fret/un-a/"
-               "spec.json")["role"] == "reach"
+    over = get(rows, "fretish", "examples/syntcomp-unreal-fret/un-a/"
+               "spec.json")
+    assert (over["role"], over["reason"]) == ("excluded", B.OVER_CAP)
     r = get(rows, "fretish", "examples/fsm-lmcps/spec.json")
     assert r["role"] == "excluded" and "contradicts" in r["reason"]
 
@@ -391,31 +392,29 @@ def test_no_outputs_is_excluded():
         r = get(rows, lang, path)
         assert (r["role"], r["reason"]) == ("excluded", B.NO_OUTPUTS), r
     assert get(rows, "tlsf", "examples/syntcomp-unreal/un-b/spec.tlsf")[
-        "role"] == "reach"
+        "reason"] == B.FEW_SLOTS
     assert get(rows, "tlsf", "examples/syntcomp26/lowered/base-a.tlsf")[
         "role"] == "seeded-base"
     assert B.has_outputs(Path("/nonexistent.tlsf")) is None
 
 
 def test_family_cap():
-    """Two subjects per family and language, smallest first, an AuRUS
-    subject counted first; instances after the cap, or after one over the
-    cap, are reach unprobed; an unprobed candidate holds the larger ones."""
-    def fam(rid, aurus=False, base="", full="", role="candidate"):
+    """Two subjects per family and language, smallest first; instances
+    after the cap, or after one over the cap, are excluded unprobed; an unprobed candidate holds the larger ones."""
+    def fam(rid, base="", full="", role="candidate"):
         return {"id": rid, "language": "tlsf", "role": role, "reason": "",
-                "_aurus": aurus, "base_seconds": base, "full_seconds": full}
+                "base_seconds": base, "full_seconds": full}
     f = "arb-unreal1-pb-2-{}-pe".format
     rows = [fam(f(10), base="9", full="9", role="subject"),
             fam(f(2), base="1", full="1", role="subject"),
             fam(f(3), base="1", full="2", role="subject"),
-            fam(f(4)), fam(f(12), aurus=True, role="subject"),
+            fam(f(4)), fam(f(12), role="subject"),
             fam("other-1")]
     B.cap_families(rows)
     roles = {r["id"]: (r["role"], r["reason"]) for r in rows}
-    # The AuRUS subject fills one place, 2-2 the other; the rest is reach.
-    assert roles[f(12)] == ("subject", "")
-    assert roles[f(2)] == ("subject", "")
-    assert roles[f(3)][0] == roles[f(4)][0] == roles[f(10)][0] == "reach"
+    # 2-2 and 2-3 fill the family; the rest is excluded.
+    assert roles[f(2)] == roles[f(3)] == ("subject", "")
+    assert all(roles[f(n)][0] == "excluded" for n in (4, 10, 12))
     assert "has its 2 subjects" in roles[f(4)][1]
     assert roles["other-1"] == ("candidate", "")
     # An unprobed instance holds the larger ones; one over the cap ends it.
@@ -428,13 +427,42 @@ def test_family_cap():
     rows = [fam(g(2)), fam(g(3)), fam(g(4))]
     B.cap_families(rows)
     assert [r["reason"] for r in rows] == ["", "", B.WAITS]
-    rows = [fam(g(2), base="1", full="7300", role="reach"), fam(g(3)),
+    rows = [fam(g(2), base="1", full="7300", role="excluded"), fam(g(3)),
             fam(g(4), base="1", full="1", role="subject")]
+    rows[0]["reason"] = B.OVER_CAP
     B.cap_families(rows)
-    assert [r["role"] for r in rows] == ["reach", "reach", "reach"]
+    assert [r["role"] for r in rows] == ["excluded"] * 3
     assert rows[1]["reason"] == f"over the cap, as {g(2)} is"
     assert B.family_of(f(12)) == ("arb-unreal1", (2, 12))
     assert B.family_of("ltl2dba-r-3") is None
+
+
+def test_cluster_cap():
+    """At most 5 subjects per cluster and language; ids that are subjects in
+    more languages come first, then SHA-256 order; Spectra is not capped."""
+    import hashlib
+
+    def sub(rid, language, cluster="c"):
+        return {"id": rid, "language": language, "cluster": cluster,
+                "role": "subject", "reason": ""}
+    ids = [f"s{i}" for i in range(8)]
+    rows = [sub(i, "fretish") for i in ids]
+    # s6 and s7 are TLSF subjects too, so they stay whatever their hash.
+    rows += [sub("s6", "tlsf"), sub("s7", "tlsf")]
+    rows += [sub(f"g{i}", "spectra") for i in range(7)]
+    rows += [sub("lone", "fretish", cluster="d")]
+    B.cap_clusters(rows)
+    kept = [r["id"] for r in rows
+            if r["language"] == "fretish" and r["cluster"] == "c"
+            and r["role"] == "subject"]
+    by_hash = sorted(ids[:6],
+                     key=lambda i: hashlib.sha256(i.encode()).hexdigest())
+    assert sorted(kept) == sorted(["s6", "s7"] + by_hash[:3])
+    dropped = [r for r in rows if r["role"] == "excluded"]
+    assert len(dropped) == 3
+    assert all(r["reason"] == "c has its 5 subjects" for r in dropped)
+    assert all(r["role"] == "subject" for r in rows
+               if r["language"] in ("spectra", "tlsf") or r["id"] == "lone")
 
 
 def test_write_and_check():
@@ -470,12 +498,12 @@ def test_run_experiments_selection():
     import run_experiments as R
     saved = R.REGISTRY_ROLES
     try:
-        R.REGISTRY_ROLES = [("a", "tlsf", "subject"), ("b", "tlsf", "reach"),
+        R.REGISTRY_ROLES = [("a", "tlsf", "subject"),
                             ("c", "tlsf", "candidate"),
                             ("d", "psp", "subject"),
                             ("e", "tlsf", "seeded-base")]
         assert R.registry_selection(["tlsf/subject"]) == ["a"]
-        assert R.registry_selection(["tlsf/reach"]) == ["a", "b", "c"]
+        assert R.registry_selection(["tlsf/candidate"]) == ["c"]
         assert R.registry_selection(["tlsf/subject", "psp/subject"]) == \
             ["a", "d"]
         try:

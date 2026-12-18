@@ -15,25 +15,27 @@ seeds = "0-9"
 # screen needs, are outside the default target.
 build = "cmake --build build-release --target all fpdraw gr1-vacuity"
 
-# Every arm on every specification subject (RQ1-RQ3).
+# The run phases, cheapest first, so that the slowest runs start last (PLAN.md,
+# "Run order"). Each block ends with a verify phase, which holds the block's
+# runs to arms.toml and fails when more than 1% of them crashed or stopped on a
+# tooling error; a failed phase stops this entry, so no later block starts on a
+# bad one.
+
+# Every arm on the subjects the registry probe timed under 300 s a run
+# (RQ1-RQ3).
 [[phases]]
-name = "subject"
-profile = "journal-subject"
+name = "subject-quick"
+profile = "journal-subject-quick"
 jobs = 8
 
-# Every arm on every seeded mutant, 5 seeds.
 [[phases]]
-name = "seeded"
-profile = "journal-seeded"
-seeds = "0-4"
-jobs = 8
-
-# `full` on the reach entries (RQ4), 3 seeds.
-[[phases]]
-name = "reach"
-profile = "journal-reach"
-seeds = "0-2"
-jobs = 8
+kind = "analysis"
+name = "verify-subject-quick"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-subject"]
+after = ["subject-quick"]
 
 # `base` and `full` on the SYNTECH files (RQ1 against the GR(1) tools).
 [[phases]]
@@ -47,6 +49,50 @@ name = "spectra-seeded"
 profile = "journal-spectra-seeded"
 seeds = "0-4"
 jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-spectra"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-spectra", "experiments/results-journal-spectra-seeded"]
+after = ["spectra", "spectra-seeded"]
+
+# Every arm on every seeded mutant, 5 seeds.
+[[phases]]
+name = "seeded"
+profile = "journal-seeded"
+seeds = "0-4"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-seeded"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-seeded"]
+after = ["seeded"]
+
+# Every arm on the other subjects, into the quick subjects' tree and CSV.
+[[phases]]
+name = "subject-slow"
+profile = "journal-subject-slow"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-subject-slow"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-subject"]
+after = ["subject-slow"]
+
+# AuRUS runs ahead of this campaign, in 2026-12-journal-aurus, which writes to
+# the same two output trees. These phases resume by (subject, seed), so here
+# they run only what that campaign did not, such as a subject added since.
 
 # AuRUS on the TLSF subjects, 10 repeats. -onlyInputsA on every subject, as
 # section 4.1 of the AuRUS paper describes the method; the authors' drivers
@@ -75,21 +121,11 @@ seeds = "0-4"
 only_inputs_a = true
 aurus_commit = "d06f654"
 
-# AuRUS on the TLSF reach entries, at the 3 seeds `full` runs.
-[[phases]]
-kind = "aurus"
-name = "aurus-reach"
-subjects = "experiments/2026-12-journal/lists/aurus-reach.txt"
-out = "experiments/journal-aurus-reach"
-seeds = "0-2"
-only_inputs_a = true
-aurus_commit = "d06f654"
-
 # The analysis, from the runs to the paper's tables (docs/dev/campaigns.md,
-# "Analysis phases"). The cross phases run on the first host by name (av2 of
-# av2 and av3). The host phases run on each host over its own seeds and write under experiments/journal-analysis/
+# "Analysis phases"). The cross phases run on the first host by name (av1 of
+# av1, av2 and av3). The host phases run on each host over its own seeds and write under experiments/journal-analysis/
 # and experiments/journal-climb-free/. The first cross phase waits for them on
-# the other host, then copies them, with that host's trees, into
+# the other hosts, then copies them, with those hosts' trees, into
 # experiments/journal-gathered/<host>/.
 
 # Each AuRUS run's maximal set under PEREDUR's filter, the members of the arm
@@ -123,9 +159,8 @@ args = ["--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/sp
         "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-analysis/screen",
         "--jobs", "8",
         "experiments/journal-aurus-subject/aurus_results.csv",
-        "experiments/journal-aurus-seeded/aurus_results.csv",
-        "experiments/journal-aurus-reach/aurus_results.csv"]
-after = ["aurus-subject", "aurus-seeded", "aurus-reach"]
+        "experiments/journal-aurus-seeded/aurus_results.csv"]
+after = ["aurus-subject", "aurus-seeded"]
 
 # AuRUS's runs reduced, on the host that ran them: the launch clock reads
 # run.log's birth time, which a copy loses.
@@ -151,16 +186,6 @@ args = ["aurus-runs", "--corpus", "seeded", "--out", "experiments/journal-analys
         "experiments/journal-aurus-seeded/aurus_results.csv"]
 after = ["aurus-screen"]
 
-[[phases]]
-kind = "analysis"
-name = "aurus-runs-reach"
-scope = "host"
-script = "scripts/journal_rq1.py"
-args = ["aurus-runs", "--corpus", "reach", "--out", "experiments/journal-analysis/aurus-runs-reach",
-        "--screen", "experiments/journal-analysis/screen/screen.tsv",
-        "experiments/journal-aurus-reach/aurus_results.csv"]
-after = ["aurus-screen"]
-
 # The climb-free rebuild of every run made with the output climb on: the
 # -preclimb arms of the pooled designs and the climb-free closeness.
 [[phases]]
@@ -171,10 +196,9 @@ script = "scripts/climb_free.py"
 args = ["--out-root", "experiments/journal-climb-free",
         "experiments/results-journal-subject",
         "experiments/results-journal-seeded",
-        "experiments/results-journal-reach",
         "experiments/results-journal-spectra",
         "experiments/results-journal-spectra-seeded"]
-after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+after = ["subject-quick", "subject-slow", "seeded", "spectra", "spectra-seeded"]
 
 # Closeness of each returned repair to its original: PEREDUR's runs, their
 # climb-free rebuilds, and AuRUS's well-separated solutions. mtcount, in the
@@ -190,10 +214,9 @@ args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
         "--jobs", "8", "experiments/journal-analysis/closeness/runs.csv",
         "@experiments/results-journal-subject/sweep_*",
         "@experiments/results-journal-seeded/sweep_*",
-        "@experiments/results-journal-reach/sweep_*",
         "@experiments/results-journal-spectra/sweep_*",
         "@experiments/results-journal-spectra-seeded/sweep_*"]
-after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+after = ["subject-quick", "subject-slow", "seeded", "spectra", "spectra-seeded"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
 [[phases]]
@@ -205,7 +228,6 @@ args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
         "--jobs", "8", "experiments/journal-analysis/closeness/climb-free.csv",
         "@experiments/journal-climb-free/results-journal-subject/sweep_*",
         "@experiments/journal-climb-free/results-journal-seeded/sweep_*",
-        "@experiments/journal-climb-free/results-journal-reach/sweep_*",
         "@experiments/journal-climb-free/results-journal-spectra/sweep_*",
         "@experiments/journal-climb-free/results-journal-spectra-seeded/sweep_*"]
 after = ["climb-free"]
@@ -220,8 +242,7 @@ args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
         "--keep", "experiments/journal-analysis/screen/wellsep.txt",
         "--jobs", "8", "experiments/journal-analysis/closeness/aurus.csv",
         "@experiments/journal-aurus-subject/*/seed-*",
-        "@experiments/journal-aurus-seeded/*/seed-*",
-        "@experiments/journal-aurus-reach/*/seed-*"]
+        "@experiments/journal-aurus-seeded/*/seed-*"]
 after = ["aurus-screen"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -245,7 +266,7 @@ scope = "host"
 script = "scripts/score_curves.py"
 args = ["--maximality", "--jobs", "8", "--out-dir", "experiments/journal-analysis/maximal-curves",
         "@experiments/results-journal-subject/sweep_J_full_*"]
-after = ["subject"]
+after = ["subject-quick", "subject-slow"]
 
 [[phases]]
 kind = "analysis"
@@ -273,12 +294,10 @@ after = ["maximal-curves-climb-free"]
 gather = [
     "experiments/results-journal-subject",
     "experiments/results-journal-seeded",
-    "experiments/results-journal-reach",
     "experiments/results-journal-spectra",
     "experiments/results-journal-spectra-seeded",
     "experiments/results-journal-subject.csv",
     "experiments/results-journal-seeded.csv",
-    "experiments/results-journal-reach.csv",
     "experiments/results-journal-spectra.csv",
     "experiments/results-journal-spectra-seeded.csv",
     "experiments/journal-aurus-subject",
@@ -288,14 +307,23 @@ gather = [
 ]
 collected = "experiments/journal-gathered"
 
+# Each fingerprint phase splits its subjects over the hosts: the first host
+# copies the pooled members to the others, every host fingerprints its share
+# of the subject list into collected/<host>/fp, and the first host copies
+# each other host's collected/<host>/fp back for the reduce phase. A host
+# draws at 24 workers, its physical cores. The only timeout is black's 30 s
+# a word, and no pilot word came near it (all 327,680 SAT), so the extra load
+# cannot push a word past it.
 [[phases]]
 kind = "analysis"
 name = "fingerprint-subject"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
         "experiments/journal-pooled/subject/collected/{host}/fp"]
 after = ["pool-subject"]
+push = ["experiments/journal-pooled/subject/members"]
+returns = ["experiments/journal-pooled/subject/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -317,11 +345,13 @@ after = ["reduce-subject"]
 [[phases]]
 kind = "analysis"
 name = "fingerprint-seeded"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
         "experiments/journal-pooled/seeded/collected/{host}/fp"]
 after = ["pool-seeded"]
+push = ["experiments/journal-pooled/seeded/members"]
+returns = ["experiments/journal-pooled/seeded/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -343,11 +373,13 @@ after = ["reduce-seeded"]
 [[phases]]
 kind = "analysis"
 name = "fingerprint-spectra"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
         "experiments/journal-pooled/spectra/collected/{host}/fp"]
 after = ["pool-spectra"]
+push = ["experiments/journal-pooled/spectra/members"]
+returns = ["experiments/journal-pooled/spectra/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -369,11 +401,13 @@ after = ["reduce-spectra"]
 [[phases]]
 kind = "analysis"
 name = "fingerprint-spectra-seeded"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
         "experiments/journal-pooled/spectra-seeded/collected/{host}/fp"]
 after = ["pool-spectra-seeded"]
+push = ["experiments/journal-pooled/spectra-seeded/members"]
+returns = ["experiments/journal-pooled/spectra-seeded/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -401,7 +435,7 @@ args = ["--tools", "experiments/2026-12-journal/gr1/tools", "--specs", "examples
 after = []
 
 # One row per run and the per-subject measures (journal_reduce.py), the
-# pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
+# pre-registered contrasts (journal_tables.py), the RQ1 tables
 # (journal_rq1.py) and the closeness numbers (closeness_tables.py).
 [[phases]]
 kind = "analysis"
@@ -438,8 +472,6 @@ args = ["--out", "experiments/journal-tables",
         "experiments/journal-gathered/*/experiments/results-journal-subject",
         "experiments/results-journal-seeded",
         "experiments/journal-gathered/*/experiments/results-journal-seeded",
-        "experiments/results-journal-reach",
-        "experiments/journal-gathered/*/experiments/results-journal-reach",
         "experiments/results-journal-spectra",
         "experiments/journal-gathered/*/experiments/results-journal-spectra",
         "experiments/results-journal-spectra-seeded",
@@ -466,8 +498,6 @@ args = ["tables", "--runs", "experiments/journal-tables/runs.csv", "--out", "exp
         "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-subject",
         "experiments/journal-analysis/aurus-runs-seeded",
         "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-seeded",
-        "experiments/journal-analysis/aurus-runs-reach",
-        "experiments/journal-gathered/*/experiments/journal-analysis/aurus-runs-reach",
         "--recovery",
         "experiments/journal-analysis/recovery-curves.csv",
         "experiments/journal-gathered/*/experiments/journal-analysis/recovery-curves.csv",
@@ -575,20 +605,21 @@ after = ["gr1-screen"]
 
 # The measures of the paper's section 5 ("Measures" in its EVALUATION.md), one
 # table each: the languages and corpora it covers, and the phase, script and
-# output that produce it. Corpora are named as the run phases above. A measure
-# with no `phase` has no producer yet, and `arm_configs.py check --final`
-# refuses the campaign until every measure names one.
+# output that produce it. Corpora are named as the results trees are,
+# results-journal-<corpus>. A measure with no `phase` has no producer yet, and
+# `arm_configs.py check --final` refuses the campaign until every measure names
+# one.
 
 [measures.found-repair-rate]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"
 
 [measures.output-size]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"
@@ -627,7 +658,7 @@ output = "experiments/journal-tables/diversity.csv"
 
 [measures.closeness]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "closeness-tables"
 script = "closeness_tables.py"
 output = "experiments/journal-tables/numbers-closeness.tex"
@@ -650,7 +681,7 @@ output = "experiments/journal-tables/runs.csv"
 # Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
 [measures.cost]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-tables/runs.csv"
