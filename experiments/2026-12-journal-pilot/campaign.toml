@@ -166,7 +166,8 @@ kind = "analysis"
 name = "closeness"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-pilot/analysis/closeness/runs.csv",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--jobs", "8", "experiments/journal-pilot/analysis/closeness/runs.csv",
         "@experiments/results-journal-pilot-subject/sweep_*",
         "@experiments/results-journal-pilot-seeded/sweep_*",
         "@experiments/results-journal-pilot-spectra/sweep_*",
@@ -179,7 +180,8 @@ kind = "analysis"
 name = "closeness-climb-free"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-pilot/analysis/closeness/climb-free.csv",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--jobs", "8", "experiments/journal-pilot/analysis/closeness/climb-free.csv",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-subject/sweep_*",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-seeded/sweep_*",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-spectra/sweep_*",
@@ -192,7 +194,8 @@ kind = "analysis"
 name = "closeness-aurus"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--keep", "experiments/journal-pilot/analysis/screen/wellsep.txt",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--keep", "experiments/journal-pilot/analysis/screen/wellsep.txt",
         "--jobs", "8", "experiments/journal-pilot/analysis/closeness/aurus.csv",
         "@experiments/journal-pilot/aurus-subject/*/seed-*",
         "@experiments/journal-pilot/aurus-seeded/*/seed-*"]
