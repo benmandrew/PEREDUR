@@ -21,6 +21,17 @@ struct ConfigKey;
 /// reader walking it for repairs has to know which entry is not one.
 inline constexpr const char* k_run_manifest_name = "run.json";
 
+/// The record scripts/run_experiments.py writes beside the manifest, saying
+/// how the harness saw the run end. Like the manifest, it is JSON and not a
+/// repair.
+inline constexpr const char* k_harness_record_name = "harness.json";
+
+/// Whether `name` is one of a run directory's own records rather than a
+/// repair: every reader walking that directory for FRETISH repairs skips these.
+inline bool is_run_record(const std::string& name) {
+    return name == k_run_manifest_name || name == k_harness_record_name;
+}
+
 /// The effective config as `run.json` records it, one field per
 /// `k_config_keys` entry, nested as the TOML sections are.
 nlohmann::json config_json(const Config& cfg);
