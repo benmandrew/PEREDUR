@@ -307,17 +307,23 @@ gather = [
 ]
 collected = "experiments/journal-gathered"
 
-# Fingerprints draw at 24 workers, the host's physical cores. Their only
-# timeout is black's 30 s a word, and no pilot word came near it (all
-# 327,680 SAT), so the extra load cannot push a word past it.
+# Each fingerprint phase splits its subjects over the hosts: the first host
+# copies the pooled members to the others, every host fingerprints its share
+# of the subject list into collected/<host>/fp, and the first host copies
+# each other host's collected/<host>/fp back for the reduce phase. A host
+# draws at 24 workers, its physical cores. The only timeout is black's 30 s
+# a word, and no pilot word came near it (all 327,680 SAT), so the extra load
+# cannot push a word past it.
 [[phases]]
 kind = "analysis"
 name = "fingerprint-subject"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
         "experiments/journal-pooled/subject/collected/{host}/fp"]
 after = ["pool-subject"]
+push = ["experiments/journal-pooled/subject/members"]
+returns = ["experiments/journal-pooled/subject/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -339,11 +345,13 @@ after = ["reduce-subject"]
 [[phases]]
 kind = "analysis"
 name = "fingerprint-seeded"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
         "experiments/journal-pooled/seeded/collected/{host}/fp"]
 after = ["pool-seeded"]
+push = ["experiments/journal-pooled/seeded/members"]
+returns = ["experiments/journal-pooled/seeded/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -365,11 +373,13 @@ after = ["reduce-seeded"]
 [[phases]]
 kind = "analysis"
 name = "fingerprint-spectra"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
         "experiments/journal-pooled/spectra/collected/{host}/fp"]
 after = ["pool-spectra"]
+push = ["experiments/journal-pooled/spectra/members"]
+returns = ["experiments/journal-pooled/spectra/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
@@ -391,11 +401,13 @@ after = ["reduce-spectra"]
 [[phases]]
 kind = "analysis"
 name = "fingerprint-spectra-seeded"
-scope = "cross"
+scope = "spread"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
+args = ["--workers", "24", "--share", "{share}", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
         "experiments/journal-pooled/spectra-seeded/collected/{host}/fp"]
 after = ["pool-spectra-seeded"]
+push = ["experiments/journal-pooled/spectra-seeded/members"]
+returns = ["experiments/journal-pooled/spectra-seeded/collected/{host}/fp"]
 
 [[phases]]
 kind = "analysis"
