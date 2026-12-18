@@ -4,7 +4,7 @@ words.
 
     python3 scripts/fingerprint_members.py SUBJECTS.txt MEMBERS_DIR WORK_DIR OUT_DIR \\
         [--words 32768] [--seed 3] [--workers 8] [--black-timeout 30] \\
-        [--manifest experiments/compare-manifests/NAME.json]
+        [--manifest experiments/compare-manifests/NAME.json] [--share K/N]
 
 What a `kind = "fingerprint"` phase in campaign.toml runs. SUBJECTS.txt names
 one subject a line. For each, MEMBERS_DIR/<subject>.jsonl.gz holds its pooled
@@ -39,6 +39,11 @@ Each step's output is written whole and renamed into place, and a subject is
 done once its fp.tsv exists, so a killed pass resumes at the first missing
 step. A finished subject appends one row to OUT_DIR/done-<SUBJECTS stem>.csv.
 The exit status is 0 only once every subject is done.
+
+With --share K/N (0 <= K < N), the pass keeps only the subjects at positions
+i with i % N == K of SUBJECTS.txt, counted in file order over the subject
+lines (blank and `#` lines do not count). N hosts that run shares 0/N to
+(N-1)/N of one list cover every subject once, each into its own OUT_DIR.
 
 Stdlib only, on python 3.10: this runs on the lab hosts from a cron tick.
 """
@@ -252,13 +257,32 @@ def parse_args(argv=None) -> argparse.Namespace:
         "FPDRAW", str(BUILD / "fpdraw")))
     parser.add_argument("--draw-script", default=str(DRAW_SCRIPT))
     parser.add_argument("--manifest", default=None)
+    parser.add_argument("--share", type=parse_share, default=(0, 1),
+                        metavar="K/N",
+                        help="keep only the subjects at positions i with "
+                             "i %% N == K (0-based); default: all")
     return parser.parse_args(argv)
+
+
+def parse_share(text: str) -> tuple:
+    """``"K/N"`` to (K, N), with 0 <= K < N."""
+    k, sep, n = text.partition("/")
+    try:
+        share = (int(k), int(n))
+    except ValueError:
+        share = None
+    if not sep or share is None or not 0 <= share[0] < share[1]:
+        raise argparse.ArgumentTypeError(
+            f"{text!r} is not K/N with 0 <= K < N")
+    return share
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
     with open(args.subjects) as handle:
         subjects = [ln.strip() for ln in handle if ln.strip() and not ln.startswith("#")]
+    k, n = args.share
+    subjects = subjects[k::n]
     env = dict(os.environ, BLACK_TIMEOUT=str(args.black_timeout))
     # The checkout's black: the build's wrapper, which sets the library path
     # a source-built black needs, as draw_black.py's own default does.
@@ -285,6 +309,7 @@ def main(argv=None) -> int:
             "finished": None,
             "subjects": args.subjects,
             "subject_list": subjects,
+            "share": f"{k}/{n}",
             "members": args.members,
             "work": args.work,
             "out_dir": args.out,

@@ -1543,7 +1543,11 @@ CAMPAIGN_KEYS = {"name", "branch", "profile", "phases", "build",
 # arguments, once its declared dependencies (`after`) have finished. Scope
 # `host` runs it on every host over that host's own trees; scope `cross` runs
 # it once, on the first of the campaign's hosts by name, after copying each
-# other host's `gather` trees into `<collected>/<host>/`. Unseeded.
+# other host's `gather` trees into `<collected>/<host>/`. Scope `spread` runs
+# it on every host over a share of the work (`{share}` in its arguments): the
+# first host copies its `push` paths to the others, which wait for them, and
+# copies each other host's `returns` paths back once that host is done.
+# Unseeded.
 PHASE_KINDS = ("run", "fingerprint", "pool", "reduce", "aurus", "analysis")
 UNSEEDED_KINDS = ("fingerprint", "pool", "reduce", "analysis")
 RUN_PHASE_KEYS = {"name", "kind", "profile", "jobs", "sweeps", "specs", "hosts",
@@ -1572,11 +1576,15 @@ REDUCE_FLAG_KEYS = ("pooled_balls", "pooled_only", "no_balls", "strength")
 REDUCE_PHASE_KEYS = {"name", "kind", "host", "sources", "confine", "jobs",
                      "ball_k", "pooled_draws",
                      *REDUCE_PATH_KEYS, *REDUCE_FLAG_KEYS}
-ANALYSIS_SCOPES = ("host", "cross")
+ANALYSIS_SCOPES = ("host", "cross", "spread")
+# Where the cross host marks, on each other host, that a spread phase's
+# `push` paths have arrived: one empty file per campaign, phase and commit.
+SPREAD_MARK_DIR = f"{QUEUE_DIR}/spread"
 # What a script's argparse parser must set to take an `@` argument's list.
 FROMFILE = 'fromfile_prefix_chars="@"'
 ANALYSIS_PHASE_KEYS = {"name", "kind", "scope", "script", "args", "after",
-                       "gather", "collected", "path", "confine"}
+                       "gather", "collected", "path", "confine", "push",
+                       "returns"}
 KIND_PHASE_KEYS = {"run": RUN_PHASE_KEYS,
                    "analysis": ANALYSIS_PHASE_KEYS,
                    "fingerprint": FINGERPRINT_PHASE_KEYS,
@@ -2212,8 +2220,9 @@ def string_array(phase: dict, key: str, where: str) -> list:
 def normalise_analysis_phase(phase: dict, where: str, campaign: str,
                              earlier: list, root: Path) -> dict:
     """An analysis phase's record: its scope, the script and its arguments,
-    the earlier phases it waits for, and for a cross phase the trees it
-    gathers from the other hosts.
+    the earlier phases it waits for, for a cross phase the trees it
+    gathers from the other hosts, and for a spread phase the paths it pushes
+    to the other hosts and the paths it returns from them.
 
     The script is a file of this checkout under scripts/, so `close` can
     vendor it and an auditor can read what produced each output.
@@ -2227,8 +2236,9 @@ def normalise_analysis_phase(phase: dict, where: str, campaign: str,
     if scope not in ANALYSIS_SCOPES:
         raise CampaignError(
             f"{where}: an analysis phase needs scope = \"host\" (each host "
-            f"over its own trees) or \"cross\" (once, on the first host by name, "
-            f"over every host's gathered trees)")
+            f"over its own trees), \"cross\" (once, on the first host by name, "
+            f"over every host's gathered trees) or \"spread\" (every host "
+            f"over its share of the work)")
     script = checkout_relative(phase.get("script"), where, "script")
     if (Path(script).parts[0] != "scripts" or not script.endswith(".py")
             or "{" in script):
@@ -2239,10 +2249,14 @@ def normalise_analysis_phase(phase: dict, where: str, campaign: str,
     args = string_array(phase, "args", where)
     for arg in args:
         try:
-            expand_host(arg, "x")
+            expand_arg(arg, "x", "0/1" if scope == "spread" else None)
         except (KeyError, IndexError, ValueError):
-            raise CampaignError(f"{where}: argument {arg!r} may use only "
-                                f"{{host}} as a placeholder") from None
+            raise CampaignError(
+                f"{where}: argument {arg!r} may use only {{host}}"
+                + (" and {share}" if scope == "spread" else "")
+                + " as a placeholder"
+                + ("" if scope == "spread" else
+                   " ({share} is a spread phase's)")) from None
     if (any(a.startswith("@") for a in args)
             and FROMFILE not in (root / script).read_text()):
         raise CampaignError(f"{where}: an `@` argument is passed as a list "
@@ -2265,9 +2279,11 @@ def normalise_analysis_phase(phase: dict, where: str, campaign: str,
     gather = [checkout_relative(g, where, "gather")
               for g in string_array(phase, "gather", where)]
     collected = phase.get("collected")
-    if scope == "host" and (gather or collected is not None):
+    if scope != "cross" and (gather or collected is not None):
         raise CampaignError(f"{where}: gather and collected are a cross "
-                            f"phase's; a host phase reads its own trees")
+                            f"phase's; a {scope} phase reads its own trees"
+                            + (", and takes the others' with returns"
+                               if scope == "spread" else ""))
     if gather:
         collected = checkout_relative(collected, where, "collected")
         if Path(collected).parts[0] != "experiments":
@@ -2275,10 +2291,26 @@ def normalise_analysis_phase(phase: dict, where: str, campaign: str,
                                 f"lie under experiments/")
     elif collected is not None:
         raise CampaignError(f"{where}: collected without gather")
+    push = [checkout_relative(p, where, "push")
+            for p in string_array(phase, "push", where)]
+    returns = [checkout_relative(r, where, "returns")
+               for r in string_array(phase, "returns", where)]
+    if scope != "spread" and (push or returns):
+        raise CampaignError(f"{where}: push and returns are a spread "
+                            f"phase's; a {scope} phase moves no paths that "
+                            f"way")
+    if any("{" in p for p in push):
+        raise CampaignError(f"{where}: push names one path for every host, "
+                            f"so it takes no {{host}}")
+    for value in [*push, *returns]:
+        if Path(value).parts[0] != "experiments":
+            raise CampaignError(f"{where}: push and returns paths must lie "
+                                f"under experiments/ ({value!r})")
     return {"name": name, "kind": "analysis", "campaign": campaign,
             "scope": scope, "script": script, "args": args, "after": after,
             "after_index": max((names.index(a) for a in after), default=-1),
             "gather": gather, "collected": collected,
+            "push": push, "returns": returns,
             "path": [checkout_relative(p, where, "path")
                      for p in string_array(phase, "path", where)],
             "hosts": None, "profile": None, "jobs": None, "sweeps": None,
@@ -2502,6 +2534,15 @@ def expand_host(path: str, host: str) -> str:
     """An unseeded phase's path with ``{host}`` replaced. format() rather than
     replace() so a stray brace or another placeholder fails at load time."""
     return path.format(host=host)
+
+
+def expand_arg(arg: str, host: str, share: str | None) -> str:
+    """An analysis argument with ``{host}`` replaced, and ``{share}`` with
+    ``share`` on a spread phase. With ``share`` None, ``{share}`` is not a
+    placeholder and fails as any unknown one does."""
+    if share is None:
+        return expand_host(arg, host)
+    return arg.format(host=host, share=share)
 
 
 def phase_manifest_path(phase: dict) -> str:
@@ -2740,7 +2781,9 @@ def phase_args(phase: dict, seeds: list, host: str | None = None) -> list:
     if phase_kind(phase) == "aurus":
         return aurus_phase_args(phase, seeds)
     if phase_kind(phase) == "analysis":
-        return [expand_host(a, host or "") for a in phase["args"]]
+        return [expand_arg(a, host or "", "{share}"
+                           if phase["scope"] == "spread" else None)
+                for a in phase["args"]]
     args = ["--profile", phase["profile"]]
     if phase.get("jobs"):
         args += ["--jobs", str(phase["jobs"])]
@@ -4105,8 +4148,9 @@ def analysis_list_path(phase: dict, index: int) -> str:
 
 
 def analysis_args(phase: dict, host: str, root: Path,
-                  write: bool = True) -> list:
-    """An analysis phase's arguments on one host: `{host}` replaced, and an
+                  write: bool = True, share: str | None = None) -> list:
+    """An analysis phase's arguments on one host: `{host}` replaced, on a
+    spread phase `{share}` replaced by ``share``, and an
     argument holding a glob character replaced by the checkout paths it
     matches, sorted, or by none, so a cross phase can name every gathered
     copy of a tree whether or not another host gathered one.
@@ -4119,7 +4163,7 @@ def analysis_args(phase: dict, host: str, root: Path,
     written and the argument names the count instead."""
     out = []
     for k, arg in enumerate(phase["args"]):
-        arg = expand_host(arg, host)
+        arg = expand_arg(arg, host, share)
         if arg.startswith("@"):
             matches = sorted(str(p.relative_to(root))
                              for p in root.glob(arg[1:]))
@@ -4183,6 +4227,8 @@ def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
     decides what is done: the phase finishes when it exits 0, and a rerun
     runs it again, so each script resumes or rewrites its own output.
     """
+    if phase["scope"] == "spread":
+        return tick_spread_phase(entry, campaign, phase, index, root, args)
     host = entry.get("host") or ""
     hosts = list(entry.get("hosts") or [host])
     cross = phase["scope"] == "cross"
@@ -4251,6 +4297,203 @@ def tick_analysis_phase(entry: dict, campaign: dict, phase: dict,
     code = run_step(root, command, log_path,
                     env=analysis_env(phase, root, prefix))
     return finish_phase(entry, campaign, phase, index, code)
+
+
+def spread_share(entry: dict) -> str:
+    """`K/N` for an entry's host: N the hosts the entry was enqueued with,
+    K the host's position among them in sorted order, so the cross host has
+    share 0."""
+    host = entry.get("host") or ""
+    hosts = sorted(entry.get("hosts") or [host])
+    return f"{hosts.index(host)}/{len(hosts)}"
+
+
+def spread_marker(phase: dict, entry: dict) -> str:
+    """The checkout path of the file that says a spread phase's `push` paths
+    reached a host, for this campaign, phase and commit."""
+    return (f"{SPREAD_MARK_DIR}/{phase['campaign']}.{phase['name']}."
+            f"{entry.get('commit', '')}")
+
+
+def spread_push_command(path: str, target: str, root: Path) -> list:
+    """rsync of one of this checkout's paths to the same path under another
+    host's checkout. `-R` with the `/./` marker keeps the path below the
+    checkout, so one command serves a file and a directory; --delete keeps
+    the copy exact."""
+    return ["rsync", "-a", "--delete", "-R", "-e",
+            " ".join(["ssh", *SSH_OPTS]), f"{root}/./{path}",
+            f"{source_root(target)}/"]
+
+
+def spread_return_command(path: str, source: str, root: Path) -> list:
+    """rsync of one `returns` path of another host, `{host}` replaced by
+    that host, back to the same path here. No --delete: a path without
+    `{host}` gathers every host's files into one place."""
+    return ["rsync", "-a", "-R", "-e", " ".join(["ssh", *SSH_OPTS]),
+            f"{source_root(source)}/./{expand_host(path, source)}",
+            f"{root}/"]
+
+
+SPREAD_MARK_SCRIPT = r"""
+cd @ROOT@ 2>/dev/null || { echo "@M@ERR not a directory: @ROOT@"; exit 3; }
+mkdir -p @DIR@ && : > @FILE@ || { echo "@M@ERR cannot write @FILE@"; exit 4; }
+echo "@M@END"
+"""
+
+
+def spread_mark(phase: dict, entry: dict, target: str) -> str | None:
+    """Write the push marker on another host; None, or why it failed."""
+    marker = spread_marker(phase, entry)
+    text, err = run_shell(target, render_script(
+        SPREAD_MARK_SCRIPT, ROOT=shlex.quote(source_path(target)),
+        DIR=shlex.quote(SPREAD_MARK_DIR), FILE=shlex.quote(marker)))
+    if text and f"{MARK}ERR" in text:
+        return text.split(f"{MARK}ERR", 1)[1].splitlines()[0].strip()
+    if err is not None or not text or f"{MARK}END" not in text:
+        return err or "no answer"
+    return None
+
+
+def spread_wait(entry: dict, phase: dict, index: int, why: str) -> int:
+    """Leave an entry queued at a spread phase, spending no attempt."""
+    why = "waiting: " + why
+    if entry.get("last_error") != why:
+        log_line(entry, f"phase {index} ({phase['name']}) {why}")
+    entry["state"] = "queued"
+    entry["last_error"] = why
+    write_entry(entry["path"], entry)
+    print(f"tick: {entry['file']} phase {index} ({phase['name']}) {why}")
+    return 0
+
+
+def tick_spread_phase(entry: dict, campaign: dict, phase: dict, index: int,
+                      root: Path, args: argparse.Namespace) -> int:
+    """tick_entry for a spread analysis phase: every host runs the script
+    over its share of the work, `{share}` in the arguments.
+
+    The cross host first copies each `push` path to every other host and
+    then writes the marker spread_marker names there; the others wait,
+    spending no attempt, until the marker is in their own checkout, so they
+    need no ssh. The cross host then runs its share, waits as a cross phase
+    does until each other host's entry has passed this phase, and copies
+    each `returns` path back from each of them. The entry records the push
+    (`spread_pushed`) and its own run (`spread_ran`) by phase index, so a
+    tick that waits or fails afterwards does not repeat them.
+
+    A reassigned entry skips the phase, as it skips a cross phase: the
+    cancelled host's share is then never run, and the cross host's wait
+    fails on its missing entry. An entry enqueued on one host has share
+    0/1: it pushes, waits for and returns nothing.
+    """
+    host = entry.get("host") or ""
+    first = cross_host(entry)
+    if entry.get("reassigned_from"):
+        return skip_phase(entry, campaign, phase, index,
+                          "is split over the hosts the campaign was "
+                          "enqueued with, not run on a reassigned entry")
+    share = spread_share(entry)
+    others = sorted(h for h in (entry.get("hosts") or [host])
+                    if h != host) if host == first else []
+    pushed = entry.get("spread_pushed") == index
+    ran = entry.get("spread_ran") == index
+    marker = root / spread_marker(phase, entry)
+    unit = confine_unit(entry, index)
+    prefix = confine_prefix(phase, host, unit)
+    log_path = entry_log_path(entry, root)
+    if args.dry_run:
+        command = (prefix + shlex.split(ANALYSIS_PYTHON) + [phase["script"]]
+                   + analysis_args(phase, host, root, write=False,
+                                   share=share))
+        print(f"tick: {entry['file']} phase {index} ({phase['name']}) would "
+              f"run share {share} on {host}")
+        if host != first and not marker.is_file():
+            print(f"  not ready: waiting for {first} to push "
+                  f"{', '.join(phase['push']) or 'nothing'} "
+                  f"({spread_marker(phase, entry)})")
+        for target in others if not pushed else []:
+            for path in phase["push"]:
+                print("  would push: " + " ".join(map(
+                    shlex.quote, spread_push_command(path, target, root))))
+            print(f"  would mark: {target}:{spread_marker(phase, entry)}")
+        if not ran:
+            print(f"  would run: {' '.join(map(shlex.quote, command))}")
+        for source in others:
+            verdict, why = source_readiness(entry, index + 1, source,
+                                            absent="error")
+            if verdict != "ready":
+                print(f"  not ready: {why}")
+            for path in phase["returns"]:
+                print("  would return: " + " ".join(map(
+                    shlex.quote, spread_return_command(path, source, root))))
+        return 0
+    if host != first and not marker.is_file():
+        return spread_wait(entry, phase, index,
+                           f"{first} has not pushed "
+                           f"{', '.join(phase['push']) or 'its start mark'}")
+    if not pushed and others:
+        entry["state"] = "running"
+        entry["pid"] = os.getpid()
+        log_line(entry, f"phase {index} ({phase['name']}) pushing to "
+                        f"{', '.join(others)}")
+        write_entry(entry["path"], entry)
+        for target in others:
+            for path in phase["push"]:
+                code = run_step(root, spread_push_command(path, target, root),
+                                log_path)
+                if code != 0:
+                    return finish_phase(entry, campaign, phase, index, code,
+                                        f"pushing {path} to {target} exited "
+                                        f"{code}")
+            why = spread_mark(phase, entry, target)
+            if why is not None:
+                return finish_phase(entry, campaign, phase, index, 1,
+                                    f"marking the push on {target} failed: "
+                                    f"{why}")
+        entry["spread_pushed"] = index
+        write_entry(entry["path"], entry)
+    if not ran:
+        entry["state"] = "running"
+        entry["pid"] = os.getpid()
+        log_line(entry, f"phase {index} ({phase['name']}) started, share "
+                        f"{share}"
+                 + (f" under {' '.join(prefix)}" if prefix else ""))
+        write_entry(entry["path"], entry)
+        command = (prefix + shlex.split(ANALYSIS_PYTHON) + [phase["script"]]
+                   + analysis_args(phase, host, root, share=share))
+        code = run_step(root, command, log_path,
+                        env=analysis_env(phase, root, prefix))
+        if code != 0 or not others:
+            return finish_phase(entry, campaign, phase, index, code)
+        entry["spread_ran"] = index
+        entry["state"] = "queued"
+        log_line(entry, f"phase {index} ({phase['name']}) share {share} "
+                        f"finished")
+        write_entry(entry["path"], entry)
+    waits, errors = [], []
+    for source in others:
+        verdict, why = source_readiness(entry, index + 1, source,
+                                        absent="error")
+        (waits if verdict == "waiting" else
+         errors if verdict == "error" else []).append(why)
+    if errors:
+        fail_or_requeue(entry, "; ".join(errors))
+        write_entry(entry["path"], entry)
+        print(f"tick: {entry['file']} {entry['state']}: {entry['last_error']}")
+        return 1
+    if waits:
+        return spread_wait(entry, phase, index, "; ".join(waits))
+    for source in others:
+        for path in phase["returns"]:
+            local = root / expand_host(path, source)
+            local.parent.mkdir(parents=True, exist_ok=True)
+            code = run_step(root, spread_return_command(path, source, root),
+                            log_path)
+            if code != 0:
+                return finish_phase(entry, campaign, phase, index, code,
+                                    f"returning {source}'s "
+                                    f"{expand_host(path, source)} exited "
+                                    f"{code}")
+    return finish_phase(entry, campaign, phase, index, 0)
 
 
 QUEUE_PROBE_SCRIPT = r"""
