@@ -122,10 +122,10 @@ only_inputs_a = true
 aurus_commit = "d06f654"
 
 # The analysis, from the runs to the paper's tables (docs/dev/campaigns.md,
-# "Analysis phases"). The cross phases run on the first host by name (av2 of
-# av2 and av3). The host phases run on each host over its own seeds and write under experiments/journal-analysis/
+# "Analysis phases"). The cross phases run on the first host by name (av1 of
+# av1, av2 and av3). The host phases run on each host over its own seeds and write under experiments/journal-analysis/
 # and experiments/journal-climb-free/. The first cross phase waits for them on
-# the other host, then copies them, with that host's trees, into
+# the other hosts, then copies them, with those hosts' trees, into
 # experiments/journal-gathered/<host>/.
 
 # Each AuRUS run's maximal set under PEREDUR's filter, the members of the arm
