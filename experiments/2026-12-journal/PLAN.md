@@ -11,12 +11,58 @@ The campaign behind every number in §5 of the journal paper. It runs once, at o
 
 | Profile | Arms | Specifications | Seeds |
 |---|---|---|---|
-| `journal-subject` | all seven | registry `subject`, TLSF, FRETISH and PSP | 0–9 |
+| `journal-subject-quick` | all seven | registry `subject`, probe mean under 300 s | 0–9 |
+| `journal-subject-slow` | all seven | the other registry `subject` entries | 0–9 |
 | `journal-seeded` | all seven | registry `seeded-mutant` | 0–4 |
 | `journal-spectra` | `base`, `full` | SYNTECH files that `realize` confirms unrealisable | 0–9 |
 | `journal-spectra-seeded` | `base`, `full` | both Spectra seeded strata | 0–4 |
 | aurus phase `aurus-subject` | AuRUS | `lists/aurus-subjects.txt` (TLSF subjects) | 0–9 |
 | aurus phase `aurus-seeded` | AuRUS | `lists/aurus-seeded.txt` (TLSF seeded mutants) | 0–4 |
+
+## Run order
+
+Runs that no engine change can invalidate go first, and then the cheap blocks before the expensive ones. The engine freezes as late as possible, and the slowest runs start last.
+
+| Step | Campaign and phases | Runs | Estimated time on two hosts | Engine |
+|---|---|---|---|---|
+| 1. AuRUS | `2026-12-journal-aurus` | 81 TLSF subjects × 10 seeds, 130 TLSF mutants × 5 | 43 h | open |
+| 2. Canary | `2026-12-journal-canary` | 3,354 at seeds 100 and 101 | 5 h for the subjects; samples not timed | open |
+| 3. Tag | `provenance/2026-12-journal` | | | frozen |
+| 4. Quick subjects | `2026-12-journal`, `subject-quick` | 202 subjects × 7 arms × 10 seeds | 6.6 h | bug fixes only |
+| 5. Spectra | `spectra`, `spectra-seeded` | 480 and 410 | not timed | bug fixes only |
+| 6. Seeded mutants | `seeded` | 13,510 | not timed | bug fixes only |
+| 7. Slow subjects | `subject-slow` | 33 subjects × 7 arms × 10 seeds | 92 h | bug fixes only |
+| 8. Analysis | the analysis phases | | | scripts can change |
+
+The subject times come from the seed-0 registry probe of `base` and `full`, and assume that every arm costs the same. A *quick* subject has a mean probe time under 300 s a run; a subject with no probe time counts as slow. `journal_subjects` in `scripts/run_experiments.py` makes both lists from the registry, so they follow a role or a time that changes. The AuRUS time uses a mean of 2,113 s a run from an earlier comparison.
+
+The canary times the Spectra and seeded corpora. If it shows that the seeded mutants take longer than the slow subjects, swap steps 6 and 7 in `campaign.toml` before the tag.
+
+Both hosts take the same split in step 1 and step 4:
+
+```sh
+python3 scripts/campaign.py enqueue 2026-12-journal-aurus --host av2 --host av3 \
+    --split av2=0,2,4,6,8,av3=1,3,5,7,9
+python3 scripts/campaign.py enqueue 2026-12-journal-canary --host av2 --host av3 \
+    --split av2=100,av3=101
+python3 scripts/campaign.py enqueue 2026-12-journal --host av2 --host av3 \
+    --split av2=0,2,4,6,8,av3=1,3,5,7,9
+```
+
+The AuRUS campaign writes to the output trees of this campaign's own AuRUS phases, which then run only what is missing, such as a subject added later. Each host resumes from its own rows, and nothing checks that the two splits agree. Under a different split, the moved seeds run twice.
+
+A verify phase follows each block of runs. It fails when a run does not match its declared arm, when commits are mixed, or when more than 1% of the block's runs crashed or hit a tooling error. A failed phase stops the queue entry. Check each block's results while the next block runs, with no pause between them: a `dequeue` loses at most the 8 PEREDUR or 10 AuRUS runs in progress on each host.
+
+The canary uses the evaluation's own subjects. Use it to find faults and measure cost. Never tune the engine on its arm contrasts, because that would bias the evaluation.
+
+### When a bug is found
+
+1. In an analysis script: fix it and rerun the analysis. No run is lost.
+2. In the engine, during steps 1 and 2: fix it and repeat the canary. The AuRUS runs stay valid.
+3. In the engine, during steps 4 and 5: dequeue at once, fix it, tag the new commit, and start again from step 4.
+4. In the engine, during steps 6 and 7: rerun only the arms or languages the bug affects. Replay a sample of the others on the fixed engine and compare the output byte for byte, to show that they are unaffected. Then declare both commits in `arms.toml` as `[accepted_commits."<full hash>"]` tables, each with its `reason` and the `arms` or `languages` it covers ("Declared arms" in `docs/dev/campaigns.md`).
+
+Move the affected CSV rows and run trees aside before a rerun. The resume key ignores the commit, so a row left in place counts as done and the rerun skips it. `verify` refuses a tree that mixes commits with no declared list.
 
 ## Settings decided for this campaign
 
@@ -29,7 +75,8 @@ The campaign behind every number in §5 of the journal paper. It runs once, at o
 2. The FRETISH and PSP seeded corpora are in the registry, and the Spectra assumption stratum is tracked in `examples/spectra-assumption-seeded`.
 3. `python3 scripts/arm_configs.py check experiments/2026-12-journal --final` exits 0. The campaign's `configs` line runs it at every stage and tick.
 4. The pilot campaign, `experiments/2026-12-journal-pilot/`, has run every phase of this declaration on the `journal-pilot-*` profiles (the quickest entry of each language and source of each profile), with AuRUS on their TLSF entries, at seeds 0 and 1, one a host (`--split av2=0,av3=1`), so the cross phases gather. `arm_configs.py verify` passes on its runs, and `arm_configs.py check --final --campaign experiments/2026-12-journal-pilot` finds a producer for every measure. The pilot's wall times set each phase's `jobs`.
-5. The engine commit is tagged `provenance/2026-12-journal` before the branch is enqueued.
+5. The canary has passed its verify phases, and the order of steps 6 and 7 is settled from its times ("Run order").
+6. The engine commit is tagged `provenance/2026-12-journal` before the branch is enqueued.
 
 ## Work to close before the final campaign
 
@@ -77,8 +124,8 @@ Open findings for the author:
 - AuRUS found no repair on any pilot entry, so `tab:rq1` has no AuRUS repairs to compare until the final campaign.
 - `humanoid-741`'s TLSF has non-empty `PRESET` and `REQUIRE`, against EVALUATION rule 7; `build_registry.py` does not check the rule.
 - `arm_configs.py write` needs two passes to converge on the designs.
-- `scripts/test_campaign.py` fails: it reads `configs/gen/made.toml`, which nothing writes.
-- Subject selection (EVALUATION open item 1, round-robin over clusters) is not implemented: `journal-subject` takes every subject. The family cap is.
+- `scripts/test_campaign.py` fails on a machine whose global git config refuses pushes of unsigned commits, because the test pushes unsigned commits between temporary repositories. Run it with `GIT_CONFIG_GLOBAL` set to a file that holds only a user name and email.
+- Subject selection (EVALUATION open item 1, round-robin over clusters) is not implemented: the two subject profiles take every subject. The family cap is.
 
 ## After
 

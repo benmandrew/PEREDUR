@@ -44,6 +44,18 @@ harness cap before it could write one) are listed and do not fail the check.
 A run killed at the cap that wrote its stats-only `run.json` (`stopped_by`
 `killed`) has its config and commit checked like any other, is exempt from
 the `stopped_by` check, and is listed too. It exits 1 on any mismatch.
+
+An `[accepted_commits."<full hash>"]` table lets runs come from more than one
+commit, after an engine fix that only some runs had to be repeated for. Each
+table states a `reason`, and may limit the commit to some `arms` and
+`languages`. Once the declaration has one such table, every run's commit must
+be listed and must cover the run's arm and language, so a run the fix made
+stale is refused under its old commit.
+
+`--max-failed F` also refuses the trees when more than the share F of the runs
+that ended, by their harness.json, crashed or stopped on a tooling error. The
+campaign's verify phases pass it, so that a block of failed runs stops the
+queue: the runner itself exits 0 whatever its runs did.
 """
 
 from __future__ import annotations
@@ -134,7 +146,8 @@ def load_declaration(campaign: Path, defaults: dict) -> dict:
     with path.open("rb") as fh:
         decl = tomllib.load(fh)
     unknown_top = set(decl) - {"sweep", "shared", "arms", "lists",
-                               "designs", "stopped_by_expected"}
+                               "designs", "stopped_by_expected",
+                               "accepted_commits"}
     if unknown_top:
         raise DeclarationError(f"{path}: unknown top-level key(s) "
                                f"{', '.join(sorted(unknown_top))}")
@@ -205,7 +218,79 @@ def load_declaration(campaign: Path, defaults: dict) -> dict:
             raise DeclarationError(f"{where}: every value is a string")
         designs[name] = dict(table)
     return {"sweep": sweep, "arms": configs, "stopped_by": stopped_by,
-            "lists": lists, "designs": designs}
+            "lists": lists, "designs": designs,
+            "accepted_commits": load_accepted_commits(
+                path, decl.get("accepted_commits", {}), configs)}
+
+
+# The language of a run's specification, by its file's suffix.
+LANGUAGE_OF_SUFFIX = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp",
+                      ".spectra": "spectra"}
+
+
+def load_accepted_commits(path: Path, table, arms: dict) -> dict:
+    """{full hash: {"reason", "arms", "languages"}}; None for arms or
+    languages means every one."""
+    if not isinstance(table, dict):
+        raise DeclarationError(f"{path}: accepted_commits is a table of "
+                               f"[accepted_commits.\"<full hash>\"] tables")
+    out = {}
+    for commit, entry in table.items():
+        where = f"{path}: accepted_commits.{commit}"
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise DeclarationError(f"{where}: give the full 40-digit hash")
+        if not isinstance(entry, dict) or \
+                set(entry) - {"reason", "arms", "languages"}:
+            raise DeclarationError(f"{where} takes reason, and optionally "
+                                   f"arms and languages")
+        if not isinstance(entry.get("reason"), str) or not entry["reason"]:
+            raise DeclarationError(f"{where}: state the reason")
+        for key, known in (("arms", set(arms)),
+                           ("languages", set(LANGUAGE_OF_SUFFIX.values()))):
+            value = entry.get(key)
+            if value is None:
+                continue
+            if not isinstance(value, list) or not value or \
+                    not all(isinstance(v, str) for v in value):
+                raise DeclarationError(f"{where}: {key} is a non-empty list "
+                                       f"of names")
+            if set(value) - known:
+                raise DeclarationError(
+                    f"{where}: unknown {key} "
+                    f"{', '.join(sorted(set(value) - known))}")
+        out[commit] = {"reason": entry["reason"], "arms": entry.get("arms"),
+                       "languages": entry.get("languages")}
+    return out
+
+
+def run_language(run_dir: Path) -> str | None:
+    """The language of a run directory's specification, or None when its name
+    holds no specification this checkout knows."""
+    m = re.search(r"_wkoff_log_(.+)_seed\d+$", run_dir.name)
+    if not m:
+        return None
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import run_experiments as rx  # imports the registry
+    spec = rx.SPECS.get(m.group(1))
+    return LANGUAGE_OF_SUFFIX.get(Path(spec["input"]).suffix) if spec else None
+
+
+def commit_problem(run_dir: Path, arm: str | None, commit: str,
+                   accepted: dict) -> str | None:
+    """Why the declared commits do not cover this run, or None."""
+    entry = accepted.get(commit)
+    if entry is None:
+        return f"{run_dir}: commit {commit} is not an accepted commit"
+    if entry["arms"] is not None and arm is not None and \
+            arm not in entry["arms"]:
+        return (f"{run_dir}: commit {commit} is not accepted for arm {arm}; "
+                f"rerun it")
+    if entry["languages"] is not None:
+        language = run_language(run_dir)
+        if language not in entry["languages"]:
+            return (f"{run_dir}: commit {commit} is not accepted for "
+                    f"{language or 'an unknown language'}; rerun it")
+    return None
 
 
 # A `[designs.<file>]` table declares the pooled design of one profile's
@@ -561,8 +646,21 @@ def check_run(run_dir: Path, by_text: dict[str, str], arms: dict,
     return arm, problems, manifest
 
 
+# harness.json outcomes of a run that measured nothing.
+FAILED_OUTCOMES = ("crash", "tooling-error")
+
+
+def harness_outcome(run_dir: Path) -> str | None:
+    """How the harness saw a run end, or None where it has not."""
+    path = run_dir / "harness.json"
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text()).get("outcome")
+
+
 def cmd_verify(campaign: Path, results: list[Path],
-               defaults_path: Path = DEFAULTS_PATH) -> int:
+               defaults_path: Path = DEFAULTS_PATH,
+               max_failed: float | None = None) -> int:
     defaults = load_defaults(defaults_path)
     decl = load_declaration(campaign, defaults)
     have = existing_files(campaign)
@@ -579,6 +677,9 @@ def cmd_verify(campaign: Path, results: list[Path],
     killed: list[Path] = []
     per_arm: dict[str, int] = {}
     commits: dict[str, int] = {}
+    accepted = decl["accepted_commits"]
+    ended = 0
+    failed: list[Path] = []
     n = 0
     for root in results:
         if not root.is_dir():
@@ -587,6 +688,10 @@ def cmd_verify(campaign: Path, results: list[Path],
         for cfg in sorted(root.rglob("config.toml")):
             run_dir = cfg.parent
             n += 1
+            outcome = harness_outcome(run_dir)
+            ended += outcome is not None
+            if outcome in FAILED_OUTCOMES:
+                failed.append(run_dir)
             arm, found, manifest = check_run(run_dir, by_text, decl["arms"],
                                              defaults, decl["stopped_by"])
             problems += found
@@ -599,10 +704,18 @@ def cmd_verify(campaign: Path, results: list[Path],
             if manifest is not None:
                 commit = str(manifest.get("commit"))
                 commits[commit] = commits.get(commit, 0) + 1
+                why = (commit_problem(run_dir, arm, commit, accepted)
+                       if accepted else None)
+                if why:
+                    problems.append(why)
                 if str(manifest.get("dirty", "0")) not in ("0", "False",
                                                            "false"):
                     problems.append(f"{run_dir}: built dirty")
-    if len(commits) > 1:
+    if max_failed is not None and len(failed) > max_failed * ended:
+        problems.append(f"{len(failed)} of {ended} ended run(s) crashed or "
+                        f"stopped on a tooling error, over the share "
+                        f"{max_failed:g} allowed")
+    if len(commits) > 1 and not accepted:
         problems.append("runs from more than one commit: " + ", ".join(
             f"{c} ({k})" for c, k in sorted(commits.items())))
     print(f"arm_configs: {n} run(s); " + ", ".join(
@@ -613,6 +726,11 @@ def cmd_verify(campaign: Path, results: list[Path],
         print(f"arm_configs: {len(no_manifest)} run(s) without run.json "
               f"(killed at the cap, failed, or still running):")
         for d in no_manifest:
+            print(f"  {d}")
+    if failed:
+        print(f"arm_configs: {len(failed)} of {ended} ended run(s) crashed "
+              f"or stopped on a tooling error:")
+        for d in failed:
             print(f"  {d}")
     if killed:
         print(f"arm_configs: {len(killed)} run(s) killed at the cap, with a "
@@ -650,6 +768,10 @@ def main(argv: list[str] | None = None) -> int:
         if name == "verify":
             p.add_argument("--results", type=Path, nargs="+", required=True,
                            help="result trees holding the run directories")
+            p.add_argument("--max-failed", type=float, metavar="F",
+                           help="also refuse the trees when more than this "
+                                "share of the ended runs crashed or stopped "
+                                "on a tooling error (0 to 1)")
     args = parser.parse_args(argv)
     try:
         if args.cmd == "write":
@@ -657,7 +779,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "check":
             return cmd_check(args.campaign, args.final, args.defaults,
                              args.measures_of)
-        return cmd_verify(args.campaign, args.results, args.defaults)
+        if args.max_failed is not None and not 0 <= args.max_failed <= 1:
+            parser.error("--max-failed is a share from 0 to 1")
+        return cmd_verify(args.campaign, args.results, args.defaults,
+                          args.max_failed)
     except DeclarationError as exc:
         print(f"arm_configs: {exc}", file=sys.stderr)
         return 1
