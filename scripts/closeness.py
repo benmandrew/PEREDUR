@@ -14,7 +14,9 @@ feat/slot-output. Formulae are read in Spot's syntax, every atom quoted, and
 scored with Spot's ltlf2dfa from PATH (similarity.py). Which repairs are scored is read from the
 directory: PEREDUR's `accumulated/maximal.tsv` (the run's maximal set), and
 AuRUS's `spec<i>.slots.tsv` files, filtered by `--keep <file>` when given (one
-path per line, the well-separated solutions).
+path per line, the well-separated solutions). A kept path and a run directory
+are compared resolved, since aurus_screen.py writes absolute paths and the
+campaign passes run directories relative to the checkout.
 
 Scores follow the paper, not either engine: Eq. (lift) over slots, with
 Eq. (synsim) and Eq. (semsim) from similarity.py. Both sidecar formats reduce
@@ -144,7 +146,7 @@ def jobs_for(run: Path, keep: set[str] | None):
                        run / "accumulated" / f"{stem.name}.slots.tsv")
         return
     for side in sorted(run.glob("spec*.slots.tsv")):
-        tlsf = str(side).replace(".slots.tsv", ".tlsf")
+        tlsf = str(side.resolve()).replace(".slots.tsv", ".tlsf")
         if keep is None or tlsf in keep:
             yield ("aurus", str(run), side.name.split(".")[0], original, side)
 
@@ -164,7 +166,8 @@ def main(argv=None):
                     help="path of PEREDUR's mtcount, to count in process "
                     "(default: $MTCOUNT, else ltlf2dfa's DOT output)")
     a = ap.parse_args(argv)
-    keep = set(a.keep.read_text().split()) if a.keep else None
+    keep = ({str(Path(p).resolve()) for p in a.keep.read_text().split()}
+            if a.keep else None)
     runs = [list(jobs_for(run, keep)) for run in a.runs]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w", newline="") as f, ProcessPoolExecutor(
