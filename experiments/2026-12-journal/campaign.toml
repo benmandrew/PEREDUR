@@ -307,12 +307,15 @@ gather = [
 ]
 collected = "experiments/journal-gathered"
 
+# Fingerprints draw at 24 workers, the host's physical cores. Their only
+# timeout is black's 30 s a word, and no pilot word came near it (all
+# 327,680 SAT), so the extra load cannot push a word past it.
 [[phases]]
 kind = "analysis"
 name = "fingerprint-subject"
 scope = "cross"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
+args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-subject-subjects.txt", "experiments/journal-pooled/subject/members", "experiments/journal-pooled/subject/work",
         "experiments/journal-pooled/subject/collected/{host}/fp"]
 after = ["pool-subject"]
 
@@ -338,7 +341,7 @@ kind = "analysis"
 name = "fingerprint-seeded"
 scope = "cross"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
+args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-seeded-subjects.txt", "experiments/journal-pooled/seeded/members", "experiments/journal-pooled/seeded/work",
         "experiments/journal-pooled/seeded/collected/{host}/fp"]
 after = ["pool-seeded"]
 
@@ -364,7 +367,7 @@ kind = "analysis"
 name = "fingerprint-spectra"
 scope = "cross"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
+args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-spectra-subjects.txt", "experiments/journal-pooled/spectra/members", "experiments/journal-pooled/spectra/work",
         "experiments/journal-pooled/spectra/collected/{host}/fp"]
 after = ["pool-spectra"]
 
@@ -390,7 +393,7 @@ kind = "analysis"
 name = "fingerprint-spectra-seeded"
 scope = "cross"
 script = "scripts/fingerprint_members.py"
-args = ["--workers", "8", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
+args = ["--workers", "24", "experiments/2026-12-journal/designs/pooled-spectra-seeded-subjects.txt", "experiments/journal-pooled/spectra-seeded/members", "experiments/journal-pooled/spectra-seeded/work",
         "experiments/journal-pooled/spectra-seeded/collected/{host}/fp"]
 after = ["pool-spectra-seeded"]
 
