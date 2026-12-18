@@ -1,8 +1,9 @@
 # The journal campaign's pilot (2026-12-journal/PLAN.md, "Before the final
-# campaign is enqueued"): every phase of 2026-12-journal/campaign.toml, in the
-# same order, with the same scripts and arguments, on the journal-pilot-*
-# profiles (JOURNAL_PILOT in scripts/run_experiments.py), which hold the
-# quickest entry of each language and source the journal's profiles read.
+# campaign is enqueued"): the run, AuRUS and analysis phases of
+# 2026-12-journal/campaign.toml, with the same scripts and arguments, on the
+# journal-pilot-* profiles (JOURNAL_PILOT in scripts/run_experiments.py), which
+# hold the quickest entry of each language and source the journal's profiles
+# read.
 # It runs the journal's arms unchanged, so `arm_configs.py verify
 # experiments/2026-12-journal` on its trees proves the configs, and it fills
 # every measure of the journal's [measures] table.

@@ -1,0 +1,44 @@
+# AuRUS ahead of the journal evaluation (2026-12-journal/PLAN.md, "Run order").
+# AuRUS reads nothing of PEREDUR's engine, so these runs go first, while the
+# engine can still change. They are the two AuRUS phases of
+# 2026-12-journal/campaign.toml, key for key, and write to the same output
+# trees, so that campaign finds their rows and runs only what is missing.
+#
+#     campaign.py enqueue 2026-12-journal-aurus --host av2 --host av3 \
+#         --split av2=0,2,4,6,8,av3=1,3,5,7,9
+#
+# Give it exactly the split 2026-12-journal is given. Wall time pairs a seed's
+# AuRUS and PEREDUR runs on one host, and each host resumes from its own rows,
+# so under another split the journal runs the moved seeds a second time.
+name = "2026-12-journal-aurus"
+branch = "campaign/journal"
+# Refuses subject lists that differ from the registry.
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
+seeds = "0-9"
+
+# The TLSF subjects, 10 repeats. -onlyInputsA on every subject, as
+# section 4.1 of the AuRUS paper describes the method; the authors' drivers
+# pass it on some families only. aurus_commit is the slot-output fork: the
+# output-on-timeout fork (e1cfadf), which writes each solution as it is found,
+# plus a .slots.tsv sidecar per solution for closeness.py, and output-
+# equivalent to it.
+[[phases]]
+kind = "aurus"
+name = "aurus-subject"
+subjects = "experiments/2026-12-journal/lists/aurus-subjects.txt"
+out = "experiments/journal-aurus-subject"
+seeds = "0-9"
+only_inputs_a = true
+aurus_commit = "d06f654"
+
+# The TLSF seeded mutants, at the 5 seeds every arm runs. Each
+# subject runs on its aurus.tlsf rewrite where examples/tlsf-seeded/aurus.tsv
+# records it exact (scripts/aurus_campaign.py).
+[[phases]]
+kind = "aurus"
+name = "aurus-seeded"
+subjects = "experiments/2026-12-journal/lists/aurus-seeded.txt"
+out = "experiments/journal-aurus-seeded"
+seeds = "0-4"
+only_inputs_a = true
+aurus_commit = "d06f654"

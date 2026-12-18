@@ -4226,7 +4226,9 @@ corpora = ["subject"]
     # with. One seed -> host map serves every seeded phase, whatever the order
     # of the hosts or an explicit --split.
     names = [p["name"] for p in journal["phases"]]
-    for pair in (("subject", "aurus-subject"), ("seeded", "aurus-seeded")):
+    pairs = (("subject-quick", "aurus-subject"),
+             ("subject-slow", "aurus-subject"), ("seeded", "aurus-seeded"))
+    for pair in pairs:
         check_true(all(n in names for n in pair),
                    f"the journal declares {pair[0]} and {pair[1]}: {names}")
     # The default contiguous split leaves av3 without the seeded and AuRUS
@@ -4259,14 +4261,60 @@ corpora = ["subject"]
                     if owner.setdefault(seed, host) != host:
                         clash.append((name, seed, host, owner[seed]))
         check(clash, [], f"every phase runs a seed on one host ({hosts})")
-        for run, aurus in (("subject", "aurus-subject"),
-                           ("seeded", "aurus-seeded")):
+        for run, aurus in pairs:
             for host in hosts:
                 got = split[host][names.index(aurus)]
                 want = split[host][names.index(run)]
                 check_true(set(got) <= set(want),
                            f"{aurus} on {host} runs seeds {got}, all of "
                            f"which {run} runs there too ({want})")
+
+    # ── The journal's run order ───────────────────────────────────────────────
+    #
+    # A block whose runs fail must stop the entry before the next block, so
+    # each run phase is followed by a verify phase over its results tree
+    # before any dearer corpus starts.
+    def unverified(campaign: dict) -> list:
+        pending: dict = {}
+        early = []
+        for phase in campaign["phases"]:
+            if C.phase_kind(phase) == "run":
+                tree = C.profile_dir(phase["profile"], "results_dir", "runs")
+                early += [n for n in pending
+                          if n.split("-")[0] != phase["name"].split("-")[0]]
+                pending[phase["name"]] = tree
+            elif phase.get("script") == "scripts/arm_configs.py":
+                for name in phase["after"]:
+                    if pending.get(name) in phase["args"]:
+                        del pending[name]
+        return sorted({*early, *pending})
+
+    canary = C.load_campaign("2026-12-journal-canary", known=["av2", "av3"])
+    for declared in (journal, canary):
+        check(unverified(declared), [],
+              f"{declared['name']} verifies each block before the next")
+        check([p["name"] for p in declared["phases"]
+               if C.phase_kind(p) == "run"][-1], "subject-slow",
+              f"{declared['name']} starts its slow subjects last")
+    check(sorted(set(canary["seeds"]) & set(journal["seeds"])), [],
+          "the canary's seeds are not the evaluation's")
+    trees = {C.profile_dir(p["profile"], "results_dir", "runs")
+             for p in journal["phases"] if C.phase_kind(p) == "run"}
+    check([p["name"] for p in canary["phases"] if C.phase_kind(p) == "run"
+           and C.profile_dir(p["profile"], "results_dir", "runs") in trees],
+          [], "no canary phase writes into an evaluation tree")
+
+    # The AuRUS campaign runs ahead, and the journal resumes from its rows, so
+    # both must declare the same phases.
+    def aurus_phases(campaign: dict) -> list:
+        return [{k: v for k, v in p.items() if k != "campaign"}
+                for p in campaign["phases"] if C.phase_kind(p) == "aurus"]
+
+    ahead = C.load_campaign("2026-12-journal-aurus", known=["av2", "av3"])
+    check(aurus_phases(ahead), aurus_phases(journal),
+          "2026-12-journal-aurus declares the journal's AuRUS phases")
+    check(len(aurus_phases(ahead)), len(ahead["phases"]),
+          "and no other phase")
 finally:
     shutil.rmtree(measures_root, ignore_errors=True)
     shutil.rmtree(HOSTS_DIR, ignore_errors=True)
