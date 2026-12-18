@@ -13,4 +13,4 @@ seeds = "0"
 [[phases]]
 name = "reprobe-b"
 profile = "registry-reprobe-b"
-jobs = 14
+jobs = 8
