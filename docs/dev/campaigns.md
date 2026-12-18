@@ -235,7 +235,7 @@ An `analysis` phase runs one script of the checkout with declared arguments, so 
 [[phases]]
 kind = "analysis"
 name = "aurus-maximal-subject"             # required, unique
-scope = "host"                             # host or cross
+scope = "host"                             # host, cross or spread
 script = "scripts/aurus_maximal.py"        # a scripts/*.py file of the checkout
 args = ["experiments/journal-aurus-subject", "--jobs", "8"]
 after = ["aurus-subject"]                  # earlier phases it reads; may be empty
@@ -251,13 +251,26 @@ args = ["--out", "experiments/x-tables", "experiments/results-x",
 after = ["aurus-maximal-subject"]
 gather = ["experiments/results-x"]         # cross only: trees copied from the other hosts
 collected = "experiments/x-gathered"       # cross only: <host>/<path>/ copies land here
+
+[[phases]]
+kind = "analysis"
+name = "fingerprint-x"
+scope = "spread"
+script = "scripts/fingerprint_members.py"
+args = ["--share", "{share}", "experiments/x/subjects.txt", "experiments/x/members",
+        "experiments/x/work", "experiments/x/collected/{host}/fp"]
+after = ["reduce-runs"]
+push = ["experiments/x/members"]           # spread only: copied to the other hosts first
+returns = ["experiments/x/collected/{host}/fp"]  # spread only: copied back from each
 ```
 
 The command is `python3 <script> <args>`, run in the checkout, under the host's `confine`. In an argument, `{host}` becomes the host's name, and an argument holding `*`, `?` or `[` that does not start with `-` is replaced by the checkout paths it matches, sorted, or by none. A glob over `collected` therefore names every gathered copy of a tree, and names none on a campaign enqueued on one host. An argument starting with `@` is a glob whose matches would crowd the command line, such as every run directory of a tree: the tick writes its sorted matches, one a line, to `experiments/compare-manifests/<campaign>.<phase>.<n>.args` and passes `@<that file>`, which the script's parser reads back as the same arguments. The load refuses an `@` argument to a script whose parser does not set `fromfile_prefix_chars="@"`. `path` names directories relative to the checkout to put first on `PATH`, for a script that finds a tool there. The phase is done when the script exits 0; another exit spends an attempt, and the next attempt runs the script again, so each script skips or rewrites its own finished output.
 
 A `host` phase runs on every host, over that host's own trees: per-run steps such as climb-free rebuilds, scoring, and `journal_rq1.py aurus-runs`, which reads `run.log` birth times that a copy loses. It runs on a reassigned entry too. A `cross` phase runs once, on the first of the campaign's hosts by name (av2 of av2 and av3), whatever order `--host` gave them in; every other entry skips it, as does a reassigned one. Before it runs, that host reads each other host's queue over ssh and waits, spending no attempt, until that host's entry has passed every phase in `after`, as a reduce phase waits. A host with no live entry for the campaign at the entry's commit, such as one whose entry a reassignment cancelled, is never waited on: the phase spends an attempt naming the host and any cancelled entry, and fails once its attempts are spent, since the hosts were enqueued together and that host's trees cannot be gathered. It then copies each `gather` path, a tree or a file such as the harness CSV beside a run tree, from each other host with `rsync -a --delete -R` into `<collected>/<host>/<path>`, from `source_root`; a path the host lacks fails the gather. The analysis host needs batch-mode ssh to the others and they need none to it. A cross phase with no `gather` waits for nothing and copies nothing.
 
-`after` must name phases declared earlier, and the load refuses an unknown key or scope, a script outside `scripts/` or missing from the checkout, a placeholder other than `{host}`, a path with `..`, and `gather` on a host phase. A `[measures]` entry whose `phase` is an analysis phase and that states a `script` must name that phase's script. `close` vendors each analysis phase's script with the others.
+A `spread` phase runs on every host, each over its share of the work, for a script that splits its input by `--share K/N` as `fingerprint_members.py` does. In an argument, `{share}` becomes `K/N`: N is the number of hosts the entry was enqueued with, and K is the host's place among them in sorted order, so the cross host (the first by name) has share 0. On the cross host, the tick first copies each `push` path to the same path under every other host's checkout with `rsync -a --delete -R`, to `source_root`, then writes an empty marker file on that host over ssh, `experiments/queue/spread/<campaign>.<phase>.<commit>`. It then runs its own share. After that it waits, spending no attempt, until each other host's entry has passed this phase, as a cross phase waits, a host with no live entry being an error. Last, it copies each `returns` path from each other host, with `{host}` replaced by that host, to the same path here with `rsync -a -R`, which deletes nothing, so a path without `{host}` merges the hosts' files. The entry records the push (`spread_pushed`) and the finished share (`spread_ran`) by phase index, so a tick that waits or fails after them does not do them again. Every other host waits, spending no attempt, until the marker for the campaign, phase and commit is in its own checkout, then runs its share and is done. So ssh goes only from the cross host to the others. An entry enqueued on one host has share `0/1` and pushes, waits for and returns nothing. A reassigned entry skips a spread phase, as it skips a cross phase; the share of the host it replaced then never runs, and the cross host's wait fails on that host's cancelled entry. A marker stays in place, so a second enqueue at the same commit runs its shares on the others as soon as it reaches the phase, over the members the first push left. `tick --dry-run` prints the wait, the pushes, the markers, the run and the returns without doing any.
+
+`after` must name phases declared earlier, and the load refuses an unknown key or scope, a script outside `scripts/` or missing from the checkout, a placeholder other than `{host}` (and `{share}` on a spread phase), a path with `..`, `gather` on a host or spread phase, `push` or `returns` on a host or cross phase, `{host}` in a `push` path, and a `push` or `returns` path outside `experiments/`. A `[measures]` entry whose `phase` is an analysis phase and that states a `script` must name that phase's script. `close` vendors each analysis phase's script with the others.
 
 ## Reading a run
 

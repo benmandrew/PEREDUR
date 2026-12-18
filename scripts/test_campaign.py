@@ -1659,6 +1659,223 @@ finally:
     C.run_shell = REAL_ANALYSIS["run_shell"]
     shutil.rmtree(ana_root, ignore_errors=True)
 
+# ── spread analysis phases ───────────────────────────────────────────────────
+#
+# The other hosts are local trees, <host>-checkout: rsync reaches them through
+# source_root, the marker script through run_shell and source_path.
+
+sp_root = Path(tempfile.mkdtemp(prefix="campaign-spread-"))
+try:
+    for where in (sp_root, sp_root / "h2-checkout", sp_root / "h3-checkout"):
+        (where / "scripts").mkdir(parents=True)
+        (where / "scripts" / "echo_args.py").write_text(
+            "import os, sys\n"
+            "with open('calls.txt', 'a') as h:\n"
+            "    h.write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "sys.exit(int(os.environ.get('ECHO_EXIT', '0')))\n")
+    SPREAD_DECL = """
+name = "sp"
+branch = "b"
+seeds = "0-1"
+
+[[phases]]
+name = "runs"
+profile = "journal-pilot-subject"
+
+[[phases]]
+kind = "analysis"
+name = "fp"
+scope = "spread"
+script = "scripts/echo_args.py"
+args = ["experiments/members", "experiments/out/{host}/fp", "--share",
+        "{share}"]
+after = ["runs"]
+push = ["experiments/members"]
+returns = ["experiments/out/{host}/fp"]
+"""
+    write_declaration(sp_root, "sp", SPREAD_DECL)
+    spread = C.load_campaign("sp", sp_root, known=None)
+    sp_ph = spread["phases"][1]
+    check((sp_ph["scope"], sp_ph["push"], sp_ph["returns"]),
+          ("spread", ["experiments/members"], ["experiments/out/{host}/fp"]),
+          "a spread phase parses with its push and returns")
+    check(C.phase_args(sp_ph, [], "h2"),
+          ["experiments/members", "experiments/out/h2/fp", "--share",
+           "{share}"],
+          "phase_args, which has no entry, leaves {share} as written")
+    check([C.spread_share({"host": h, "hosts": ["h3", "h1", "h2"]})
+           for h in ("h1", "h2", "h3")] + [C.spread_share({"host": "h1"})],
+          ["0/3", "1/3", "2/3", "0/1"],
+          "{share} is the host's place among the hosts by name, of their "
+          "count")
+    for body, expect_in, why in (
+        ('scope = "host", script = "scripts/echo_args.py", after = [], '
+         'push = ["experiments/m"]', "spread phase's",
+         "push on a host phase"),
+        ('scope = "cross", script = "scripts/echo_args.py", after = [], '
+         'returns = ["experiments/r"]', "spread phase's",
+         "returns on a cross phase"),
+        ('scope = "host", script = "scripts/echo_args.py", after = [], '
+         'args = ["{share}"]', "a spread phase's", "{share} on a host phase"),
+        ('scope = "spread", script = "scripts/echo_args.py", after = [], '
+         'push = ["experiments/{host}"]', "takes no {host}",
+         "a push path naming a host"),
+        ('scope = "spread", script = "scripts/echo_args.py", after = [], '
+         'push = ["build"]', "under experiments/", "a push outside "
+         "experiments/"),
+        ('scope = "spread", script = "scripts/echo_args.py", after = [], '
+         'gather = ["experiments/t"], collected = "experiments/c"',
+         "cross phase's", "a spread phase that gathers"),
+        ('scope = "spread", script = "scripts/echo_args.py", after = [], '
+         'args = ["{seed}"]', "only {host} and {share}",
+         "a placeholder a spread phase does not have"),
+    ):
+        got = declaration_error(sp_root, "spbad", f"""
+name = "spbad"
+branch = "b"
+phases = [ {{ kind = "analysis", name = "a", {body} }} ]
+""")
+        check_true(expect_in in got, f"{why} must be refused ({got!r})")
+
+    def sp_entry(**kw):
+        entry = {"campaign": "sp", "host": "h1", "hosts": ["h1", "h2", "h3"],
+                 "file": "001-sp.toml", "path": sp_root / "001-sp.toml",
+                 "phase": 1, "state": "queued", "attempts": 0,
+                 "max_attempts": 3, "last_error": "", "log": [],
+                 "commit": "c0ffee"}
+        entry.update(kw)
+        return entry
+
+    def sp_tick(entry, root=sp_root, dry_run=False):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = C.tick_unseeded_phase(entry, spread, sp_ph, 1, root,
+                                         argparse.Namespace(dry_run=dry_run))
+        return code, buffer.getvalue()
+
+    C.source_root = lambda host: str(sp_root / f"{host}-checkout")
+    C.source_path = lambda host: str(sp_root / f"{host}-checkout")
+    C.run_shell = lambda host, script, timeout=C.SSH_TIMEOUT_S: \
+        REAL_ANALYSIS["run_shell"](C.LOCAL, script, timeout)
+    h2 = sp_root / "h2-checkout"
+    marker = C.spread_marker(sp_ph, sp_entry())
+    check(marker, f"{C.QUEUE_DIR}/spread/sp.fp.c0ffee",
+          "the marker names the campaign, the phase and the commit")
+
+    # Another host waits, spending no attempt, for the cross host's push.
+    entry = sp_entry(host="h2", path=h2 / "001-sp.toml")
+    code, printed = sp_tick(entry, h2, dry_run=True)
+    check_true(code == 0 and "not ready: waiting for h1" in printed
+               and "share 1/3" in printed,
+               f"a dry run on another host says it waits: {printed}")
+    code, printed = sp_tick(entry, h2)
+    check((code, entry["phase"], entry["attempts"], entry["state"],
+           (h2 / "calls.txt").exists()), (0, 1, 0, "queued", False),
+          f"another host waits for the push and runs nothing: {printed}")
+    check_true(entry["last_error"].startswith("waiting: h1 has not pushed"),
+               f"saying why: {entry['last_error']!r}")
+
+    # The cross host pushes, marks, runs its share and waits for the others.
+    (sp_root / "experiments" / "members").mkdir(parents=True)
+    (sp_root / "experiments" / "members" / "s.jsonl.gz").write_text("pool\n")
+    (h2 / "experiments" / "members").mkdir(parents=True)
+    (h2 / "experiments" / "members" / "stale.jsonl.gz").write_text("old\n")
+    asked = []
+    C.source_readiness = lambda e, needed, source, **kw: (
+        asked.append((needed, source, kw.get("absent")))
+        or ("waiting", f"{source} busy"))
+    entry = sp_entry()
+    code, printed = sp_tick(entry, dry_run=True)
+    check_true(code == 0 and all(w in printed for w in (
+        "would push", "would mark: h2:", "would mark: h3:",
+        "would run", "--share 0/3", "would return", "not ready: h2 busy"))
+               and not (sp_root / "calls.txt").exists()
+               and not (h2 / marker).exists(),
+               f"a dry run on the cross host says what it would push, run "
+               f"and return, and does none of it: {printed}")
+    asked.clear()
+    code, printed = sp_tick(entry)
+    check((code, entry["phase"], entry["state"], entry["attempts"],
+           entry.get("spread_pushed"), entry.get("spread_ran")),
+          (0, 1, "queued", 0, 1, 1),
+          f"the cross host pushes and runs, then waits: {printed}")
+    check(((h2 / "experiments/members/s.jsonl.gz").read_text(),
+           (h2 / "experiments/members/stale.jsonl.gz").exists(),
+           (sp_root / "h3-checkout/experiments/members/s.jsonl.gz").is_file(),
+           (h2 / marker).is_file(),
+           (sp_root / "h3-checkout" / marker).is_file()),
+          ("pool\n", False, True, True, True),
+          "every other host gets an exact copy of the push and its marker")
+    check((sp_root / "calls.txt").read_text(),
+          "experiments/members experiments/out/h1/fp --share 0/3\n",
+          "the cross host runs share 0")
+    check(asked, [(2, "h2", "error"), (2, "h3", "error")],
+          "and waits for each other host to pass this phase, a missing "
+          "entry being an error")
+    (h2 / "experiments/members/s.jsonl.gz").unlink()
+    code, printed = sp_tick(entry)
+    check(((sp_root / "calls.txt").read_text().count("\n"),
+           (h2 / "experiments/members/s.jsonl.gz").exists(), entry["phase"]),
+          (1, False, 1),
+          f"a later tick neither pushes nor runs again while it waits: "
+          f"{printed}")
+    (h2 / "experiments/members/s.jsonl.gz").write_text("pool\n")
+
+    # With the marker in place, another host runs its share and finishes.
+    other = sp_entry(host="h2", path=h2 / "001-sp.toml")
+    code, printed = sp_tick(other, h2)
+    check((code, other["state"], (h2 / "calls.txt").read_text()),
+          (0, "done", "experiments/members experiments/out/h2/fp "
+                      "--share 1/3\n"),
+          f"another host runs its share once the marker is there: {printed}")
+    os.environ["ECHO_EXIT"] = "4"
+    other = sp_entry(host="h3", path=sp_root / "h3-checkout" / "001-sp.toml")
+    code, _ = sp_tick(other, sp_root / "h3-checkout")
+    check((code, other["phase"], other["attempts"]), (1, 1, 1),
+          "a share that exits non-zero spends an attempt")
+    del os.environ["ECHO_EXIT"]
+
+    # Once every other host has passed the phase, the cross host returns
+    # their outputs and finishes.
+    for h in ("h2", "h3"):
+        out = sp_root / f"{h}-checkout" / "experiments/out" / h / "fp" / "s"
+        out.mkdir(parents=True)
+        (out / "fp.tsv").write_text(f"{h}\n")
+    C.source_readiness = lambda e, needed, source, **kw: ("ready", "")
+    code, printed = sp_tick(entry)
+    check((code, entry["state"], entry["phase"]), (0, "done", 2),
+          f"the cross host returns the others' outputs and finishes: "
+          f"{printed}")
+    check([(sp_root / f"experiments/out/{h}/fp/s/fp.tsv").read_text()
+           for h in ("h2", "h3")], ["h2\n", "h3\n"],
+          "each other host's returns land at the same path, {host} its own")
+    check((sp_root / "calls.txt").read_text().count("\n"), 1,
+          "without running its share again")
+
+    # One host: share 0/1, no push, no wait, no return.
+    C.source_root = C.source_readiness = lambda *a, **kw: fail(
+        "a single-host spread phase reached another host")
+    (sp_root / "calls.txt").unlink()
+    entry = sp_entry(hosts=["h1"])
+    code, printed = sp_tick(entry)
+    check((code, entry["state"], (sp_root / "calls.txt").read_text()),
+          (0, "done", "experiments/members experiments/out/h1/fp "
+                      "--share 0/1\n"),
+          f"an entry enqueued on one host runs every share at once: "
+          f"{printed}")
+
+    # A reassigned entry skips the phase, as it skips a cross phase.
+    entry = sp_entry(host="h4", hosts=["h4"], reassigned_from="h2")
+    code, _ = sp_tick(entry)
+    check((code, entry["state"], "reassigned" in entry["log"][-1]),
+          (0, "done", True), "a reassigned entry skips a spread phase")
+finally:
+    C.source_readiness = REAL_ANALYSIS["source_readiness"]
+    C.source_root = REAL_ANALYSIS["source_root"]
+    C.source_path = REAL_ANALYSIS["source_path"]
+    C.run_shell = REAL_ANALYSIS["run_shell"]
+    shutil.rmtree(sp_root, ignore_errors=True)
+
 check(C.parse_seed_range("0-9,20", "x"), list(range(10)) + [20],
       "a comma-separated range")
 check(C.format_seed_range([0, 1, 2, 5, 9, 10]), "0-2,5,9-10",
