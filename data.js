@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797586036803,
+  "lastUpdate": 1797670894434,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8496,6 +8496,100 @@ window.BENCHMARK_DATA = {
             "value": 1369.196597921042,
             "unit": "ns/iter",
             "extra": "iterations: 463011\ncpu: 1369.1732183468635 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "5bf420c8f8d5876b4851a106a6fb79570ebd1dd0",
+          "message": "Merge pull request #404 from benmandrew/campaign/breach-tiebreak\n\nfeat(experiments): test the breach tie-break, which gained nothing",
+          "timestamp": "2026-12-18T16:34:01Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/5bf420c8f8d5876b4851a106a6fb79570ebd1dd0"
+        },
+        "date": 1797670893273,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 9.33625988940966,
+            "unit": "ns/iter",
+            "extra": "iterations: 74801232\ncpu: 9.335476493221394 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 141.66437141356948,
+            "unit": "ns/iter",
+            "extra": "iterations: 4939615\ncpu: 141.65281423754686 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 121.5061633116988,
+            "unit": "ns/iter",
+            "extra": "iterations: 5793314\ncpu: 121.5024043233286 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 88.76622687151756,
+            "unit": "ns/iter",
+            "extra": "iterations: 7913078\ncpu: 88.76117245400593 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 547.5115484037043,
+            "unit": "ns/iter",
+            "extra": "iterations: 1287061\ncpu: 547.4656904373605 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 2233.6408970799794,
+            "unit": "ns/iter",
+            "extra": "iterations: 313729\ncpu: 2233.500808022211 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 2485.1328791124815,
+            "unit": "ns/iter",
+            "extra": "iterations: 281948\ncpu: 2484.929504731369 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 72.93294707921692,
+            "unit": "ns/iter",
+            "extra": "iterations: 9595928\ncpu: 72.90170695319934 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 120.01642336050156,
+            "unit": "ns/iter",
+            "extra": "iterations: 5801675\ncpu: 119.95379541253175 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 216.1603235834446,
+            "unit": "ns/iter",
+            "extra": "iterations: 3212896\ncpu: 216.1519818879915 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 502.3192468922251,
+            "unit": "ns/iter",
+            "extra": "iterations: 1393373\ncpu: 502.3090514887256 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 2304.025720567005,
+            "unit": "ns/iter",
+            "extra": "iterations: 304309\ncpu: 2303.9271365618474 ns\nthreads: 1"
           }
         ]
       }
