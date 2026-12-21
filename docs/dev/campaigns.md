@@ -76,7 +76,7 @@ A `[designs."<file>.toml"]` table declares the pooled design of one profile's ru
 
 `--max-failed F` also refuses trees where more than the share `F` of the ended runs are a `crash` or a `tooling-error` in `harness.json`. `run_experiments.py` exits 0 when runs crash, so a run phase alone does not stop the queue. An analysis phase of scope `host` that runs `verify --max-failed` after a run phase does: phases run in declaration order, and an entry whose phase has failed its three attempts stops there.
 
-An `[accepted_commits."<full 40-digit hash>"]` table in `arms.toml` lets a campaign hold runs from more than one engine commit, for a bug fixed part-way through. Each table needs a `reason`, and can limit the commit to some `arms` or `languages`. With any such table present, `verify` requires every run's commit to be listed and to cover the run's arm and language, so it also finds a stale run that a rerun should have replaced. With none, all runs must share one commit.
+An `[accepted_commits."<full 40-digit hash>"]` table in `arms.toml` lets a campaign hold runs from more than one engine commit, for a bug fixed part-way through. Each table needs a `reason`, and can limit the commit to some `arms` or `languages`. With any such table present, `verify` requires every run's commit to be listed and to cover the run's arm and language, so it also finds a stale run that a rerun should have replaced. The checkout's own commit, the one `verify` runs from, counts as declared for every arm and language unless a table names it, because a commit cannot state its own hash and an entry pinned to it builds the engine from it. With no table, all runs must share one commit.
 
 ### Confining a host
 
