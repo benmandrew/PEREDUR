@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797670894434,
+  "lastUpdate": 1797848565016,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8590,6 +8590,100 @@ window.BENCHMARK_DATA = {
             "value": 2304.025720567005,
             "unit": "ns/iter",
             "extra": "iterations: 304309\ncpu: 2303.9271365618474 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "4a8379bcf474f3d7b901f6f45407b7983e4206b9",
+          "message": "fix(spectra): refuse a formula too large to write out as a tree (#412)\n\nArithmetic by cases builds formulas whose parts are shared in the\nlowering's table but copied once per path when rendered as a Formula\ntree. `x + x + x + x + x + x + x + x >= 0` over Int(0..5) took 64 s and\n5.5 GB to read. render() now counts the tree first and throws\nspectra::Unsupported past 1,000,000 nodes (k_max_rendered_nodes).",
+          "timestamp": "2026-12-21T03:33:01Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/4a8379bcf474f3d7b901f6f45407b7983e4206b9"
+        },
+        "date": 1797848563209,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 3.969447541130043,
+            "unit": "ns/iter",
+            "extra": "iterations: 178598653\ncpu: 3.9676831157287618 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 72.05133033016286,
+            "unit": "ns/iter",
+            "extra": "iterations: 10079791\ncpu: 72.02051550473615 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 79.52310039493493,
+            "unit": "ns/iter",
+            "extra": "iterations: 8649311\ncpu: 79.48803124318226 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 38.943481724057484,
+            "unit": "ns/iter",
+            "extra": "iterations: 17657775\ncpu: 38.92736174291495 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 272.4707745565318,
+            "unit": "ns/iter",
+            "extra": "iterations: 2582510\ncpu: 272.35404509566297 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 1161.7771839178224,
+            "unit": "ns/iter",
+            "extra": "iterations: 595913\ncpu: 1161.6517528565425 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 1396.9833356150018,
+            "unit": "ns/iter",
+            "extra": "iterations: 511330\ncpu: 1396.8356951479466 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 44.26506011907498,
+            "unit": "ns/iter",
+            "extra": "iterations: 15815363\ncpu: 44.262538140920356 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 76.27787832733537,
+            "unit": "ns/iter",
+            "extra": "iterations: 8755771\ncpu: 76.27274468461998 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 158.59118148504893,
+            "unit": "ns/iter",
+            "extra": "iterations: 4713424\ncpu: 158.5760324129553 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 369.46154133572435,
+            "unit": "ns/iter",
+            "extra": "iterations: 1739621\ncpu: 369.4357316909826 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 1297.2349824040382,
+            "unit": "ns/iter",
+            "extra": "iterations: 540466\ncpu: 1296.9406123604435 ns\nthreads: 1"
           }
         ]
       }
