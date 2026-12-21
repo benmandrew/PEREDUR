@@ -411,6 +411,27 @@ TEST(test_unsupported_constructs) {
         "unsupported: an unknown local pattern", "local pattern");
 }
 
+// A sum by cases renders to a tree exponential in its terms. Eight terms
+// would be over 13 million nodes; the reader refuses them at once.
+TEST(test_a_formula_too_large_to_write_out) {
+    const auto start = std::chrono::steady_clock::now();
+    expect_throws<spectra::Unsupported>(
+        [] {
+            read(
+                "env Int(0..5) x;\n"
+                "sys boolean ok;\n"
+                "gar G x + x + x + x + x + x + x + x >= 0 | ok;\n");
+        },
+        "unsupported: a sum too large to write out", "written out");
+    expect(std::chrono::steady_clock::now() - start < std::chrono::seconds(10),
+           "unsupported: the large sum is refused within 10 s");
+    expect(read("env Int(0..5) x;\n"
+                "sys boolean ok;\n"
+                "gar G x + x + x >= 2 | ok;\n")
+                   .m_spec.m_assert.size() == 1,
+           "unsupported: a short sum still reads");
+}
+
 TEST(test_errors) {
     expect_throws<std::invalid_argument>(
         [] { read("env boolean a;\ngar G b;\n"); }, "error: an unknown name",
