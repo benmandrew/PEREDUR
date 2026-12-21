@@ -50,7 +50,10 @@ commit, after an engine fix that only some runs had to be repeated for. Each
 table states a `reason`, and may limit the commit to some `arms` and
 `languages`. Once the declaration has one such table, every run's commit must
 be listed and must cover the run's arm and language, so a run the fix made
-stale is refused under its old commit.
+stale is refused under its old commit. The checkout's own commit, the one
+`verify` runs from, counts as listed for every arm and language unless a table
+names it: a commit cannot state its own hash, and a campaign entry pinned to
+it builds the engine from it.
 
 `--max-failed F` also refuses the trees when more than the share F of the runs
 that ended, by their harness.json, crashed or stopped on a tooling error. The
@@ -64,6 +67,7 @@ import argparse
 import json
 import math
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -273,6 +277,27 @@ def run_language(run_dir: Path) -> str | None:
     import run_experiments as rx  # imports the registry
     spec = rx.SPECS.get(m.group(1))
     return LANGUAGE_OF_SUFFIX.get(Path(spec["input"]).suffix) if spec else None
+
+
+def checkout_commit(path: Path) -> str | None:
+    """The full hash of the commit checked out at path, or None outside git."""
+    try:
+        proc = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
+                              capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    out = proc.stdout.strip()
+    return out if proc.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", out) \
+        else None
+
+
+def with_own_commit(accepted: dict, own: str | None) -> dict:
+    """The declared commits, plus the checkout's own for every arm and
+    language when there is any declaration and no table names it."""
+    if not accepted or own is None or own in accepted:
+        return accepted
+    return {**accepted, own: {"reason": "the checkout's own commit",
+                              "arms": None, "languages": None}}
 
 
 def commit_problem(run_dir: Path, arm: str | None, commit: str,
@@ -660,7 +685,9 @@ def harness_outcome(run_dir: Path) -> str | None:
 
 def cmd_verify(campaign: Path, results: list[Path],
                defaults_path: Path = DEFAULTS_PATH,
-               max_failed: float | None = None) -> int:
+               max_failed: float | None = None,
+               own_commit: str | None = None) -> int:
+    """own_commit is the checkout's commit; None reads it from git."""
     defaults = load_defaults(defaults_path)
     decl = load_declaration(campaign, defaults)
     have = existing_files(campaign)
@@ -677,7 +704,9 @@ def cmd_verify(campaign: Path, results: list[Path],
     killed: list[Path] = []
     per_arm: dict[str, int] = {}
     commits: dict[str, int] = {}
-    accepted = decl["accepted_commits"]
+    accepted = with_own_commit(
+        decl["accepted_commits"],
+        own_commit if own_commit is not None else checkout_commit(campaign))
     ended = 0
     failed: list[Path] = []
     n = 0
