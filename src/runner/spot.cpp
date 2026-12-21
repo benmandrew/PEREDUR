@@ -15,7 +15,6 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
-#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -440,26 +439,24 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
     // 15, unbounded by 20, where the translator yields the identical automaton
     // from the raw formula in milliseconds. Passing the formula straight
     // through avoids that cliff. The canonical key, not the renamed one: the
-    // value is an automaton whose transitions are labelled with the atoms
-    // themselves, so a caller reading it back needs its own names on those
-    // labels (see formula_key.hpp).
+    // tool reads the formula with its own atoms (see formula_key.hpp).
+    //
+    // The automaton itself is not memoised. cached_count_traces, the only
+    // caller, memoises the count above this call, so a stored automaton is
+    // read again only for a formula counted at a new atom universe or step
+    // count: 1.5% of the calls over 2,235 journal runs. Its HOA text holds
+    // every state's transitions, about 13.5 MB a formula on TLSF
+    // sc26-morningmin m0, and a store with no bound took one run past 15 GB.
     const std::string& key = formula_key::canonical(formula);
-    static std::unordered_map<std::string, std::string> cache;
     // Formulae whose determinization was abandoned at the budget or killed.
-    // Memoised like the automata themselves: the blowup is a property of the
-    // formula, not of the moment, so re-running it buys the same timeout or
-    // the same out-of-memory kill at full price, and the pair scores as
-    // unknown either way.
+    // Memoised: the blowup is a property of the formula, not of the moment,
+    // so re-running it buys the same timeout or the same out-of-memory kill
+    // at full price, and the pair scores as unknown either way. Each entry is
+    // one key.
     static std::unordered_set<std::string> timed_out;
     static std::mutex cache_mutex;
     {
         const std::scoped_lock lock(cache_mutex);
-        const auto found = cache.find(key);
-        if (found != cache.end()) {
-            Ltl2tgbaStats::n_cache_hits++;
-            SolverCallStats::record_cache_hit(SolverTool::Ltl2tgba);
-            return found->second;
-        }
         if (timed_out.count(key) != 0) {
             // Same error as the exec would have raised, so a caller sees one
             // behaviour whether or not this formula has been tried before.
@@ -502,7 +499,6 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
         const std::scoped_lock lock(cache_mutex);
         record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
         Ltl2tgbaStats::n_tautology_substitutions++;
-        cache.emplace(key, k_universal_hoa);
         return k_universal_hoa;
     }
     if (exited_on_signal(result)) {
@@ -528,7 +524,6 @@ std::string run_ltlf2dfa_for_counting(const std::string& formula) {
     }
     const std::scoped_lock lock(cache_mutex);
     record_exec<Ltl2tgbaStats>(result, SolverTool::Ltl2tgba);
-    cache.emplace(key, result.m_output);
     return result.m_output;
 }
 
