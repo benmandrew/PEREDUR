@@ -52,10 +52,10 @@ def campaign(arms: str = ARMS) -> tuple[Path, Path]:
     return c, root / "example-config.toml"
 
 
-def quiet(fn, *args):
+def quiet(fn, *args, **kw):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        rc = fn(*args)
+        rc = fn(*args, **kw)
     return rc, out.getvalue() + err.getvalue()
 
 
@@ -273,6 +273,25 @@ def test_verify_accepts_the_declared_commits_only():
     run_dir(results, "a", texts["base"], at("c" * 40))
     rc, out = quiet(A.cmd_verify, c, [results], d)
     assert rc == 1 and "is not an accepted commit" in out, out
+
+
+def test_verify_accepts_the_checkouts_own_commit():
+    tables = (f'[accepted_commits."{OLD}"]\nreason = "before the fix"\n'
+              f'arms = ["base"]\n')
+    c, d, texts, results = accepted_campaign(tables)
+    run_dir(results, "a", texts["base"], at(OLD))
+    run_dir(results, "b", texts["plus-novelty"], at(NEW, novelty=True))
+    rc, out = quiet(A.cmd_verify, c, [results], d, own_commit=NEW)
+    assert rc == 0, out
+    rc, out = quiet(A.cmd_verify, c, [results], d, own_commit="c" * 40)
+    assert rc == 1 and f"commit {NEW} is not an accepted commit" in out, out
+    # A table that names the own commit keeps its limits.
+    c, d, texts, results = accepted_campaign(
+        tables + f'[accepted_commits."{NEW}"]\nreason = "x"\n'
+                 f'arms = ["base"]\n')
+    run_dir(results, "b", texts["plus-novelty"], at(NEW, novelty=True))
+    rc, out = quiet(A.cmd_verify, c, [results], d, own_commit=NEW)
+    assert rc == 1 and "not accepted for arm plus-novelty" in out, out
 
 
 def test_verify_limits_an_accepted_commit_by_language():
