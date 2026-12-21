@@ -103,6 +103,18 @@ sweep = "J"
 
 # The AuRUS phases' subjects: AuRUS reads TLSF only. Subjects run 10 repeats
 # and seeded mutants 5, as the arms do (journal-subject, journal-seeded).
+# The campaign was enqueued at b6c03c16, whose counting translator kept the
+# HOA text of every automaton it built with no bound; three runs on
+# sc26-morningmin and sc26-moddifiedledmatrix5x were killed at MemoryMax and
+# av3's seeded phase failed. The fix stores no automaton and changes no run's
+# output: 16 b6c03c16 runs with ltlf2dfa cache hits, over every tree and
+# language, replayed on av3 with both binaries gave the same repair files,
+# generation log (less times) and final front, byte for byte. The fixed
+# commit is accepted as the checkout's own; runs without a CSV row were moved
+# aside before the rerun (PLAN.md, "When a bug is found").
+[accepted_commits."b6c03c165eb7863d47e694fde9bf9ca52603d421"]
+reason = "before the counting-cache memory fix (#413); output unchanged by it"
+
 [lists."aurus-subjects.txt"]
 role = "subject"
 languages = ["tlsf"]
