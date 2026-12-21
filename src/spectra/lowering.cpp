@@ -910,7 +910,7 @@ bool Lowering::is_pattern(const std::string& name) const {
            is_numbered;
 }
 
-Value Lowering::array_at(const ArrayRef& ref, const Value& index) {
+std::vector<Value> Lowering::row_cells(const ArrayRef& ref) {
     const std::vector<std::size_t>& dims = ref.m_var->m_type.m_dims;
     const std::size_t size = dims[ref.m_prefix.size()];
     std::vector<Value> cells;
@@ -923,7 +923,11 @@ Value Lowering::array_at(const ArrayRef& ref, const Value& index) {
             cells.push_back(Value{ArrayRef{ref.m_var, prefix, ref.m_step}});
         }
     }
-    return select(cells, index);
+    return cells;
+}
+
+Value Lowering::array_at(const ArrayRef& ref, const Value& index) {
+    return select(row_cells(ref), index);
 }
 
 Value Lowering::select(const std::vector<Value>& cells, const Value& index) {
@@ -943,6 +947,34 @@ Value Lowering::select(const std::vector<Value>& cells, const Value& index) {
                 by_index.find(CaseKey{static_cast<std::int64_t>(i)})) {
             picks.emplace_back(*guard, cells[i]);
         }
+    }
+    return merge(std::move(picks));
+}
+
+// The value that is each pick's value under its guard, the guards disjoint.
+// Rows of one array merge cell by cell, so `a[i][0]` is `a[i]`'s cell 0.
+Value Lowering::merge(std::vector<std::pair<Fid, Value>> picks) {
+    const bool all_rows =
+        !picks.empty() &&
+        std::all_of(picks.begin(), picks.end(), [](const auto& pick) {
+            return std::holds_alternative<ArrayRef>(pick.second.m_value);
+        });
+    if (all_rows) {
+        std::vector<std::vector<Value>> rows;
+        rows.reserve(picks.size());
+        for (const auto& pick : picks) {
+            rows.push_back(row_cells(std::get<ArrayRef>(pick.second.m_value)));
+        }
+        ArrayList out;
+        for (std::size_t col = 0; col < rows.front().size(); ++col) {
+            std::vector<std::pair<Fid, Value>> column;
+            column.reserve(picks.size());
+            for (std::size_t row = 0; row < picks.size(); ++row) {
+                column.emplace_back(picks[row].first, rows[row][col]);
+            }
+            out.m_cells.push_back(merge(std::move(column)));
+        }
+        return Value{std::move(out)};
     }
     const bool any_bv =
         std::any_of(picks.begin(), picks.end(), [](const auto& pick) {
@@ -969,7 +1001,8 @@ Value Lowering::select(const std::vector<Value>& cells, const Value& index) {
             return std::holds_alternative<Cases>(pick.second.m_value);
         });
     if (!all_cases) {
-        throw std::invalid_argument("an array of arrays indexed by a variable");
+        throw std::invalid_argument(
+            "cells of mixed kinds indexed by a variable");
     }
     std::vector<std::pair<CaseKey, std::vector<Fid>>> groups;
     for (const auto& [guard, cell] : picks) {
