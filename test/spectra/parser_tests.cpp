@@ -190,6 +190,23 @@ TEST(test_integer_arithmetic_and_comparison) {
             shown(spec.m_assert));
 }
 
+TEST(test_a_variable_index_picks_a_row) {
+    const spectra::Reading reading = read(
+        "env boolean[2][2] grid;\n"
+        "env Int(0..1) i;\n"
+        "sys boolean ok;\n"
+        "gar G grid[i][0] -> ok;\n"
+        "gar G grid[1][i] -> ok;\n");
+    const tlsf::Specification& spec = reading.m_spec;
+    expect(holds(spec.m_assert,
+                 {"((!e_i__b0 & e_grid__i0__i0) | (e_i__b0 & e_grid__i1__i0)) "
+                  "-> s_ok",
+                  "((!e_i__b0 & e_grid__i1__i0) | (e_i__b0 & e_grid__i1__i1)) "
+                  "-> s_ok"}),
+           "arrays: a variable index in either dimension: " +
+               shown(spec.m_assert));
+}
+
 TEST(test_defines_predicates_and_quantifiers) {
     const spectra::Reading reading = read(
         "define n := 3;\n"

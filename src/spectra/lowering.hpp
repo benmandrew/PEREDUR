@@ -160,6 +160,8 @@ class Lowering {
     Value past(const Expr& expr, int step, const Env& env);
     Value quantifier(const Expr& expr, int step, const Env& env);
     Cases cases(const Value& value, bool limited);
+    std::vector<Value> row_cells(const ArrayRef& ref);
+    Value merge(std::vector<std::pair<Fid, Value>> picks);
     Fid compare(const std::string& oper, Value lhs, Value rhs);
     Value binary(const std::string& oper, const Value& lhs, const Value& rhs);
     Value arith(const std::string& oper, const Value& lhs, const Value& rhs);
