@@ -154,6 +154,26 @@ try:
     check((proc.returncode, [c.split()[0] for c in calls if c]),
           (0, ["eval"]), "a subject missing only its fp.tsv is evaluated "
                          "again without re-drawing")
+
+    # --share K/N keeps the subjects at positions i % N == K, in file order.
+    for share, want in (("0/2", ["empty", "fsm"]), ("1/2", ["rad-core-1"])):
+        out = fm_root / f"out-{share.replace('/', '-')}"
+        proc = subprocess.run(
+            [sys.executable, str(FINGERPRINT_MEMBERS_PY), str(subjects),
+             str(members), str(work), str(out), "--words", "5",
+             "--workers", "1", "--fpdraw", str(fpdraw), "--draw-script",
+             str(draw), "--share", share],
+            capture_output=True, text=True)
+        check((proc.returncode, sorted(r["subject"] for r in csv.DictReader(
+            open(out / "done-subjects-h.csv")))), (0, want),
+            f"--share {share} fingerprints only its subjects: {proc.stderr}")
+    for bad in ("2/2", "1", "a/b", "-1/2"):
+        proc = subprocess.run(
+            [sys.executable, str(FINGERPRINT_MEMBERS_PY), str(subjects),
+             str(members), str(work), str(fm_root / "out-bad"),
+             "--share", bad], capture_output=True, text=True)
+        check_true(proc.returncode == 2 and "K/N" in proc.stderr,
+                   f"--share {bad} is refused: {proc.stderr}")
 finally:
     shutil.rmtree(fm_root, ignore_errors=True)
 

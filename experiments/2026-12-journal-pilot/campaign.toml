@@ -1,8 +1,9 @@
 # The journal campaign's pilot (2026-12-journal/PLAN.md, "Before the final
-# campaign is enqueued"): every phase of 2026-12-journal/campaign.toml, in the
-# same order, with the same scripts and arguments, on the journal-pilot-*
-# profiles (JOURNAL_PILOT in scripts/run_experiments.py), which hold the
-# quickest entry of each language and source the journal's profiles read.
+# campaign is enqueued"): the run, AuRUS and analysis phases of
+# 2026-12-journal/campaign.toml, with the same scripts and arguments, on the
+# journal-pilot-* profiles (JOURNAL_PILOT in scripts/run_experiments.py), which
+# hold the quickest entry of each language and source the journal's profiles
+# read.
 # It runs the journal's arms unchanged, so `arm_configs.py verify
 # experiments/2026-12-journal` on its trees proves the configs, and it fills
 # every measure of the journal's [measures] table.
@@ -41,12 +42,6 @@ name = "seeded"
 profile = "journal-pilot-seeded"
 jobs = 8
 
-# `full` on one TLSF reach entry.
-[[phases]]
-name = "reach"
-profile = "journal-pilot-reach"
-jobs = 8
-
 # `base` and `full` on one SYNTECH file that the GR(1) tools repaired.
 [[phases]]
 name = "spectra"
@@ -81,15 +76,6 @@ kind = "aurus"
 name = "aurus-seeded"
 subjects = "experiments/2026-12-journal-pilot/lists/aurus-seeded.txt"
 out = "experiments/journal-pilot/aurus-seeded"
-only_inputs_a = true
-aurus_commit = "d06f654"
-
-# AuRUS on the pilot's TLSF reach entry.
-[[phases]]
-kind = "aurus"
-name = "aurus-reach"
-subjects = "experiments/2026-12-journal-pilot/lists/aurus-reach.txt"
-out = "experiments/journal-pilot/aurus-reach"
 only_inputs_a = true
 aurus_commit = "d06f654"
 
@@ -132,9 +118,8 @@ args = ["--ltl", "build-release/ltl", "--ltlsynt", "build-release/third_party/sp
         "--ltlfilt", "build-release/third_party/spot-2.16.3/bin/ltlfilt", "--out", "experiments/journal-pilot/analysis/screen",
         "--jobs", "8",
         "experiments/journal-pilot/aurus-subject/aurus_results.csv",
-        "experiments/journal-pilot/aurus-seeded/aurus_results.csv",
-        "experiments/journal-pilot/aurus-reach/aurus_results.csv"]
-after = ["aurus-subject", "aurus-seeded", "aurus-reach"]
+        "experiments/journal-pilot/aurus-seeded/aurus_results.csv"]
+after = ["aurus-subject", "aurus-seeded"]
 
 # AuRUS's runs reduced, on the host that ran them: the launch clock reads
 # run.log's birth time, which a copy loses.
@@ -160,16 +145,6 @@ args = ["aurus-runs", "--corpus", "seeded", "--out", "experiments/journal-pilot/
         "experiments/journal-pilot/aurus-seeded/aurus_results.csv"]
 after = ["aurus-screen"]
 
-[[phases]]
-kind = "analysis"
-name = "aurus-runs-reach"
-scope = "host"
-script = "scripts/journal_rq1.py"
-args = ["aurus-runs", "--corpus", "reach", "--out", "experiments/journal-pilot/analysis/aurus-runs-reach",
-        "--screen", "experiments/journal-pilot/analysis/screen/screen.tsv",
-        "experiments/journal-pilot/aurus-reach/aurus_results.csv"]
-after = ["aurus-screen"]
-
 # The climb-free rebuild of every run made with the output climb on: the
 # -preclimb arms of the pooled designs and the climb-free closeness.
 [[phases]]
@@ -180,10 +155,9 @@ script = "scripts/climb_free.py"
 args = ["--out-root", "experiments/journal-pilot/climb-free",
         "experiments/results-journal-pilot-subject",
         "experiments/results-journal-pilot-seeded",
-        "experiments/results-journal-pilot-reach",
         "experiments/results-journal-pilot-spectra",
         "experiments/results-journal-pilot-spectra-seeded"]
-after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+after = ["subject", "seeded", "spectra", "spectra-seeded"]
 
 # Closeness of each returned repair to its original: PEREDUR's runs, their
 # climb-free rebuilds, and AuRUS's well-separated solutions.
@@ -193,13 +167,13 @@ kind = "analysis"
 name = "closeness"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-pilot/analysis/closeness/runs.csv",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--jobs", "8", "experiments/journal-pilot/analysis/closeness/runs.csv",
         "@experiments/results-journal-pilot-subject/sweep_*",
         "@experiments/results-journal-pilot-seeded/sweep_*",
-        "@experiments/results-journal-pilot-reach/sweep_*",
         "@experiments/results-journal-pilot-spectra/sweep_*",
         "@experiments/results-journal-pilot-spectra-seeded/sweep_*"]
-after = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+after = ["subject", "seeded", "spectra", "spectra-seeded"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
 [[phases]]
@@ -207,10 +181,10 @@ kind = "analysis"
 name = "closeness-climb-free"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--jobs", "8", "experiments/journal-pilot/analysis/closeness/climb-free.csv",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--jobs", "8", "experiments/journal-pilot/analysis/closeness/climb-free.csv",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-subject/sweep_*",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-seeded/sweep_*",
-        "@experiments/journal-pilot/climb-free/results-journal-pilot-reach/sweep_*",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-spectra/sweep_*",
         "@experiments/journal-pilot/climb-free/results-journal-pilot-spectra-seeded/sweep_*"]
 after = ["climb-free"]
@@ -221,11 +195,11 @@ kind = "analysis"
 name = "closeness-aurus"
 scope = "host"
 script = "scripts/closeness.py"
-args = ["--keep", "experiments/journal-pilot/analysis/screen/wellsep.txt",
+args = ["--timeout", "300", "--mtcount", "build-release/mtcount",
+        "--keep", "experiments/journal-pilot/analysis/screen/wellsep.txt",
         "--jobs", "8", "experiments/journal-pilot/analysis/closeness/aurus.csv",
         "@experiments/journal-pilot/aurus-subject/*/seed-*",
-        "@experiments/journal-pilot/aurus-seeded/*/seed-*",
-        "@experiments/journal-pilot/aurus-reach/*/seed-*"]
+        "@experiments/journal-pilot/aurus-seeded/*/seed-*"]
 after = ["aurus-screen"]
 path = ["build-release/third_party/spot-2.16.3/bin"]
 
@@ -277,12 +251,10 @@ after = ["maximal-curves-climb-free"]
 gather = [
     "experiments/results-journal-pilot-subject",
     "experiments/results-journal-pilot-seeded",
-    "experiments/results-journal-pilot-reach",
     "experiments/results-journal-pilot-spectra",
     "experiments/results-journal-pilot-spectra-seeded",
     "experiments/results-journal-pilot-subject.csv",
     "experiments/results-journal-pilot-seeded.csv",
-    "experiments/results-journal-pilot-reach.csv",
     "experiments/results-journal-pilot-spectra.csv",
     "experiments/results-journal-pilot-spectra-seeded.csv",
     "experiments/journal-pilot/aurus-subject",
@@ -405,7 +377,7 @@ args = ["--tools", "experiments/2026-12-journal/gr1/tools", "--specs", "examples
 after = []
 
 # One row per run and the per-subject measures (journal_reduce.py), the
-# pre-registered contrasts (journal_tables.py), the RQ1 and reach tables
+# pre-registered contrasts (journal_tables.py), the RQ1 tables
 # (journal_rq1.py) and the closeness numbers (closeness_tables.py).
 [[phases]]
 kind = "analysis"
@@ -442,8 +414,6 @@ args = ["--out", "experiments/journal-pilot/tables",
         "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-subject",
         "experiments/results-journal-pilot-seeded",
         "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-seeded",
-        "experiments/results-journal-pilot-reach",
-        "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-reach",
         "experiments/results-journal-pilot-spectra",
         "experiments/journal-pilot/gathered/*/experiments/results-journal-pilot-spectra",
         "experiments/results-journal-pilot-spectra-seeded",
@@ -470,8 +440,6 @@ args = ["tables", "--runs", "experiments/journal-pilot/tables/runs.csv", "--out"
         "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/aurus-runs-subject",
         "experiments/journal-pilot/analysis/aurus-runs-seeded",
         "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/aurus-runs-seeded",
-        "experiments/journal-pilot/analysis/aurus-runs-reach",
-        "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/aurus-runs-reach",
         "--recovery",
         "experiments/journal-pilot/analysis/recovery-curves.csv",
         "experiments/journal-pilot/gathered/*/experiments/journal-pilot/analysis/recovery-curves.csv",
@@ -584,14 +552,14 @@ after = ["gr1-screen"]
 
 [measures.found-repair-rate]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-pilot/tables/runs.csv"
 
 [measures.output-size]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-pilot/tables/runs.csv"
@@ -630,7 +598,7 @@ output = "experiments/journal-pilot/tables/diversity.csv"
 
 [measures.closeness]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "closeness-tables"
 script = "closeness_tables.py"
 output = "experiments/journal-pilot/tables/numbers-closeness.tex"
@@ -653,7 +621,7 @@ output = "experiments/journal-pilot/tables/runs.csv"
 # Wall time per run; the climb-free reading subtracts the climb (climb_free.py).
 [measures.cost]
 languages = ["tlsf", "fretish", "psp", "spectra"]
-corpora = ["subject", "seeded", "reach", "spectra", "spectra-seeded"]
+corpora = ["subject", "seeded", "spectra", "spectra-seeded"]
 phase = "journal-reduce"
 script = "journal_reduce.py"
 output = "experiments/journal-pilot/tables/runs.csv"

@@ -31,9 +31,9 @@ next time this script runs. It reads:
   is a `subject` of the comparison with the GR(1) tools; the rest are
   excluded.
 - The other directories under `examples/` that hold a `spec.*`, classed by the
-  tables below (the AuRUS corpus, the FRET case studies, and the
-  specifications written for this project). A directory none of them names is
-  listed as excluded, so a new one is never dropped in silence.
+  tables below (the FRET case studies and the specifications written for this
+  project). A directory none of them names is listed as excluded, so a new one
+  is never dropped in silence; the AuRUS corpus is one of these.
 - `examples/registry-probe.csv`, when present: the registry probe's results,
   written by `registry_probe.py`, one row per registry path, with columns
   `path`, `verdict`, `base_seconds`, `full_seconds` and `guarantee_slots`. A value there replaces the one the
@@ -43,10 +43,9 @@ Roles (EVALUATION.md, "Roles"):
 
 - `subject`: an unrealisable entry with at least two weakenable guarantee
   slots whose `base` and `full` runs at seed 0 both finish under the 7,200 s
-  cap. Until the probe has timed an entry it is a `candidate`. On TLSF the
-  AuRUS entries are subjects whatever the probe says.
-- `reach`: an unrealisable entry that is not a subject or a candidate. The
-  reach corpus is every unrealisable entry: subjects, candidates and reach.
+  cap. Until the probe has timed an entry it is a `candidate`. An
+  unrealisable entry with fewer than two slots, or one the probe times at the
+  cap or over, is excluded.
 - `seeded-base`: a realisable entry that `realize` decides within 10 s, with
   2 to 20 live guarantee-side conjuncts; a checked translation of one is a
   seeded base in its own language when it too has 2 to 20 guarantees that are
@@ -58,19 +57,25 @@ Roles (EVALUATION.md, "Roles"):
 - `seeded-mutant`: a selected subject of a seeded corpus whose base is a
   seeded base.
 - At most 2 instances of a SYNTCOMP parameterised family
-  (`<family>-pb-<n>-...-pe`) are subjects in a language: its AuRUS subjects
-  first, then the smallest instances the probe passes. Every larger
-  instance, and every instance larger than one the probe finds over the
-  cap, is reach without a probe. A candidate past the smallest ones that
+  (`<family>-pb-<n>-...-pe`) are subjects in a language: the smallest
+  instances the probe passes. Every larger instance, and every instance
+  larger than one the probe finds over the cap, is excluded without a
+  probe. A candidate past the smallest ones that
   could still fill its family waits, with the reason
   "waits for its family's smaller instances", and the probe leaves it out.
+- At most 5 subjects per cluster in each of TLSF, FRETISH and PSP, so that no
+  one system supplies more than 5 of a language's per-subject tests. Within a
+  cluster, the subjects of more of the three languages come first, so that
+  the cap keeps the specifications the notation comparison reads, and ties go
+  by the SHA-256 of the id, as the seeded bases are drawn. The rest are
+  excluded with the reason "<cluster> has its 5 subjects". The cap reads only
+  roles and ids, never times or results.
 - `excluded`, with the reason in `reason`. A TLSF, FRETISH or PSP file that
   declares no output is excluded whatever its other role: the system
   controls nothing, so no repair exists.
 
-When two files share an id and a language (the AuRUS copies of SYNTCOMP
-files), the AuRUS file keeps the role and the other is excluded as a
-duplicate.
+When two files share an id and a language, the first by path keeps the role
+and the other is excluded as a duplicate.
 
     python3 scripts/build_registry.py            # write and print counts
     python3 scripts/build_registry.py --check    # exit 1 if a CSV is stale
@@ -95,8 +100,7 @@ FIELDS = [
 ]
 LANGUAGE_OF = {".tlsf": "tlsf", ".json": "fretish", ".psp": "psp",
                ".spectra": "spectra"}
-ROLES = ("subject", "candidate", "reach", "seeded-base", "seeded-mutant",
-         "excluded")
+ROLES = ("subject", "candidate", "seeded-base", "seeded-mutant", "excluded")
 
 SUBJECT_CAP_S = 7200
 BASE_REALISE_S = 10
@@ -105,6 +109,12 @@ CHECKED = {"equivalent", "equivalent-after-lift", "equivalent-by-parts"}
 
 RULE1 = "written for this project (rule 1)"
 UNLISTED = "not in a listed source"
+FEW_SLOTS = "fewer than 2 guarantee slots"
+OVER_CAP = "over the cap"
+# The reasons that exclude an unrealisable entry by its slots or its probe
+# times. Such an entry still holds back the larger instances of its family,
+# and gives way to a file with no output or to a duplicate, as a live one does.
+UNFIT = (FEW_SLOTS, OVER_CAP)
 
 # --- SYNTCOMP clusters ------------------------------------------------------
 
@@ -172,38 +182,8 @@ WRITTEN_HERE = {
 # takeoff-tlsf is the TLSF form of takeoff, so it shares takeoff's id.
 SAME_ID = {"takeoff-tlsf": "takeoff"}
 
-# The AuRUS corpus (Brizzio et al. 2023). Copies of SYNTCOMP files take the
-# competition id, and the SYNTECH15 files their Spectra stem, so that a later
-# import of the same file shares the id.
-AURUS_SYNTCOMP = {
-    "detector-aurus": "ltl2dba-c2-unreal-pb-2-pe",
-    "full-arbiter-aurus": "full-arbiter-unreal1-pb-3-2-pe",
-    "lily02": "lilydemo02",
-    "lily11": "lilydemo11",
-    "load-balancer-aurus": "load-balancer-unreal1-pb-2-3-pe",
-    "ltl2dba-r-2": "ltl2dba-r-pb-2-pe",
-    "ltl2dba-theta-2": "ltl2dba-theta-pb-2-pe",
-    "ltl2dba27": "ltl2dba27",
-    "prioritized-arbiter-aurus": "prioritized-arbiter-unreal1-pb-3-4-pe",
-    "round-robin-arbiter-aurus": "round-robin-arbiter-unreal1-pb-2-3-pe",
-    "simple-arbiter-aurus": "simple-arbiter-unreal1-pb-2-12-pe",
-}
-# Edited, unrealisable variants of realisable lilydemo files: their own
-# entries, in the cluster of the file they edit.
-AURUS_EDITED = {"lily15": "lilydemo15", "lily16": "lilydemo16"}
-AURUS_SYNTECH15 = {
-    "gyro-var1": "GyroUnrealizable_Var1_710_GyroAspect_unrealizable",
-    "gyro-var2": "GyroUnrealizable_Var2_710_GyroAspect_unrealizable",
-    "humanoid-458": "HumanoidLTL_458_Humanoid_fixed_unrealizable",
-    "humanoid-503": "HumanoidLTL_503_Humanoid_fixed_unrealizable",
-    "humanoid-531": "HumanoidLTL_531_Humanoid_unrealizable",
-    "humanoid-742": "HumanoidLTL_742_Humanoid_unrealizable",
-    "pcar-v2-888": "PCarLTL_Unrealizable_V_2_unrealizable.0_888_PCar_fixed_"
-                   "unrealizable",
-}
-AURUS_LITERATURE = {"arbiter-aurus", "lift", "minepump", "rg1", "rg2"}
-# SYNTECH15 files bundled outside the AuRUS corpus, read by the general
-# rules as tagged-unrealisable competition files.
+# SYNTECH15 files bundled under examples/, read by the general rules as
+# tagged-unrealisable competition files.
 SYNTECH15_EXAMPLES = {"humanoid-741": "HumanoidLTL_741_Humanoid_unrealizable"}
 SYNTECH15_FOLDER = "SYNTECH15/unrealizable"
 
@@ -227,6 +207,16 @@ UNLISTED_NOTE = {
         "round-robin-arbiter", "simple-arbiter")},
     **{d: "AuRUS case study outside its evaluation" for d in (
         "amba", "codesample-un1", "codesample-un2")},
+    # The AuRUS corpus (Brizzio et al. 2023): its copies of SYNTCOMP and
+    # SYNTECH15 files, its edits of lilydemo files and its literature
+    # examples. The SYNTCOMP and SYNTECH copies enter from their sources.
+    **{d: "AuRUS corpus" for d in (
+        "detector-aurus", "full-arbiter-aurus", "lily02", "lily11",
+        "load-balancer-aurus", "ltl2dba-r-2", "ltl2dba-theta-2", "ltl2dba27",
+        "prioritized-arbiter-aurus", "round-robin-arbiter-aurus",
+        "simple-arbiter-aurus", "lily15", "lily16", "gyro-var1", "gyro-var2",
+        "humanoid-458", "humanoid-503", "humanoid-531", "humanoid-742",
+        "pcar-v2-888", "arbiter-aurus", "lift", "minepump", "rg1", "rg2")},
 }
 
 
@@ -243,15 +233,14 @@ def row(**kw):
 # --- Readers ----------------------------------------------------------------
 
 def read_release(root):
-    """The SYNTCOMP 2026 rows, and the release rows by id."""
+    """The SYNTCOMP 2026 rows."""
     path = root / "examples" / "syntcomp26" / "release.csv"
     if not path.is_file():
-        return [], {}
+        return []
     with path.open(newline="") as fh:
         release = list(csv.DictReader(fh))
     for r in release:
         r["_cluster"] = syntcomp_cluster(r["family"], r["stem"])
-    by_id = {r["id"]: r for r in release}
     picked = pick_translated([r for r in release if is_base(r)])
     out = []
     for r in release:
@@ -269,7 +258,7 @@ def read_release(root):
             translate="yes" if r["id"] in picked else "",
             _kind={"realizable": "real", "unrealizable": "unreal"}.get(
                 tag, "untagged")))
-    return out, by_id
+    return out
 
 
 def is_base(r):
@@ -284,7 +273,7 @@ def is_base(r):
             and secs <= BASE_REALISE_S and lo <= live <= hi)
 
 
-def read_examples(root, release):
+def read_examples(root):
     """The single-specification directories under `examples/`."""
     out = []
     for d in sorted((root / "examples").iterdir()):
@@ -297,32 +286,6 @@ def read_examples(root, release):
                 out.append(row(id=SAME_ID.get(name, name), source="project",
                                cluster=SAME_ID.get(name, name),
                                _kind="excluded", reason=RULE1, **base))
-            elif name in AURUS_SYNTCOMP:
-                rid = AURUS_SYNTCOMP[name]
-                src = release.get(rid, {})
-                out.append(row(id=rid, source="aurus",
-                               source_file=src.get("file", ""),
-                               cluster=src.get("_cluster", ""),
-                               tag="unrealizable", _kind="unreal",
-                               _aurus=True, **base))
-            elif name in AURUS_EDITED:
-                src = release.get(AURUS_EDITED[name], {})
-                out.append(row(id=name, source="aurus",
-                               source_file=src.get("file", "") + " (edited)",
-                               cluster=src.get("_cluster", ""),
-                               tag="unrealizable", _kind="unreal",
-                               _aurus=True, **base))
-            elif name in AURUS_SYNTECH15:
-                stem = AURUS_SYNTECH15[name]
-                out.append(row(id=stem, source="aurus",
-                               source_file=f"{SYNTECH15_FOLDER}/{stem}.spectra",
-                               cluster=spectra_cluster(stem),
-                               tag="unrealizable", _kind="unreal",
-                               _aurus=True, **base))
-            elif name in AURUS_LITERATURE:
-                out.append(row(id=name, source="aurus", cluster=name,
-                               tag="unrealizable", _kind="unreal",
-                               _aurus=True, **base))
             elif name in SYNTECH15_EXAMPLES:
                 stem = SYNTECH15_EXAMPLES[name]
                 out.append(row(id=stem, source="spectra:SYNTECH15",
@@ -388,35 +351,31 @@ def family_of(rid):
 
 def cap_families(rows):
     """At most FAMILY_SUBJECTS subjects per parameterised family and
-    language. An AuRUS subject keeps its role and counts first; the others
-    are taken in order of their parameters, smallest first, and every
-    instance after the last one taken is reach, whatever the probe says or
-    has yet to say. A larger instance is taken to be no quicker than a
+    language, taken in order of their parameters, smallest first; every
+    instance after the last one taken is excluded, whatever the probe says
+    or has yet to say. A larger instance is taken to be no quicker than a
     smaller one, so every instance after one the probe finds over the cap is
-    reach too. So the probe need not time the larger instances of a family
-    whose smaller ones already fill it or already fail."""
+    excluded too. So the probe need not time the larger instances of a
+    family whose smaller ones already fill it or already fail."""
     groups = defaultdict(list)
     for r in rows:
         f = family_of(r["id"])
-        if f and r["role"] in ("subject", "candidate", "reach"):
+        if f and in_play(r):
             groups[(r["language"], f[0])].append((f[1], r))
     for (_, family), members in groups.items():
         members.sort(key=lambda m: m[0])
-        taken = sum(r["role"] == "subject" and bool(r.get("_aurus"))
-                    for _, r in members)
+        taken = 0
         over = None
         pending = 0
         for _, r in members:
-            if r.get("_aurus"):
-                continue
             if over is not None:
                 if r["role"] in ("subject", "candidate"):
-                    r["role"] = "reach"
+                    r["role"] = "excluded"
                     r["reason"] = f"over the cap, as {over} is"
                 continue
             if taken >= FAMILY_SUBJECTS:
                 if r["role"] in ("subject", "candidate"):
-                    r["role"] = "reach"
+                    r["role"] = "excluded"
                     r["reason"] = (f"{family} has its {FAMILY_SUBJECTS} "
                                    "subjects")
             elif r["role"] == "subject":
@@ -433,6 +392,38 @@ def cap_families(rows):
                 continue
             elif over_cap(r):
                 over = r["id"]
+
+
+CLUSTER_SUBJECTS = 5
+CLUSTER_LANGUAGES = ("tlsf", "fretish", "psp")
+
+
+def cap_clusters(rows):
+    """At most CLUSTER_SUBJECTS subjects per cluster and language, for the
+    languages of CLUSTER_LANGUAGES. A cluster's subjects are ranked by the
+    number of those languages in which their id is a subject, most first,
+    then by the SHA-256 of the id; the ones past the cap are excluded."""
+    langs = defaultdict(set)
+    for r in rows:
+        if r["role"] == "subject" and r["language"] in CLUSTER_LANGUAGES:
+            langs[r["id"]].add(r["language"])
+    groups = defaultdict(list)
+    for r in rows:
+        if r["role"] == "subject" and r["language"] in CLUSTER_LANGUAGES:
+            groups[(r["language"], r["cluster"])].append(r)
+    for (_, cluster), members in groups.items():
+        members.sort(key=lambda r: (
+            -len(langs[r["id"]]),
+            hashlib.sha256(r["id"].encode()).hexdigest()))
+        for r in members[CLUSTER_SUBJECTS:]:
+            r["role"] = "excluded"
+            r["reason"] = f"{cluster} has its {CLUSTER_SUBJECTS} subjects"
+
+
+def in_play(r):
+    """Whether a row still takes part in the duplicate and family rules: it
+    has a role, or only its slots or probe times exclude it."""
+    return r["role"] != "excluded" or r["reason"] in UNFIT
 
 
 def over_cap(r):
@@ -709,17 +700,15 @@ def unrealisable_role(r):
                             else "realisable under our check")
     if verdict in ("timeout", "error"):
         return "excluded", verdict
-    if r.get("_aurus") and r["language"] == "tlsf":
-        return "subject", ""
     slots = number(r["guarantee_slots"])
     base, full = number(r["base_seconds"]), number(r["full_seconds"])
     if slots is not None and slots < 2:
-        return "reach", ""
+        return "excluded", FEW_SLOTS
     if base is None or full is None or slots is None:
         return "candidate", ""
     if base < SUBJECT_CAP_S and full < SUBJECT_CAP_S:
         return "subject", ""
-    return "reach", ""
+    return "excluded", OVER_CAP
 
 
 def base_role(r, conjuncts):
@@ -824,29 +813,29 @@ def assign_roles(rows):
     # An entry whose file declares no output has no repair, whatever its
     # other sources say.
     for r in rows:
-        if r["role"] != "excluded" and r.get("_outputs") is False:
+        if in_play(r) and r.get("_outputs") is False:
             r["role"], r["reason"] = "excluded", NO_OUTPUTS
 
-    # One primary row per (id, language): an AuRUS file over a copy.
+    # One primary row per (id, language), the first by path.
     # (The family cap runs after this, on the primary rows.)
     groups = defaultdict(list)
     for r in rows:
-        if r["role"] != "excluded":
+        if in_play(r):
             groups[(r["id"], r["language"])].append(r)
     for live in groups.values():
         if len(live) < 2:
             continue
-        keep = min(live, key=lambda r: (not r.get("_aurus"), r["path"]))
+        keep = min(live, key=lambda r: r["path"])
         for r in live:
             if r is not keep:
                 r["role"], r["reason"] = "excluded", f"same id as {keep['path']}"
 
-    cap_families([r for r in rows if r["role"] != "excluded"])
+    cap_families([r for r in rows if in_play(r)])
+    cap_clusters(rows)
 
 
 def build(root):
-    syntcomp, release = read_release(root)
-    rows = (syntcomp + read_examples(root, release) + read_translations(root)
+    rows = (read_release(root) + read_examples(root) + read_translations(root)
             + read_spectra(root) + read_seeded(root)
             + read_spectra_bases(root) + read_syntech(root))
     probe = read_probe(root)
@@ -906,9 +895,6 @@ def summary(rows):
         lines.append(f"{lang} translations of TLSF: {len(done)} checked, "
                      f"{sum(r['check'] == 'unrepresentable' for r in tr)} "
                      f"unrepresentable")
-    aurus = [r for r in rows if r["source"] == "aurus"
-             and r["role"] != "excluded"]
-    lines.append(f"AuRUS entries: {len(aurus)}")
     return "\n".join(lines)
 
 
