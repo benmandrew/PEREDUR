@@ -1,6 +1,6 @@
 # Journal evaluation campaign
 
-The campaign behind every number in §5 of the journal paper. It runs once, at one tagged engine commit. The design, with its research questions, roles, measures and statistics, is pre-registered in the paper repository's `EVALUATION.md`, and this file does not restate it.
+The campaign behind every number in §5 of the journal paper. It runs once, at the tagged engine commit and at the later commits `arms.toml` accepts after an engine fix ("When a bug is found"). The design, with its research questions, roles, measures and statistics, is pre-registered in the paper repository's `EVALUATION.md`, and this file does not restate it.
 
 ## Declaration
 
@@ -62,7 +62,7 @@ The canary uses the evaluation's own subjects. Use it to find faults and measure
 1. In an analysis script: fix it and rerun the analysis. No run is lost.
 2. In the engine, during steps 1 and 2: fix it and repeat the canary. The AuRUS runs stay valid.
 3. In the engine, during steps 4 and 5: dequeue at once, fix it, tag the new commit, and start again from step 4.
-4. In the engine, during steps 6 and 7: rerun only the arms or languages the bug affects. Replay a sample of the others on the fixed engine and compare the output byte for byte, to show that they are unaffected. Then declare the old commit in `arms.toml` as an `[accepted_commits."<full hash>"]` table, with its `reason` and the `arms` or `languages` it covers, and re-enqueue with `--again`. The fixed commit, which the entries are pinned to, is accepted for every arm as the checkout's own ("Declared arms" in `docs/dev/campaigns.md`).
+4. In the engine, during steps 6 and 7: rerun only the arms or languages the bug affects. Replay a sample of the others on the fixed engine and compare the output byte for byte, to show that they are unaffected. Then declare the old commit in `arms.toml` as an `[accepted_commits."<full hash>"]` table, with its `reason` and the `arms` or `languages` it covers, and re-enqueue with `--again`. The fixed commit, which the entries are pinned to, is accepted for every arm as the checkout's own ("Declared arms" in `docs/dev/campaigns.md`). Declare the pinned commit too, in a commit after it, so that `verify` run from any later checkout, such as the analysis host's after `collect`, still accepts its runs.
 
 Move the affected CSV rows and run trees aside before a rerun. The resume key ignores the commit, so a row left in place counts as done and the rerun skips it. `verify` refuses a tree that mixes commits with no declared list.
 
