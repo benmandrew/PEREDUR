@@ -95,6 +95,43 @@ def test_keep(tmp):
     check(every == ["spec0", "spec1"], f"no --keep scores every repair {every}")
 
 
+def test_reuse(tmp):
+    # A second pass keeps the rows OUT.csv holds, scores the repairs it
+    # lacks and drops those the runs no longer list. Scoring may fail here
+    # without ltlf2dfa: only which rows are kept and which are new is read.
+    run = tmp / "reuse-run" / "seed-00"
+    run.mkdir(parents=True)
+    for name in ("original", "spec0", "spec1"):
+        (run / f"{name}.slots.tsv").write_text(
+            "section\tslot\tremoved\tformula\nGUARANTEE\t0\t0\tG a\n")
+    out = tmp / "reuse.csv"
+    check(closeness.main([str(out), str(run), "--jobs", "1"]) == 0,
+          "a first pass")
+    with open(out, newline="") as f:
+        first = list(csv.reader(f))
+    check([r[2] for r in first[1:]] == ["spec0", "spec1"],
+          f"the first pass scores both repairs {first}")
+    # Mark spec0's row, drop spec1's, and add a row for a repair the run
+    # no longer holds.
+    marked = first[1][:4] + ["0.25", "0.5", ""]
+    stale = ["aurus", str(run), "spec9", "1", "0.1", "0.1", ""]
+    with open(out, "w", newline="") as f:
+        csv.writer(f).writerows([first[0], marked, stale])
+    check(closeness.main([str(out), str(run), "--jobs", "1"]) == 0,
+          "a second pass")
+    with open(out, newline="") as f:
+        second = list(csv.reader(f))
+    check(second[1] == marked, f"spec0's row is kept as it was {second}")
+    check([r[2] for r in second[1:]] == ["spec0", "spec1"],
+          f"spec1 is scored again and spec9 dropped {second}")
+    check(closeness.main([str(out), str(run), "--jobs", "1", "--fresh"]) == 0
+          and next(csv.reader(open(out)))[0] == "tool",
+          "--fresh rescores")
+    with open(out, newline="") as f:
+        third = list(csv.reader(f))
+    check(third[1] != marked, f"--fresh keeps no row {third}")
+
+
 def test_tables(tmp):
     scores = tmp / "scores.csv"
     rows = []
@@ -316,6 +353,7 @@ def main():
         test_synsim()
         test_sidecars(tmp)
         test_keep(tmp)
+        test_reuse(tmp)
         test_tables(tmp)
         test_semantic(tmp)
         test_mtcount(tmp)
