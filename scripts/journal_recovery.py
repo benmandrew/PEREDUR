@@ -28,8 +28,9 @@ repairs included. first_search_s is its climb-free reading: for a run with
 the output climb on, the rebuild that the checkout's scripts/climb_free.py
 writes into a scratch directory, never into the run. A run with the climb
 off (ladder, scalarised, random) is its own climb-free reading, and so is a
-run killed at the cap, which has no finished run.json and never climbed. A run that
-accumulated nothing recovers in neither reading.
+run killed at the cap in its search, which never climbed. A run killed in its
+climb is rebuilt too, by climb_free.py's reading of its stats-only run.json and
+pre-climb listing. A run that accumulated nothing recovers in neither reading.
 
 Columns (scripts/plot_recovery.py's, then provenance):
 
@@ -37,8 +38,10 @@ Columns (scripts/plot_recovery.py's, then provenance):
                               +remove); spec and seed from the directory name
   search_s, wall_s            the climb-free and the climbed wall time:
                               run.json's wall_s and the rebuild's; for a run
-                              without run.json, the harness CSV's
-                              wall_time_s or harness.json's wall_s for both
+                              killed at the cap, the harness CSV's
+                              wall_time_s or harness.json's wall_s for both,
+                              but a search_s that is the rebuild's for one
+                              killed in its climb
   first_search_s, first_s     the two readings; empty if no repair implies
                               the target
   corpus, run_dir, target
@@ -73,7 +76,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import journal_reduce as red  # noqa: E402
-from common import finished_manifest  # noqa: E402
+from common import finished_manifest, reached_climb  # noqa: E402
 
 FIELDS = ["language", "arm", "spec", "seed", "search_s", "wall_s",
           "first_search_s", "first_s", "corpus", "run_dir", "target",
@@ -172,8 +175,11 @@ def plan(trees, peredur, registry, harness, scratch, mutants_only=False):
                 "arm": arm, "spec": spec, "seed": seed, "target": target,
                 "input": input_path or "",
                 "ideals": ideals[target], "wall": wall,
-                "climb": bool(red.dig(manifest, "config", "filters",
-                                      "climb_output")) if manifest else False,
+                # A run killed in its climb is rebuilt as a finished one is,
+                # with the end of its search for its climb-free wall time.
+                "climb": (bool(red.dig(manifest, "config", "filters",
+                                       "climb_output")) if manifest else
+                          reached_climb(run)),
                 "rebuild": scratch / "rebuilds" / corpus / run.name})
     return jobs, missing
 

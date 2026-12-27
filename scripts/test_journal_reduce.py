@@ -13,6 +13,7 @@ import contextlib
 import csv
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -412,6 +413,59 @@ def test_killed_manifest(tmp):
        and cap["n_out"] == "2" and close(cap["wall_s"], 7200.41)
        and cap["stopped_by"] == "" and cap["end_reason"] == "",
        f"a killed run.json reads as none {cap}")
+    # Killed in its search, with no pre-climb listing: its climb-free
+    # reading is the run itself.
+    ok(cap["n_out_noclimb"] == "2" and close(cap["wall_noclimb_s"], 7200.41)
+       and cap["n_gated"] == "2", f"a run killed in its search {cap}")
+
+
+def test_killed_in_climb(tmp):
+    """A run killed in its output climb reads its climb-free output from its
+    pre-climb listing, and its climb-free wall time from when it wrote it."""
+    work = tmp / "killed-climb"
+    work.mkdir()
+    tree = work / "results-journal-subject"
+    shutil.copytree(FIXTURE / TREE, tree)
+    shutil.copy(FIXTURE / f"{TREE}.csv", work / "results-journal-subject.csv")
+    capped = tree / "sweep_J_base_nsga2-apportion_wkoff_log_fsm_seed01"
+    acc = capped / "accumulated"
+    # The climb accumulated one repair, which replaced gen01's in maximal.
+    shutil.copy(acc / "gen01_0000.json", acc / "gen09_0002.json")
+    with open(acc / "index.tsv", "a") as handle:
+        handle.write("gen09_0002.json\t9\t4000.000000\n")
+    (acc / "maximal.tsv").write_text("file\ngen07_0001.json\ngen09_0002.json\n")
+    (acc / "maximal-preclimb.tsv").write_text(
+        "file\ngen01_0000.json\ngen07_0001.json\n")
+    # Started at 2026-01-01T00:00:00Z, the search ended at 2500 s.
+    start = 1767225600.0
+    os.utime(acc / "maximal-preclimb.tsv", (start + 2500, start + 2500))
+    (capped / "run.json").write_text(json.dumps({
+        "schema_version": 98, "stopped_by": "killed", "wall_s": 7190.0,
+        "finished_utc": "2026-01-01T01:59:50Z", "generations_run": 8,
+        "n_repairs": None, "final_front": None,
+        "input": "examples/fsm/fsm.json", "config": {}}))
+    out = tmp / "killed-climb-reduced"
+    rc, _ = quiet(red.main, [str(tree), "--registry",
+                             str(FIXTURE / "registry"), "--out", str(out)])
+    ok(rc == 0, "reduce.py with a run killed in its climb")
+    by = {(r["arm"], r["spec"], r["seed"]): r
+          for r in read(out / "runs.csv")}
+    cap = by["base", "fsm", "1"]
+    ok(cap["status"] == "cap" and cap["found_end"] == "1"
+       and cap["n_out"] == "2" and close(cap["wall_s"], 7200.41),
+       f"the climbed reading counts what the accumulator held {cap}")
+    ok(cap["n_out_noclimb"] == "2" and close(cap["wall_noclimb_s"], 2500.0)
+       and cap["n_gated"] == "2" and cap["n_gated_climb"] == "3",
+       f"the climb-free reading ends with the search {cap}")
+    # A copy that lost the listing's time cannot say when the search ended.
+    os.utime(acc / "maximal-preclimb.tsv", (start + 9000, start + 9000))
+    out = tmp / "killed-climb-late"
+    rc, _ = quiet(red.main, [str(tree), "--registry",
+                             str(FIXTURE / "registry"), "--out", str(out)])
+    cap = {(r["arm"], r["spec"], r["seed"]): r
+           for r in read(out / "runs.csv")}["base", "fsm", "1"]
+    ok(rc == 0 and cap["wall_noclimb_s"] == "",
+       f"a listing written after the kill reads as unknown {cap}")
 
 
 def main():
@@ -421,6 +475,7 @@ def main():
         test_synthetic(tmp)
         test_fixture(tmp)
         test_killed_manifest(tmp)
+        test_killed_in_climb(tmp)
         test_structured_sidecars(tmp)
         test_design_contrasts(tmp)
         test_gathered_harness(tmp)

@@ -27,13 +27,18 @@ What each column of runs.csv reads (EVALUATION.md "Arms" and "Measures"):
   n_out, n_out_noclimb
       run.json n_repairs (accumulated/maximal.tsv for a killed run), and the
       rows of accumulated/maximal-preclimb.tsv, the climb-free output. An
-      arm with the climb off reads the same in both.
+      arm with the climb off reads the same in both, and so does a run
+      killed in its search, which wrote no pre-climb listing.
   wall_s, wall_noclimb_s
       run.json wall_s (the harness's wall_time_s for a killed run), and
-      wall_s - climb.wall_s - finish_wait_post_climb_s (schema 91).
+      wall_s - climb.wall_s - finish_wait_post_climb_s (schema 91). A run
+      killed in its climb reads the end of its search, from the time it
+      wrote its pre-climb listing (common.search_end_s), empty when that
+      cannot be read; one killed in its search reads its wall_s.
   n_gated, n_gated_climb
-      index.tsv rows of the search (generation <= generations_run) and all
-      rows: the output before the maximality filter.
+      index.tsv rows of the search (generation <= generations_run, from the
+      stats-only run.json of a run killed in its climb) and all rows: the output before
+      the maximality filter.
   stream_cpu_s, comparisons
       implication.stream_cpu_s (schema 92) and implication.comparisons: the
       maximality filter's cost.
@@ -96,7 +101,7 @@ import statistics
 import sys
 from pathlib import Path
 
-from common import finished_manifest
+from common import finished_manifest, killed_manifest, search_end_s
 
 ARMS = ("plus-novelty", "plus-remove", "scalarised", "ladder", "random",
         "base", "full")
@@ -352,6 +357,7 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
     # A run killed at the cap is read as one with no run.json, its stats-only
     # manifest unread.
     manifest = finished_manifest(run)
+    stats = killed_manifest(run)
     log = (run / "run.log").read_text(errors="replace") \
         if (run / "run.log").exists() else ""
     hrow = (harness.get((corpus, arm, scheme, spec, seed))
@@ -394,7 +400,10 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
         status = "unknown"
 
     rows = index or []
-    gens = manifest.get("generations_run") if manifest else None
+    # A run killed in its search may have rows of a generation it did not
+    # finish, so only one killed in its climb splits its rows.
+    gens = (manifest or (stats if preclimb is not None else None)
+            or {}).get("generations_run")
     search = [r for r in rows if gens is None or r[1] <= gens]
     first = min((r[2] for r in rows), default=None)
     found = {t: int(first is not None and first <= t) for t in BUDGETS}
@@ -405,12 +414,14 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
         found_end = int(bool(rows))
         n_out = len(maximal) if maximal is not None else (0 if not rows
                                                          else None)
-    if not climb or manifest is None:  # a killed run never climbed
+    # A run killed in its search wrote no pre-climb listing, and one killed
+    # in its climb did.
+    if not climb:
         n_out_noclimb = n_out
     elif preclimb is not None:
         n_out_noclimb = len(preclimb)
-    elif n_out == 0:
-        n_out_noclimb = 0
+    elif manifest is None or n_out == 0:
+        n_out_noclimb = n_out
     else:
         n_out_noclimb = None
 
@@ -421,8 +432,10 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
     else:
         wall = None
     climb_wall = dig(manifest, "climb", "wall_s")
-    if not climb or manifest is None:
+    if not climb or (manifest is None and preclimb is None):
         wall_noclimb = wall
+    elif manifest is None:
+        wall_noclimb = search_end_s(run)
     elif manifest.get("schema_version", 0) >= WAIT_SCHEMA:
         wall_noclimb = (wall - (climb_wall or 0.0)
                         - manifest["finish_wait_post_climb_s"])
@@ -442,7 +455,8 @@ def reduce_run(run, corpus, registry, harness, scores, curves):
 
     with_climb = closeness_of(run.name, maximal if manifest is None or
                               n_out else [], scores)
-    no_climb = closeness_of(run.name, (maximal if not climb else preclimb)
+    no_climb = closeness_of(run.name, (preclimb if climb and preclimb
+                                       is not None else maximal)
                             if n_out_noclimb else
                             ([] if n_out_noclimb == 0 else None), scores)
 

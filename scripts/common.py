@@ -8,6 +8,7 @@ Campaign archives vendor their scripts verbatim, so a script copied into
 """
 
 import argparse
+import datetime
 import gzip
 import json
 import os
@@ -37,6 +38,77 @@ def finished_manifest(run_dir: str | Path) -> dict | None:
         return None
     manifest = json.loads(path.read_text())
     return manifest if finished(manifest) else None
+
+
+def killed_manifest(run_dir: str | Path) -> dict | None:
+    """A run directory's stats-only run.json, written when the harness killed
+    the run at the cap; None when the run finished or left no run.json."""
+    path = Path(run_dir) / "run.json"
+    if not path.exists():
+        return None
+    manifest = json.loads(path.read_text())
+    return None if finished(manifest) else manifest
+
+
+# The pre-climb listing and the index under a run's accumulated/, as
+# src/filter/streaming_maximal.hpp and the accumulator name them.
+PRECLIMB_LISTING = "maximal-preclimb.tsv"
+ACCUMULATED_INDEX = "index.tsv"
+
+
+def reached_climb(run_dir: str | Path) -> bool:
+    """Whether a run killed at the cap was killed in its output climb: it
+    left a stats-only run.json and wrote its pre-climb listing. One killed
+    in its search, or with no run.json, has no listing to read as the
+    climb-free output."""
+    return (killed_manifest(run_dir) is not None
+            and (Path(run_dir) / "accumulated" / PRECLIMB_LISTING).exists())
+
+
+def search_end_s(run_dir: str | Path) -> float | None:
+    """When a run killed at the cap after its search ended that search, in
+    seconds from the run's start; None when that cannot be read.
+
+    A run killed in its output climb has a stats-only run.json, which keeps
+    no split of its wall time. The output gate writes
+    accumulated/maximal-preclimb.tsv when the search has ended and the
+    stream has merged it, just before the climb starts
+    (src/genetic/output_gate.cpp). So the file's modification time, less the
+    run's start (finished_utc less wall_s, both from that run.json), is the
+    point that a finished run's wall_s - climb.wall_s -
+    finish_wait_post_climb_s marks. finished_utc is to the second, and so is
+    the reading. rsync -a and shutil.copytree keep modification times, so a
+    gathered or copied run reads as the original does.
+
+    None when the run finished, wrote no run.json, holds no pre-climb listing
+    (it was killed in its search), or the reading falls before the search's
+    last index row or after the kill, as a copy that did not keep
+    modification times would read."""
+    manifest = killed_manifest(run_dir)
+    listing = Path(run_dir) / "accumulated" / PRECLIMB_LISTING
+    if manifest is None or not listing.exists():
+        return None
+    try:
+        finished_at = datetime.datetime.strptime(
+            manifest["finished_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=datetime.timezone.utc).timestamp()
+        start = finished_at - float(manifest["wall_s"])
+        generations = int(manifest["generations_run"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    end = listing.stat().st_mtime - start
+    last = 0.0
+    index = Path(run_dir) / "accumulated" / ACCUMULATED_INDEX
+    if index.exists():
+        for line in index.read_text().splitlines():
+            fields = line.split("\t")
+            if len(fields) == 3 and fields[0] != "file" \
+                    and int(fields[1]) <= generations:
+                last = max(last, float(fields[2]))
+    # A second's slack on each side, for finished_utc's truncation.
+    if end < last - 1.0 or end > float(manifest["wall_s"]) + 1.0:
+        return None
+    return end
 
 
 def write_manifest(path: str | Path, manifest: dict, *,
