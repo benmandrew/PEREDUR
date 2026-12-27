@@ -211,8 +211,12 @@ with tempfile.TemporaryDirectory() as tmp:
     os.utime(run / "accumulated" / "maximal-preclimb.tsv",
              (start + 2500, start + 2500))
     out_root = root / "rebuilds"
+    # A pass before such runs were rebuilt copied this one whole.
+    shutil.copytree(run, out_root / "results-x" / "run-killed-climb")
     check(C.rebuild_trees([tree], out_root), 0, "a killed climber rebuilds")
     out = out_root / "results-x" / "run-killed-climb"
+    check(sorted(p.name for p in (out_root / "results-x").iterdir()),
+          ["run-killed-climb"], "in place of its old copy, leaving no .old")
     check([row[0] for row in C.read_index(out)],
           [row[0] for row in SEARCH], "its index holds the search's rows")
     check(C.read_listing(out / "accumulated" / "maximal.tsv"), PRE,
@@ -224,6 +228,11 @@ with tempfile.TemporaryDirectory() as tmp:
           "its wall time is the search's end, and it still reads as capped")
     check(json.loads((out / "harness.json").read_text()),
           {"outcome": "timeout"}, "its harness.json is carried over")
+
+    stamp = (out / "run.json").stat().st_mtime_ns
+    check(C.rebuild_trees([tree], out_root), 0, "a second pass succeeds")
+    check((out / "run.json").stat().st_mtime_ns, stamp,
+          "and keeps the rebuild")
 
     # A listing written after the kill, as a copy that lost the time reads,
     # gives no search end, and the pass fails rather than guess.

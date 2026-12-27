@@ -39,7 +39,9 @@ Usage:
 With `--out-root`, each argument is a results tree, and every run in it that
 climbed is rebuilt into `<dir>/<tree name>/<run name>`, the layout a campaign
 phase reads the rebuilds in. A run already rebuilt there and a run that did
-not climb are skipped. A run of a climbing arm that the harness killed at the
+not climb are skipped, except a whole copy of a run killed in its climb that
+a pass before such runs were rebuilt made (its run.json has no `climb_free`
+record), which is rebuilt in its place. A run of a climbing arm that the harness killed at the
 cap (no finished `run.json`, `harness.json` outcome `timeout`) in its search
 never reached the climb, so it is its own climb-free run and is copied whole,
 for the pooled `-preclimb` arms and the climb-free closeness to count it as
@@ -341,6 +343,32 @@ def copy_empty(run: Path, out: Path) -> None:
     (out / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+def stale_copy(run: Path, dest: Path) -> bool:
+    """Whether dest is the whole copy that a pass before the rebuild of a
+    run killed in its climb made of such a run: its run.json has no
+    climb_free record, which every rebuild writes."""
+    if not (capped_climber(run) and reached_climb(run)):
+        return False
+    try:
+        manifest = json.loads((dest / MANIFEST).read_text())
+    except (OSError, ValueError):
+        return True
+    return "climb_free" not in manifest
+
+
+def place(part: Path, dest: Path) -> None:
+    """Rename part into dest, replacing a stale copy there; a pass killed
+    in between leaves dest.old, which the next pass removes."""
+    old = dest.with_name(dest.name + ".old")
+    if old.exists():
+        shutil.rmtree(old)
+    if dest.exists():
+        dest.rename(old)
+    part.rename(dest)
+    if old.exists():
+        shutil.rmtree(old)
+
+
 def rebuild_trees(trees: list[Path], out_root: Path) -> int:
     """Rebuild every climbed run of each tree under out_root/<tree name>/."""
     done = skipped = copied = empty = 0
@@ -348,8 +376,12 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
     for tree in trees:
         for run in sorted(p for p in tree.iterdir() if p.is_dir()):
             dest = out_root / tree.name / run.name
-            cap = not dest.exists() and capped_climber(run)
-            if dest.exists() or not (cap or climbed(run)):
+            old = dest.with_name(dest.name + ".old")
+            if old.exists() and not dest.exists():
+                old.rename(dest)
+            replace = dest.exists() and stale_copy(run, dest)
+            cap = (replace or not dest.exists()) and capped_climber(run)
+            if (dest.exists() and not replace) or not (cap or climbed(run)):
                 skipped += 1
                 continue
             part = dest.with_name(dest.name + ".part")
@@ -357,12 +389,12 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
                 shutil.rmtree(part)
             if cap and not reached_climb(run):
                 shutil.copytree(run, part)
-                part.rename(dest)
+                place(part, dest)
                 copied += 1
                 continue
             if empty_climber(run):
                 copy_empty(run, part)
-                part.rename(dest)
+                place(part, dest)
                 empty += 1
                 continue
             try:
@@ -371,7 +403,7 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
                 failed.append(f"{run}: {exc}")
                 shutil.rmtree(part, ignore_errors=True)
                 continue
-            part.rename(dest)
+            place(part, dest)
             done += 1
     for line in failed:
         print(line, file=sys.stderr)
