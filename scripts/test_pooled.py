@@ -155,6 +155,43 @@ try:
           (0, ["eval"]), "a subject missing only its fp.tsv is evaluated "
                          "again without re-drawing")
 
+    # A subject records the pool it was drawn from, and is drawn again,
+    # its progress row replaced, once that pool changes.
+    import hashlib as _hashlib
+    pool = members / "fsm.jsonl.gz"
+    check((out / "fsm" / "members.sha256").read_text().strip(),
+          _hashlib.sha256(pool.read_bytes()).hexdigest(),
+          "a finished subject stamps the pool it was drawn from")
+    with _gzip.open(pool, "wt") as handle:
+        for i, (fp, mem) in enumerate(nodes[:3]):
+            handle.write(json.dumps({"node": i, "members": mem,
+                                     "spec": {"fp": fp, "i": i}}) + "\n")
+    (fm_root / "fpdraw-calls.txt").unlink()
+    proc = run_fm()
+    calls = (fm_root / "fpdraw-calls.txt").read_text().split()
+    check((proc.returncode, [c for c in calls if c in ("ltl", "eval")]),
+          (0, ["ltl", "eval"]), f"a changed pool is drawn again: {proc.stdout}")
+    check(len((out / "fsm" / "fp.tsv").read_text().splitlines()), 3,
+          "from its new nodes")
+    rows = list(csv.DictReader(open(out / "done-subjects-h.csv")))
+    check(sorted((r["subject"], r["nodes"]) for r in rows),
+          [("empty", "0"), ("fsm", "3"), ("rad-core-1", "1")],
+          "with one progress row a subject")
+    # Drawn before the stamp existed: the pool's time decides.
+    (out / "fsm" / "members.sha256").unlink()
+    (fm_root / "fpdraw-calls.txt").unlink()
+    fp_time = (out / "fsm" / "fp.tsv").stat().st_mtime
+    os.utime(pool, (fp_time - 60, fp_time - 60))
+    proc = run_fm()
+    check((proc.returncode, (fm_root / "fpdraw-calls.txt").exists()),
+          (0, False), "an unstamped subject older than its pool is kept")
+    os.utime(pool, (fp_time + 60, fp_time + 60))
+    proc = run_fm()
+    calls = (fm_root / "fpdraw-calls.txt").read_text().split()
+    check((proc.returncode, [c for c in calls if c in ("ltl", "eval")]),
+          (0, ["ltl", "eval"]),
+          "an unstamped subject whose pool is newer is drawn again")
+
     # --share K/N keeps the subjects at positions i % N == K, in file order.
     for share, want in (("0/2", ["empty", "fsm"]), ("1/2", ["rad-core-1"])):
         out = fm_root / f"out-{share.replace('/', '-')}"
@@ -589,6 +626,21 @@ finally:
 import fingerprint_members as FMP  # noqa: E402
 import pool_members as PMP  # noqa: E402
 import run_experiments as REX  # noqa: E402
+
+# An unchanged pool leaves its file untouched, so its time says so; a
+# changed one is rewritten.
+wj_root = Path(tempfile.mkdtemp(prefix="pool-write-"))
+try:
+    target = str(wj_root / "s.jsonl.gz")
+    sha = PMP.write_jsonl_gz(target, [{"node": 0, "spec": {"a": 1}}])
+    os.utime(target, (1000, 1000))
+    check(PMP.write_jsonl_gz(target, [{"node": 0, "spec": {"a": 1}}]), sha,
+          "the same nodes give the same digest")
+    check(os.path.getmtime(target), 1000, "and leave the file untouched")
+    PMP.write_jsonl_gz(target, [{"node": 0, "spec": {"a": 2}}])
+    check_true(os.path.getmtime(target) > 1000, "other nodes rewrite it")
+finally:
+    shutil.rmtree(wj_root, ignore_errors=True)
 
 psp_run = Path(tempfile.mkdtemp(prefix="pooled-psp-"))
 try:
