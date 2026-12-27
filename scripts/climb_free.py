@@ -91,6 +91,8 @@ SIDECARS = (".slots.tsv",)
 # Files outside accumulated/ a run writes that the rebuild carries over as
 # they are.
 CARRIED = ("config.toml", "original.slots.tsv")
+# And those it carries over for a run killed in its climb.
+KILLED_CARRIED = ("harness.json",)
 
 
 class RebuildError(Exception):
@@ -202,7 +204,9 @@ def rebuild(run: Path, out: Path) -> dict:
     for idx, name in enumerate(names):
         shutil.copyfile(run / ACCUMULATED / name,
                         out / f"repair_{idx}{extension_of(name)}")
-    for carried in CARRIED:
+    # A killed run's harness.json is what tells its readers, such as
+    # pool_members.py, that it was capped rather than unfinished.
+    for carried in CARRIED + (() if finished(manifest) else KILLED_CARRIED):
         if (run / carried).exists():
             shutil.copyfile(run / carried, out / carried)
 

@@ -222,6 +222,8 @@ with tempfile.TemporaryDirectory() as tmp:
            manifest["climb_free"]["climbed_rows_dropped"]),
           (2500.0, "killed", 1),
           "its wall time is the search's end, and it still reads as capped")
+    check(json.loads((out / "harness.json").read_text()),
+          {"outcome": "timeout"}, "its harness.json is carried over")
 
     # A listing written after the kill, as a copy that lost the time reads,
     # gives no search end, and the pass fails rather than guess.
