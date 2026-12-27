@@ -7,6 +7,7 @@ climb-free runs are written by hand, as peredur would write them.
 """
 
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -188,5 +189,48 @@ with tempfile.TemporaryDirectory() as tmp:
          "config": {"filters": {"climb_output": True}}}))
     check(C.rebuild_trees([tree], out_root), 1,
           "a climber with repairs and no accumulated/ still fails")
+
+# Killed at the cap in its climb: rebuilt from its stats-only run.json, its
+# wall time the end of its search, when it wrote the pre-climb listing.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    tree = root / "results-x"
+    run = write_run(tree / "run-killed-climb", SEARCH + CLIMBED, [], True,
+                    PRE, ["gen02_0001.json", "gen04_0003.json"])
+    stats = json.loads((run / "run.json").read_text())
+    for key in ("finish_wait_pre_climb_s", "finish_wait_post_climb_s"):
+        stats[key] = None
+    # Started at 2026-01-01T00:00:00Z and killed at 7190 s.
+    stats.update({"stopped_by": "killed", "wall_s": 7190.0,
+                  "finished_utc": "2026-01-01T01:59:50Z"})
+    stats["climb"]["wall_s"] = 0.0
+    (run / "run.json").write_text(json.dumps(stats))
+    (run / "harness.json").write_text(json.dumps({"outcome": "timeout"}))
+    (run / "config.toml").write_text("[filters]\nclimb_output = true\n")
+    start = 1767225600.0
+    os.utime(run / "accumulated" / "maximal-preclimb.tsv",
+             (start + 2500, start + 2500))
+    out_root = root / "rebuilds"
+    check(C.rebuild_trees([tree], out_root), 0, "a killed climber rebuilds")
+    out = out_root / "results-x" / "run-killed-climb"
+    check([row[0] for row in C.read_index(out)],
+          [row[0] for row in SEARCH], "its index holds the search's rows")
+    check(C.read_listing(out / "accumulated" / "maximal.tsv"), PRE,
+          "its maximal.tsv lists the pre-climb set")
+    manifest = json.loads((out / "run.json").read_text())
+    check((manifest["wall_s"], manifest["stopped_by"],
+           manifest["climb_free"]["climbed_rows_dropped"]),
+          (2500.0, "killed", 1),
+          "its wall time is the search's end, and it still reads as capped")
+    check(json.loads((out / "harness.json").read_text()),
+          {"outcome": "timeout"}, "its harness.json is carried over")
+
+    # A listing written after the kill, as a copy that lost the time reads,
+    # gives no search end, and the pass fails rather than guess.
+    os.utime(run / "accumulated" / "maximal-preclimb.tsv",
+             (start + 9000, start + 9000))
+    shutil.rmtree(out)
+    check(C.rebuild_trees([tree], out_root), 1,
+          "a killed climber with no readable search end fails the pass")
 
 print("test_climb_free: all passed")

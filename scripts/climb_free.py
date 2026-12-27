@@ -40,10 +40,14 @@ With `--out-root`, each argument is a results tree, and every run in it that
 climbed is rebuilt into `<dir>/<tree name>/<run name>`, the layout a campaign
 phase reads the rebuilds in. A run already rebuilt there and a run that did
 not climb are skipped. A run of a climbing arm that the harness killed at the
-cap (no finished `run.json`, `harness.json` outcome `timeout`) never reached the climb,
-so it is its own climb-free run and is copied whole, for the pooled
-`-preclimb` arms and the climb-free closeness to count it as the climbed
-reading does. A run of a climbing arm that accumulated no repair
+cap (no finished `run.json`, `harness.json` outcome `timeout`) in its search
+never reached the climb, so it is its own climb-free run and is copied whole,
+for the pooled `-preclimb` arms and the climb-free closeness to count it as
+the climbed reading does. One killed in its climb, which wrote
+`accumulated/maximal-preclimb.tsv` and a stats-only `run.json`, is rebuilt as
+a finished one is, its wall time the end of its search
+(`common.search_end_s`). Its `run.json` stays stats-only, so that readers
+still count it as capped. A run of a climbing arm that accumulated no repair
 (`n_accumulated_repairs` 0 in `run.json`, no `accumulated/`) had nothing to
 climb, so it too is its own climb-free run: it is copied whole, and its
 `run.json` marked climb-free as a rebuild's is. Any other run with no
@@ -64,7 +68,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from common import finished, finished_manifest
+from common import finished, finished_manifest, reached_climb, search_end_s
 
 # tomllib arrived in Python 3.11, which the lab hosts have; tomli is the same
 # parser for a workstation on 3.10.
@@ -87,6 +91,8 @@ SIDECARS = (".slots.tsv",)
 # Files outside accumulated/ a run writes that the rebuild carries over as
 # they are.
 CARRIED = ("config.toml", "original.slots.tsv")
+# And those it carries over for a run killed in its climb.
+KILLED_CARRIED = ("harness.json",)
 
 
 class RebuildError(Exception):
@@ -117,16 +123,25 @@ def extension_of(name: str) -> str:
     raise RebuildError(f"{name}: not a specification file")
 
 
-def derived_costs(manifest: dict) -> dict:
+def derived_costs(manifest: dict, run: Path) -> dict:
     """The climb-free run's wall time and ltlsynt execs, from the climbed run.
 
     The climb and the wait for the stream to merge its results are the tail's
-    only extra work; the climb's own ltlsynt execs are counted apart.
+    only extra work; the climb's own ltlsynt execs are counted apart. A run
+    killed in its climb recorded neither wait, so its climb-free wall time is
+    when its search ended, read by common.search_end_s.
     """
     climb = manifest["climb"]
+    if finished(manifest):
+        wall = (manifest["wall_s"] - climb["wall_s"]
+                - manifest["finish_wait_post_climb_s"])
+    else:
+        wall = search_end_s(run)
+        if wall is None:
+            raise RebuildError("killed in its climb, and when its search "
+                               "ended cannot be read")
     return {
-        "wall_s": manifest["wall_s"] - climb["wall_s"]
-        - manifest["finish_wait_post_climb_s"],
+        "wall_s": wall,
         "ltlsynt_calls": manifest["tool_calls"]["ltlsynt"]["calls"]
         - climb["ltlsynt_execs"],
         "climb_queries": climb["queries"],
@@ -189,11 +204,13 @@ def rebuild(run: Path, out: Path) -> dict:
     for idx, name in enumerate(names):
         shutil.copyfile(run / ACCUMULATED / name,
                         out / f"repair_{idx}{extension_of(name)}")
-    for carried in CARRIED:
+    # A killed run's harness.json is what tells its readers, such as
+    # pool_members.py, that it was capped rather than unfinished.
+    for carried in CARRIED + (() if finished(manifest) else KILLED_CARRIED):
         if (run / carried).exists():
             shutil.copyfile(run / carried, out / carried)
 
-    costs = derived_costs(manifest)
+    costs = derived_costs(manifest, run)
     manifest["climb_free"] = {"rebuilt_from": str(run),
                               "climbed_rows_dropped": len(climbed),
                               "climbed_wall_s": manifest["wall_s"]}
@@ -271,7 +288,7 @@ def cost_line(rebuilt: Path, real: Path) -> str:
 
 def climbed(run: Path) -> bool:
     """Whether a finished run directory ran with the output climb on. A run
-    killed at the cap, whose run.json is stats-only, never reached the climb."""
+    killed at the cap, whose run.json is stats-only, is capped_climber's."""
     try:
         manifest = json.loads((run / MANIFEST).read_text())
     except (OSError, ValueError):
@@ -281,7 +298,7 @@ def climbed(run: Path) -> bool:
 
 
 def capped_climber(run: Path) -> bool:
-    """Whether a run with the climb on was killed at the cap before it.
+    """Whether a run with the climb on was killed at the cap.
 
     Such a run has no finished run.json (none, or a stats-only one whose
     stopped_by is `killed`), so its climb is read from the config.toml the
@@ -338,7 +355,7 @@ def rebuild_trees(trees: list[Path], out_root: Path) -> int:
             part = dest.with_name(dest.name + ".part")
             if part.exists():
                 shutil.rmtree(part)
-            if cap:
+            if cap and not reached_climb(run):
                 shutil.copytree(run, part)
                 part.rename(dest)
                 copied += 1
