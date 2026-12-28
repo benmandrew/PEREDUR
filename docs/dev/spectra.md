@@ -33,6 +33,7 @@ The caps sit far above any SYNTECH file's, so that codes and atom lists stay sma
 | expression nesting | depth 400 | `k_max_depth` (`parser.cpp`) |
 | predicate calls | depth 64 | `k_max_call_depth` |
 | `PREV` nesting | depth 4 | `k_max_prev_depth` (`reader.cpp`) |
+| formula written out as a tree | 1,000,000 nodes | `k_max_rendered_nodes` (`formulas.cpp`) |
 
 ## Locked entries
 

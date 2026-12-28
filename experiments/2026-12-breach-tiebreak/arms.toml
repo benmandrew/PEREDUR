@@ -1,0 +1,54 @@
+# The arms of the breach tie-break campaign (PLAN.md beside this file), and of
+# its smoke test, experiments/2026-12-breach-smoke. Written to configs/ by
+#
+#     python3 scripts/arm_configs.py write experiments/2026-12-breach-tiebreak
+#
+# The design is a 2x2 factorial: the journal campaign's `base` and `full`, each
+# with fitness.status_tiebreak off and at "breach".
+sweep = "B"
+
+# The journal campaign's [shared] table (experiments/2026-12-journal), with one
+# change: the output climb is off. It runs after the search, so the tie-break
+# cannot act on it, and its time buys no evidence.
+[shared]
+"genetic.population_size" = 100
+"genetic.termination" = "individuals"
+"genetic.max_individuals" = 1000
+"genetic.generations" = 100
+"fitness.weight_syntactic" = 0.1
+"fitness.weight_semantic" = 0.2
+"fitness.weight_status" = 0.7
+"fitness.status_grading" = "mrs"
+"genetic.selection_scheme" = "nsga2-apportion"
+"mutation.blame_targeted_slots" = true
+"genetic.novelty" = false
+"genetic.maximality_demotion" = false
+"genetic.maximality_removal" = false
+"filters.climb_output" = false
+"filters.climb_formula_sites" = true
+"runtime.controller_reuse_min_guarantees" = 0
+"runtime.trace_counter" = "shape"
+"mutation.direction_gated" = false
+"mutation.bisect_steps" = false
+"mutation.step_scaling" = 0.0
+"genetic.p_order_crossover" = 0.0
+"genetic.novelty_tiebreak" = false
+"genetic.spread_init" = false
+"mutation.slot_coverage" = false
+"mutation.flip_tabu" = 0
+
+[arms.base]
+
+[arms.base-breach]
+"fitness.status_tiebreak" = "breach"
+
+[arms.full]
+"genetic.novelty" = true
+"genetic.maximality_demotion" = true
+"genetic.maximality_removal" = true
+
+[arms.full-breach]
+"genetic.novelty" = true
+"genetic.maximality_demotion" = true
+"genetic.maximality_removal" = true
+"fitness.status_tiebreak" = "breach"

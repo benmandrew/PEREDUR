@@ -93,6 +93,9 @@ status_grading = "mrs"
 # search starts; "spec" is the specification's own index order.
 # or "spec"
 mrs_admission_order = "degree"
+# What separates candidates with the same status when NSGA-II ranks them:
+# "none", or "breach" (how soon random inputs break the guarantees).
+status_tiebreak = "none"
 
 [mutation]
 # Weights of the parts of a FRETISH requirement in the draw of the one part a
@@ -216,6 +219,7 @@ realizability_backend = "escalate"
 symbolic_timeout_ms = 10000
 symbolic_escalate_after_ms = 250
 symbolic_escalate_budget_ms = 2000
+breach_timeout_ms = 2000
 # 0.15, not 0.05: set while an ltl2tgba timeout still dropped its individual.
 max_scoring_failure_rate = 0.15
 

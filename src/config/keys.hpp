@@ -76,8 +76,9 @@ using ConfigMember =
                  ConfigField<bool>, ConfigField<std::chrono::milliseconds>,
                  ConfigField<SelectionScheme>, ConfigField<TerminationMode>,
                  ConfigField<DeadlineMode>, ConfigField<StatusGrading>,
-                 ConfigField<MrsAdmissionOrder>, ConfigField<GateRealizable>,
-                 ConfigField<Crowding>, ConfigField<RealizabilityBackend>,
+                 ConfigField<MrsAdmissionOrder>, ConfigField<StatusTiebreak>,
+                 ConfigField<GateRealizable>, ConfigField<Crowding>,
+                 ConfigField<RealizabilityBackend>,
                  ConfigField<ImplicationOrder>, ConfigField<TraceCounter>>;
 
 struct ConfigKey {
@@ -96,7 +97,7 @@ struct ConfigKey {
 // schemas/config-schema.json and example-config.toml are generated from it
 // (src/config/reference.cpp). Listed in read order, which decides the error
 // reported for a config with more than one.
-inline constexpr std::array<ConfigKey, 81> k_config_keys{{
+inline constexpr std::array<ConfigKey, 83> k_config_keys{{
     {"genetic", "generations",
      config_field<&Config::genetic, &GeneticConfig::generations>(),
      KeyCheck::Positive, KeyReader::Both, "Number of evolution rounds.", ""},
@@ -380,6 +381,19 @@ inline constexpr std::array<ConfigKey, 81> k_config_keys{{
      "before the\n"
      "search starts; \"spec\" is the specification's own index order.\n"
      "or \"spec\"\n"},
+    {"fitness", "status_tiebreak",
+     config_field<&Config::fitness, &FitnessConfig::status_tiebreak>(),
+     KeyCheck::None, KeyReader::Both,
+     "What separates candidates with the same status when nsga2-apportion "
+     "ranks them, read only under status_grading = 'mrs'. 'none' (default) "
+     "leaves them tied. 'breach' orders them by the chance that random inputs "
+     "reach, within five rounds and against the best system, a state in which "
+     "the guarantees can no longer be met and the environment still wins; a "
+     "lower chance ranks better. Candidates with different statuses keep their "
+     "order, and the reported fitness does not change. Draws nothing.",
+     "What separates candidates with the same status when NSGA-II ranks them:\n"
+     "\"none\", or \"breach\" (how soon random inputs break the "
+     "guarantees).\n"},
     {"mutation", "p_trigger",
      config_field<&Config::mutation, &MutationConfig::p_trigger>(),
      KeyCheck::Probability, KeyReader::Fretish,
@@ -846,6 +860,13 @@ inline constexpr std::array<ConfigKey, 81> k_config_keys{{
      KeyCheck::NonNegative, KeyReader::Both,
      "Escalate backend only: the symbolic game's budget in milliseconds on an "
      "escalated query, after which ltlsynt resumes; 0 is no timeout.",
+     ""},
+    {"runtime", "breach_timeout_ms",
+     config_field<&Config::runtime, &RuntimeConfig::breach_timeout>(),
+     KeyCheck::NonNegative, KeyReader::Both,
+     "Per-call wall-clock budget for tools/breach in milliseconds, read only "
+     "under fitness.status_tiebreak = 'breach'; 0 is no timeout. A query that "
+     "overruns it leaves its candidate last among those it is tied with.",
      ""},
     {"runtime", "max_scoring_failure_rate",
      config_field<&Config::runtime, &RuntimeConfig::max_scoring_failure_rate>(),

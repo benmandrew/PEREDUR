@@ -79,6 +79,8 @@ const char* solver_tool_name(SolverTool tool) {
             return "symgame";
         case SolverTool::GanakUnrolled:
             return "ganak_unrolled";
+        case SolverTool::Breach:
+            return "breach";
     }
     return "unknown";
 }

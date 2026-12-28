@@ -300,6 +300,18 @@ std::string Specification::assumption_game_ltl() const {
         .to_string();
 }
 
+std::string Specification::guarantee_game_ltl() const {
+    if (!is_moore(m_semantics)) {
+        return guarantee_ltl();
+    }
+    bool any_term = false;
+    return delay_inputs(
+               collect_side(live_formulae(m_preset), live_formulae(m_assert),
+                            live_formulae(m_guarantee), any_term),
+               m_inputs)
+        .to_string();
+}
+
 std::string Specification::assumption_ltl() const {
     bool any_term = false;
     return collect_side(live_formulae(m_initially), live_formulae(m_require),

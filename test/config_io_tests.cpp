@@ -282,6 +282,15 @@ TEST(test_config_io_enum_keys) {
           {"degree", MrsAdmissionOrder::Degree}},
          "rotate",
          false});
+    // Off, so that no archived config changes meaning by lacking the key.
+    expect_enum_key<StatusTiebreak>(
+        {"fitness",
+         "status_tiebreak",
+         config_field<&Config::fitness, &FitnessConfig::status_tiebreak>(),
+         StatusTiebreak::None,
+         {{"none", StatusTiebreak::None}, {"breach", StatusTiebreak::Breach}},
+         "play",
+         false});
     expect_enum_key<GateRealizable>(
         {"mutation",
          "gate_realizable",

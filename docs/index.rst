@@ -74,6 +74,7 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    :caption: Genetic
 
    api/genetic/accumulator
+   api/genetic/breach_tiebreak
    api/genetic/climb
    api/genetic/crossover
    api/genetic/deadline
@@ -98,6 +99,7 @@ The overview pages describe the algorithm, the tuning knobs, and the TLSF path. 
    :caption: Runners
 
    api/runner/black
+   api/runner/breach
    api/runner/decided_index
    api/runner/formaliser
    api/runner/ganak

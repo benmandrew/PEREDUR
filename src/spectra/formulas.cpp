@@ -9,7 +9,19 @@
 #include <utility>
 #include <vector>
 
+#include "spectra/reader.hpp"
+
 namespace spectra::internal {
+
+namespace {
+
+// render() writes a node out once for each path to it, so a formula built by
+// cases, such as a sum of n integers, can be small here and exponential in n
+// as a tree: `x + x + x + x + x + x + x + x >= 0` over Int(0..5) rendered to
+// over 13 million nodes and 2 GB. A tree larger than this is refused.
+constexpr std::size_t k_max_rendered_nodes = 1000000;
+
+}  // namespace
 
 Formulas::Formulas() {
     m_true = make({Op::True, {}, 0, {}});
@@ -258,7 +270,37 @@ void Formulas::render_into(Fid arg, Formula::Builder& out) const {
     }
 }
 
+// The node count of arg's tree as render() writes it, stopping at
+// k_max_rendered_nodes + 1.
+std::size_t Formulas::tree_size(
+    Fid arg, std::map<std::uint32_t, std::size_t>& sizes) const {
+    const auto found = sizes.find(arg.m_id);
+    if (found != sizes.end()) {
+        return found->second;
+    }
+    const std::size_t cap = k_max_rendered_nodes + 1;
+    const Node& node = m_nodes[arg.m_id];
+    std::size_t out = 1;
+    if (node.m_op == Op::Ap) {
+        out += static_cast<std::size_t>(node.m_step);
+    } else if (node.m_op == Op::And || node.m_op == Op::Or) {
+        out = node.m_kids.size() - 1;
+    }
+    for (const Fid kid : node.m_kids) {
+        out = std::min(cap, out + tree_size(kid, sizes));
+    }
+    out = std::min(cap, out);
+    sizes.emplace(arg.m_id, out);
+    return out;
+}
+
 Formula Formulas::render(Fid arg) const {
+    std::map<std::uint32_t, std::size_t> sizes;
+    if (tree_size(arg, sizes) > k_max_rendered_nodes) {
+        throw Unsupported("a formula of over " +
+                          std::to_string(k_max_rendered_nodes) +
+                          " nodes when written out");
+    }
     Formula::Builder out;
     render_into(arg, out);
     assert(out.size() == 1);

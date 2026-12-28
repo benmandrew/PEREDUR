@@ -113,6 +113,10 @@ struct RuntimeConfig {
     /// Escalate backend only: the symbolic game's budget on an escalated
     /// query, after which ltlsynt resumes.
     std::chrono::milliseconds symbolic_escalate_budget{2'000};
+    /// Per-call wall-clock budget for tools/breach; 0 disables it. A query that
+    /// overruns it leaves its candidate last among those it is tied with. Read
+    /// only under fitness.status_tiebreak = "breach".
+    std::chrono::milliseconds breach_timeout{2'000};
     /// A fitness function that throws (in practice an external tool failing on
     /// one evolved formula) costs that individual rather than the whole run,
     /// and so does a per-generation filter check that throws (see

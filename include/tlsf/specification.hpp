@@ -149,6 +149,9 @@ struct Specification {
     /// assumption_ltl() with the same delay, for the well-separation query.
     [[nodiscard]] std::string assumption_game_ltl() const;
 
+    /// guarantee_ltl() with the same delay, for the breach query.
+    [[nodiscard]] std::string guarantee_game_ltl() const;
+
     /// Lowers only the assumption side (INITIALLY, G(REQUIRE), ASSUME) to an
     /// LTL string in SPOT syntax, using the same collection order as to_ltl().
     /// When no assumption section contributes a term the result is `true`.

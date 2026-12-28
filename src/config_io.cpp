@@ -22,6 +22,7 @@
 #include "fitness/status.hpp"
 #include "fitness/trace_counter.hpp"
 #include "runner/black.hpp"
+#include "runner/breach.hpp"
 #include "runner/ltlfilt.hpp"
 #include "runner/spot.hpp"
 
@@ -415,6 +416,7 @@ void apply_tool_timeouts(const RuntimeConfig& cfg) {
     set_ltl2tgba_timeout(cfg.ltl2tgba_timeout);
     set_trace_counter(cfg.trace_counter);
     set_ltlfilt_timeout(cfg.ltlfilt_timeout);
+    set_breach_timeout(cfg.breach_timeout);
     set_mrs_lookahead_kill_grace(cfg.mrs_lookahead_kill_grace);
     global_real_checker().set_controller_reuse_min_guarantees(
         cfg.controller_reuse_min_guarantees);

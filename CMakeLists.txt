@@ -156,6 +156,7 @@ target_sources(peredur_fitness PRIVATE
     src/runner/process.cpp
     src/runner/realizability_memo.cpp
     src/runner/spot.cpp
+    src/runner/breach.cpp
     src/runner/symbolic.cpp
     src/runner/tool_paths.cpp
     src/runner/tool_server.cpp
@@ -178,6 +179,7 @@ target_sources(peredur_fitness PRIVATE
     src/genetic/accumulator.cpp
     src/genetic/deadline.cpp
     src/genetic/crossover.cpp
+    src/genetic/breach_tiebreak.cpp
     src/genetic/demotion.cpp
     src/genetic/diversity.cpp
     src/genetic/generation.cpp
@@ -242,6 +244,12 @@ add_subdirectory(tools/symgame)
 target_compile_definitions(peredur_fitness PRIVATE
     SYMGAME_PATH="$<TARGET_FILE:symgame>")
 add_dependencies(peredur_fitness symgame)
+
+# The breach tie-break's tool (tools/breach), built everywhere Spot is.
+add_subdirectory(tools/breach)
+target_compile_definitions(peredur_fitness PRIVATE
+    BREACH_PATH="$<TARGET_FILE:breach>")
+add_dependencies(peredur_fitness breach)
 
 # The fork server (tools/spot-forkserver), where it is built. Without the
 # definition, runtime.spot_server reads as unavailable and every Spot query

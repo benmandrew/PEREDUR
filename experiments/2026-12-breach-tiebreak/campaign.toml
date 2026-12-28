@@ -1,0 +1,33 @@
+# The breach tie-break campaign (PLAN.md beside this file): four arms on 222
+# seeded mutants, 4 seeds, capped at 600 s. Enqueue on av2 and av3; each host
+# runs two seeds.
+name = "2026-12-breach-tiebreak"
+branch = "campaign/breach-tiebreak"
+profile = "breach-tiebreak"
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-breach-tiebreak"
+seeds = "2-5"
+
+[[phases]]
+name = "runs"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "score"
+scope = "host"
+script = "scripts/breach_report.py"
+args = ["score", "--jobs", "8", "--out", "experiments/breach-tiebreak/runs.csv",
+        "experiments/results-breach-tiebreak"]
+after = ["runs"]
+
+[[phases]]
+kind = "analysis"
+name = "report"
+scope = "cross"
+script = "scripts/breach_report.py"
+args = ["report", "--cap", "600", "--out", "experiments/breach-tiebreak/report",
+        "experiments/breach-tiebreak/runs.csv",
+        "experiments/breach-tiebreak-gathered/*/experiments/breach-tiebreak/runs.csv"]
+after = ["score"]
+gather = ["experiments/breach-tiebreak/runs.csv"]
+collected = "experiments/breach-tiebreak-gathered"

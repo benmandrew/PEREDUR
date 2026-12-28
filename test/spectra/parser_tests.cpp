@@ -190,6 +190,23 @@ TEST(test_integer_arithmetic_and_comparison) {
             shown(spec.m_assert));
 }
 
+TEST(test_a_variable_index_picks_a_row) {
+    const spectra::Reading reading = read(
+        "env boolean[2][2] grid;\n"
+        "env Int(0..1) i;\n"
+        "sys boolean ok;\n"
+        "gar G grid[i][0] -> ok;\n"
+        "gar G grid[1][i] -> ok;\n");
+    const tlsf::Specification& spec = reading.m_spec;
+    expect(holds(spec.m_assert,
+                 {"((!e_i__b0 & e_grid__i0__i0) | (e_i__b0 & e_grid__i1__i0)) "
+                  "-> s_ok",
+                  "((!e_i__b0 & e_grid__i1__i0) | (e_i__b0 & e_grid__i1__i1)) "
+                  "-> s_ok"}),
+           "arrays: a variable index in either dimension: " +
+               shown(spec.m_assert));
+}
+
 TEST(test_defines_predicates_and_quantifiers) {
     const spectra::Reading reading = read(
         "define n := 3;\n"
@@ -409,6 +426,27 @@ TEST(test_unsupported_constructs) {
                 "gar p(a);\n");
         },
         "unsupported: an unknown local pattern", "local pattern");
+}
+
+// A sum by cases renders to a tree exponential in its terms. Eight terms
+// would be over 13 million nodes; the reader refuses them at once.
+TEST(test_a_formula_too_large_to_write_out) {
+    const auto start = std::chrono::steady_clock::now();
+    expect_throws<spectra::Unsupported>(
+        [] {
+            read(
+                "env Int(0..5) x;\n"
+                "sys boolean ok;\n"
+                "gar G x + x + x + x + x + x + x + x >= 0 | ok;\n");
+        },
+        "unsupported: a sum too large to write out", "written out");
+    expect(std::chrono::steady_clock::now() - start < std::chrono::seconds(10),
+           "unsupported: the large sum is refused within 10 s");
+    expect(read("env Int(0..5) x;\n"
+                "sys boolean ok;\n"
+                "gar G x + x + x >= 2 | ok;\n")
+                   .m_spec.m_assert.size() == 1,
+           "unsupported: a short sum still reads");
 }
 
 TEST(test_errors) {

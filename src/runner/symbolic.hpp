@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "runner/breach.hpp"
 #include "runner/process.hpp"
 #include "runner/spot.hpp"
 
@@ -28,6 +29,12 @@ struct Conjunct {
 /// tagged by section and lower as `tlsf::Specification::to_ltl_formula` does,
 /// the Strict weak-until term becoming one O conjunct of its own.
 std::optional<std::vector<Conjunct>> roles_of(const SpecificationSides& sides);
+
+/// The conjuncts @p sides describe, as tools/breach takes them: each with its
+/// role in the query, and `D` where it is one of the guarantees. Under Strict
+/// the ASSERT invariants are guarantees that the query holds only inside its
+/// weak-until term. Empty when `roles_of` gives nothing.
+std::vector<BreachConjunct> breach_conjuncts(const SpecificationSides& sides);
 
 /// Whether the syntax screen proves @p conjunct outside the fragment its role
 /// admits, so that the tool would decline it: a temporal operator under H, and

@@ -115,7 +115,7 @@ if(PEREDUR_INSTALL_TOOLS)
     endif()
 
     # Spot is linked in statically here too.
-    install(PROGRAMS "$<TARGET_FILE:symgame>"
+    install(PROGRAMS "$<TARGET_FILE:breach>" "$<TARGET_FILE:symgame>"
         DESTINATION "${PEREDUR_TOOL_DIR}/spot"
         COMPONENT peredur)
 

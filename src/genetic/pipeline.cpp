@@ -18,6 +18,7 @@
 
 #include "config.hpp"
 #include "fitness/status.hpp"
+#include "genetic/breach_tiebreak.hpp"
 #include "genetic/crossover.hpp"
 #include "genetic/demotion.hpp"
 #include "genetic/diversity.hpp"
@@ -31,6 +32,7 @@
 #include "psp/mutation.hpp"
 #include "psp/ordered_language.hpp"
 #include "psp/specification.hpp"
+#include "runner/spot.hpp"
 #include "solver_calls.hpp"
 #include "tlsf/crossover.hpp"
 #include "tlsf/mutation.hpp"
@@ -399,17 +401,25 @@ std::vector<bool> demotion_flags(const GenerationContext<Spec>& ctx,
 }
 
 /// The NSGA-II options the diversity keys ask for over @p population, which
-/// must outlive the sort: under `genetic.crowding = "specification"`, crowding
-/// by farthest-point order under specification_distance, under
-/// `genetic.novelty` the novelty objective, and under
-/// `genetic.novelty_tiebreak` the novelty count as the key before crowding
-/// within a front. Empty where every key is at its default; crowding by
-/// specification is FRETISH only. Draws nothing.
+/// must outlive the sort: under `fitness.status_tiebreak = "breach"`, the
+/// status objective refined by breach_refined_statuses, under `genetic.crowding
+/// = "specification"`, crowding by farthest-point order under
+/// specification_distance, under `genetic.novelty` the novelty objective, and
+/// under `genetic.novelty_tiebreak` the novelty count as the key before
+/// crowding within a front. Empty where every key is at its default; crowding
+/// by specification is FRETISH only. Draws nothing.
 template <typename Spec>
 Nsga2Options selection_options(
     [[maybe_unused]] const GenerationContext<Spec>& ctx,
     [[maybe_unused]] const std::vector<Scored<Spec>>& population) {
     Nsga2Options options;
+    if (ctx.m_cfg.fitness.status_tiebreak == StatusTiebreak::Breach &&
+        ctx.m_cfg.fitness.status_grading == StatusGrading::Mrs &&
+        ctx.m_status_objective.has_value()) {
+        options.refined =
+            breach_refined_statuses(population, *ctx.m_status_objective);
+        options.refined_objective = *ctx.m_status_objective;
+    }
     if constexpr (std::is_same_v<Spec, Specification>) {
         if (ctx.m_cfg.genetic.crowding == Crowding::Specification) {
             SpecificationCrowdingStats::n_sorts++;

@@ -58,6 +58,7 @@ class Formulas {
 
     /// The formula as a Formula, an atom read k steps on under k `X`, an
     /// n-ary connective folded to the left.
+    /// @throws Unsupported when the tree would be too large to write out.
     [[nodiscard]] Formula render(Fid arg) const;
 
    private:
@@ -78,6 +79,8 @@ class Formulas {
     Fid make(Node node);
     Fid nary(Op oper, const std::vector<Fid>& items);
     void render_into(Fid arg, Formula::Builder& out) const;
+    std::size_t tree_size(Fid arg,
+                          std::map<std::uint32_t, std::size_t>& sizes) const;
 };
 
 }  // namespace spectra::internal
