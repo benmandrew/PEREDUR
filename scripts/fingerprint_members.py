@@ -4,7 +4,7 @@ words.
 
     python3 scripts/fingerprint_members.py SUBJECTS.txt MEMBERS_DIR WORK_DIR OUT_DIR \\
         [--words 32768] [--seed 3] [--workers 8] [--black-timeout 30] \\
-        [--manifest experiments/compare-manifests/NAME.json]
+        [--manifest experiments/compare-manifests/NAME.json] [--share K/N]
 
 What a `kind = "fingerprint"` phase in campaign.toml runs. SUBJECTS.txt names
 one subject a line. For each, MEMBERS_DIR/<subject>.jsonl.gz holds its pooled
@@ -37,8 +37,20 @@ and fp.tsv, and pooled_reduce.py gives each of its arms an empty frontier.
 
 Each step's output is written whole and renamed into place, and a subject is
 done once its fp.tsv exists, so a killed pass resumes at the first missing
-step. A finished subject appends one row to OUT_DIR/done-<SUBJECTS stem>.csv.
+step. A finished subject appends one row to OUT_DIR/done-<SUBJECTS stem>.csv,
+and writes OUT_DIR/<subject>/members.sha256, the SHA-256 of the pool file it
+was drawn from. A subject whose pool has changed since is drawn again: its
+LTL dump, words and fp.tsv are removed, and its progress row with them. A
+subject finished before the stamp existed is drawn again when its pool file
+is newer than its fp.tsv; pool_members.py leaves an unchanged pool file
+untouched, and the campaign copies pools and fingerprints with rsync -a,
+which keeps modification times.
 The exit status is 0 only once every subject is done.
+
+With --share K/N (0 <= K < N), the pass keeps only the subjects at positions
+i with i % N == K of SUBJECTS.txt, counted in file order over the subject
+lines (blank and `#` lines do not count). N hosts that run shares 0/N to
+(N-1)/N of one list cover every subject once, each into its own OUT_DIR.
 
 Stdlib only, on python 3.10: this runs on the lab hosts from a cron tick.
 """
@@ -153,8 +165,38 @@ def unglue(subject: str) -> str:
     return "1" if subject.startswith("rad-core-") or subject == "mode-arbiter" else "0"
 
 
+STAMP = "members.sha256"
+
+
+def pool_file(members_dir: str, subject: str) -> str:
+    return os.path.join(members_dir, f"{subject}.jsonl.gz")
+
+
+def stale(subject: str, args) -> bool:
+    """Whether a subject with an fp.tsv was drawn from another pool than the
+    one its members directory now holds."""
+    sdir = os.path.join(args.out, subject)
+    pool = pool_file(args.members, subject)
+    stamp = os.path.join(sdir, STAMP)
+    if os.path.exists(stamp):
+        with open(stamp) as handle:
+            return handle.read().strip() != file_sha256(pool)
+    return os.path.getmtime(pool) > os.path.getmtime(os.path.join(sdir, "fp.tsv"))
+
+
+def clear(subject: str, args) -> None:
+    """Remove what a subject's draw left, so that it is drawn again."""
+    sdir = os.path.join(args.out, subject)
+    for path in (os.path.join(args.work, subject, "members.ltl"),
+                 os.path.join(sdir, "words"), os.path.join(sdir, "words.meta"),
+                 os.path.join(sdir, "fp.tsv"), os.path.join(sdir, STAMP)):
+        if os.path.exists(path):
+            os.remove(path)
+
+
 def do_subject(subject: str, args, env: dict) -> dict:
     t0 = time.time()
+    digest = file_sha256(pool_file(args.members, subject))
     sdir = os.path.join(args.out, subject)
     wdir = os.path.join(args.work, subject)
     os.makedirs(sdir, exist_ok=True)
@@ -166,6 +208,7 @@ def do_subject(subject: str, args, env: dict) -> dict:
                      os.path.join(sdir, "words.meta"),
                      os.path.join(sdir, "fp.tsv")):
             write_whole(path, "")
+        write_whole(os.path.join(sdir, STAMP), digest + "\n")
         return {"subject": subject, "nodes": 0, "words": 0,
                 "secs": round(time.time() - t0, 1)}
     paths = materialise(nodes, args.work, subject)
@@ -207,6 +250,7 @@ def do_subject(subject: str, args, env: dict) -> dict:
         run_to(fp_path, [args.fpdraw, "eval", words, os.path.join(wdir, "nodes.list"),
                          str(args.workers)],
                dict(env, FPDRAW_UNGLUE=unglue(subject)), os.path.join(sdir, "eval.err"))
+    write_whole(os.path.join(sdir, STAMP), digest + "\n")
     with open(words) as handle:
         n_words = sum(1 for _ in handle)
     return {"subject": subject, "nodes": len(nodes), "words": n_words,
@@ -252,13 +296,32 @@ def parse_args(argv=None) -> argparse.Namespace:
         "FPDRAW", str(BUILD / "fpdraw")))
     parser.add_argument("--draw-script", default=str(DRAW_SCRIPT))
     parser.add_argument("--manifest", default=None)
+    parser.add_argument("--share", type=parse_share, default=(0, 1),
+                        metavar="K/N",
+                        help="keep only the subjects at positions i with "
+                             "i %% N == K (0-based); default: all")
     return parser.parse_args(argv)
+
+
+def parse_share(text: str) -> tuple:
+    """``"K/N"`` to (K, N), with 0 <= K < N."""
+    k, sep, n = text.partition("/")
+    try:
+        share = (int(k), int(n))
+    except ValueError:
+        share = None
+    if not sep or share is None or not 0 <= share[0] < share[1]:
+        raise argparse.ArgumentTypeError(
+            f"{text!r} is not K/N with 0 <= K < N")
+    return share
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
     with open(args.subjects) as handle:
         subjects = [ln.strip() for ln in handle if ln.strip() and not ln.startswith("#")]
+    k, n = args.share
+    subjects = subjects[k::n]
     env = dict(os.environ, BLACK_TIMEOUT=str(args.black_timeout))
     # The checkout's black: the build's wrapper, which sets the library path
     # a source-built black needs, as draw_black.py's own default does.
@@ -275,6 +338,22 @@ def main(argv=None) -> int:
             done = {r["subject"] for r in csv.DictReader(handle)}
     done &= {s for s in subjects
              if os.path.exists(os.path.join(args.out, s, "fp.tsv"))}
+    redrawn = sorted(s for s in done if stale(s, args))
+    if redrawn:
+        for s in redrawn:
+            log(f"{s}: its pool has changed; drawing it again")
+            clear(s, args)
+        done -= set(redrawn)
+        with open(progress, newline="") as handle:
+            reader = csv.DictReader(handle)
+            fields, kept = reader.fieldnames, [r for r in reader
+                                               if r["subject"] not in redrawn]
+        tmp = progress + ".part"
+        with open(tmp, "w", newline="") as handle:
+            w = csv.DictWriter(handle, fields)
+            w.writeheader()
+            w.writerows(kept)
+        os.replace(tmp, progress)
 
     manifest = None
     if args.manifest:
@@ -285,6 +364,7 @@ def main(argv=None) -> int:
             "finished": None,
             "subjects": args.subjects,
             "subject_list": subjects,
+            "share": f"{k}/{n}",
             "members": args.members,
             "work": args.work,
             "out_dir": args.out,

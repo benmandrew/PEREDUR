@@ -157,12 +157,13 @@ std::vector<Entry<Spec>> load_entries(const std::string& dir, bool repairs) {
             continue;
         }
         // A repairs directory is a run's output directory, so it also holds the
-        // run manifest write_run_manifest left there. Loading that as a
-        // specification throws, and the throw aborts the whole comparison --
-        // which reads downstream as implies_ideal = 0 for a run whose repairs
-        // were never scored at all, not as an error. TLSF is immune only
-        // because repairs are .tlsf there and the manifest is .json.
-        if (entry.path().filename() != k_run_manifest_name) {
+        // run manifest write_run_manifest left there and the harness record.
+        // Loading either as a specification throws, and the throw aborts the
+        // whole comparison -- which reads downstream as implies_ideal = 0 for
+        // a run whose repairs were never scored at all, not as an error. TLSF
+        // is immune only because repairs are .tlsf there and the records are
+        // .json.
+        if (!is_run_record(entry.path().filename().string())) {
             entries.push_back(load_repair<Spec>(entry.path()));
         }
     }

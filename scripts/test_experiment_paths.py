@@ -233,6 +233,30 @@ check(R.staleness_problems({"peredur": FRESH}, None), [],
 # one CSV, so a shared manifest name would have them overwrite each other.
 mp = R.manifest_path(Path("experiments/results-ablate-tlsf.csv"))
 assert mp.name.startswith("results-ablate-tlsf-manifest-"), mp
+# Two profiles that append to one CSV keep a manifest and a plan each.
+mp = R.manifest_path(Path("experiments/results-ablate-tlsf.csv"), "slow")
+assert mp.name.startswith("results-ablate-tlsf-slow-manifest-"), mp
+
+# The journal's quick and slow subjects split its subjects, into one tree and
+# CSV, and no canary profile shares a tree with the evaluation.
+P = R.PROFILES
+quick, slow = P["journal-subject-quick"], P["journal-subject-slow"]
+assert sorted(quick["specs"] + slow["specs"]) == sorted(
+    P["journal-subject"]["specs"])
+assert not set(quick["specs"]) & set(slow["specs"])
+for key in ("results_dir", "results_csv", "configs_dir", "levels"):
+    assert quick[key] == slow[key] == P["journal-subject"][key], key
+assert quick["launch"] != slow["launch"]
+assert all(R.REGISTRY_SECONDS[n] < R.QUICK_SUBJECT_S for n in quick["specs"])
+saved, R.REGISTRY_SECONDS[quick["specs"][0]] = (
+    R.REGISTRY_SECONDS[quick["specs"][0]], None)
+assert quick["specs"][0] in R.journal_subjects(quick=False), (
+    "a subject the probe has not timed is slow")
+R.REGISTRY_SECONDS[quick["specs"][0]] = saved
+assert R.canary_sample(["a", "b", "c"], 2) == R.canary_sample(
+    ["c", "b", "a"], 2)
+canary = {n: p for n, p in P.items() if n.startswith("journal-canary-")}
+assert len(canary) == 5 and all(p["specs"] for p in canary.values())
 assert mp.suffix == ".json", mp
 check(mp.parent, Path("experiments"), "manifest sits beside its CSV")
 

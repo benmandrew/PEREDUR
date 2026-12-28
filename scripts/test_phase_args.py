@@ -20,7 +20,8 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGNS = ("experiments/2026-12-journal/campaign.toml",
-             "experiments/2026-12-journal-pilot/campaign.toml")
+             "experiments/2026-12-journal-pilot/campaign.toml",
+             "experiments/2026-12-journal-canary/campaign.toml")
 
 # Loaded through PYTHONPATH: parse, say so, exit before the script runs.
 HOOK = """\

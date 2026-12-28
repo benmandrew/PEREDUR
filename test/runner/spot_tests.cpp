@@ -662,7 +662,8 @@ TEST(test_tautology_yields_universal_automaton) {
            "spot-runner: the pinned ltlf2dfa prints a tautology's automaton "
            "itself, so nothing should be substituted");
     expect(run_ltlf2dfa_for_counting(tautology) == hoa,
-           "spot-runner: a tautology's automaton should be memoised");
+           "spot-runner: a tautology should yield the same automaton on "
+           "every call");
 }
 
 // The exit-2 bug no longer fires on the pinned SPOT, so the matcher that

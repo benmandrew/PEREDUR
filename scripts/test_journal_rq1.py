@@ -161,7 +161,9 @@ def synthetic(tmp):
         "s2,tlsf,examples/s2/spec.tlsf,,,c2,,,,,,,,,,,subject,\n")
     (reg / "fretish.csv").write_text(
         head + "s1,fretish,examples/f1/spec.json,,,c1,,,,,,,"
-        "examples/s1/spec.tlsf,,,,reach,\n")
+        "examples/s1/spec.tlsf,,,,subject,\n"
+        "s2,fretish,examples/f2/spec.json,,,c2,,,,,,,"
+        "examples/s2/spec.tlsf,,,,subject,\n")
     runs = []
     for spec, first in (("s1", "0.4"), ("s2", "")):
         for arm in ("full", "base"):
@@ -179,9 +181,11 @@ def synthetic(tmp):
                     syn_median="0.8" if arm == "full" else "",
                     syn_median_noclimb="0.7", sem_median="0.5",
                     sem_median_noclimb="0.4"))
-    runs.append(run_row(language="fretish", corpus="reach", spec="f1",
-                        id="s1", arm="full", seed="0", status="done",
-                        found_end="0", wall_s="30"))
+    # f1 finds a repair on one of its two runs, f2 on none.
+    for spec, seed, found in (("f1", 0, "0"), ("f1", 1, "1"), ("f2", 0, "0")):
+        runs.append(run_row(language="fretish", corpus="subject", spec=spec,
+                            id="s" + spec[1], arm="full", seed=str(seed),
+                            status="done", found_end=found, wall_s="30"))
     recovery = []
     for m, spec, ok in (("m1", "g1", True), ("m2", "g2", False),
                         ("m3", "g3", True)):
@@ -246,6 +250,26 @@ def synthetic(tmp):
     return peredur, runs_csv, rec_csv, aurus, closeness
 
 
+def test_strength_stratum(tmp):
+    """The seeded strength shift leaves out the control g3."""
+    peredur, runs_csv, rec_csv, aurus, _ = synthetic(tmp)
+    strength = tmp / "strength.csv"
+    shares = {"g1": 0.1, "g2": 0.1, "g3": 0.9}
+    rq.write(strength, ["corpus", "spec", "arm", "reading",
+                        "accepted_share"],
+             [{"corpus": "seeded", "spec": spec, "arm": arm,
+               "reading": "climb", "accepted_share": share}
+              for spec, gain in shares.items()
+              for arm, share in (("aurus", 0.95), ("full", 0.95 - gain))])
+    out = tmp / "strength-tables"
+    rq.main(["tables", "--runs", str(runs_csv), "--out", str(out),
+             "--aurus", str(aurus), "--recovery", str(rec_csv),
+             "--strength", str(strength), "--peredur", str(peredur)])
+    full = by(rows(out / "rq1.csv"), "corpus", "tool")["seeded", "full"]
+    check(full["str_n"] == "2" and abs(float(full["str_shift"]) - 0.1) < 1e-9,
+          f"headline strength only: {full}")
+
+
 def test_tables(tmp):
     peredur, runs_csv, rec_csv, aurus, closeness = synthetic(tmp)
     out = tmp / "tables"
@@ -286,19 +310,9 @@ def test_tables(tmp):
     check(set(gr1) == {"side"} and gr1["side"]["full"] == "0.0",
           f"Spectra groups: {gr1}")
 
-    reach = by(rows(out / "reach.csv"), "language", "tool")
-    check(reach["tlsf", "full"]["runs"] == "6",
-          "reach takes the first three seeds of the subjects")
-    check(reach["tlsf", "full"]["none_timeout"] == "0.5",
-          "half the reach runs time out with no repair")
-    check(reach["tlsf", "aurus"]["entries"] == "2", "AuRUS reach entries")
-    check(reach["tlsf", "aurus"]["syn_median"] == "0.65",
-          "AuRUS synsim median")
-    check(reach["fretish", "full"]["none_finished"] == "1.0",
-          "the FRETish run finished with no repair")
     nota = {r["found_in"]: r["entries"]
-            for r in rows(out / "reach-notations.csv")}
-    check(nota == {"both": "0", "tlsf": "1", "fretish": "0", "neither": "0"},
+            for r in rows(out / "notations.csv")}
+    check(nota == {"both": "1", "tlsf": "0", "fretish": "0", "neither": "1"},
           f"notations: {nota}")
 
     corp = by(rows(out / "corpora.csv"), "language", "corpus")
@@ -322,8 +336,9 @@ def test_tables(tmp):
     tex = (out / "numbers-rq1.tex").read_text()
     check("\\newcommand{\\JnlRqOneSubjectFullFoundEnd}{50}" in tex,
           "a percentage macro")
-    check("\\newcommand{\\JnlReachTlsfAurusEntries}{2}" in tex,
-          "the AuRUS reach row has macros")
+    check("\\newcommand{\\JnlNotationsBothEntries}{1}" in tex
+          and "\\newcommand{\\JnlNotationsSharedEntries}{2}" in tex,
+          "the notation counts have macros")
 
 
 def test_maximal_at(tmp):
@@ -355,6 +370,8 @@ def main():
         test_screen(tmp)
         test_maximal_at(tmp)
         test_tables(tmp)
+        (tmp / "stratum").mkdir()
+        test_strength_stratum(tmp / "stratum")
     print(f"ok: {CHECKS} checks")
 
 

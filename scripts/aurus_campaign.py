@@ -25,8 +25,12 @@ it, or that `aurus.tsv` does not list runs as written, and its row says which
 
 AuRUS is the checkout `--aurus-root` names, or else `$PEREDUR_AURUS_ROOT`.
 Its version is the first word of its `COMMIT.txt`, or else its git head. The
-script refuses to start when it cannot determine either, and when
-`--aurus-commit` is given and the checkout reports another.
+script refuses to start when it cannot determine either, when
+`--aurus-commit` is given and the checkout reports another, and when the
+checkout's Strix (`lib/new_strix/strix`) does not run on this host: AuRUS
+ships a macOS build, and with it every check fails and every run reports no
+solution. A run whose log shows a solver under `lib/` failing to run is
+recorded as `solver-error`, and the script then exits 1 once every run is done.
 
 Each run writes AuRUS's own output into `<out>/<subject>/seed-NN/` and is kept
 whole. A row of `<out>/aurus_results.csv` follows each finished run: the
@@ -108,6 +112,12 @@ TIME_RE = re.compile(r"^Time:\s*(\d+)", re.MULTILINE)
 SETTINGS_RE = re.compile(r"Settings\{(.*)\}")
 
 
+# AuRUS's own Strix, which it calls for each realisability check, and the
+# line its Java side writes to the log when a solver under lib/ fails to run.
+STRIX = Path("lib/new_strix/strix")
+SOLVER_ERROR_RE = re.compile(r"^ERR: lib/\S+: ", re.MULTILINE)
+
+
 class Refused(Exception):
     """A reason not to start, printed as it is."""
 
@@ -129,10 +139,23 @@ def parse_out_txt(out_txt: Path) -> dict:
     return row
 
 
-def outcome(parsed: dict, killed: int, exit_code) -> str:
-    """One word for a run: killed, failed, repaired, none or no-output."""
+def solver_errors(run_log: Path) -> int:
+    """The lines of run.log in which a solver AuRUS calls failed to run."""
+    try:
+        text = run_log.read_text(errors="replace")
+    except OSError:
+        return 0
+    return len(SOLVER_ERROR_RE.findall(text))
+
+
+def outcome(parsed: dict, killed: int, exit_code, solver_errors=0) -> str:
+    """One word for a run: killed, solver-error, failed, repaired, none or
+    no-output. A run in which a solver failed to run is solver-error even when
+    AuRUS reported solutions, since its fitness read the failures."""
     if killed:
         return "killed"
+    if solver_errors:
+        return "solver-error"
     if parsed["n_solutions"] == "":
         return "failed" if exit_code != 0 else "no-output"
     return "repaired" if int(parsed["n_solutions"]) > 0 else "none"
@@ -213,7 +236,26 @@ def aurus_root(given) -> Path:
                       f"is missing")
     if not (root / "bin" / "main" / "Main.class").is_file():
         raise Refused(f"AuRUS is not built: run `ant compile` in {root}")
+    check_strix(root)
     return root
+
+
+def check_strix(root: Path) -> None:
+    """Refuse a checkout whose Strix does not run on this host.
+
+    AuRUS ships a macOS build of Strix. On Linux each realisability check
+    then fails, AuRUS scores every candidate as unrealisable and reports no
+    solution with exit code 0, so the run reads as a valid `none`."""
+    strix = root / STRIX
+    try:
+        proc = subprocess.run([str(strix), "--help"], cwd=root,
+                              capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise Refused(f"AuRUS's Strix does not run on this host: {strix}: "
+                      f"{exc}")
+    if proc.returncode != 0:
+        raise Refused(f"AuRUS's Strix does not run on this host: {strix} "
+                      f"--help exits {proc.returncode}")
 
 
 def aurus_version(root: Path) -> tuple:
@@ -421,7 +463,7 @@ def main(argv=None) -> int:
     if args.spot_bin is not None:
         env["PATH"] = f"{args.spot_bin.resolve()}{os.pathsep}{env['PATH']}"
     lock = threading.Lock()
-    failed = []
+    failed, broken = [], []
 
     def execute(task) -> None:
         seed, p = task
@@ -434,9 +476,10 @@ def main(argv=None) -> int:
         code, killed, wall, rss = run_one(root, Path(p["input"]), out_dir,
                                           args.gato, env, flags)
         parsed = parse_out_txt(out_dir / "out.txt")
+        errors = solver_errors(out_dir / "run.log")
         row = {"subject": p["subject"], "seed": seed, "aurus_commit": commit,
                "rewrite": p["rewrite"], "input": p["input"],
-               "outcome": outcome(parsed, killed, code),
+               "outcome": outcome(parsed, killed, code, errors),
                "n_solutions": parsed["n_solutions"],
                "aurus_time_s": parsed["aurus_time_s"], "wall_time_s": wall,
                "killed": killed, "exit_code": code, "peak_rss_mb": rss,
@@ -453,6 +496,8 @@ def main(argv=None) -> int:
             write_manifest()
             if row["outcome"] in ("failed", "no-output"):
                 failed.append(f"{p['subject']}/{seed}")
+            if row["outcome"] == "solver-error":
+                broken.append(f"{p['subject']}/{seed}")
             print(f"  [{manifest['counts']['done']}/{len(tasks)}] "
                   f"{p['subject']} seed {seed}: {row['outcome']} in {wall}s",
                   flush=True)
@@ -468,6 +513,12 @@ def main(argv=None) -> int:
     if failed:
         print(f"  {len(failed)} run(s) exited without output: "
               f"{', '.join(failed[:10])}")
+    # A solver that does not run is the host's fault, not the subject's, and
+    # every later run would read it the same way: fail the phase.
+    if broken:
+        print(f"  {len(broken)} run(s) had a solver fail to run (see their "
+              f"run.log): {', '.join(broken[:10])}", file=sys.stderr)
+        return 1
     return 0
 
 

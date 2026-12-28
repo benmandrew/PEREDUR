@@ -2,7 +2,7 @@
 """Lifted syntactic and semantic similarity of each returned repair to its original.
 
 usage: closeness.py OUT.csv RUN_DIR... [--keep FILE] [--jobs N] [--timeout S]
-                    [--mtcount PATH]
+                    [--mtcount PATH] [--fresh]
 
 An argument @FILE stands for the arguments FILE lists, one a line, so a
 campaign phase can pass thousands of run directories.
@@ -14,7 +14,9 @@ feat/slot-output. Formulae are read in Spot's syntax, every atom quoted, and
 scored with Spot's ltlf2dfa from PATH (similarity.py). Which repairs are scored is read from the
 directory: PEREDUR's `accumulated/maximal.tsv` (the run's maximal set), and
 AuRUS's `spec<i>.slots.tsv` files, filtered by `--keep <file>` when given (one
-path per line, the well-separated solutions).
+path per line, the well-separated solutions). A kept path and a run directory
+are compared resolved, since aurus_screen.py writes absolute paths and the
+campaign passes run directories relative to the checkout.
 
 Scores follow the paper, not either engine: Eq. (lift) over slots, with
 Eq. (synsim) and Eq. (semsim) from similarity.py. Both sidecar formats reduce
@@ -37,6 +39,14 @@ server, which caches the automata it has translated and counts semsim's
 conjunction (phi) & (psi) on the product of phi's and psi's automata. A
 worker scores up to eight of one run's repairs together, so the run's
 original is translated once for them. --timeout then bounds each translation and each product.
+
+A repair's scores depend only on its sidecar and its run's original, so a
+pass keeps the row of each repair that OUT.csv already holds, keyed by tool,
+run directory and repair, and scores only the others. A row whose repair the
+runs no longer list is dropped. So a rerun after a few run directories
+changed, such as a climb-free rebuild, scores only what changed. --fresh
+scores every repair again. OUT.csv is written beside its place and renamed
+into it, so a killed pass leaves the previous one whole.
 """
 from __future__ import annotations
 
@@ -144,9 +154,25 @@ def jobs_for(run: Path, keep: set[str] | None):
                        run / "accumulated" / f"{stem.name}.slots.tsv")
         return
     for side in sorted(run.glob("spec*.slots.tsv")):
-        tlsf = str(side).replace(".slots.tsv", ".tlsf")
+        tlsf = str(side.resolve()).replace(".slots.tsv", ".tlsf")
         if keep is None or tlsf in keep:
             yield ("aurus", str(run), side.name.split(".")[0], original, side)
+
+
+HEADER = ["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"]
+
+
+def previous_rows(path: str) -> dict[tuple[str, str, str], list[str]]:
+    """The rows of an earlier pass's OUT.csv by (tool, run, repair); none
+    when it is missing or has another header."""
+    try:
+        with open(path, newline="") as f:
+            rows = list(csv.reader(f))
+    except FileNotFoundError:
+        return {}
+    if not rows or rows[0] != HEADER:
+        return {}
+    return {(r[0], r[1], r[2]): r for r in rows[1:] if len(r) == len(HEADER)}
 
 
 def main(argv=None):
@@ -163,16 +189,33 @@ def main(argv=None):
     ap.add_argument("--mtcount",
                     help="path of PEREDUR's mtcount, to count in process "
                     "(default: $MTCOUNT, else ltlf2dfa's DOT output)")
+    ap.add_argument("--fresh", action="store_true",
+                    help="score every repair, keeping no row of OUT.csv")
     a = ap.parse_args(argv)
-    keep = set(a.keep.read_text().split()) if a.keep else None
+    keep = ({str(Path(p).resolve()) for p in a.keep.read_text().split()}
+            if a.keep else None)
     runs = [list(jobs_for(run, keep)) for run in a.runs]
+    previous = {} if a.fresh else previous_rows(a.out)
+    key = lambda job: (job[0], job[1], job[2])  # noqa: E731
+    todo = [[job for job in jobs if key(job) not in previous] for jobs in runs]
+    scored = {}
+    if any(todo):
+        with ProcessPoolExecutor(a.jobs, initializer=setup,
+                                 initargs=(a.timeout, a.mtcount)) as pool:
+            for rows in pool.map(score_chunk, chunks(todo)):
+                scored.update(((r[0], r[1], r[2]), r) for r in rows)
+    kept = sum(key(job) in previous for jobs in runs for job in jobs)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w", newline="") as f, ProcessPoolExecutor(
-            a.jobs, initializer=setup, initargs=(a.timeout, a.mtcount)) as pool:
+    part = a.out + ".part"
+    with open(part, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["tool", "run", "repair", "slots", "f_synsim", "f_semsim", "error"])
-        for rows in pool.map(score_chunk, chunks(runs)):
-            w.writerows(rows)
+        w.writerow(HEADER)
+        for jobs in runs:
+            for job in jobs:
+                w.writerow(previous.get(key(job)) or scored[key(job)])
+    os.replace(part, a.out)
+    print(f"{a.out}: {kept} repair(s) kept, {len(scored)} scored",
+          file=sys.stderr)
     return 0
 
 

@@ -75,6 +75,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -230,12 +231,25 @@ def pool(root, subject: dict, allow_missing: bool) -> tuple:
 
 
 def write_jsonl_gz(path: str, nodes: list) -> str:
+    """Write the pool, leaving a file that already holds the same bytes
+    untouched: its modification time then says the pool has not changed,
+    which fingerprint_members.py reads (gzip's own mtime is 0, so equal
+    nodes give equal bytes)."""
     body = "".join(json.dumps(n, sort_keys=True) + "\n" for n in nodes).encode()
-    tmp = path + ".part"
-    with open(tmp, "wb") as raw:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
-            gz.write(body)
-    os.replace(tmp, path)
+    raw = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+        gz.write(body)
+    data = raw.getvalue()
+    try:
+        with open(path, "rb") as handle:
+            same = handle.read() == data
+    except FileNotFoundError:
+        same = False
+    if not same:
+        tmp = path + ".part"
+        with open(tmp, "wb") as handle:
+            handle.write(data)
+        os.replace(tmp, path)
     return hashlib.sha256(body).hexdigest()
 
 

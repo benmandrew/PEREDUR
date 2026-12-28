@@ -195,13 +195,14 @@ std::vector<std::string> expand_paths(const std::vector<std::string>& paths) {
                 }
                 // A FRETISH directory of repairs is a run's output directory,
                 // so it also holds the run manifest write_run_manifest left
-                // there. Reading that as a specification fails validation and
+                // there and the harness record. Reading either as a
+                // specification fails validation and
                 // is reported as an unparsed file, which would put a number in
                 // the report that is about the manifest rather than about the
                 // repairs. compare.cpp's FRETISH loader skips it for the same
                 // reason; the TLSF path is immune only because repairs are
                 // .tlsf there and the manifest is .json.
-                if (entry.path().filename() == k_run_manifest_name) {
+                if (is_run_record(entry.path().filename().string())) {
                     continue;
                 }
                 files.push_back(entry.path().string());

@@ -1,0 +1,88 @@
+# The journal's canary (2026-12-journal/PLAN.md, "Run order"): the run phases of
+# 2026-12-journal/campaign.toml on the quick subjects and on samples of the
+# rest, to find engine faults and to time the corpora nothing has timed, before
+# the engine is tagged.
+#
+#     campaign.py enqueue 2026-12-journal-canary --host av2 --host av3 \
+#         --split av2=100,av3=101
+#
+# Seeds 100 and 101 are outside the evaluation's, and every run tree is
+# results-journal-canary-<corpus>, so no canary run is a run of the evaluation.
+# Its subjects are the evaluation's subjects, though: use it to find faults and
+# to measure cost, and never to choose between engines on its arm contrasts.
+# The samples are fixed by CANARY_* and canary_slow_subjects in
+# scripts/run_experiments.py. The pilot covers the analysis phases and AuRUS.
+#
+# Its configs line omits --final, since the registry may still hold candidates
+# while it runs.
+name = "2026-12-journal-canary"
+branch = "campaign/journal"
+profile = "journal-canary-subject-quick"
+configs = "python3 scripts/arm_configs.py check experiments/2026-12-journal"
+seeds = "100-101"
+
+# Every arm on every quick subject.
+[[phases]]
+name = "subject-quick"
+profile = "journal-canary-subject-quick"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-subject-quick"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-canary-subject"]
+after = ["subject-quick"]
+
+# `base` and `full` on 8 of the SYNTECH files.
+[[phases]]
+name = "spectra"
+profile = "journal-canary-spectra"
+jobs = 8
+
+# `base` and `full` on 4 mutants of each Spectra seeded stratum.
+[[phases]]
+name = "spectra-seeded"
+profile = "journal-canary-spectra-seeded"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-spectra"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-canary-spectra", "experiments/results-journal-canary-spectra-seeded"]
+after = ["spectra", "spectra-seeded"]
+
+# Every arm on 20 TLSF, 5 FRETish and 5 PSP seeded mutants.
+[[phases]]
+name = "seeded"
+profile = "journal-canary-seeded"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-seeded"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-canary-seeded"]
+after = ["seeded"]
+
+# Every arm on the slowest subject of each language.
+[[phases]]
+name = "subject-slow"
+profile = "journal-canary-subject-slow"
+jobs = 8
+
+[[phases]]
+kind = "analysis"
+name = "verify-subject-slow"
+scope = "host"
+script = "scripts/arm_configs.py"
+args = ["verify", "experiments/2026-12-journal", "--max-failed", "0.01",
+        "--results", "experiments/results-journal-canary-subject"]
+after = ["subject-slow"]

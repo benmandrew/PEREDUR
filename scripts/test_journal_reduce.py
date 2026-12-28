@@ -13,6 +13,7 @@ import contextlib
 import csv
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -126,7 +127,8 @@ def test_synthetic(tmp):
     src.mkdir()
     synthetic_runs(src / "runs.csv")
     out = tmp / "synthetic-out"
-    rc, _ = quiet(tables.main, ["--in", str(src), "--out", str(out)])
+    rc, _ = quiet(tables.main, ["--in", str(src), "--out", str(out),
+                                "--stratum", "all"])
     ok(rc == 0, "tables.py on synthetic data")
     rq2 = {(r["corpus"], r["contrast"], r["measure"]): r
            for r in read(out / "journal-rq2.csv")}
@@ -170,6 +172,39 @@ def test_synthetic(tmp):
        "cluster macro")
     names = [line.split("}")[0] for line in tex.splitlines()]
     ok(len(names) == len(set(names)), "no synthetic macro is defined twice")
+
+
+def test_stratum(tmp):
+    """The seeded contrasts leave out the controls, here cluster A."""
+    src, peredur = tmp / "stratum", tmp / "stratum-peredur"
+    src.mkdir()
+    synthetic_runs(src / "runs.csv")
+    curves = []
+    for s in range(8):
+        d = peredur / "examples" / f"m{s}"
+        d.mkdir(parents=True)
+        (d / "seed.json").write_text(json.dumps(
+            {"stratum": "trivial" if s < 4 else "headline"}))
+        curves.append({"corpus": "seeded", "spec": f"seeded-s{s}",
+                       "input": f"examples/m{s}/spec.tlsf"})
+    red.write_csv(src / "curves.csv", list(curves[0]), curves)
+    call = ["--in", str(src), "--out", str(src / "out"),
+            "--peredur", str(peredur)]
+    rc, _ = quiet(tables.main, call + ["--recovery", str(src / "curves.csv")])
+    ok(rc == 0, "tables.py with strata")
+    rq2 = {(r["corpus"], r["contrast"], r["measure"]): r
+           for r in read(src / "out" / "journal-rq2.csv")}
+    r = rq2["seeded", "ladder", "found_end"]
+    ok(r["n"] == "4" and (r["clusters_up"], r["clusters_down"],
+                          r["clusters_zero"]) == ("0", "1", "1"),
+       f"the controls' cluster A is left out: {r}")
+    ok(rq2["subject", "ladder", "found_end"]["n"] == "8",
+       "subjects have no stratum")
+    try:
+        quiet(tables.main, call)
+        ok(False, "a mutant of unknown stratum stops the script")
+    except SystemExit as e:
+        ok("no stratum for 8" in str(e), f"unknown strata: {e}")
 
 
 def test_fixture(tmp):
@@ -264,7 +299,8 @@ def test_fixture(tmp):
         ok(want in text, f"check mode reports {want!r}:\n{text}")
 
     gen = tmp / "generated"
-    rc, _ = quiet(tables.main, ["--in", str(out), "--out", str(gen)])
+    rc, _ = quiet(tables.main, ["--in", str(out), "--out", str(gen),
+                                "--stratum", "all"])
     ok(rc == 0, "tables.py on the fixture")
     rq2 = read(gen / "journal-rq2.csv")
     langs = {(r["language"], r["corpus"]) for r in rq2}
@@ -280,11 +316,7 @@ def test_fixture(tmp):
     # containment (0.8 - 0.7) - (0.6 - 0.65) at K = 3, ladder as a.
     ok(close(pooled["strength"]["est"], 0.30 - 0.45)
        and close(pooled["diversity"]["est"], 0.15), f"pooled {pooled}")
-    rq4 = {r["language"]: r for r in read(gen / "journal-rq4.csv")}
-    ok(rq4["tlsf"]["entries"] == "1" and close(rq4["tlsf"]["found_end"], 1),
-       f"RQ4 {rq4}")
     tex = (gen / "numbers-journal.tex").read_text()
-    ok("\\newcommand{\\JnlFourTlsfEntries}{1}" in tex, "RQ4 macro")
     names = [line.split("}")[0][len("\\newcommand{\\"):]
              for line in tex.splitlines() if not line.startswith("%")]
     ok(all(n.startswith("Jnl") and n.isalpha() for n in names),
@@ -416,6 +448,59 @@ def test_killed_manifest(tmp):
        and cap["n_out"] == "2" and close(cap["wall_s"], 7200.41)
        and cap["stopped_by"] == "" and cap["end_reason"] == "",
        f"a killed run.json reads as none {cap}")
+    # Killed in its search, with no pre-climb listing: its climb-free
+    # reading is the run itself.
+    ok(cap["n_out_noclimb"] == "2" and close(cap["wall_noclimb_s"], 7200.41)
+       and cap["n_gated"] == "2", f"a run killed in its search {cap}")
+
+
+def test_killed_in_climb(tmp):
+    """A run killed in its output climb reads its climb-free output from its
+    pre-climb listing, and its climb-free wall time from when it wrote it."""
+    work = tmp / "killed-climb"
+    work.mkdir()
+    tree = work / "results-journal-subject"
+    shutil.copytree(FIXTURE / TREE, tree)
+    shutil.copy(FIXTURE / f"{TREE}.csv", work / "results-journal-subject.csv")
+    capped = tree / "sweep_J_base_nsga2-apportion_wkoff_log_fsm_seed01"
+    acc = capped / "accumulated"
+    # The climb accumulated one repair, which replaced gen01's in maximal.
+    shutil.copy(acc / "gen01_0000.json", acc / "gen09_0002.json")
+    with open(acc / "index.tsv", "a") as handle:
+        handle.write("gen09_0002.json\t9\t4000.000000\n")
+    (acc / "maximal.tsv").write_text("file\ngen07_0001.json\ngen09_0002.json\n")
+    (acc / "maximal-preclimb.tsv").write_text(
+        "file\ngen01_0000.json\ngen07_0001.json\n")
+    # Started at 2026-01-01T00:00:00Z, the search ended at 2500 s.
+    start = 1767225600.0
+    os.utime(acc / "maximal-preclimb.tsv", (start + 2500, start + 2500))
+    (capped / "run.json").write_text(json.dumps({
+        "schema_version": 98, "stopped_by": "killed", "wall_s": 7190.0,
+        "finished_utc": "2026-01-01T01:59:50Z", "generations_run": 8,
+        "n_repairs": None, "final_front": None,
+        "input": "examples/fsm/fsm.json", "config": {}}))
+    out = tmp / "killed-climb-reduced"
+    rc, _ = quiet(red.main, [str(tree), "--registry",
+                             str(FIXTURE / "registry"), "--out", str(out)])
+    ok(rc == 0, "reduce.py with a run killed in its climb")
+    by = {(r["arm"], r["spec"], r["seed"]): r
+          for r in read(out / "runs.csv")}
+    cap = by["base", "fsm", "1"]
+    ok(cap["status"] == "cap" and cap["found_end"] == "1"
+       and cap["n_out"] == "2" and close(cap["wall_s"], 7200.41),
+       f"the climbed reading counts what the accumulator held {cap}")
+    ok(cap["n_out_noclimb"] == "2" and close(cap["wall_noclimb_s"], 2500.0)
+       and cap["n_gated"] == "2" and cap["n_gated_climb"] == "3",
+       f"the climb-free reading ends with the search {cap}")
+    # A copy that lost the listing's time cannot say when the search ended.
+    os.utime(acc / "maximal-preclimb.tsv", (start + 9000, start + 9000))
+    out = tmp / "killed-climb-late"
+    rc, _ = quiet(red.main, [str(tree), "--registry",
+                             str(FIXTURE / "registry"), "--out", str(out)])
+    cap = {(r["arm"], r["spec"], r["seed"]): r
+           for r in read(out / "runs.csv")}["base", "fsm", "1"]
+    ok(rc == 0 and cap["wall_noclimb_s"] == "",
+       f"a listing written after the kill reads as unknown {cap}")
 
 
 def main():
@@ -423,8 +508,10 @@ def main():
         tmp = Path(tmp)
         test_statistics()
         test_synthetic(tmp)
+        test_stratum(tmp)
         test_fixture(tmp)
         test_killed_manifest(tmp)
+        test_killed_in_climb(tmp)
         test_structured_sidecars(tmp)
         test_design_contrasts(tmp)
         test_gathered_harness(tmp)

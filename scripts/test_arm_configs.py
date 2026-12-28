@@ -52,10 +52,10 @@ def campaign(arms: str = ARMS) -> tuple[Path, Path]:
     return c, root / "example-config.toml"
 
 
-def quiet(fn, *args):
+def quiet(fn, *args, **kw):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        rc = fn(*args)
+        rc = fn(*args, **kw)
     return rc, out.getvalue() + err.getvalue()
 
 
@@ -237,6 +237,104 @@ def test_verify_refuses_mixed_commits():
     run_dir(results, "b", texts["base"], m)
     rc, out = quiet(A.cmd_verify, c, [results], d)
     assert rc == 1 and "more than one commit" in out, out
+
+
+OLD, NEW = "a" * 40, "b" * 40
+TLSF_RUN = "sweep_J_{}_nsga2-apportion_wkoff_log_{}_seed00"
+
+
+def accepted_campaign(tables: str):
+    c, d = campaign(ARMS + tables)
+    quiet(A.cmd_write, c, d)
+    texts = {p.stem.split("_", 2)[2]: p.read_text()
+             for p in (c / "configs").rglob("*.toml")}
+    return c, d, texts, c.parent / "results"
+
+
+def at(commit: str, **kw) -> dict:
+    return {**good_manifest(**kw), "commit": commit}
+
+
+def test_verify_accepts_the_declared_commits_only():
+    tables = (f'[accepted_commits."{OLD}"]\nreason = "before the fix"\n'
+              f'arms = ["base"]\n'
+              f'[accepted_commits."{NEW}"]\nreason = "the fix"\n')
+    c, d, texts, results = accepted_campaign(tables)
+    run_dir(results, "a", texts["base"], at(OLD))
+    run_dir(results, "b", texts["plus-novelty"], at(NEW, novelty=True))
+    rc, out = quiet(A.cmd_verify, c, [results], d)
+    assert rc == 0, out
+    # A run the fix made stale, kept by a resume that ignores the commit.
+    run_dir(results, "c", texts["plus-novelty"], at(OLD, novelty=True))
+    rc, out = quiet(A.cmd_verify, c, [results], d)
+    assert rc == 1 and "not accepted for arm plus-novelty" in out, out
+    # An undeclared commit is refused even when every run shares it.
+    c, d, texts, results = accepted_campaign(tables)
+    run_dir(results, "a", texts["base"], at("c" * 40))
+    rc, out = quiet(A.cmd_verify, c, [results], d)
+    assert rc == 1 and "is not an accepted commit" in out, out
+
+
+def test_verify_accepts_the_checkouts_own_commit():
+    tables = (f'[accepted_commits."{OLD}"]\nreason = "before the fix"\n'
+              f'arms = ["base"]\n')
+    c, d, texts, results = accepted_campaign(tables)
+    run_dir(results, "a", texts["base"], at(OLD))
+    run_dir(results, "b", texts["plus-novelty"], at(NEW, novelty=True))
+    rc, out = quiet(A.cmd_verify, c, [results], d, own_commit=NEW)
+    assert rc == 0, out
+    rc, out = quiet(A.cmd_verify, c, [results], d, own_commit="c" * 40)
+    assert rc == 1 and f"commit {NEW} is not an accepted commit" in out, out
+    # A table that names the own commit keeps its limits.
+    c, d, texts, results = accepted_campaign(
+        tables + f'[accepted_commits."{NEW}"]\nreason = "x"\n'
+                 f'arms = ["base"]\n')
+    run_dir(results, "b", texts["plus-novelty"], at(NEW, novelty=True))
+    rc, out = quiet(A.cmd_verify, c, [results], d, own_commit=NEW)
+    assert rc == 1 and "not accepted for arm plus-novelty" in out, out
+
+
+def test_verify_limits_an_accepted_commit_by_language():
+    import run_experiments as rx
+    c, d, texts, results = accepted_campaign(
+        f'[accepted_commits."{OLD}"]\nreason = "x"\nlanguages = ["tlsf"]\n')
+    tlsf, = rx.registry_role("subject", ("tlsf",))[:1]
+    psp, = rx.registry_role("subject", ("psp",))[:1]
+    run_dir(results, TLSF_RUN.format("base", tlsf), texts["base"], at(OLD))
+    rc, out = quiet(A.cmd_verify, c, [results], d)
+    assert rc == 0, out
+    run_dir(results, TLSF_RUN.format("base", psp), texts["base"], at(OLD))
+    rc, out = quiet(A.cmd_verify, c, [results], d)
+    assert rc == 1 and "not accepted for psp" in out, out
+
+
+def test_accepted_commit_declaration_errors():
+    for body, want in {
+        '[accepted_commits."abc"]\nreason = "x"\n': "full 40-digit",
+        f'[accepted_commits."{OLD}"]\n': "state the reason",
+        f'[accepted_commits."{OLD}"]\nreason = "x"\nwhy = 1\n': "takes reason",
+        f'[accepted_commits."{OLD}"]\nreason = "x"\narms = ["no"]\n':
+            "unknown arms",
+        f'[accepted_commits."{OLD}"]\nreason = "x"\nlanguages = []\n':
+            "non-empty",
+    }.items():
+        c, d = campaign(ARMS + body)
+        rc, out = quiet(A.main, ["check", str(c), "--defaults", str(d)])
+        assert rc == 1 and want in out, (body, out)
+
+
+def test_verify_caps_the_share_of_failed_runs():
+    c, d, texts, results = configured()
+    for k, outcome in enumerate(["exited"] * 8 + ["timeout", "crash"]):
+        run = run_dir(results, f"r{k}", texts["base"],
+                      None if outcome == "crash" else good_manifest())
+        (run / "harness.json").write_text(json.dumps({"outcome": outcome}))
+    # Without the option a crash is listed and passes.
+    rc, out = quiet(A.cmd_verify, c, [results], d)
+    assert rc == 0 and "1 of 10 ended run(s) crashed" in out, out
+    assert quiet(A.cmd_verify, c, [results], d, 0.1)[0] == 0
+    rc, out = quiet(A.cmd_verify, c, [results], d, 0.05)
+    assert rc == 1 and "over the share 0.05" in out, out
 
 
 def test_lists_follow_the_registry():

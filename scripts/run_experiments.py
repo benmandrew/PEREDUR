@@ -289,9 +289,6 @@ SPECS: dict[str, dict[str, Path]] = {**FRETISH_SPECS, **SEEDED_SPECS,
 # a table above already gives its file, or else as "reg-<language>-<id>", so
 # --registry can select subjects by language and role.
 REGISTRY_DIR = EXAMPLES_DIR / "registry"
-# The reach corpus is every unrealisable entry, subjects and candidates
-# included.
-REGISTRY_ROLE_GROUPS = {"reach": ("subject", "candidate", "reach")}
 
 
 def _relative(path: Path) -> str:
@@ -299,6 +296,13 @@ def _relative(path: Path) -> str:
         return path.relative_to(REPO_ROOT).as_posix()
     except ValueError:
         return path.as_posix()
+
+
+def _mean_seconds(*cells: str | None) -> float | None:
+    """The mean of the registry's timing cells, or None when one is blank."""
+    if not all(cells):
+        return None
+    return sum(float(c) for c in cells) / len(cells)
 
 
 def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
@@ -313,7 +317,9 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
     for listing in listings:
         with listing.open(newline="") as fh:
             for row in csv.DictReader(fh):
-                if row["role"] == "excluded" or not row["path"]:
+                if not row["path"]:
+                    continue
+                if row["role"] == "excluded" and row["reason"] != OVER_CAP:
                     continue
                 path = REPO_ROOT / row["path"]
                 name = by_input.get(row["path"])
@@ -322,6 +328,11 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
                     ideals = (path.parent / "fixes" if path.stem == "spec"
                               else path.parent.parent / "fixes" / path.stem)
                     specs[name] = {"input": path, "ideals_dir": ideals}
+                REGISTRY_SECONDS[name] = _mean_seconds(
+                    row.get("base_seconds"), row.get("full_seconds"))
+                if row["role"] == "excluded":
+                    REGISTRY_OVER_CAP.append(name)
+                    continue
                 roles.append((name, row["language"], row["role"]))
                 if row["role"] == "candidate" and row["reason"]:
                     REGISTRY_WAITING.add(name)
@@ -331,20 +342,26 @@ def _registry_specs(known: dict[str, dict[str, Path]]) -> tuple[
 # Candidates that build_registry.py holds back from the probe: the larger
 # instances of a parameterised family, which its smaller ones settle.
 REGISTRY_WAITING: set[str] = set()
+# Entries the probe timed at the cap or over (build_registry.py's reason), by
+# SPECS name: the re-probe times them again at the final engine.
+OVER_CAP = "over the cap"
+REGISTRY_OVER_CAP: list[str] = []
+# The probe's time for each runnable entry, by SPECS name: the mean of `base`
+# and `full` at seed 0, or None where either is untimed.
+REGISTRY_SECONDS: dict[str, float | None] = {}
 REGISTRY_SPECS, REGISTRY_ROLES = _registry_specs(SPECS)
 SPECS.update(REGISTRY_SPECS)
 
 
 def registry_selection(selectors: list[str]) -> list[str]:
     """The SPECS names that `--registry LANGUAGE/ROLE ...` selects, in
-    registry order. ROLE `reach` takes every unrealisable entry."""
+    registry order."""
     wanted = set()
     for sel in selectors:
         language, _, role = sel.partition("/")
         if not role:
             raise ValueError(f"--registry {sel}: expected LANGUAGE/ROLE")
-        for r in REGISTRY_ROLE_GROUPS.get(role, (role,)):
-            wanted.add((language, r))
+        wanted.add((language, role))
     names = [n for n, lang, role in REGISTRY_ROLES if (lang, role) in wanted]
     return list(dict.fromkeys(names))
 
@@ -473,11 +490,33 @@ SPECS.update(SPECTRA_ASSUMPTION_SEEDED_SPECS)
 
 
 def registry_role(role: str, languages=JOURNAL_LANGUAGES) -> list[str]:
-    """The SPECS names the registry gives exactly this role, in registry
-    order. Unlike `--registry`, `reach` is the reach role alone: a subject's
-    reach runs are its first seeds of `full` in the subject profile."""
+    """The SPECS names the registry gives this role, in registry order."""
     return [n for n, lang, r in REGISTRY_ROLES
             if r == role and lang in languages]
+
+
+# The journal runs its subjects in two phases, so that the engine freezes
+# before the cheap ones and the dear ones start last. A subject is quick when
+# the probe's time (REGISTRY_SECONDS) is under this; one without a time is
+# slow.
+QUICK_SUBJECT_S = 300
+
+
+def journal_subjects(quick: bool) -> list[str]:
+    """The quick or the slow registry subjects, in registry order. The two
+    together are `journal-subject`'s specifications."""
+    def is_quick(name: str) -> bool:
+        seconds = REGISTRY_SECONDS.get(name)
+        return seconds is not None and seconds < QUICK_SUBJECT_S
+    return [n for n in registry_role("subject") if is_quick(n) == quick]
+
+
+def reprobe_over_cap(half: int) -> list[str]:
+    """One half, by the same parity as probe_candidates, of the entries the
+    probe found over the cap: the probe ran before main's engine work joined
+    campaign/journal (#396), so they are timed again at the final engine."""
+    return [n for n in REGISTRY_OVER_CAP
+            if int(hashlib.sha256(n.encode()).hexdigest(), 16) % 2 == half]
 
 
 def probe_candidates(half: int) -> list[str]:
@@ -498,7 +537,7 @@ def probe_candidates(half: int) -> list[str]:
 # original's time in results-syntcomp-unreal.csv.
 JOURNAL_PILOT = {
     "subject": [
-        "simple-arbiter-aurus",              # TLSF subject, 3-8 s
+        "sc-underapproxdemo2",               # TLSF subject, 2-10 s
         "liquid-mixer",                      # FRETish native, 5-20 s
         "scf-underapproxdemo2",              # FRETish translated
         "reg-psp-underapproxdemo2",          # PSP translated
@@ -508,10 +547,6 @@ JOURNAL_PILOT = {
         "reg-fretish-sc26-button__m12",      # FRETish, the smallest kept
         "reg-psp-sc26-button__m3",           # PSP, the smallest kept
     ],
-    # The smallest TLSF file in the reach corpus with a checked FRETish and
-    # PSP translation (2 inputs, 2 outputs). checkwindows-54e1f7d2, the first
-    # pilot's pick, declares no output and is excluded.
-    "reach": ["sc-underapproxdemo2"],
     # The SYNTECH file of gyro-var1 (12-126 s as TLSF), which the GR(1)
     # tools repaired, so tab:construction has a row.
     "spectra": ["st-GyroUnrealizable_Var1_710_GyroAspect_unrealizable"],
@@ -529,8 +564,69 @@ def _journal_pilot_specs(corpus: str) -> list[str]:
     return [n for n in JOURNAL_PILOT[corpus] if n in SPECS]
 
 
+# How many entries the canary (experiments/2026-12-journal-canary) samples from
+# each group of the corpora nothing has timed. TLSF takes more seeded mutants
+# because its costs vary most: at a 600 s cap, 15% of its runs in the breach
+# tie-break campaign were stopped and none of FRETISH's or PSP's.
+CANARY_SEEDED = {"tlsf": 20, "fretish": 5, "psp": 5}
+CANARY_SPECTRA = 8
+CANARY_SPECTRA_STRATUM = 4
+
+
+def canary_sample(names, size: int) -> list[str]:
+    """`size` of `names`, the first by the SHA-256 of each name, so the sample
+    is fixed by the corpus and not chosen by hand."""
+    return sorted(names, key=lambda n: hashlib.sha256(
+        n.encode()).hexdigest())[:size]
+
+
+def canary_slow_subjects() -> list[str]:
+    """The slowest timed slow subject of each language: the runs that press
+    hardest on memory and on the cap."""
+    slow = [n for n in journal_subjects(quick=False)
+            if REGISTRY_SECONDS.get(n) is not None]
+    out = []
+    for language in JOURNAL_LANGUAGES:
+        of_language = set(registry_role("subject", (language,)))
+        out += sorted((n for n in slow if n in of_language),
+                      key=lambda n: (-REGISTRY_SECONDS[n], n))[:1]
+    return out
+
+
+def _canary_profiles() -> dict[str, dict]:
+    """The journal's run phases, on the quick subjects and on samples of the
+    rest, writing results-journal-canary-<corpus>."""
+    pair = ("base", "full")
+    seeded = [n for language, size in CANARY_SEEDED.items()
+              for n in canary_sample(
+                  registry_role("seeded-mutant", (language,)), size)]
+    strata = [n for specs in (SPECTRA_SEEDED_SPECS,
+                              SPECTRA_ASSUMPTION_SEEDED_SPECS)
+              for n in canary_sample(specs, CANARY_SPECTRA_STRATUM)]
+    return {
+        "journal-canary-subject-quick": _journal_profile(
+            "canary-subject", journal_subjects(quick=True), JOURNAL_ARMS, 8,
+            launch="quick"),
+        "journal-canary-subject-slow": _journal_profile(
+            "canary-subject", canary_slow_subjects(), JOURNAL_ARMS, 8,
+            launch="slow"),
+        "journal-canary-seeded": _journal_profile(
+            "canary-seeded", seeded, JOURNAL_ARMS, 8),
+        "journal-canary-spectra": _journal_profile(
+            "canary-spectra", canary_sample(
+                registry_role("subject", ("spectra",)), CANARY_SPECTRA),
+            pair, 8),
+        "journal-canary-spectra-seeded": _journal_profile(
+            "canary-spectra-seeded", strata, pair, 8),
+    }
+
+
 def _journal_profile(tag: str, specs: list[str], arms: tuple[str, ...],
-                     jobs: int, requires: tuple[str, ...] = ()) -> dict:
+                     jobs: int, requires: tuple[str, ...] = (),
+                     launch: str = "") -> dict:
+    """One profile over the journal's configs, writing results-journal-<tag>.
+    Profiles that share a tag split one corpus into phases, and `launch` keeps
+    their manifests and plans apart."""
     return {
         "schemes": ["nsga2-apportion", "weighted", "random"],
         "weakenings": ["wkoff"],
@@ -546,6 +642,7 @@ def _journal_profile(tag: str, specs: list[str], arms: tuple[str, ...],
         "results_dir": EXPERIMENTS_DIR / f"results-journal-{tag}",
         "results_csv": EXPERIMENTS_DIR / f"results-journal-{tag}.csv",
         "default_jobs": jobs,
+        "launch": launch,
         # Read by arm_configs.py check --final: what must land before the
         # final campaign may stage.
         "requires": requires,
@@ -558,6 +655,15 @@ def _journal_profiles() -> dict[str, dict]:
         # Every arm on every specification subject (RQ1-RQ3), 10 seeds.
         "journal-subject": _journal_profile(
             "subject", registry_role("subject"), JOURNAL_ARMS, 8),
+        # The same runs in two phases, quick subjects first, in one results
+        # tree and CSV: what campaign.toml's phases name. `journal-subject`
+        # is their union, which the pooled designs read.
+        "journal-subject-quick": _journal_profile(
+            "subject", journal_subjects(quick=True), JOURNAL_ARMS, 8,
+            launch="quick"),
+        "journal-subject-slow": _journal_profile(
+            "subject", journal_subjects(quick=False), JOURNAL_ARMS, 8,
+            launch="slow"),
         # Every arm on every seeded mutant (RQ2, RQ3, recovery), 5 seeds.
         "journal-seeded": _journal_profile(
             "seeded", registry_role("seeded-mutant"), JOURNAL_ARMS, 8,
@@ -565,9 +671,6 @@ def _journal_profiles() -> dict[str, dict]:
                 f"no {lang} seeded mutant in the registry"
                 for lang in JOURNAL_LANGUAGES
                 if not registry_role("seeded-mutant", (lang,)))),
-        # `full` alone on the reach entries (RQ4), 3 seeds.
-        "journal-reach": _journal_profile(
-            "reach", registry_role("reach"), ("full",), 8),
         # `base` and `full` on the registry's native Spectra subjects: the
         # files of the SYNTECH folders labelled and confirmed unrealisable
         # (RQ1 against the GR(1) tools), 10 seeds. The forklift files are
@@ -590,9 +693,11 @@ def _journal_profiles() -> dict[str, dict]:
                            for n in JOURNAL_PILOT[corpus] if n not in SPECS))
            for corpus, arms in (("subject", JOURNAL_ARMS),
                                 ("seeded", JOURNAL_ARMS),
-                                ("reach", ("full",)),
                                 ("spectra", ("base", "full")),
                                 ("spectra-seeded", ("base", "full")))},
+        # The canary: every run phase at spare seeds, before the engine is
+        # frozen.
+        **_canary_profiles(),
         # `base` and `full` at seed 0 on every registry candidate, under the
         # journal's configs and cap: the timings that settle each candidate's
         # role (scripts/registry_probe.py). Two halves, by the parity of the
@@ -604,6 +709,12 @@ def _journal_profiles() -> dict[str, dict]:
             "probe", probe_candidates(0), ("base", "full"), 8),
         "registry-probe-b": _journal_profile(
             "probe", probe_candidates(1), ("base", "full"), 8),
+        # The same runs on the entries the probe found over the cap, at the
+        # final engine (reprobe_over_cap).
+        "registry-reprobe-a": _journal_profile(
+            "reprobe", reprobe_over_cap(0), ("base", "full"), 8),
+        "registry-reprobe-b": _journal_profile(
+            "reprobe", reprobe_over_cap(1), ("base", "full"), 8),
     }
 
 
@@ -1022,12 +1133,14 @@ def write_plan(manifest: Path, runs: dict, row_key) -> Path:
     return path
 
 
-def manifest_path(results_csv: Path) -> Path:
+def manifest_path(results_csv: Path, launch: str = "") -> Path:
     """One manifest per host beside the CSV; campaigns run on av2 and av3 at
     once and merge into one file, so a shared name would have them overwrite
-    each other."""
+    each other. `launch` sets apart the profiles that append to one CSV, so
+    the second phase keeps the first's manifest and plan."""
     host = socket.gethostname().split(".")[0]
-    return results_csv.with_name(f"{results_csv.stem}-manifest-{host}.json")
+    stem = f"{results_csv.stem}-{launch}" if launch else results_csv.stem
+    return results_csv.with_name(f"{stem}-manifest-{host}.json")
 
 
 # ── CSV helpers ───────────────────────────────────────────────────────────────
@@ -1273,7 +1386,7 @@ def main() -> None:
     parser.add_argument("--registry", nargs="+", metavar="LANGUAGE/ROLE",
                         help="Specs to run, chosen from examples/registry/ "
                              "by language and role, e.g. tlsf/subject or "
-                             "fretish/reach (subjects, candidates and reach)")
+                             "fretish/candidate")
     parser.add_argument("--seeds", nargs="+", type=int, metavar="N",
                         help="Seeds to run (default: per profile)")
     parser.add_argument("--dry-run", action="store_true")
@@ -1473,7 +1586,7 @@ def main() -> None:
     results_dir.mkdir(parents=True, exist_ok=True)
     results_csv.parent.mkdir(parents=True, exist_ok=True)
 
-    manifest = manifest_path(results_csv)
+    manifest = manifest_path(results_csv, profile.get("launch", ""))
     write_manifest(manifest, args.profile, profile, versions, head, jobs,
                    specs, seeds, wanted_sweeps)
     print(f"Manifest: {manifest}")

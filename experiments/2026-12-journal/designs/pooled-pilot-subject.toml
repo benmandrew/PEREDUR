@@ -30,12 +30,12 @@ contrasts = [
 "nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 
-# journal-pilot-subject: TLSF subjects AuRUS ran.
+# journal-pilot-subject: AuRUS names sc-underapproxdemo2 underapproxdemo2.
 [[groups]]
 results = "experiments/results-journal-pilot-subject"
 run_dir = "sweep_J_{level}_{scheme}_wkoff_log_{subject}_seed{seed:02d}"
 seeds = "0-1"
-subjects = ["simple-arbiter-aurus"]
+subjects = ["sc-underapproxdemo2"]
 contrasts = [
   { name = "rq2-ladder", a = "nsga2-apportion/ladder", b = "nsga2-apportion/base-preclimb", family = "rq2" },
   { name = "rq2-scalarised", a = "weighted/scalarised", b = "nsga2-apportion/base-preclimb", family = "rq2" },
@@ -59,4 +59,4 @@ contrasts = [
 "nsga2-apportion/full-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-subject", run_dir = "sweep_J_full_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-novelty-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-subject", run_dir = "sweep_J_plus-novelty_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
 "nsga2-apportion/plus-remove-preclimb" = { results = "experiments/journal-pilot/climb-free/results-journal-pilot-subject", run_dir = "sweep_J_plus-remove_{scheme}_wkoff_log_{subject}_seed{seed:02d}" }
-"aurus" = { results = "experiments/journal-pilot/aurus-subject", run_dir = "{subject}/seed-{seed:02d}", members = "aurus" }
+"aurus" = { results = "experiments/journal-pilot/aurus-subject", run_dir = "underapproxdemo2/seed-{seed:02d}", members = "aurus" }

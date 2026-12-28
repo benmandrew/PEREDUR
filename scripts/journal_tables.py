@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Write the pre-registered contrasts of RQ2-RQ4 from journal_reduce.py's tables.
+"""Write the pre-registered RQ2 and RQ3 contrasts from journal_reduce.py's tables.
 
-usage: journal_tables.py --in DIR --out DIR
+usage: journal_tables.py --in DIR --out DIR [--recovery CURVES.csv...]
+           [--stratum NAME]
 
 Reads runs.csv, and strength.csv and diversity.csv when present, from --in
 (journal_reduce.py's --out), and writes into --out (the paper's
@@ -12,9 +13,6 @@ paper/generated/ when the tables are copied there):
   journal-rq3.csv        one row per factorial effect: the three main
                          effects with tests, the four interactions without
   journal-rq3-cells.csv  one row per cell of the 2x2x2 factorial
-  journal-rq4.csv        one row per language: reach of full
-  journal-rq4-failures.csv  why each run of full with no repair ended
-  journal-rq4-shared.csv one row per registry id run in several languages
   numbers-journal.tex    one \\newcommand per number (README.txt)
 
 The rules are EVALUATION.md's "Statistics". The unit is the subject. A
@@ -28,6 +26,12 @@ origin (native or translated): 3 in RQ2, the 3 main effects in RQ3. Wall
 time is paired by subject and seed, tested on the log ratio and reported as
 a ratio. Seeded corpora also count the clusters whose mean difference is
 positive, negative or zero.
+
+Seeded corpora keep the mutants of the stratum --stratum names (default
+headline, which leaves out the controls; "all" keeps every mutant), as
+journal_rq1.py's tables do. A mutant's stratum is in the seed.json beside
+its input, whose path the recovery curves (--recovery) hold. A seeded
+mutant whose stratum is unknown stops the script.
 
 RQ2 reads base without the climb, since ladder, scalarised and random run
 without it and the climb is RQ3's. RQ3's cells are base, plus-novelty,
@@ -48,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import statistics
 import sys
@@ -55,13 +60,14 @@ from collections import defaultdict
 from itertools import product
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 from paired_stats import hl_str, hodges_lehmann, wilcoxon_exact_p  # noqa: E402,E501
 
 LANGS = {"tlsf": "Tlsf", "fretish": "Fret", "psp": "Psp",
          "spectra": "Spectra"}
-CORPORA = {"subject": "Subj", "seeded": "Seed", "reach": "Reach",
-           "spectra": "Subj", "spectra-seeded": "Seed"}
+CORPORA = {"subject": "Subj", "seeded": "Seed", "spectra": "Subj",
+           "spectra-seeded": "Seed"}
 ORIGINS = {"native": "Nat", "translated": "Trans"}
 EXCLUDED = {"crash", "tooling-error", "unknown"}
 # measure: (runs.csv column with the climb, without it, macro name, kind)
@@ -86,7 +92,6 @@ CELLS = [(n, r, c) for n, r, c in product((0, 1), repeat=3)]
 EFFECTS = [("novelty",), ("removal",), ("climb",), ("novelty", "removal"),
            ("novelty", "climb"), ("removal", "climb"),
            ("novelty", "removal", "climb")]
-REACH_SEEDS = 3
 
 
 def cell_reading(cell):
@@ -396,49 +401,6 @@ def finish(rows):
     return rows
 
 
-def rq4(runs):
-    """Reach of full: the reach tree's runs and the first 3 seeds of full in
-    the subject and Spectra trees."""
-    reach = [r for r in runs if r["arm"] == "full" and (
-        r["corpus"] == "reach" or (r["corpus"] in ("subject", "spectra")
-                                   and int(r["seed"]) < REACH_SEEDS))]
-    rows, failures, shared = [], [], []
-    by = defaultdict(list)
-    for r in reach:
-        by[r["language"]].append(r)
-    for lang, rs in sorted(by.items()):
-        entries = sorted({r["spec"] for r in rs})
-        found = [r for r in rs if r["found_end"] == "1"]
-        sizes = [float(r["n_out"]) for r in found if r["n_out"] != ""]
-        walls = [float(r["wall_s"]) for r in rs if r["wall_s"] != ""]
-        rows.append({
-            "language": lang, "entries": len(entries), "runs": len(rs),
-            "entries_found": len({r["spec"] for r in found}),
-            "found_10s": sum(r["found_10s"] == "1" for r in rs) / len(rs),
-            "found_100s": sum(r["found_100s"] == "1" for r in rs) / len(rs),
-            "found_end": len(found) / len(rs),
-            "size_median": statistics.median(sizes) if sizes else None,
-            "wall_median": statistics.median(walls) if walls else None,
-            "tooling_errors": sum(r["status"] == "tooling-error"
-                                  for r in rs)})
-        reasons = defaultdict(int)
-        for r in rs:
-            if r["found_end"] != "1":
-                reasons[r["end_reason"] or "unknown"] += 1
-        for reason, n in sorted(reasons.items()):
-            failures.append({"language": lang, "reason": reason, "runs": n})
-    by_id = defaultdict(dict)
-    for r in reach:
-        if r["id"]:
-            got = by_id[r["id"]].get(r["language"], 0)
-            by_id[r["id"]][r["language"]] = max(got, int(r["found_end"]))
-    for i, langs in sorted(by_id.items()):
-        if len(langs) > 1:
-            shared.append({"id": i, **{f"found_{lang}": langs.get(lang, "")
-                                       for lang in LANGS}})
-    return rows, failures, shared
-
-
 # Output ---------------------------------------------------------------------
 
 def fmt(v):
@@ -488,10 +450,10 @@ def contrast_name(r):
 
 MEASURE_NAMES = {**{m: v[2] for m, v in MEASURES.items()},
                  "strength": "Strength", "diversity": "Div"}
-RQ_NAMES = {2: "Two", 3: "Three", 4: "Four"}
+RQ_NAMES = {2: "Two", 3: "Three"}
 
 
-def macros(rq2_rows, rq3_rows, rq4_rows, weaker):
+def macros(rq2_rows, rq3_rows, weaker):
     lines = ["% Generated by PEREDUR's scripts/journal_tables.py. Do not edit."]
 
     def add(name, text):
@@ -509,15 +471,6 @@ def macros(rq2_rows, rq3_rows, rq4_rows, weaker):
         if r["clusters_up"] is not None:
             add(name + "Up", r["clusters_up"])
             add(name + "Down", r["clusters_down"])
-    for r in rq4_rows:
-        name = f"JnlFour{LANGS[r['language']]}"
-        add(name + "Entries", r["entries"])
-        add(name + "EntriesFound", r["entries_found"])
-        for k, macro in (("found_10s", "FoundTen"),
-                         ("found_100s", "FoundHundred"),
-                         ("found_end", "FoundEnd")):
-            add(name + macro, f"{100 * r[k]:.0f}")
-        add(name + "ToolingErrors", r["tooling_errors"])
     for (lang, corpus, origin), share in sorted(weaker.items()):
         stem = stem_of({"language": lang, "corpus": corpus,
                         "origin": origin})
@@ -544,28 +497,64 @@ def read_optional(path):
         return list(csv.DictReader(handle))
 
 
+def seeded(corpus):
+    return corpus.endswith("seeded")
+
+
+def strata(recovery, peredur):
+    """{(corpus, spec): stratum} from the curves' inputs and their seed.json."""
+    inputs = {}
+    for path in recovery:
+        with open(path, newline="") as handle:
+            for r in csv.DictReader(handle):
+                if seeded(r["corpus"]) and r["input"]:
+                    inputs[r["corpus"], r["spec"]] = r["input"]
+    out = {}
+    for key, name in inputs.items():
+        meta = peredur / Path(name).parent / "seed.json"
+        if meta.exists():
+            out[key] = json.loads(meta.read_text()).get("stratum")
+    return out
+
+
+def left_out(runs, stratum_of, stratum):
+    """The seeded (corpus, spec) outside the stratum."""
+    keys = {(r["corpus"], r["spec"]) for r in runs if seeded(r["corpus"])}
+    unknown = sorted(k for k in keys if stratum_of.get(k) is None)
+    if unknown:
+        raise SystemExit(f"journal_tables: no stratum for {len(unknown)} "
+                         f"seeded mutants, first {unknown[0]}; pass "
+                         "--recovery, or --stratum all to pool the controls")
+    return {k for k in keys if stratum_of[k] != stratum}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--in", dest="src", type=Path, required=True,
                     help="journal_reduce.py's output directory")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--recovery", nargs="*", type=Path, default=[],
+                    help="recovery curves, whose input column names each "
+                         "seeded mutant's specification")
+    ap.add_argument("--peredur", type=Path, default=HERE.parent)
+    ap.add_argument("--stratum", default="headline")
     args = ap.parse_args(argv)
     runs = load_runs(args.src / "runs.csv")
     strength = read_optional(args.src / "strength.csv")
     div = read_optional(args.src / "diversity.csv")
+    if args.stratum != "all":
+        drop = left_out(runs, strata(args.recovery, args.peredur),
+                        args.stratum)
+        runs, strength, div = (
+            [r for r in rows if (r["corpus"], r["spec"]) not in drop]
+            for rows in (runs, strength, div))
     rows2 = rq2(runs, strength, div)
     rows3, cells = rq3(runs, strength, div)
-    rows4, failures, shared = rq4(runs)
     args.out.mkdir(parents=True, exist_ok=True)
     write(args.out / "journal-rq2.csv", rows2)
     write(args.out / "journal-rq3.csv", rows3)
     write(args.out / "journal-rq3-cells.csv", cells)
-    write(args.out / "journal-rq4.csv", rows4)
-    write(args.out / "journal-rq4-failures.csv", failures,
-          ["language", "reason", "runs"])
-    write(args.out / "journal-rq4-shared.csv", shared,
-          ["id"] + [f"found_{lang}" for lang in LANGS])
-    tex = macros(rows2, rows3, rows4, weaker_copies(runs))
+    tex = macros(rows2, rows3, weaker_copies(runs))
     (args.out / "numbers-journal.tex").write_text(tex)
     for name, rows in (("rq2", rows2), ("rq3", rows3)):
         empty = sorted({r["measure"] for r in rows if not r["n"]})

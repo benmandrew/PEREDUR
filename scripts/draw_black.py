@@ -24,11 +24,18 @@ TIMEOUT = int(os.environ.get("BLACK_TIMEOUT", "30"))
 # per-guarantee fourth column of `fpdraw ltl`. A guarantee the others imply
 # gives UNSAT and the word falls back to the ordinary target.
 BOUNDARY = os.environ.get("BOUNDARY") == "1"
+# black orders part of its search by memory address, so under address-space
+# randomisation the same formula can get a different model in each process:
+# one liquid-mixer word got 5 models in 10 calls, and about 5% of a subject's
+# words changed between runs. setarch -R turns randomisation off for black
+# alone, which gives every word the same model across runs, hosts and worker
+# counts (checked on av1 and av2). Linux only; elsewhere black runs as it is.
+NO_ASLR = ["setarch", "-R"] if sys.platform.startswith("linux") else []
 
 
 def solve(formula):
     try:
-        r = subprocess.run([BLACK, "solve", "-m", "-o", "json", "-t", str(TIMEOUT), "-"],
+        r = subprocess.run(NO_ASLR + [BLACK, "solve", "-m", "-o", "json", "-t", str(TIMEOUT), "-"],
                            input=formula, capture_output=True, text=True,
                            timeout=TIMEOUT + 10)
     except subprocess.TimeoutExpired:
