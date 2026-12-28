@@ -132,3 +132,5 @@ Open findings for the author:
 ## After
 
 `archive_campaign.py backup` copies each host's raw output off the host while the campaign runs, and `archive_campaign.py close` vendors the scripts and writes `PROVENANCE.json` when it ends. `arm_configs.py verify` runs on every collected tree before analysis.
+
+The campaign was closed on 2026-12-28. `PROVENANCE.json` records its commits and coverage, and where its raw outputs are kept.

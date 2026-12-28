@@ -1,0 +1,100 @@
+"""Helpers that several scripts here share.
+
+Each one had a copy in every script that used it. A difference between the
+copies is a parameter here, so a caller states it.
+
+Campaign archives vendor their scripts verbatim, so a script copied into
+`experiments/<campaign>/scripts/` must take this file with it.
+"""
+
+import argparse
+import gzip
+import json
+import os
+import subprocess
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# run.json's `stopped_by` for a run SIGTERM stopped at the harness cap
+# (src/repair/termination.hpp). Its manifest holds the counters only: no
+# repairs, final front or final-gate fields. Readers count such a run as
+# capped, as they do one with no run.json.
+KILLED = "killed"
+
+
+def finished(manifest) -> bool:
+    """Whether `manifest`, a parsed run.json or None, is a finished run's:
+    present, and not the stats-only manifest of a run killed at the cap."""
+    return isinstance(manifest, dict) and manifest.get("stopped_by") != KILLED
+
+
+def finished_manifest(run_dir: str | Path) -> dict | None:
+    """A run directory's run.json when the run finished; None when it has
+    none, or only the stats-only one of a run killed at the harness cap."""
+    path = Path(run_dir) / "run.json"
+    if not path.exists():
+        return None
+    manifest = json.loads(path.read_text())
+    return manifest if finished(manifest) else None
+
+
+def write_manifest(path: str | Path, manifest: dict, *,
+                   make_parents: bool = True) -> None:
+    """Write `manifest` as JSON to `path` through a rename, so a reader never
+    sees half of it. `make_parents` creates the directory first."""
+    path = str(path)
+    if make_parents:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as handle:
+        handle.write(json.dumps(manifest, indent=2) + "\n")
+    os.replace(tmp, path)
+
+
+def cmake_cache_entry(build: Path, name: str) -> str | None:
+    """The value of `name` in `build`/CMakeCache.txt, or None when the build or
+    the entry is absent. Tool paths are read this way rather than rebuilt from
+    PEREDUR_THIRD_PARTY_DIR, since cmake/spot.cmake names its directory for
+    the version it builds."""
+    cache = Path(build) / "CMakeCache.txt"
+    if not cache.exists():
+        return None
+    prefix = name + ":"
+    for line in cache.read_text().splitlines():
+        if line.startswith(prefix) and "=" in line:
+            return line.split("=", 1)[1]
+    return None
+
+
+def git_field(*argv: str) -> str:
+    """One line of git output about this checkout, or "?" when git fails."""
+    try:
+        proc = subprocess.run(["git", "-C", str(REPO_ROOT), *argv],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return "?"
+    return proc.stdout.strip() or "?"
+
+
+def load_nodes(members_dir: str, subject: str) -> list:
+    """The pooled nodes of `subject`, one JSON object a line of
+    `<members_dir>/<subject>.jsonl.gz` (scripts/pool_members.py)."""
+    with gzip.open(os.path.join(members_dir, f"{subject}.jsonl.gz"),
+                   "rt") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def lean_output(args: argparse.Namespace, lean_file: str) -> str:
+    """The output of `lean_file` in proofs/, from `args.lean_output` when
+    given, else from `lake env lean --run`, which needs Lean."""
+    if args.lean_output is not None:
+        return args.lean_output.read_text()
+    return subprocess.run(
+        ["lake", "env", "lean", "--run", lean_file],
+        cwd=REPO_ROOT / "proofs",
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=1800,
+    ).stdout
