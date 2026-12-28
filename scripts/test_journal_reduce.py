@@ -127,7 +127,8 @@ def test_synthetic(tmp):
     src.mkdir()
     synthetic_runs(src / "runs.csv")
     out = tmp / "synthetic-out"
-    rc, _ = quiet(tables.main, ["--in", str(src), "--out", str(out)])
+    rc, _ = quiet(tables.main, ["--in", str(src), "--out", str(out),
+                                "--stratum", "all"])
     ok(rc == 0, "tables.py on synthetic data")
     rq2 = {(r["corpus"], r["contrast"], r["measure"]): r
            for r in read(out / "journal-rq2.csv")}
@@ -171,6 +172,39 @@ def test_synthetic(tmp):
        "cluster macro")
     names = [line.split("}")[0] for line in tex.splitlines()]
     ok(len(names) == len(set(names)), "no synthetic macro is defined twice")
+
+
+def test_stratum(tmp):
+    """The seeded contrasts leave out the controls, here cluster A."""
+    src, peredur = tmp / "stratum", tmp / "stratum-peredur"
+    src.mkdir()
+    synthetic_runs(src / "runs.csv")
+    curves = []
+    for s in range(8):
+        d = peredur / "examples" / f"m{s}"
+        d.mkdir(parents=True)
+        (d / "seed.json").write_text(json.dumps(
+            {"stratum": "trivial" if s < 4 else "headline"}))
+        curves.append({"corpus": "seeded", "spec": f"seeded-s{s}",
+                       "input": f"examples/m{s}/spec.tlsf"})
+    red.write_csv(src / "curves.csv", list(curves[0]), curves)
+    call = ["--in", str(src), "--out", str(src / "out"),
+            "--peredur", str(peredur)]
+    rc, _ = quiet(tables.main, call + ["--recovery", str(src / "curves.csv")])
+    ok(rc == 0, "tables.py with strata")
+    rq2 = {(r["corpus"], r["contrast"], r["measure"]): r
+           for r in read(src / "out" / "journal-rq2.csv")}
+    r = rq2["seeded", "ladder", "found_end"]
+    ok(r["n"] == "4" and (r["clusters_up"], r["clusters_down"],
+                          r["clusters_zero"]) == ("0", "1", "1"),
+       f"the controls' cluster A is left out: {r}")
+    ok(rq2["subject", "ladder", "found_end"]["n"] == "8",
+       "subjects have no stratum")
+    try:
+        quiet(tables.main, call)
+        ok(False, "a mutant of unknown stratum stops the script")
+    except SystemExit as e:
+        ok("no stratum for 8" in str(e), f"unknown strata: {e}")
 
 
 def test_fixture(tmp):
@@ -265,7 +299,8 @@ def test_fixture(tmp):
         ok(want in text, f"check mode reports {want!r}:\n{text}")
 
     gen = tmp / "generated"
-    rc, _ = quiet(tables.main, ["--in", str(out), "--out", str(gen)])
+    rc, _ = quiet(tables.main, ["--in", str(out), "--out", str(gen),
+                                "--stratum", "all"])
     ok(rc == 0, "tables.py on the fixture")
     rq2 = read(gen / "journal-rq2.csv")
     langs = {(r["language"], r["corpus"]) for r in rq2}
@@ -473,6 +508,7 @@ def main():
         tmp = Path(tmp)
         test_statistics()
         test_synthetic(tmp)
+        test_stratum(tmp)
         test_fixture(tmp)
         test_killed_manifest(tmp)
         test_killed_in_climb(tmp)

@@ -585,9 +585,12 @@ def shifts(data, rs, arm, corpus):
         out[f"{key}_shift"] = hl(diffs)
         out[f"{key}_n"] = len(diffs)
     reading = "climb" if arm == "full" else "noclimb"
+    # rs holds the chosen stratum's mutants only; strength.csv holds them all.
+    specs = {r["spec"] for r in rs}
     by = defaultdict(dict)
     for r in data.strength:
-        if r["corpus"] == corpus and r["accepted_share"] != "":
+        if r["corpus"] == corpus and r["spec"] in specs and \
+                r["accepted_share"] != "":
             by[r["spec"]][r["arm"], r["reading"]] = float(r["accepted_share"])
     diffs = []
     for spec, got in by.items():

@@ -483,7 +483,10 @@ kind = "analysis"
 name = "journal-tables"
 scope = "cross"
 script = "scripts/journal_tables.py"
-args = ["--in", "experiments/journal-tables", "--out", "experiments/journal-tables/contrasts"]
+args = ["--in", "experiments/journal-tables", "--out", "experiments/journal-tables/contrasts",
+        "--recovery",
+        "experiments/journal-analysis/recovery-curves.csv",
+        "experiments/journal-gathered/*/experiments/journal-analysis/recovery-curves.csv"]
 after = ["journal-reduce"]
 
 [[phases]]

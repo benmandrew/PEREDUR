@@ -250,6 +250,26 @@ def synthetic(tmp):
     return peredur, runs_csv, rec_csv, aurus, closeness
 
 
+def test_strength_stratum(tmp):
+    """The seeded strength shift leaves out the control g3."""
+    peredur, runs_csv, rec_csv, aurus, _ = synthetic(tmp)
+    strength = tmp / "strength.csv"
+    shares = {"g1": 0.1, "g2": 0.1, "g3": 0.9}
+    rq.write(strength, ["corpus", "spec", "arm", "reading",
+                        "accepted_share"],
+             [{"corpus": "seeded", "spec": spec, "arm": arm,
+               "reading": "climb", "accepted_share": share}
+              for spec, gain in shares.items()
+              for arm, share in (("aurus", 0.95), ("full", 0.95 - gain))])
+    out = tmp / "strength-tables"
+    rq.main(["tables", "--runs", str(runs_csv), "--out", str(out),
+             "--aurus", str(aurus), "--recovery", str(rec_csv),
+             "--strength", str(strength), "--peredur", str(peredur)])
+    full = by(rows(out / "rq1.csv"), "corpus", "tool")["seeded", "full"]
+    check(full["str_n"] == "2" and abs(float(full["str_shift"]) - 0.1) < 1e-9,
+          f"headline strength only: {full}")
+
+
 def test_tables(tmp):
     peredur, runs_csv, rec_csv, aurus, closeness = synthetic(tmp)
     out = tmp / "tables"
@@ -350,6 +370,8 @@ def main():
         test_screen(tmp)
         test_maximal_at(tmp)
         test_tables(tmp)
+        (tmp / "stratum").mkdir()
+        test_strength_stratum(tmp / "stratum")
     print(f"ok: {CHECKS} checks")
 
 
