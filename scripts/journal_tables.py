@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Write the pre-registered RQ2 and RQ3 contrasts from journal_reduce.py's tables.
 
-usage: journal_tables.py --in DIR --out DIR
+usage: journal_tables.py --in DIR --out DIR [--recovery CURVES.csv...]
+           [--stratum NAME]
 
 Reads runs.csv, and strength.csv and diversity.csv when present, from --in
 (journal_reduce.py's --out), and writes into --out (the paper's
@@ -26,6 +27,12 @@ time is paired by subject and seed, tested on the log ratio and reported as
 a ratio. Seeded corpora also count the clusters whose mean difference is
 positive, negative or zero.
 
+Seeded corpora keep the mutants of the stratum --stratum names (default
+headline, which leaves out the controls; "all" keeps every mutant), as
+journal_rq1.py's tables do. A mutant's stratum is in the seed.json beside
+its input, whose path the recovery curves (--recovery) hold. A seeded
+mutant whose stratum is unknown stops the script.
+
 RQ2 reads base without the climb, since ladder, scalarised and random run
 without it and the climb is RQ3's. RQ3's cells are base, plus-novelty,
 plus-remove and full, each read with and without the climb. With each
@@ -45,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import statistics
 import sys
@@ -52,7 +60,8 @@ from collections import defaultdict
 from itertools import product
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 from paired_stats import hl_str, hodges_lehmann, wilcoxon_exact_p  # noqa: E402,E501
 
 LANGS = {"tlsf": "Tlsf", "fretish": "Fret", "psp": "Psp",
@@ -488,15 +497,57 @@ def read_optional(path):
         return list(csv.DictReader(handle))
 
 
+def seeded(corpus):
+    return corpus.endswith("seeded")
+
+
+def strata(recovery, peredur):
+    """{(corpus, spec): stratum} from the curves' inputs and their seed.json."""
+    inputs = {}
+    for path in recovery:
+        with open(path, newline="") as handle:
+            for r in csv.DictReader(handle):
+                if seeded(r["corpus"]) and r["input"]:
+                    inputs[r["corpus"], r["spec"]] = r["input"]
+    out = {}
+    for key, name in inputs.items():
+        meta = peredur / Path(name).parent / "seed.json"
+        if meta.exists():
+            out[key] = json.loads(meta.read_text()).get("stratum")
+    return out
+
+
+def left_out(runs, stratum_of, stratum):
+    """The seeded (corpus, spec) outside the stratum."""
+    keys = {(r["corpus"], r["spec"]) for r in runs if seeded(r["corpus"])}
+    unknown = sorted(k for k in keys if stratum_of.get(k) is None)
+    if unknown:
+        raise SystemExit(f"journal_tables: no stratum for {len(unknown)} "
+                         f"seeded mutants, first {unknown[0]}; pass "
+                         "--recovery, or --stratum all to pool the controls")
+    return {k for k in keys if stratum_of[k] != stratum}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--in", dest="src", type=Path, required=True,
                     help="journal_reduce.py's output directory")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--recovery", nargs="*", type=Path, default=[],
+                    help="recovery curves, whose input column names each "
+                         "seeded mutant's specification")
+    ap.add_argument("--peredur", type=Path, default=HERE.parent)
+    ap.add_argument("--stratum", default="headline")
     args = ap.parse_args(argv)
     runs = load_runs(args.src / "runs.csv")
     strength = read_optional(args.src / "strength.csv")
     div = read_optional(args.src / "diversity.csv")
+    if args.stratum != "all":
+        drop = left_out(runs, strata(args.recovery, args.peredur),
+                        args.stratum)
+        runs, strength, div = (
+            [r for r in rows if (r["corpus"], r["spec"]) not in drop]
+            for rows in (runs, strength, div))
     rows2 = rq2(runs, strength, div)
     rows3, cells = rq3(runs, strength, div)
     args.out.mkdir(parents=True, exist_ok=True)
