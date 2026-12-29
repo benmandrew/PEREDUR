@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797848565016,
+  "lastUpdate": 1798541095054,
   "repoUrl": "https://github.com/benmandrew/PEREDUR",
   "entries": {
     "counter benchmarks": [
@@ -8684,6 +8684,100 @@ window.BENCHMARK_DATA = {
             "value": 1297.2349824040382,
             "unit": "ns/iter",
             "extra": "iterations: 540466\ncpu: 1296.9406123604435 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ben Andrew",
+            "username": "benmandrew",
+            "email": "benmandrew@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "53de06540b745ebe10dbd3113ec99de07851d1e4",
+          "message": "chore(experiments): close the 2026-12 journal campaign (#422)\n\nThis adds the closing record of the journal campaign that #376 merged: `PROVENANCE.json` and the 29 scripts that `archive_campaign.py close` vendors.\n\n**Coverage.** All 30,850 planned runs are present, with no duplicate key and no dirty build.\n\n| Results | Rows | Planned rows missing |\n|---|---|---|\n| subjects | 16,450 | 0 |\n| seeded mutants | 13,510 | 0 |\n| Spectra | 480 | 0 |\n| Spectra seeded | 410 | 0 |\n\n**Commits.** 17,253 runs are at `b6c03c16` and 13,597 at `74961ffe`, so the close used `--allow-mixed-commits`. These totals include the 121 runs killed at the cap. The squash message of #376 gives 17,230 and 13,499, which leave those runs out. The three `provenance/2026-12-journal*` tags hold every recorded commit.\n\n**Hand-written fields.** `close` vendors scripts from the commit with the most runs, and the last analysis pass ran at `48d0cca0`. `analysis_commit` lists the eight files that differ. `configs_note` says that `arm_configs.py verify` must run from the analysis tag, because #401 later added two keys to the arm configs.\n\n**Raw outputs.** The snapshot on av1 holds the trees of all three hosts, 23,275,564 files with SHA-256 sums. av1's own tree has a second copy on av3. `raw_outputs` gives the paths.\n\n**Left open.** `decision` is null, for the author to write. The directory keeps the name `2026-12-journal`, since the profiles, docs, and declarations refer to it. No C++ default changed after the runs, so \"Config vintage\" needs no row.\n\n`close --check` passes on av1 with all 61,736 output sums, and with `--no-outputs` elsewhere. `PROVENANCE.json` is indented by one space to stay under the 500 KiB blob limit.",
+          "timestamp": "2026-12-28T21:20:26Z",
+          "url": "https://github.com/benmandrew/PEREDUR/commit/53de06540b745ebe10dbd3113ec99de07851d1e4"
+        },
+        "date": 1798541093831,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "Copy formula - 8 variables",
+            "value": 9.333572810616474,
+            "unit": "ns/iter",
+            "extra": "iterations: 74998067\ncpu: 9.333101051791107 ns\nthreads: 1"
+          },
+          {
+            "name": "Copy specification - 3-guarantee takeoff spec",
+            "value": 143.34421286352125,
+            "unit": "ns/iter",
+            "extra": "iterations: 4860504\ncpu: 143.34146644051728 ns\nthreads: 1"
+          },
+          {
+            "name": "Hash specification - 3-guarantee takeoff spec",
+            "value": 122.50920569022546,
+            "unit": "ns/iter",
+            "extra": "iterations: 5725046\ncpu: 122.45729868371359 ns\nthreads: 1"
+          },
+          {
+            "name": "Compare specifications - equal, distinct arenas",
+            "value": 86.81913951585743,
+            "unit": "ns/iter",
+            "extra": "iterations: 8059765\ncpu: 86.78498442572459 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - small formulas (3 variables)",
+            "value": 546.8619154476012,
+            "unit": "ns/iter",
+            "extra": "iterations: 1306598\ncpu: 546.6283149063447 ns\nthreads: 1"
+          },
+          {
+            "name": "Syntactic similarity - large formulas (11 variables, O(n*m) shared_subformulae)",
+            "value": 2233.3292246546257,
+            "unit": "ns/iter",
+            "extra": "iterations: 312996\ncpu: 2232.815885826017 ns\nthreads: 1"
+          },
+          {
+            "name": "Spec implication check - warm black cache",
+            "value": 2508.5445106133852,
+            "unit": "ns/iter",
+            "extra": "iterations: 280259\ncpu: 2507.940340898956 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:5",
+            "value": 73.19935805072485,
+            "unit": "ns/iter",
+            "extra": "iterations: 9585181\ncpu: 73.19788077032656 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:10",
+            "value": 120.24384244438055,
+            "unit": "ns/iter",
+            "extra": "iterations: 5830195\ncpu: 120.24318500496126 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:20",
+            "value": 215.2548938670591,
+            "unit": "ns/iter",
+            "extra": "iterations: 3260816\ncpu: 215.24668641223576 ns\nthreads: 1"
+          },
+          {
+            "name": "Trace model counting - matrix exponentiation/steps:50",
+            "value": 501.17822279264294,
+            "unit": "ns/iter",
+            "extra": "iterations: 1396258\ncpu: 501.1634053305334 ns\nthreads: 1"
+          },
+          {
+            "name": "Mutate specification - 3-guarantee takeoff spec",
+            "value": 2349.994074735645,
+            "unit": "ns/iter",
+            "extra": "iterations: 300071\ncpu: 2349.21305624336 ns\nthreads: 1"
           }
         ]
       }
